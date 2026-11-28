@@ -85,13 +85,37 @@ def test_explicit_review_and_canonical_publication_in_browser(settings, tmp_path
     server = request.getfixturevalue("live_server")
     arguments = [server.url, str(file.pk), str(arrangement.pk), str(variant.pk), *[str(p.pk) for p in parts]]
     script = str(Path(__file__).with_name("review.cjs"))
+    # Synthetic test fixture only: expose the cause hidden by protected preview
+    # responses without changing application logging or error handling.
+    from apps.archive import preview_services
+
+    preview_failures = []
+
+    def record_preview_failure(name, operation):
+        def diagnostic(*args, **kwargs):
+            try:
+                return operation(*args, **kwargs)
+            except Exception as error:
+                preview_failures.append((name, type(error).__name__, str(error)))
+                raise
+
+        return diagnostic
+
+    for name in ("preview_file", "preview_bytes", "ocr_excerpt", "region_excerpt", "region_sequence"):
+        monkeypatch.setattr(preview_services, name, record_preview_failure(name, getattr(preview_services, name)))
+
     subprocess.run(["node", script, "selection", *arguments], check=True, timeout=90)
     job = Job.objects.get(kind="OCR")
     assert job.payload["selection"] == {"page": 1, "box": [0.1, 0.2, 0.8, 0.9]}
     assert not m.ReviewInspection.objects.exists() and not m.ArchiveProposal.objects.exists()
     # This browser case verifies enqueue, not native OCR execution (container smoke).
     Job.objects.filter(pk=job.pk).delete()
-    subprocess.run(["node", script, "region", *arguments], check=True, timeout=90)
+    preview_failures.clear()
+    try:
+        region_result = subprocess.run(["node", script, "region", *arguments], check=False, timeout=90)
+    except subprocess.TimeoutExpired:
+        pytest.fail(f"Synthetic region browser exceeded 90 seconds; preview failures: {preview_failures!r}")
+    assert region_result.returncode == 0, preview_failures
     revisions = list(m.PageRegionRevision.objects.order_by("number"))
     assert [revision.number for revision in revisions] == [1, 2]
     assert revisions[0].region_id == revisions[1].region_id

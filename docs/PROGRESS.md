@@ -1,5 +1,25 @@
 # Progress record
 
+## Repeated preview failure — bounded synthetic diagnostics
+
+- Corrected PR #102 head `eff689ea633edb14e596c05f0185a1745b1191e9`
+  failed run `46165236203` in the earlier region browser scenario, before split:
+  OCR excerpt HTTP 404 and image decode failure. The previous count-readiness
+  correction was not exercised. The protected response hides the internal exception.
+- The synthetic browser fixture now records exceptions from its preview-service
+  calls and includes them when the region subprocess fails. Application logging,
+  sanitized responses, native-slot guards and assertions remain unchanged. There
+  are no actual association documents in this fixture. No root cause or green
+  verification is claimed; each browser subprocess remains bounded at 90 seconds.
+- Diagnostic coverage includes provenance lookup and source-byte reading as well
+  as rendering. The unchanged preview boundaries remain authoritative. Forty-four
+  targeted OCR-selection and region-preview checks passed; native execution of the
+  diagnostic fixture remains pending.
+- Independent bounded review found no blocker in the diagnostic wrappers or
+  request-thread visibility. Entries are cleared before the region scenario;
+  a 90-second subprocess timeout also reports the captured synthetic failures.
+  No per-request attribution or historical root-cause conclusion is inferred.
+
 ## Split native-browser correction — verification pending
 
 - PR #102 head `ba0ebb61f72e7e5b04296149d341ef30cc294b3b` failed
