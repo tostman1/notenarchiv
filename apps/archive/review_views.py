@@ -65,13 +65,27 @@ def detail(request, file_id):
                 if not form.is_valid():
                     raise ValidationError("Invalid content proposal.")
                 values = form.cleaned_data
+                region_slots = request.POST.getlist("region")
+                rotation_slots = request.POST.getlist("orientation")
+                if len(region_slots) > 16 or (rotation_slots and len(rotation_slots) != len(region_slots)):
+                    raise ValidationError("Invalid occurrence orientations.")
+                selected_regions = []
+                selected_rotations = []
+                for index, region_id in enumerate(region_slots):
+                    if region_id:
+                        rotation = rotation_slots[index] if rotation_slots else "0"
+                        if rotation not in ("0", "90", "180", "270"):
+                            raise ValidationError("Invalid occurrence orientation.")
+                        selected_regions.append(region_id)
+                        selected_rotations.append(int(rotation))
                 propose_region_sequence(
                     file.pk,
                     edition_id=values["edition"].pk,
                     expected_edition_number=values["expected_edition_number"],
                     expected_file_revision=values["expected_file_revision"],
                     source_version_id=values["source_version_id"],
-                    region_revision_ids=[value for value in request.POST.getlist("region") if value],
+                    region_revision_ids=selected_regions,
+                    orientations=selected_rotations,
                 )
             except (ValidationError, DatabaseError, ValueError, OSError, Http404):
                 messages.error(

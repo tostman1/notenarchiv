@@ -21,6 +21,13 @@
   focused checks passed). UI controls and
   native browser coverage remain subsequent scope, not delivered by this checkpoint.
 
+- Follow-up UI adds one clockwise quarter-turn selector per ordered content slot.
+  Empty slots keep their own indices until paired orientations are resolved;
+  malformed lengths/values fail without logical revisions or approvals. Existing
+  clients without rotation values retain zero. 42 targeted checks passed in 41.89
+  seconds. Bounded independent UI delta review found no blocking findings; native
+  browser verification remains pending at the combined integration boundary.
+
 ## Split integration and merge-batch reconciliation
 
 - PR #102 merged only after exact candidate

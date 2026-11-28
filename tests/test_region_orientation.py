@@ -4,10 +4,12 @@ from io import BytesIO
 
 import pytest
 from django.core.exceptions import ValidationError
+from django.urls import reverse
 from pypdf import PdfReader
 
 from apps.archive import models as m
 from apps.archive.content_preview_services import proposal_preview
+from apps.catalog import models as c
 from core.pdf import Processor
 from tests.test_region_preview import region_preview  # noqa: F401
 from tests.test_region_sequence_services import propose
@@ -45,3 +47,33 @@ def test_invalid_occurrence_rotations_create_no_logical_rows(region_preview, ori
     with pytest.raises(ValidationError):
         propose(file, [regions[1]], orientations=orientations)
     assert not m.LogicalPageRevision.objects.exists()
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize("rotations", [["90", "180", "270"], ["90"], ["45", "0", "0"]])
+def test_rotation_post_preserves_empty_slot_alignment_or_rejects_malformed_slots(region_preview, client, rotations):  # noqa: F811
+    file, regions, _ = region_preview
+    arrangement = c.Arrangement.objects.create(work=c.Work.objects.create(title="Synthetic rotation UI"))
+    part = c.Part.objects.create(
+        instrument=c.InstrumentVariant.objects.create(name="Synthetic rotation part"), code="1"
+    )
+    edition = m.ContentEdition.objects.create(arrangement=arrangement, part=part)
+    data = {
+        "action": "region_content",
+        "edition": str(edition.pk),
+        "expected_edition_number": 0,
+        "expected_file_revision": file.revision,
+        "source_version_id": str(file.source_version_id),
+        "region": [str(regions[1].pk), "", str(regions[1].pk)],
+        "orientation": rotations,
+    }
+    assert client.post(reverse("archive_review_detail", args=[file.pk]), data).status_code == 302
+    if rotations == ["90", "180", "270"]:
+        assert list(
+            edition.revisions.get()
+            .references.order_by("sequence")
+            .values_list("logical_page_revision__orientation", flat=True)
+        ) == [90, 270]
+    else:
+        assert not edition.revisions.exists() and not m.LogicalPageRevision.objects.exists()
+    assert not m.ContentInspection.objects.exists() and not m.ContentConfirmation.objects.exists()
