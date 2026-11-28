@@ -27,7 +27,7 @@ def proposal_context(file, revision_id):
             reference.archive_file_id != file.pk
             or reference.file_revision != file.revision
             or not logical.region_revision_id
-            or logical.orientation != 0
+            or logical.orientation not in (0, 90, 180, 270)
             or logical.content_bounds_points != logical.region_revision.bounds_points
         ):
             raise Http404
@@ -37,5 +37,8 @@ def proposal_context(file, revision_id):
 
 def proposal_preview(file, revision_id):
     """Render the stored occurrence order, never a newly submitted selection."""
-    _, identifiers = proposal_context(file, revision_id)
-    return region_sequence(file, identifiers)
+    revision, identifiers = proposal_context(file, revision_id)
+    orientations = list(
+        revision.references.order_by("sequence").values_list("logical_page_revision__orientation", flat=True)[:16]
+    )
+    return region_sequence(file, identifiers, orientations=orientations)

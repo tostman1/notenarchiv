@@ -40,12 +40,13 @@ def propose_region_sequence(
     expected_file_revision,
     source_version_id,
     region_revision_ids,
+    orientations=None,
     using="default",
 ):
     """Save explicit ordered occurrences, never inspection or musical approval.
 
     Only current region revisions may start a new proposal. Historical preview
-    remains independent. Repeated occurrences pin the same logical revision,
+    remains independent. Repeated occurrences with matching orientations pin the same logical revision,
     while existing manifests and historical inputs are never mutated.
     """
     if not isinstance(region_revision_ids, (list, tuple)) or not 1 <= len(region_revision_ids) <= 16:
@@ -56,6 +57,14 @@ def propose_region_sequence(
         raise ValidationError("Region revisions require explicit UUIDs.") from exc
     if type(expected_edition_number) is not int or expected_edition_number < 0:
         raise ValidationError("An explicit edition revision is required.")
+    if orientations is None:
+        orientations = [0] * len(ids)
+    if (
+        not isinstance(orientations, (list, tuple))
+        or len(orientations) != len(ids)
+        or any(type(value) is not int or value not in (0, 90, 180, 270) for value in orientations)
+    ):
+        raise ValidationError("Every occurrence requires an explicit quarter-turn orientation.")
     file = preview_file(file_id, using=using)
     if file.kind != "BASE":
         raise ValidationError("Content requires the exact unchanged source publication.")
@@ -74,7 +83,7 @@ def propose_region_sequence(
             raise ArchiveConflict()
         regions = m.PageRegionRevision.objects.using(using).select_related("region__source_page").in_bulk(ids)
         logicals = {}
-        for revision_id in dict.fromkeys(ids):
+        for revision_id, orientation in dict.fromkeys(zip(ids, orientations, strict=True)):
             revision = regions.get(revision_id)
             if revision is None or revision.region.source_page.source_version_id != file.source_version_id:
                 raise ValidationError("Region does not belong to the exact source version.")
@@ -85,12 +94,15 @@ def propose_region_sequence(
             if latest != revision.pk:
                 raise ArchiveConflict()
             logical = m.LogicalPage.objects.using(using).create()
-            logicals[revision_id] = append_logical_page(
-                logical.pk, expected_number=0, region_revision_id=revision.pk, using=using
+            logicals[revision_id, orientation] = append_logical_page(
+                logical.pk, expected_number=0, region_revision_id=revision.pk, orientation=orientation, using=using
             )
         return propose_content(
             edition_id,
             expected_number=expected_edition_number,
-            inputs=[(logicals[revision_id].pk, file.pk) for revision_id in ids],
+            inputs=[
+                (logicals[revision_id, orientation].pk, file.pk)
+                for revision_id, orientation in zip(ids, orientations, strict=True)
+            ],
             using=using,
         )

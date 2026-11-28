@@ -1,5 +1,26 @@
 # Progress record
 
+## Explicit occurrence orientation — local development checkpoint
+
+- PR #102 exact post-Main `cf8a7d6e2c4129a78877432be289f433b7d62a2a`
+  passed run `46197364918`. PR #103 merged after reviewed exact candidate
+  `d11413cddc721762ee44e7477ca388fd10947cb7` passed Foundation, Container and
+  Windows including native merge/history browser assertions.
+- Main merge `db1956c289603a837ea4403f83fd5ed70ca3f8fd` is undergoing exact
+  post-merge verification in run `46199937064`; no Main-success claim yet.
+- Independent follow-up branch adds explicit per-occurrence quarter-turns to the
+  existing saved region-content proposal model. Matching region/orientation pairs
+  share a logical pin; repeated regions with different rotations have distinct
+  immutable pins. Default zero preserves existing callers. Inspection PDFs reproduce
+  persisted orientations, not mutable UI selections. No source bytes, regions,
+  previous manifests, inspection or approval are modified.
+- 41 targeted orientation, proposal, preview and confirmation checks passed in
+  42.99 seconds, including actual isolated PDF dimension checks and malformed
+  rotation rejection. Bounded independent delta review found no blocking findings;
+  strengthened exact `/Rotate` and geometry tests cover 90/180/270 degrees (nine
+  focused checks passed). UI controls and
+  native browser coverage remain subsequent scope, not delivered by this checkpoint.
+
 ## Split integration and merge-batch reconciliation
 
 - PR #102 merged only after exact candidate
