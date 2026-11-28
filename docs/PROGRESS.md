@@ -1,5 +1,17 @@
 # Progress record
 
+## Split integration and merge-batch reconciliation
+
+- PR #102 merged only after exact candidate
+  `9fc81e0b6589ae7d4443d893b4cbe75b0e223d07` passed Foundation, Container and
+  Windows, including native browser checks. Independent split and diagnostic
+  reviews have no unresolved findings. Earlier preview failures remain unproven
+  internally; successful instrumentation does not retroactively establish a cause.
+- Main merge `cf8a7d6e2c4129a78877432be289f433b7d62a2a` is undergoing exact
+  post-merge verification in run `46197364918`. It is not yet verified Main.
+  The merge-editor batch incorporates the reviewed split corrections and retains
+  its separately reviewed history assertions. Entries below preserve prior evidence.
+
 ## Merge batch combined local verification
 
 - Combined local checks at `9d016a26ece616463573713513f3ba9909bd8208`
@@ -51,6 +63,40 @@
   found no concrete blocker. Focused merge/split/review UI checks: 41 passed.
   Native coverage now checks split-child merging into a new identity while retaining
   prior confirmed references; execution and final integration remain pending.
+## Repeated preview failure — bounded synthetic diagnostics
+
+- Corrected PR #102 head `eff689ea633edb14e596c05f0185a1745b1191e9`
+  failed run `46165236203` in the earlier region browser scenario, before split:
+  OCR excerpt HTTP 404 and image decode failure. The previous count-readiness
+  correction was not exercised. The protected response hides the internal exception.
+- The synthetic browser fixture now records exceptions from its preview-service
+  calls and includes them when the region subprocess fails. Application logging,
+  sanitized responses, native-slot guards and assertions remain unchanged. There
+  are no actual association documents in this fixture. No root cause or green
+  verification is claimed; each browser subprocess remains bounded at 90 seconds.
+- Diagnostic coverage includes provenance lookup and source-byte reading as well
+  as rendering. The unchanged preview boundaries remain authoritative. Forty-four
+  targeted OCR-selection and region-preview checks passed; native execution of the
+  diagnostic fixture remains pending.
+- Independent bounded review found no blocker in the diagnostic wrappers or
+  request-thread visibility. Entries are cleared before the region scenario;
+  a 90-second subprocess timeout also reports the captured synthetic failures.
+  No per-request attribution or historical root-cause conclusion is inferred.
+
+## Split native-browser correction — verification pending
+
+- PR #102 head `ba0ebb61f72e7e5b04296149d341ef30cc294b3b` failed
+  run `46162955532`: Foundation Python passed, but the split browser scenario
+  read zero revision-1 region buttons immediately after the successful-save message.
+  The observed message does not prove the full response DOM was ready; the cause
+  of the original failure remains unproven. Captured image 404s are not established
+  as its cause.
+- The fixture now waits at most 15 seconds per wait for the expected region buttons to be
+  attached before retaining the exact two-new/one-historical count assertions.
+  Application code, approval boundaries and history assertions are unchanged.
+  Corrected exact-head full CI and native browser execution remain required.
+- Fixes-only independent review found no blocker; 25 targeted split/review checks
+  passed. These checks do not establish native browser success.
 
 ## Split batch combined verification
 
