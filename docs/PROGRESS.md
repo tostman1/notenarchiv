@@ -28,6 +28,13 @@
   seconds. Bounded independent UI delta review found no blocking findings; native
   browser verification remains pending at the combined integration boundary.
 
+- Native browser fixture now explicitly chooses 90°/270° for repeated occurrences,
+  asserts distinct persisted logical pins with the same region, and retains the
+  existing all-page inspection, separate confirmation and fresh historical-pin
+  checks. Local orientation/confirmation checks: 19 passed in 30.75 seconds;
+  native execution remains pending. Bounded browser-only review found no blocking
+  findings; the prior service and UI reviews were not restarted.
+
 ## Split integration and merge-batch reconciliation
 
 - PR #102 merged only after exact candidate

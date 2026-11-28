@@ -95,6 +95,8 @@ async function check(mode, origin, id, arrangement, instrument, parts) {
             const revision = await content.locator('select[name="region"]').first().locator('option').nth(1).getAttribute('value');
             await content.locator('select[name="region"]').nth(0).selectOption(revision);
             await content.locator('select[name="region"]').nth(1).selectOption(revision);
+            await content.locator('select[name="orientation"]').nth(0).selectOption("90");
+            await content.locator('select[name="orientation"]').nth(1).selectOption("270");
             await content.locator('button').click();
             await page.getByText("Inhaltsvorschlag gespeichert – noch nicht inspiziert oder freigegeben.", { exact: true }).waitFor();
         } else if (mode === "region") {
