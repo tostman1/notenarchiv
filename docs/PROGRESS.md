@@ -6,8 +6,8 @@
   passed run `46197364918`. PR #103 merged after reviewed exact candidate
   `d11413cddc721762ee44e7477ca388fd10947cb7` passed Foundation, Container and
   Windows including native merge/history browser assertions.
-- Main merge `db1956c289603a837ea4403f83fd5ed70ca3f8fd` is undergoing exact
-  post-merge verification in run `46199937064`; no Main-success claim yet.
+- Main merge `db1956c289603a837ea4403f83fd5ed70ca3f8fd` passed exact
+  post-merge verification in run `46199937064`: Foundation, Container and Windows.
 - Independent follow-up branch adds explicit per-occurrence quarter-turns to the
   existing saved region-content proposal model. Matching region/orientation pairs
   share a logical pin; repeated regions with different rotations have distinct
