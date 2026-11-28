@@ -11,6 +11,10 @@
   post-merge verification in run `46197364918`. It is not yet verified Main.
   The merge-editor batch incorporates the reviewed split corrections and retains
   its separately reviewed history assertions. Entries below preserve prior evidence.
+- After reconciliation, 58 merge/split/editor/review/traceability tests passed in
+  37.77 seconds. Reuse the completed combined regression and resolved cumulative
+  service/UI/browser reviews; no full suite is repeated for verified upstream
+  fixture corrections. Final exact-head integration CI remains mandatory.
 
 ## Merge batch combined local verification
 
