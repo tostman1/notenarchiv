@@ -1,5 +1,19 @@
 # Progress record
 
+## Merge batch combined local verification
+
+- Combined local checks at `9d016a26ece616463573713513f3ba9909bd8208`
+  completed: 1521 passed, 161 skipped, two failed in 1680.47 seconds.
+  Both failures are the existing source-reader symlink-fixture `WinError 1314`
+  setup errors (lines 77/221); no application assertion was reached in those cases.
+  This is not an all-green local result. Ruff check/format (425 files), requirements
+  consistency, Django checks and migration drift passed. No suite was restarted.
+- PR #102 corrected head `eff689ea633edb14e596c05f0185a1745b1191e9`
+  failed run `46165236203` in the earlier region scenario: OCR excerpt HTTP 404
+  followed by image decode failure. The split count assertions were not reached.
+  Sanitized responses do not establish the internal exception; no merge is allowed
+  until the exact corrected candidate passes all required gates.
+
 ## Merge browser/history follow-up — integration pending
 
 - PR #102 remains unmerged; its corrected frozen candidate is
