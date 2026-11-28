@@ -1,5 +1,19 @@
 # Progress record
 
+## Temporary rotated inspection sequences — independent follow-up
+
+- PR #104 freezes saved-occurrence rotation candidate
+  `4784e799c95f3f5304e4f4733a36c4a3aaf35742`; exact Foundation, Container and
+  Windows verification is running. The candidate is unchanged.
+- Independent branch adds optional per-slot quarter-turns to temporary GET-only
+  inspection sequences. Empty slots retain pairing; viewer document URLs pin both
+  ordered region revisions and rotations. No saved logical revisions, assignments,
+  inspection or approvals are created. Existing no-rotation callers retain zero.
+- 28 targeted rotation/preview checks passed in 39.41 seconds, including actual
+  PDF rotations, rejected malformed pairing, private responses and unchanged
+  source bytes. Bounded independent delta review found no blocking findings; native browser and
+  final combined integration verification remain required.
+
 ## Explicit occurrence orientation — local development checkpoint
 
 - Combined local verification at implementation checkpoint

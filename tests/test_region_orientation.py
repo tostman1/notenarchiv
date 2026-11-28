@@ -77,3 +77,40 @@ def test_rotation_post_preserves_empty_slot_alignment_or_rejects_malformed_slots
     else:
         assert not edition.revisions.exists() and not m.LogicalPageRevision.objects.exists()
     assert not m.ContentInspection.objects.exists() and not m.ContentConfirmation.objects.exists()
+
+
+@pytest.mark.django_db
+def test_temporary_rotated_preview_preserves_query_pins_without_writes(region_preview, client):  # noqa: F811
+    from urllib.parse import urlencode
+
+    file, regions, target = region_preview
+    original = target.read_bytes()
+    query = urlencode(
+        [
+            ("region", str(regions[1].pk)),
+            ("region", ""),
+            ("region", str(regions[1].pk)),
+            ("orientation", "90"),
+            ("orientation", "180"),
+            ("orientation", "270"),
+        ]
+    )
+    url = reverse("archive_preview:region_sequence_viewer", args=[file.pk])
+    viewer = client.get(url + "?" + query)
+    assert viewer.status_code == 200 and viewer.context["sequence_count"] == 2
+    output = client.get(viewer.context["export_document_url"])
+    assert output.status_code == 200 and output["Cache-Control"] == "private, no-store"
+    assert [page.rotation for page in PdfReader(BytesIO(output.content)).pages] == [90, 270]
+    assert target.read_bytes() == original
+    assert not m.LogicalPageRevision.objects.exists()
+    assert not m.ContentInspection.objects.exists() and not m.ContentConfirmation.objects.exists()
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize("rotation_query", ["orientation=45", "orientation=90&orientation=270", "orientation=NaN"])
+def test_temporary_preview_rejects_invalid_rotation_pairing(region_preview, client, rotation_query):  # noqa: F811
+    file, regions, _ = region_preview
+    query = f"region={regions[1].pk}&{rotation_query}"
+    for name in ("region_sequence_viewer", "region_sequence_document"):
+        assert client.get(reverse(f"archive_preview:{name}", args=[file.pk]) + "?" + query).status_code == 404
+    assert not m.LogicalPageRevision.objects.exists()
