@@ -2,6 +2,18 @@
 
 ## Explicit occurrence orientation — local development checkpoint
 
+- Combined local verification at implementation checkpoint
+  `96ae63aa8f85fb041d455933387658eff2ab706b` completed: **1533 passed,
+  161 skipped, two failed** in 1566.64 seconds. Both failures are existing
+  `tests/test_source_reader.py` symlink-fixture setup failures (lines 77 and 221,
+  Windows `WinError 1314`) before application assertions. This is not an all-green
+  local result; no tests or protections were weakened. Ruff check/format (426
+  files), requirements (119 definitions/61 aliases), Django checks and migration
+  consistency passed. Only documentation changed after that implementation.
+- Independent bounded service, UI and browser delta reviews found no remaining
+  blocking findings. Final exact-candidate integration CI, including native
+  browser rotation/inspection/confirmation coverage, remains required.
+
 - PR #102 exact post-Main `cf8a7d6e2c4129a78877432be289f433b7d62a2a`
   passed run `46197364918`. PR #103 merged after reviewed exact candidate
   `d11413cddc721762ee44e7477ca388fd10947cb7` passed Foundation, Container and
