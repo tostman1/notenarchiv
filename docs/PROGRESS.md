@@ -1,5 +1,72 @@
 # Progress record
 
+## Split integration and merge-batch reconciliation
+
+- PR #102 merged only after exact candidate
+  `9fc81e0b6589ae7d4443d893b4cbe75b0e223d07` passed Foundation, Container and
+  Windows, including native browser checks. Independent split and diagnostic
+  reviews have no unresolved findings. Earlier preview failures remain unproven
+  internally; successful instrumentation does not retroactively establish a cause.
+- Main merge `cf8a7d6e2c4129a78877432be289f433b7d62a2a` is undergoing exact
+  post-merge verification in run `46197364918`. It is not yet verified Main.
+  The merge-editor batch incorporates the reviewed split corrections and retains
+  its separately reviewed history assertions. Entries below preserve prior evidence.
+- After reconciliation, 58 merge/split/editor/review/traceability tests passed in
+  37.77 seconds. Reuse the completed combined regression and resolved cumulative
+  service/UI/browser reviews; no full suite is repeated for verified upstream
+  fixture corrections. Final exact-head integration CI remains mandatory.
+
+## Merge batch combined local verification
+
+- Combined local checks at `9d016a26ece616463573713513f3ba9909bd8208`
+  completed: 1521 passed, 161 skipped, two failed in 1680.47 seconds.
+  Both failures are the existing source-reader symlink-fixture `WinError 1314`
+  setup errors (lines 77/221); no application assertion was reached in those cases.
+  This is not an all-green local result. Ruff check/format (425 files), requirements
+  consistency, Django checks and migration drift passed. No suite was restarted.
+- PR #102 corrected head `eff689ea633edb14e596c05f0185a1745b1191e9`
+  failed run `46165236203` in the earlier region scenario: OCR excerpt HTTP 404
+  followed by image decode failure. The split count assertions were not reached.
+  Sanitized responses do not establish the internal exception; no merge is allowed
+  until the exact corrected candidate passes all required gates.
+
+## Merge browser/history follow-up — integration pending
+
+- PR #102 remains unmerged; its corrected frozen candidate is
+  `eff689ea633edb14e596c05f0185a1745b1191e9`, undergoing exact full CI.
+  The split fixture now waits for response region buttons before exact counts;
+  the original failure cause remains unproven.
+- Merge browser assertions likewise use bounded attached waits. Independent
+  browser review requested fresh persisted-history checks rather than cached ORM
+  objects; the fixture now reloads occurrence/logical pins, inspection/confirmation
+  identities and original/child region geometry after merging.
+- Fixes-only independent follow-up at `9d016a26ece616463573713513f3ba9909bd8208`
+  verified fresh persisted lookups and actual model fields with no remaining
+  concrete finding. This does not establish native browser or CI success.
+- 58 targeted merge, split/editor, review and traceability checks passed; Ruff
+  check/format passed (425 files). Native browser execution remains pending.
+  German guidance and MA-061 distinguish current integration from local merge work;
+  all manual acceptance cases remain unexecuted.
+
+## Conservative region merge foundation — in progress
+
+- PR #102 freezes split candidate `ba0ebb61f72e7e5b04296149d341ef30cc294b3b`
+  for exact Foundation/Container/Windows verification. Independent follow-up work
+  proceeds on `feat/region-merge-editor` without modifying that candidate.
+- Added explicit merging of two current, exactly adjacent rectangles on the same
+  exact source page into a new identity. Reject gaps, overlap and nonrectangular
+  unions; retain existing revisions, content pins and approvals.
+- Independent bounded review identified coordinate round-trip precision loss and
+  malformed UUID-type handling. Persist the exact canonical union directly under
+  the writer fence, recheck publication health/file pins, and normalize UUIDs before
+  lookup. Focused merge/split/editor tests: 37 passed, including all four rotations,
+  offset CropBox/UserUnit, decimal-edge preservation and malformed input rejection.
+  Follow-up review confirmed both findings resolved. Added a separate authenticated,
+  CSRF-protected merge form with current revision choices and explicit acknowledgement;
+  it cannot impose required fields on OCR/save/split actions. Independent UI review
+  found no concrete blocker. Focused merge/split/review UI checks: 41 passed.
+  Native coverage now checks split-child merging into a new identity while retaining
+  prior confirmed references; execution and final integration remain pending.
 ## Repeated preview failure — bounded synthetic diagnostics
 
 - Corrected PR #102 head `eff689ea633edb14e596c05f0185a1745b1191e9`
