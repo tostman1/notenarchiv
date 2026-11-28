@@ -14,6 +14,12 @@
   source bytes. Bounded independent delta review found no blocking findings; native browser and
   final combined integration verification remain required.
 
+- Browser delta scopes region selectors by name to avoid newly interleaved
+  rotation controls, selects 90°/270°, and checks the rendered two-page viewer's
+  exact pinned orientation query. Bounded browser-only review found no findings;
+  33 local rotation/preview/traceability checks passed in 41.69 seconds. Native
+  execution is still pending, not inferred from static review.
+
 ## Explicit occurrence orientation — local development checkpoint
 
 - Combined local verification at implementation checkpoint
