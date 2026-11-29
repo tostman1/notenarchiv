@@ -1,5 +1,57 @@
 # Progress record
 
+## PR #104 integration reconciliation
+
+- Reviewed exact head `57e1ca854ca524043e1cd92463067eb63e674f3d` passed
+  Foundation, Container and Windows and was merged. Main
+  `d2f72eedf9962c784cb38989123efa56473a08cb` is undergoing exact post-merge
+  verification in run `46238935932`; success is not yet established.
+- The following checkpoint entries retain their chronological pending statuses.
+  Temporary rotation implementation and completed local evidence are preserved;
+  the verified parent correction is incorporated without history rewriting.
+
+## Temporary rotated sequence — strengthened inspection regression
+
+- Combined local verification at `50c2ce4` completed: **1538 passed, 161 skipped,
+  two failed** in 1629.31 seconds. Both failures are the existing Windows
+  `WinError 1314` symlink-fixture setup failures in `tests/test_source_reader.py`
+  (lines 77 and 221), before application assertions. This is not an all-green
+  local result; no tests were weakened. Ruff check/format (426 files), requirements
+  (119 definitions/61 aliases), Django checks and migration consistency passed.
+  Two preceding commands stopped before pytest (format preflight, then an empty
+  commit); no completed regression suite was restarted.
+
+- Added an actual protected-PDF regression combining distinct historical region
+  sizes, explicit order, repeated occurrences and exact 90°/180°/270° turns.
+  The initial assertion incorrectly assumed the shared fixture had a smaller
+  region; the test now explicitly creates that immutable revision. All 17
+  orientation tests passed in 27.47 seconds. Source bytes, logical rows,
+  inspection and confirmation remain unchanged by this temporary preview.
+- PR #104's corrected candidate is frozen at
+  `57e1ca854ca524043e1cd92463067eb63e674f3d` with exact CI pending. The correction
+  serializes synthetic preview transport responses without retries or application
+  guard changes; delayed-document routing retains that serialization via fallback.
+
+## Temporary rotated inspection sequences — independent follow-up
+
+- PR #104 freezes saved-occurrence rotation candidate
+  `4784e799c95f3f5304e4f4733a36c4a3aaf35742`; exact Foundation, Container and
+  Windows verification is running. The candidate is unchanged.
+- Independent branch adds optional per-slot quarter-turns to temporary GET-only
+  inspection sequences. Empty slots retain pairing; viewer document URLs pin both
+  ordered region revisions and rotations. No saved logical revisions, assignments,
+  inspection or approvals are created. Existing no-rotation callers retain zero.
+- 28 targeted rotation/preview checks passed in 39.41 seconds, including actual
+  PDF rotations, rejected malformed pairing, private responses and unchanged
+  source bytes. Bounded independent delta review found no blocking findings; native browser and
+  final combined integration verification remain required.
+
+- Browser delta scopes region selectors by name to avoid newly interleaved
+  rotation controls, selects 90°/270°, and checks the rendered two-page viewer's
+  exact pinned orientation query. Bounded browser-only review found no findings;
+  33 local rotation/preview/traceability checks passed in 41.69 seconds. Native
+  execution is still pending, not inferred from static review.
+
 ## PR #104 — confirmed synthetic preview contention correction
 
 - Exact candidate `4784e799c95f3f5304e4f4733a36c4a3aaf35742` failed

@@ -2,6 +2,13 @@
 
 ## Drehung einzelner Inhaltsplätze
 
+Die unabhängige, unbestätigte Regionsvorschau erhält im Folgepaket ebenfalls eine
+eigene Vorschaudrehung pro Platz. Diese reine Vorschau speichert keine logischen
+Seiten und ersetzt weder einen gespeicherten Inhaltsvorschlag noch dessen Prüfung.
+Leere Plätze übertragen ihre Drehung nicht; wiederholte Regionen können in der
+Vorschau verschieden gedreht werden. Die Erweiterung ist lokal getestet, noch
+nicht in der abschließenden Integrations-CI verifiziert.
+
 Im getrennten Formular „Regionsfolge als musikalischen Inhaltsvorschlag speichern“
 hat jeder Inhaltsplatz eine eigene Drehung im Uhrzeigersinn: 0°, 90°, 180° oder
 270°. Leere Plätze werden ausgelassen; ihre Drehung wird nicht auf den nächsten

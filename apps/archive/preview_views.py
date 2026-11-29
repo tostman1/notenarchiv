@@ -74,10 +74,26 @@ def region_excerpt(request, file, revision_id):
 
 
 def _sequence_ids(request):
+    return _sequence_selection(request)[0]
+
+
+def _sequence_selection(request):
     values = request.GET.getlist("region")
     if len(values) > 16 or any(len(value) > 36 for value in values):
         raise Http404
-    return [value for value in values if value]
+    rotations = request.GET.getlist("orientation")
+    if rotations and len(rotations) != len(values):
+        raise Http404
+    selected = []
+    orientations = []
+    for index, value in enumerate(values):
+        if value:
+            rotation = rotations[index] if rotations else "0"
+            if rotation not in ("0", "90", "180", "270"):
+                raise Http404
+            selected.append(value)
+            orientations.append(int(rotation))
+    return selected, orientations
 
 
 @protected_preview
@@ -87,7 +103,7 @@ def region_sequence_viewer(request, file):
 
     from apps.archive.models import PageRegionRevision
 
-    values = _sequence_ids(request)
+    values, orientations = _sequence_selection(request)
     try:
         identifiers = [UUID(value) for value in values]
     except ValueError:
@@ -106,7 +122,9 @@ def region_sequence_viewer(request, file):
         "archive/region_sequence_preview.html",
         {
             "file": file,
-            "export_document_url": document_url + "?" + urlencode([("region", value) for value in values]),
+            "export_document_url": document_url
+            + "?"
+            + urlencode([("region", value) for value in values] + [("orientation", value) for value in orientations]),
             "sequence_count": len(values),
         },
     )
@@ -212,7 +230,8 @@ def content_proposal_document(request, file, revision_id):
 
 @protected_preview
 def region_sequence_document(request, file):
-    output = services.region_sequence(file, _sequence_ids(request))
+    values, orientations = _sequence_selection(request)
+    output = services.region_sequence(file, values, orientations=orientations)
     response = HttpResponse(output, content_type="application/pdf")
     response["Content-Disposition"] = 'attachment; filename="unconfirmed-inspection-preview.pdf"'
     response["Content-Security-Policy"] = "sandbox; default-src 'none'"
