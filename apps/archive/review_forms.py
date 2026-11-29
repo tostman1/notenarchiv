@@ -187,7 +187,9 @@ class WholePageContentForm(RegionContentForm):
     page_numbers = forms.CharField(
         label=_("Originalseiten in gewünschter Reihenfolge"),
         max_length=2000,
-        help_text=_("Seitennummern durch Kommas trennen, z. B. 1,2,3. Wiederholungen sind ausdrücklich möglich."),
+        help_text=_(
+            "Seiten oder aufsteigende Bereiche durch Kommas trennen, z. B. 1-25,27,27. Wiederholungen bleiben erhalten."
+        ),
     )
     orientation = forms.TypedChoiceField(
         label=_("Drehung aller ausgewählten Seiten im Uhrzeigersinn"),
@@ -198,13 +200,19 @@ class WholePageContentForm(RegionContentForm):
 
     def clean_page_numbers(self):
         tokens = self.cleaned_data["page_numbers"].split(",")
-        if not 1 <= len(tokens) <= 500 or any(
-            not token.strip().isascii() or not token.strip().isdigit() or len(token.strip()) > 3 for token in tokens
-        ):
+        if not 1 <= len(tokens) <= 500:
             raise forms.ValidationError(_("Eine bis 500 explizite Seitennummern angeben."))
-        numbers = [int(token.strip()) for token in tokens]
-        if any(not 1 <= number <= 500 for number in numbers):
-            raise forms.ValidationError(_("Seitennummern müssen zwischen 1 und 500 liegen."))
+        numbers = []
+        for token in tokens:
+            endpoints = [value.strip() for value in token.strip().split("-")]
+            if len(endpoints) not in (1, 2) or any(
+                not value.isascii() or not value.isdigit() or len(value) > 3 for value in endpoints
+            ):
+                raise forms.ValidationError(_("Explizite Seiten oder aufsteigende Seitenbereiche angeben."))
+            start, end = int(endpoints[0]), int(endpoints[-1])
+            if not 1 <= start <= end <= 500 or len(numbers) + end - start + 1 > 500:
+                raise forms.ValidationError(_("Eine bis 500 Seiten zwischen 1 und 500 auswählen."))
+            numbers.extend(range(start, end + 1))
         return [number - 1 for number in numbers]
 
 
