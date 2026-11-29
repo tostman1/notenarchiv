@@ -12,6 +12,47 @@ from tests.test_editions import edition_inputs as legacy_inputs
 edition_inputs = legacy_inputs
 
 
+@pytest.mark.django_db
+def test_repeated_occurrences_verify_each_publication_once_per_action(edition_inputs, monkeypatch):
+    from apps.archive import content_services
+
+    identity, _, logical, file = edition(edition_inputs)
+    proposal = propose_content(identity.pk, expected_number=0, inputs=[(logical.pk, file.pk)] * 125)
+    original = content_services.verify_publication
+    calls = []
+
+    def verify(publication):
+        calls.append(publication.pk)
+        return original(publication)
+
+    monkeypatch.setattr(content_services, "verify_publication", verify)
+    inspection = inspect_content(
+        proposal.pk, actor=edition_inputs[0], expected_fingerprint=proposal.fingerprint, visually_reviewed=True
+    )
+    assert calls == [file.pk]
+    confirm_content(inspection.pk, actor=edition_inputs[0])
+    assert calls == [file.pk, file.pk]
+    resolved = confirmed_content_edition(identity.pk)
+    assert len(resolved.inputs) == 125
+    assert len({item.occurrence_id for item in resolved.inputs}) == 125
+    assert calls == [file.pk, file.pk, file.pk]
+    confirmed_content_edition(identity.pk, verify=False)
+    assert calls == [file.pk, file.pk, file.pk]
+
+
+@pytest.mark.django_db
+def test_confirmation_rechecks_bytes_after_repeated_occurrence_inspection(edition_inputs, settings):
+    identity, _, logical, file = edition(edition_inputs)
+    proposal = propose_content(identity.pk, expected_number=0, inputs=[(logical.pk, file.pk)] * 3)
+    inspection = inspect_content(
+        proposal.pk, actor=edition_inputs[0], expected_fingerprint=proposal.fingerprint, visually_reviewed=True
+    )
+    (settings.CURATED_DIR / file.relative_path).write_bytes(b"synthetic changed after inspection")
+    with pytest.raises(ValidationError, match="integrity"):
+        confirm_content(inspection.pk, actor=edition_inputs[0])
+    assert not m.ContentConfirmation.objects.exists()
+
+
 def edition(fixture):
     _, arrangement, parts, file, _, _ = fixture
     source = file.source_version.pages.order_by("page_index").first()
@@ -91,7 +132,9 @@ def test_corrupt_bytes_never_receive_content_inspection(edition_inputs, settings
 
 
 @pytest.mark.django_db
-def test_multi_source_partial_approval_preserves_unknown_whole_file(edition_inputs):
+def test_multi_source_partial_approval_preserves_unknown_whole_file(edition_inputs, monkeypatch):
+    from apps.archive import content_services
+
     actor, arrangement, parts, _, _, make = edition_inputs
     sources = [make(30, confirmed=False), make(31, confirmed=False)]
     logical = []
@@ -109,10 +152,20 @@ def test_multi_source_partial_approval_preserves_unknown_whole_file(edition_inpu
         expected_number=0,
         inputs=[(logical[1].pk, sources[1].pk), (logical[0].pk, sources[0].pk)],
     )
+    original = content_services.verify_publication
+    calls = []
+
+    def verify(file):
+        calls.append(file.pk)
+        return original(file)
+
+    monkeypatch.setattr(content_services, "verify_publication", verify)
     inspection = inspect_content(
         proposal.pk, actor=actor, expected_fingerprint=proposal.fingerprint, visually_reviewed=True
     )
+    assert calls == [sources[1].pk, sources[0].pk]
     confirm_content(inspection.pk, actor=actor)
+    assert calls == [sources[1].pk, sources[0].pk] * 2
     result = confirmed_content_edition(identity.pk)
     assert [item.file_id for item in result.inputs] == [sources[1].pk, sources[0].pk]
     assert [item.source_version_id for item in result.inputs] == [

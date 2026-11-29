@@ -127,8 +127,7 @@ def legacy_content_edition(assignment_id, *, using="default", verify=True):
 
 def confirmed_content_edition(edition_id, *, using="default", verify=True):
     """Uniform ordered inputs, pinned to a currently eligible inspected revision."""
-    from apps.archive.content_services import _latest
-    from apps.archive.library_services import verify_publication
+    from apps.archive.content_services import _latest, _verify_publications
 
     edition = (
         m.ContentEdition.objects.using(using).select_related("arrangement__work", "part__instrument").get(pk=edition_id)
@@ -148,11 +147,12 @@ def confirmed_content_edition(edition_id, *, using="default", verify=True):
         or not m.ContentConfirmation.objects.using(using).filter(inspection__revision=revision).exists()
     ):
         raise ValidationError("The current content revision requires explicit confirmation.")
+    references = sorted(_latest(revision, using), key=lambda item: item.sequence)
+    if verify:
+        _verify_publications(references)
     inputs = []
-    for ref in sorted(_latest(revision, using), key=lambda item: item.sequence):
+    for ref in references:
         file = ref.archive_file
-        if verify and not verify_publication(file):
-            raise ValidationError("Content input failed integrity verification.")
         logical = ref.logical_page_revision
         page = logical.source_page if logical.source_page_id else logical.region_revision.region.source_page
         inputs.append(

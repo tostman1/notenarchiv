@@ -160,7 +160,9 @@ def test_whole_page_authoring_is_explicit_and_uses_pinned_preview(region_preview
     assert edition.revisions.count() == 1
 
 
-@pytest.mark.parametrize("text", ["", "0", "501", "1,,2", "1.5", "١", "1," * 500 + "1"])
+@pytest.mark.parametrize(
+    "text", ["", "0", "501", "1,,2", "1.5", "١", "1," * 500 + "1", "3-1", "1-501", "1-500,1", "1-2-3", "-1"]
+)
 def test_whole_page_form_rejects_invalid_page_numbers(text):
     from apps.archive.review_forms import WholePageContentForm
 
@@ -169,3 +171,19 @@ def test_whole_page_form_rejects_invalid_page_numbers(text):
     form.cleaned_data = {"page_numbers": text}
     with pytest.raises(ValidationError):
         form.clean_page_numbers()
+
+
+@pytest.mark.parametrize(
+    "text,expected",
+    [
+        ("1-3,2,5-6", [0, 1, 2, 1, 4, 5]),
+        (" 2 - 3 ,1", [1, 2, 0]),
+        ("1-500", list(range(500))),
+    ],
+)
+def test_whole_page_ranges_preserve_explicit_order_repeats_and_bounds(text, expected):
+    from apps.archive.review_forms import WholePageContentForm
+
+    form = WholePageContentForm.__new__(WholePageContentForm)
+    form.cleaned_data = {"page_numbers": text}
+    assert form.clean_page_numbers() == expected

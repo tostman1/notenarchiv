@@ -201,6 +201,12 @@ gemischte Bearbeitungsmaske ist noch nicht verfügbar. Physische Druck- und
 NAS-Abnahme bleiben getrennte Schritte.
 # Gemischte Originalseiten und Regionen
 
+Für intakte Bücher akzeptiert die Originalseitenfolge auch ausdrücklich angegebene
+aufsteigende Bereiche, etwa `1-25,27,27`. Reihenfolge und Wiederholungen bleiben
+erhalten; höchstens 500 Vorkommen werden ausgewählt. Absteigende, ungültige oder
+überlange Bereiche werden abgewiesen. Dies teilt keine Originalseite und erzeugt
+keine automatische Sichtprüfung oder Freigabe.
+
 Unter „Originalseiten und Regionen ausdrücklich kombinieren“ können bis zu acht
 Positionen als ganze Originalseite oder aktuelle Regionsversion gewählt werden.
 Leere Plätze werden ausgelassen; Reihenfolge, Wiederholungen und die Drehung jeder

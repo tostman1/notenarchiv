@@ -1,5 +1,44 @@
 # Progress record
 
+## Intact booklet authoring convenience — independent continuation
+
+- Combined local verification at `405b5bd` completed: 1603 passed, 161 skipped
+  and two existing Windows symlink fixture setup failures (`WinError 1314`,
+  `tests/test_source_reader.py:77,221`) in 1673.20 seconds. This is not all-green
+  local verification. Ruff check/format (431 files), requirements (119 definitions,
+  61 aliases), Django checks and migration consistency passed. No tests or
+  safeguards were weakened; final exact-head integration CI remains required.
+
+- Inspection and confirmation now hash-check each distinct publication/revision
+  once per action instead of once per occurrence. Every reference still receives
+  existing metadata/current-input validation; no verification is cached across
+  actions. A 125-occurrence regression checks one source read per action,
+  multi-source coverage checks every distinct file, and changed bytes after
+  inspection still prevent confirmation. Bounded independent review found no
+  concrete blocker. Final focused confirmation/input/preview checks passed
+  23 tests in 47.94 seconds; this increment has no separate full-suite or CI run.
+- Verified content resolution uses the same per-action integrity boundary while
+  preserving all ordered occurrence identities and its post-verification
+  eligibility recheck. `verify=False` retains its existing behavior. Twelve
+  focused confirmation/input tests passed in 38.91 seconds. Final cumulative
+  integration and native range-browser checks remain pending.
+
+- Main #107 `26143a0cface3d70837f68dfef8fe612cdc20eb9` passed exact run
+  `46250844536` (Foundation, Container and Windows).
+- PR #108 exact candidate `2ea968319d0125332113f5836c8caf9a111943c2`
+  passed Foundation, Container and Windows and was reviewed/merged. Main
+  `d00c13f896b8668ed5f726af90d084bce108b624` passed exact post-merge
+  verification in run `46254634451` (Foundation, Container and Windows).
+  Independent branch `feat/content-workflow-continuation`
+  accepts bounded explicit ascending page ranges for intact booklets; order,
+  repeats and the 500-occurrence ceiling remain enforced. Thirty-four focused
+  tests passed in 21.70 seconds. No source modification or approval shortcut.
+- Bounded read-only range-parser review found no concrete blocker. The existing
+  intact-page native fixture now enters `2,1-2`, retaining its asserted order
+  `[1,0,1]`, rotations and absence of region/approval writes. Forty-eight focused
+  whole-page/review tests passed in 32.80 seconds; native range execution remains
+  pending a later cohesive integration boundary.
+
 ## Explicit mixed occurrence authoring — independent follow-up
 
 - Branch `feat/mixed-content-authoring` adds explicit whole-page/region slots,
@@ -12,8 +51,8 @@
   coverage has been added but not executed locally; final integration remains open.
 - PR #107 passed exact candidate `b42df18eaae01f6cb796d55709570493828ef7ab`
   (Foundation, Container and Windows) and was independently reviewed/merged.
-  Main `26143a0cface3d70837f68dfef8fe612cdc20eb9` is undergoing exact post-merge
-  verification in run `46250844536`; no success is claimed for that run yet.
+  Main `26143a0cface3d70837f68dfef8fe612cdc20eb9` passed exact post-merge
+  verification in run `46250844536` (Foundation, Container and Windows).
   Main #106 exact post-merge verification
   succeeded at `268fd175a3b21cc2f3e2b0244ab8f1fe5ada3463`, run `46248616496`,
   including Foundation, Container and Windows.

@@ -115,7 +115,7 @@ async function check(mode, origin, id, arrangement, instrument, parts) {
             const form = page.locator('form:has(input[value="whole_page_content"])');
             await form.locator('[name="edition"]').selectOption({ index: 1 });
             await form.locator('[name="expected_edition_number"]').fill("1");
-            await form.locator('[name="page_numbers"]').fill("2,1,2");
+            await form.locator('[name="page_numbers"]').fill("2,1-2");
             await form.locator('[name="orientation"]').selectOption("180");
             await form.locator('button').click();
             await page.getByRole("link", { name: "Inhaltsvorschlag ansehen – Revision 2", exact: true }).click();

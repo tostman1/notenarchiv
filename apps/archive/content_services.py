@@ -103,12 +103,22 @@ def propose_content(edition_id, *, expected_number, inputs, using="default"):
         return revision
 
 
+def _verify_publications(references):
+    """Verify every distinct publication once per action, never cache across actions."""
+    verified = set()
+    for ref in references:
+        file = ref.archive_file
+        key = (file.pk, ref.file_revision)
+        if key not in verified:
+            if not verify_publication(file):
+                raise ValidationError("Content input failed integrity verification.")
+            verified.add(key)
+
+
 def inspect_content(revision_id, *, actor, expected_fingerprint, visually_reviewed, using="default"):
     """Caller presents exact source context and all occurrences before attestation."""
     initial = m.ContentEditionRevision.objects.using(using).get(pk=revision_id)
-    for ref in _latest(initial, using):
-        if not verify_publication(ref.archive_file):
-            raise ValidationError("Content input failed integrity verification.")
+    _verify_publications(_latest(initial, using))
     with transaction.atomic(using=using):
         _lock_edition(initial.edition_id, using)
         revision = m.ContentEditionRevision.objects.using(using).get(pk=revision_id)
@@ -125,9 +135,7 @@ def inspect_content(revision_id, *, actor, expected_fingerprint, visually_review
 
 def confirm_content(inspection_id, *, actor, using="default"):
     initial = m.ContentInspection.objects.using(using).select_related("revision").get(pk=inspection_id)
-    for ref in _latest(initial.revision, using):
-        if not verify_publication(ref.archive_file):
-            raise ValidationError("Content input failed integrity verification.")
+    _verify_publications(_latest(initial.revision, using))
     with transaction.atomic(using=using):
         _lock_edition(initial.revision.edition_id, using)
         inspection = m.ContentInspection.objects.using(using).select_related("revision").get(pk=inspection_id)

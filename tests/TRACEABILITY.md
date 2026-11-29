@@ -1,5 +1,16 @@
 # Implemented acceptance traceability
 
+## Intact booklet ranges and per-action integrity work (local continuation)
+
+AR-25, AR-13 and SC-06: `tests/test_whole_page_sequences.py` covers explicit
+ascending ranges, preserved order/repeats, malformed ranges and the 500-occurrence
+ceiling. `tests/test_content_confirmation.py` checks a 125-occurrence proposal:
+each distinct publication is verified once per inspection, confirmation and
+verified resolution, never cached between actions. Every reference retains its
+metadata/current-input checks and unique occurrence identity. Separate source
+files are all verified; changed bytes after inspection prevent confirmation.
+These are deterministic synthetic tests, not manual booklet or NAS acceptance.
+
 - Partial AR-20/21, CAT-05/06 and SC-05 mixed occurrence authoring:
   `tests/test_mixed_sequence_services.py` covers explicit order/repeats/rotations,
   malformed inputs, rollback, stale region/file pins, publication-health races,
