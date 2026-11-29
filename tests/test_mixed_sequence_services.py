@@ -171,6 +171,41 @@ def test_publication_health_is_rechecked_after_verified_read(region_preview, mon
 
 
 @pytest.mark.django_db
+@pytest.mark.parametrize(
+    "selection,rotation",
+    [
+        (["page:0"], ["0"]),
+        (["page:501"], ["0"]),
+        (["region:invalid"], ["0"]),
+        (["page:1"], ["45"]),
+        (["page:1"], []),
+        ([""] * 8, ["0"] * 8),
+        (["page:1"] * 17, ["0"] * 17),
+    ],
+)
+def test_malformed_http_slots_create_no_proposal(region_preview, selection, rotation):  # noqa: F811
+    from django.http import QueryDict
+
+    from apps.archive.review_forms import MixedContentForm
+
+    file, regions, _target = region_preview
+    first = propose(file, [regions[1]])
+    data = QueryDict("", mutable=True)
+    data.update(
+        {
+            "edition": str(first.edition_id),
+            "expected_edition_number": "1",
+            "expected_file_revision": str(file.revision),
+            "source_version_id": str(file.source_version_id),
+        }
+    )
+    data.setlist("selection", selection)
+    data.setlist("mixed_orientation", rotation)
+    assert not MixedContentForm(data).is_valid()
+    assert first.edition.revisions.count() == 1
+
+
+@pytest.mark.django_db
 def test_stale_region_and_file_pins_reject_new_authoring(region_preview):  # noqa: F811
     from apps.archive.content_geometry_services import append_region
 

@@ -84,6 +84,24 @@ async function check(mode, origin, id, arrangement, instrument, parts) {
             await page.locator('[data-region-number="2"]').waitFor({ state: "attached", timeout: 15000 });
             assert.equal(await page.locator('[data-region-number="1"]').count(), 2);
             assert.equal(await page.locator('[data-region-number="2"]').count(), 1);
+        } else if (mode === "mixed-authoring") {
+            await page.getByText("Originalseiten und Regionen ausdrücklich kombinieren", { exact: true }).click();
+            const form = page.locator('#mixed-content');
+            await form.locator('[name="edition"]').selectOption({ index: 1 });
+            await form.locator('[name="expected_edition_number"]').fill("3");
+            await form.locator('[name="selection"]').nth(0).selectOption("page:2");
+            const regionValue = await form.locator('[name="selection"]').nth(1).locator('option[value^="region:"]').first().getAttribute('value');
+            await form.locator('[name="selection"]').nth(1).selectOption(regionValue);
+            await form.locator('[name="selection"]').nth(2).selectOption("page:2");
+            for (const [index, rotation] of [[0, "90"], [1, "0"], [2, "270"]]) {
+                await form.locator('[name="mixed_orientation"]').nth(index).selectOption(rotation);
+            }
+            await form.locator('button').click();
+            await page.getByRole("link", { name: "Inhaltsvorschlag ansehen – Revision 4", exact: true }).click();
+            await page.locator('#pdf-preview[data-rendered="true"]').waitFor();
+            assert.equal(await page.locator('#pdf-count').textContent(), "3");
+            await page.locator('#pdf-next').click();
+            await page.locator('#pdf-preview[data-rendered="true"][data-page="2"]').waitFor();
         } else if (mode === "mixed-preview") {
             await page.getByRole("link", { name: "Inhaltsvorschlag ansehen – Revision 3", exact: true }).click();
             await page.locator('#pdf-preview[data-rendered="true"]').waitFor();

@@ -1,5 +1,18 @@
 # Progress record
 
+## Explicit mixed occurrence authoring — independent follow-up
+
+- Branch `feat/mixed-content-authoring` adds explicit whole-page/region slots,
+  preserving order, repeats and per-occurrence quarter-turns through existing
+  immutable content proposals. No inspection, confirmation or source mutation.
+- Thirty-one focused authoring/review UI tests passed in 34.49 seconds; malformed
+  service inputs, atomic rollback, publication-health races, stale pins, rotation
+  identity and authenticated CSRF-protected slot alignment are covered. Bounded
+  independent review found no concrete blocker. Native browser authoring/navigation
+  coverage has been added but not executed locally; final integration remains open.
+- PR #107 remains frozen at `b42df18eaae01f6cb796d55709570493828ef7ab`
+  while its exact CI and Main #106 post-merge verification run independently.
+
 ## Mixed pinned inspection previews — independent follow-up
 
 - Combined local verification at `608d94a` completed: 1569 passed, 161 skipped
