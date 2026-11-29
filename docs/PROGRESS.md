@@ -11,7 +11,9 @@
   independent review found no concrete blocker. Native browser authoring/navigation
   coverage has been added but not executed locally; final integration remains open.
 - PR #107 remains frozen at `b42df18eaae01f6cb796d55709570493828ef7ab`
-  while its exact CI and Main #106 post-merge verification run independently.
+  while its exact CI runs independently. Main #106 exact post-merge verification
+  succeeded at `268fd175a3b21cc2f3e2b0244ab8f1fe5ada3463`, run `46248616496`,
+  including Foundation, Container and Windows.
 - Expanded focused verification passed 43 tests in 38.09 seconds, including
   malformed HTTP slot rejection. Ruff check/format passed for 431 files.
   The bounded browser-delta review found no concrete blocker; native execution
@@ -31,8 +33,8 @@
 
 - PR #106 exact candidate `cdb0f1fe06c89e66d16eef99b3830ea8e7d83a07`
   passed Foundation, Container and Windows and was reviewed/merged. Main
-  `268fd175a3b21cc2f3e2b0244ab8f1fe5ada3463` is undergoing exact post-merge
-  verification in run `46248616496`; no Main success is claimed yet.
+  `268fd175a3b21cc2f3e2b0244ab8f1fe5ada3463` passed exact post-merge
+  verification in run `46248616496` (Foundation, Container and Windows).
 
 - This follow-up was developed independently while PR #106 was frozen at
   `cdb0f1fe06c89e66d16eef99b3830ea8e7d83a07`; it did not alter that candidate.
