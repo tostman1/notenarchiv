@@ -2,6 +2,16 @@
 
 ## Intact original-page proposals — next local increment
 
+- Combined local verification at `8236dc923a4f0d1e6379fd8bc34e5ff2947941ab`
+  completed: 1564 passed, 161 skipped and two failures in 1603.63 seconds.
+  Both failures are existing Windows symlink fixture setup failures
+  (`WinError 1314`, `tests/test_source_reader.py:77,221`), before application
+  assertions. This is not an all-green local suite. No test/security gate was
+  weakened. Ruff check/format (428 files), requirements (119 definitions,
+  61 aliases), Django checks and migration consistency passed. Component and
+  browser reviews found no confirmed blocker; exact final CI, including native
+  browser execution, remains required before integration.
+
 - Additional focused coverage verifies same-orientation repeats share an exact
   logical pin while retaining separate occurrences, and invalid preview counts,
   page values and rotations fail before processing. Twenty-six whole-page tests
