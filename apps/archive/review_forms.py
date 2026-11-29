@@ -148,6 +148,41 @@ class RegionContentForm(forms.Form):
         )
 
 
+class MixedContentForm(RegionContentForm):
+    def clean(self):
+        from uuid import UUID
+
+        values = super().clean()
+        selections = self.data.getlist("selection")
+        orientations = self.data.getlist("mixed_orientation")
+        if not 1 <= len(selections) <= 16 or len(orientations) != len(selections):
+            raise forms.ValidationError(_("Eine bis 16 explizite Inhaltspositionen auswählen."))
+        occurrences = []
+        for selection, orientation in zip(selections, orientations, strict=True):
+            if not selection:
+                continue
+            if orientation not in ("0", "90", "180", "270") or len(selection) > 43:
+                raise forms.ValidationError(_("Ungültige Inhaltsposition oder Drehung."))
+            kind, separator, identifier = selection.partition(":")
+            if separator and kind == "page" and identifier.isascii() and identifier.isdigit() and len(identifier) <= 3:
+                page = int(identifier)
+                if not 1 <= page <= 500:
+                    raise forms.ValidationError(_("Originalseite muss zwischen 1 und 500 liegen."))
+                item = {"page": page - 1}
+            elif separator and kind == "region":
+                try:
+                    item = {"region": UUID(identifier)}
+                except ValueError as exc:
+                    raise forms.ValidationError(_("Ungültige Regionsversion.")) from exc
+            else:
+                raise forms.ValidationError(_("Originalseite oder Regionsversion ausdrücklich auswählen."))
+            occurrences.append({**item, "orientation": int(orientation)})
+        if not occurrences:
+            raise forms.ValidationError(_("Mindestens eine Inhaltsposition auswählen."))
+        values["occurrences"] = occurrences
+        return values
+
+
 class WholePageContentForm(RegionContentForm):
     page_numbers = forms.CharField(
         label=_("Originalseiten in gewünschter Reihenfolge"),

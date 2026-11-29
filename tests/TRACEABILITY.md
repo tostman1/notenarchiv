@@ -1,5 +1,12 @@
 # Implemented acceptance traceability
 
+- Partial AR-20/21, CAT-05/06 and SC-05 mixed occurrence authoring:
+  `tests/test_mixed_sequence_services.py` covers explicit order/repeats/rotations,
+  malformed inputs, rollback, stale region/file pins, publication-health races,
+  read-before-transaction and authenticated CSRF/slot alignment. The new
+  `browser/test_review.py` mixed-authoring case is pending final native CI.
+  Saving does not inspect or approve; this is not complete compound acceptance.
+
 ## Explicit occurrence orientation (local follow-up, integration pending)
 
 AR-20/21, CAT-05/06 and SC-05: `tests/test_region_orientation.py` verifies

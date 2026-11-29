@@ -199,3 +199,12 @@ Bereits gespeicherte gemischte Folgen aus ganzen Seiten und Regionen können im
 Folgeinkrement mit höchstens 16 Vorkommen vorgeschaut werden. Eine gemeinsame
 gemischte Bearbeitungsmaske ist noch nicht verfügbar. Physische Druck- und
 NAS-Abnahme bleiben getrennte Schritte.
+# Gemischte Originalseiten und Regionen
+
+Unter „Originalseiten und Regionen ausdrücklich kombinieren“ können bis zu acht
+Positionen als ganze Originalseite oder aktuelle Regionsversion gewählt werden.
+Leere Plätze werden ausgelassen; Reihenfolge, Wiederholungen und die Drehung jeder
+Position bleiben ausdrücklich gespeichert. Ausgabe und aktuelle Vorschlagsrevision
+müssen bewusst gewählt werden. Ein veralteter Quell- oder Regionsstand wird
+abgewiesen. Das Speichern erzeugt nur einen Inhaltsvorschlag: Sichtprüfung und
+musikalische Freigabe bleiben getrennte, ausdrücklich auszuführende Schritte.

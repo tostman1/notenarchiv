@@ -208,6 +208,18 @@ def test_explicit_review_and_canonical_publication_in_browser(settings, tmp_path
     assert not m.ContentConfirmation.objects.filter(inspection__revision=mixed).exists()
     assert m.ContentInspection.objects.count() == m.ContentConfirmation.objects.count() == 1
     assert m.PageRegion.objects.count() == region_count
+    subprocess.run(["node", script, "mixed-authoring", *arguments], check=True, timeout=90)
+    authored = m.ContentEditionRevision.objects.get(edition_id=content.edition_id, number=4)
+    authored_refs = list(authored.references.select_related("logical_page_revision__source_page").order_by("sequence"))
+    assert [entry.logical_page_revision.orientation for entry in authored_refs] == [90, 0, 270]
+    assert authored_refs[0].logical_page_revision.source_page.page_index == 1
+    assert authored_refs[2].logical_page_revision.source_page.page_index == 1
+    assert authored_refs[1].logical_page_revision.region_revision_id is not None
+    assert authored_refs[0].logical_page_revision_id != authored_refs[2].logical_page_revision_id
+    assert not authored.inspections.exists()
+    assert not m.ContentConfirmation.objects.filter(inspection__revision=authored).exists()
+    assert m.ContentInspection.objects.count() == m.ContentConfirmation.objects.count() == 1
+    assert m.PageRegion.objects.count() == region_count
     subprocess.run(["node", script, "inspect", *arguments], check=True, timeout=90)
     file.refresh_from_db()
     assert file.current_proposal.parts.count() == 2 and file.current_proposal.inspections.get().reviewer_id == actor.pk

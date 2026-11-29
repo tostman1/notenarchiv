@@ -1,5 +1,33 @@
 # Progress record
 
+## Explicit mixed occurrence authoring — independent follow-up
+
+- Branch `feat/mixed-content-authoring` adds explicit whole-page/region slots,
+  preserving order, repeats and per-occurrence quarter-turns through existing
+  immutable content proposals. No inspection, confirmation or source mutation.
+- Thirty-one focused authoring/review UI tests passed in 34.49 seconds; malformed
+  service inputs, atomic rollback, publication-health races, stale pins, rotation
+  identity and authenticated CSRF-protected slot alignment are covered. Bounded
+  independent review found no concrete blocker. Native browser authoring/navigation
+  coverage has been added but not executed locally; final integration remains open.
+- PR #107 passed exact candidate `b42df18eaae01f6cb796d55709570493828ef7ab`
+  (Foundation, Container and Windows) and was independently reviewed/merged.
+  Main `26143a0cface3d70837f68dfef8fe612cdc20eb9` is undergoing exact post-merge
+  verification in run `46250844536`; no success is claimed for that run yet.
+  Main #106 exact post-merge verification
+  succeeded at `268fd175a3b21cc2f3e2b0244ab8f1fe5ada3463`, run `46248616496`,
+  including Foundation, Container and Windows.
+- Expanded focused verification passed 43 tests in 38.09 seconds, including
+  malformed HTTP slot rejection. Ruff check/format passed for 431 files.
+  The bounded browser-delta review found no concrete blocker; native execution
+  remains pending. One combined local verification at `bab8ae7` completed:
+  1593 passed, 161 skipped and two existing Windows symlink fixture setup failures
+  (`WinError 1314`, `tests/test_source_reader.py:77,221`) in 1606.71 seconds.
+  This is not all-green local verification. Ruff check/format (431 files),
+  requirements (119 definitions, 61 aliases), Django checks and migration
+  consistency passed. Only documentation changed during the suite; no completed
+  checks or healthy CI operations were restarted and no safeguards were weakened.
+
 ## Mixed pinned inspection previews — independent follow-up
 
 - Combined local verification at `608d94a` completed: 1569 passed, 161 skipped
@@ -13,8 +41,8 @@
 
 - PR #106 exact candidate `cdb0f1fe06c89e66d16eef99b3830ea8e7d83a07`
   passed Foundation, Container and Windows and was reviewed/merged. Main
-  `268fd175a3b21cc2f3e2b0244ab8f1fe5ada3463` is undergoing exact post-merge
-  verification in run `46248616496`; no Main success is claimed yet.
+  `268fd175a3b21cc2f3e2b0244ab8f1fe5ada3463` passed exact post-merge
+  verification in run `46248616496` (Foundation, Container and Windows).
 
 - This follow-up was developed independently while PR #106 was frozen at
   `cdb0f1fe06c89e66d16eef99b3830ea8e7d83a07`; it did not alter that candidate.
