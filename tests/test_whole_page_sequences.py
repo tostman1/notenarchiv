@@ -5,6 +5,7 @@ from io import BytesIO
 import pytest
 from django.contrib.auth import get_user_model
 from django.core.exceptions import ValidationError
+from django.http import Http404
 from django.test import Client
 from django.urls import reverse
 from pypdf import PdfReader
@@ -12,6 +13,7 @@ from pypdf import PdfReader
 from apps.archive import models as m
 from apps.archive import whole_page_sequence_services
 from apps.archive.content_preview_services import proposal_preview
+from apps.archive.preview_services import whole_page_sequence
 from apps.archive.services import ArchiveConflict
 from apps.archive.whole_page_sequence_services import propose_whole_page_sequence
 from apps.catalog import models as c
@@ -53,6 +55,29 @@ def test_intact_page_occurrences_create_no_regions_or_approval(region_preview): 
     output = proposal_preview(file, revision.pk)
     assert [page.rotation for page in PdfReader(BytesIO(output)).pages] == [0, 90]
     assert target.read_bytes() == original
+
+
+@pytest.mark.django_db
+def test_same_orientation_repeats_share_exact_logical_pin(region_preview):  # noqa: F811
+    file, _regions, _target = region_preview
+    revision = propose(file, orientations=[180, 180])
+    references = list(revision.references.order_by("sequence"))
+    assert references[0].pk != references[1].pk
+    assert references[0].logical_page_revision_id == references[1].logical_page_revision_id
+    assert [page.rotation for page in PdfReader(BytesIO(proposal_preview(file, revision.pk))).pages] == [180, 180]
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize(
+    "indices,orientations", [([], None), ([0] * 501, None), ([True], None), ([0], [45]), ([0], [])]
+)
+def test_whole_page_preview_rejects_invalid_limits_before_processing(region_preview, indices, orientations):  # noqa: F811
+    file, _regions, target = region_preview
+    original = target.read_bytes()
+    with pytest.raises(Http404):
+        whole_page_sequence(file, indices, orientations=orientations)
+    assert target.read_bytes() == original
+    assert not m.LogicalPageRevision.objects.exists() and not m.ContentInspection.objects.exists()
 
 
 @pytest.mark.django_db

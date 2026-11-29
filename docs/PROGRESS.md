@@ -2,6 +2,12 @@
 
 ## Intact original-page proposals — next local increment
 
+- Additional focused coverage verifies same-orientation repeats share an exact
+  logical pin while retaining separate occurrences, and invalid preview counts,
+  page values and rotations fail before processing. Twenty-six whole-page tests
+  passed in 24.46 seconds. Prior component/browser reviews remain valid; final
+  combined local verification and exact integration CI are next, not yet green.
+
 - Main `75a433e8b2dce20d70eff6bcdf3c684af152de05` passed exact run
   `46240461862`: Foundation, Container and Windows. No verification wait remains
   active for that integration.
