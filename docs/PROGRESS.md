@@ -1,5 +1,24 @@
 # Progress record
 
+## Intact original-page proposals — next local increment
+
+- PR #105 exact candidate `9f27eaa8c721246d65b27e1c357d7fec237fdf08`
+  passed Foundation, Container and Windows and was merged. Main
+  `75a433e8b2dce20d70eff6bcdf3c684af152de05` is undergoing exact post-merge
+  verification in run `46240461862`; no post-Main success is claimed yet.
+- New local service pins explicit original-page occurrences and quarter-turns
+  through existing logical/content revisions, without creating segmentation
+  regions or inspection/approval. Original geometry, exact source/publication
+  pins and writer-fenced availability checks remain required. Missing pages and
+  stale proposals roll back new logical rows. Twelve focused tests passed in 15.29
+  seconds, including health changes after verified reads. Bounded independent
+  review found no confirmed blockers and identified further coverage opportunities.
+  UI/inspection-preview support
+  for intact-page proposals remains the next increment, not delivered yet.
+- Prior Main `d2f72eedf9962c784cb38989123efa56473a08cb` passed exact run
+  `46238935932` (Foundation, Container and Windows). The newer post-PR #105
+  Main result remains pending as recorded above.
+
 ## PR #104 integration reconciliation
 
 - Reviewed exact head `57e1ca854ca524043e1cd92463067eb63e674f3d` passed
