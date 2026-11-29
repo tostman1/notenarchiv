@@ -12,6 +12,11 @@
   coverage has been added but not executed locally; final integration remains open.
 - PR #107 remains frozen at `b42df18eaae01f6cb796d55709570493828ef7ab`
   while its exact CI and Main #106 post-merge verification run independently.
+- Expanded focused verification passed 43 tests in 38.09 seconds, including
+  malformed HTTP slot rejection. Ruff check/format passed for 431 files.
+  The bounded browser-delta review found no concrete blocker; native execution
+  remains pending. One combined local verification is running at `bab8ae7`,
+  bounded to 35 minutes. No completed checks or healthy CI operations restarted.
 
 ## Mixed pinned inspection previews — independent follow-up
 
