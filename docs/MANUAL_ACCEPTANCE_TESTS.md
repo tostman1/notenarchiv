@@ -188,7 +188,7 @@ Empfohlene Reihung: A → K. Hardware-Fälle (Abschnitt K) nur mit genehmigtem Z
 - **Voraussetzungen / Daten:** Echte A3-Notenseite; A3-Scan mit 2 A4-Bildern; A5-Buch mit 4 Karten; Misch-Scan mit A4 Hoch-/Querformat, A3 und Buchformat, teils gedreht.
 - **Handlung:** 1) Jede Quelle indizieren und in der Vorschau öffnen; 2) Logische Seiten/Regionen anzeigen (Geometrie, Einheiten, Transformation); 3) Eine echte A3 explizit mit und ohne Regionen exportieren; 4) Misch-Scan: Orientierung pro Seite prüfen, Drehung korrigieren (nicht-destruktiv).
 - **Erwartet / Kriterien:** Echte A3 bleibt eine ganze logische Einheit; Trennung nur durch überprüfte Regionen. Karten/Buchseiten referenzieren denselben Scan mit korrekter Geometrie (CropBox/UserUnit, Vierteldrehungen). Mischformate bleiben intakt; Rotation wird als korrigierbare Eigenschaft gespeichert, Original-Byte bleibt unverändert.
-- **Verfügbarkeit:** WP-54/55-Basis (synthetisch verifiziert); graphischer Editor: nicht implementiert (WP-56).
+- **Verfügbarkeit:** Teilweise implementiert: WP-54/55-Basis sowie explizites Zeichnen, Bearbeiten, Teilen und Zusammenführen von Rechtecken sind bis PR #103 integriert (Main `db1956c`, Run `46199937064` technisch verifiziert). Eigene 0°/90°/180°/270°-Drehung pro gespeichertem Inhaltsplatz und dessen gepinnte Vorschau sind im Folgepaket lokal getestet; Integrations-/Browserprüfung noch offen. Automatische zusammengesetzte Erkennung, vollständige Mischformat- und Ausgabeabläufe bleiben nur teilweise umgesetzt. Keine manuelle Abnahme aus synthetischen Tests ableiten.
 - **Manueller Status:** nicht ausgeführt · **Tatsächliches Ergebnis:** — · **Defekt:** —
 
 #### MA-018 — Doppelungen und Leerseiten: erkennen, nie automatisch entfernen

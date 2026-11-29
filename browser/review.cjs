@@ -6,9 +6,30 @@ async function check(mode, origin, id, arrangement, instrument, parts) {
     try {
         const context = await browser.newContext({ serviceWorkers: "block" });
         const external = [], errors = [];
-        await context.route("**/*", route => {
-            if (new URL(route.request().url()).origin === origin) return route.continue();
-            external.push(route.request().url()); return route.abort();
+        let previewTail = Promise.resolve();
+        await context.route("**/*", async route => {
+            const url = new URL(route.request().url());
+            if (url.origin !== origin) {
+                external.push(route.request().url()); return route.abort();
+            }
+            if (!url.pathname.startsWith('/archive/preview/')) return route.continue();
+            // Synthetic tests serialize preview requests across lazy images and
+            // navigations. Complete the response body before releasing the slot;
+            // preserve every status and never retry a failed application request.
+            const predecessor = previewTail;
+            let release;
+            previewTail = new Promise(resolve => { release = resolve; });
+            try {
+                await predecessor;
+                const response = await route.fetch({ timeout: 30000, maxRedirects: 0 });
+                await response.body();
+                await route.fulfill({ response });
+            } catch (error) {
+                errors.push(`Preview transport failed: ${error.message}`);
+                await route.abort();
+            } finally {
+                release();
+            }
         });
         const page = await context.newPage();
         page.on("pageerror", error => errors.push(error.message));
@@ -95,6 +116,8 @@ async function check(mode, origin, id, arrangement, instrument, parts) {
             const revision = await content.locator('select[name="region"]').first().locator('option').nth(1).getAttribute('value');
             await content.locator('select[name="region"]').nth(0).selectOption(revision);
             await content.locator('select[name="region"]').nth(1).selectOption(revision);
+            await content.locator('select[name="orientation"]').nth(0).selectOption("90");
+            await content.locator('select[name="orientation"]').nth(1).selectOption("270");
             await content.locator('button').click();
             await page.getByText("Inhaltsvorschlag gespeichert – noch nicht inspiziert oder freigegeben.", { exact: true }).waitFor();
         } else if (mode === "region") {
@@ -143,7 +166,7 @@ async function check(mode, origin, id, arrangement, instrument, parts) {
             const heldDocument = new Promise(resolve => { releaseDocument = resolve; });
             await page.route("**/archive/preview/**/document/", async route => {
                 await heldDocument;
-                await route.continue();
+                await route.fallback();
             });
             await page.reload({ waitUntil: "domcontentloaded" });
             const pendingRegion = page.locator('[data-region-number="2"]');

@@ -1,5 +1,17 @@
 # Einzelprüfung und Freigabe
 
+## Drehung einzelner Inhaltsplätze
+
+Im getrennten Formular „Regionsfolge als musikalischen Inhaltsvorschlag speichern“
+hat jeder Inhaltsplatz eine eigene Drehung im Uhrzeigersinn: 0°, 90°, 180° oder
+270°. Leere Plätze werden ausgelassen; ihre Drehung wird nicht auf den nächsten
+Platz übertragen. Dieselbe Region darf mehrfach mit verschiedenen Drehungen
+vorkommen. Die Drehung wird im gespeicherten Inhaltsvorschlag festgehalten und in
+dessen Inspektionsvorschau wiedergegeben. Originaldatei, Regionsgrenzen und frühere
+Vorschläge bleiben unverändert. Speichern ist weiterhin weder Sichtprüfung noch
+musikalische Freigabe. Diese Erweiterung ist lokal getestet; die native Browser-
+und Integrationsprüfung dieses Folgepakets steht noch aus.
+
 ## Ausgewählte Regionen als Inhaltsvorschlag speichern
 
 Die Regionsfolge lässt sich getrennt von der Ganzdokument-Zuordnung speichern.

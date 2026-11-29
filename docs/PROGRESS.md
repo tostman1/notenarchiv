@@ -1,5 +1,71 @@
 # Progress record
 
+## PR #104 — confirmed synthetic preview contention correction
+
+- Exact candidate `4784e799c95f3f5304e4f4733a36c4a3aaf35742` failed
+  run `46202740399`: Foundation Python passed (1663 passed, 33 skipped), but
+  the region browser flow failed decoding its OCR image. Synthetic diagnostics
+  captured `ocr_excerpt`, `BlockingIOError`, `Resource temporarily unavailable`.
+  Shared nonblocking preview-slot contention is confirmed for this run; earlier
+  sanitized failures do not independently establish the same cause.
+- The browser harness now serializes same-origin preview requests until each
+  response body completes, preserving response status/body without retry. Each
+  transport request has a 30-second bound; the existing browser subprocess has
+  a 90-second bound. Application locks, rendering limits and security guards are
+  unchanged. Corrected exact-head native CI remains required before integration.
+- Bounded independent routing review identified that the delayed-initialization
+  page route must use `fallback()` rather than `continue()` to retain the context
+  serialization and same-origin guard. This is corrected. 35 focused orientation,
+  region-preview and content-preview tests passed in 45.82 seconds; Ruff and diff
+  checks passed. Local Node remains unavailable; native execution is pending CI.
+
+## Explicit occurrence orientation — local development checkpoint
+
+- Combined local verification at implementation checkpoint
+  `96ae63aa8f85fb041d455933387658eff2ab706b` completed: **1533 passed,
+  161 skipped, two failed** in 1566.64 seconds. Both failures are existing
+  `tests/test_source_reader.py` symlink-fixture setup failures (lines 77 and 221,
+  Windows `WinError 1314`) before application assertions. This is not an all-green
+  local result; no tests or protections were weakened. Ruff check/format (426
+  files), requirements (119 definitions/61 aliases), Django checks and migration
+  consistency passed. Only documentation changed after that implementation.
+- Independent bounded service, UI and browser delta reviews found no remaining
+  blocking findings. Final exact-candidate integration CI, including native
+  browser rotation/inspection/confirmation coverage, remains required.
+
+- PR #102 exact post-Main `cf8a7d6e2c4129a78877432be289f433b7d62a2a`
+  passed run `46197364918`. PR #103 merged after reviewed exact candidate
+  `d11413cddc721762ee44e7477ca388fd10947cb7` passed Foundation, Container and
+  Windows including native merge/history browser assertions.
+- Main merge `db1956c289603a837ea4403f83fd5ed70ca3f8fd` passed exact
+  post-merge verification in run `46199937064`: Foundation, Container and Windows.
+- Independent follow-up branch adds explicit per-occurrence quarter-turns to the
+  existing saved region-content proposal model. Matching region/orientation pairs
+  share a logical pin; repeated regions with different rotations have distinct
+  immutable pins. Default zero preserves existing callers. Inspection PDFs reproduce
+  persisted orientations, not mutable UI selections. No source bytes, regions,
+  previous manifests, inspection or approval are modified.
+- 41 targeted orientation, proposal, preview and confirmation checks passed in
+  42.99 seconds, including actual isolated PDF dimension checks and malformed
+  rotation rejection. Bounded independent delta review found no blocking findings;
+  strengthened exact `/Rotate` and geometry tests cover 90/180/270 degrees (nine
+  focused checks passed). UI controls and
+  native browser coverage remain subsequent scope, not delivered by this checkpoint.
+
+- Follow-up UI adds one clockwise quarter-turn selector per ordered content slot.
+  Empty slots keep their own indices until paired orientations are resolved;
+  malformed lengths/values fail without logical revisions or approvals. Existing
+  clients without rotation values retain zero. 42 targeted checks passed in 41.89
+  seconds. Bounded independent UI delta review found no blocking findings; native
+  browser verification remains pending at the combined integration boundary.
+
+- Native browser fixture now explicitly chooses 90°/270° for repeated occurrences,
+  asserts distinct persisted logical pins with the same region, and retains the
+  existing all-page inspection, separate confirmation and fresh historical-pin
+  checks. Local orientation/confirmation checks: 19 passed in 30.75 seconds;
+  native execution remains pending. Bounded browser-only review found no blocking
+  findings; the prior service and UI reviews were not restarted.
+
 ## Split integration and merge-batch reconciliation
 
 - PR #102 merged only after exact candidate

@@ -1,5 +1,16 @@
 # Implemented acceptance traceability
 
+## Explicit occurrence orientation (local follow-up, integration pending)
+
+AR-20/21, CAT-05/06 and SC-05: `tests/test_region_orientation.py` verifies
+per-occurrence immutable quarter-turn pins, sharing only identical region/rotation
+pairs, actual PDF `/Rotate` and dimensions at 90/180/270 degrees, unchanged source
+bytes and no implicit inspection/confirmation. Authenticated proposal POST checks
+preserve empty-slot alignment and reject malformed rotation lists without logical
+revision writes. Existing proposal/preview/confirmation regression checks remain
+active. Native browser and final exact-candidate CI are pending; no manual pass or
+complete compound-editor acceptance is asserted.
+
 ## Exact adjacent rectangle merge (local implementation; integration pending)
 
 - AR-20/21, SC-05: `tests/test_region_merge.py` covers exact canonical unions,

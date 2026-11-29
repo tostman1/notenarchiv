@@ -126,7 +126,9 @@ def test_explicit_review_and_canonical_publication_in_browser(settings, tmp_path
     content = m.ContentEditionRevision.objects.get()
     references = list(content.references.order_by("sequence"))
     assert len(references) == 2 and references[0].pk != references[1].pk
-    assert references[0].logical_page_revision_id == references[1].logical_page_revision_id
+    assert references[0].logical_page_revision_id != references[1].logical_page_revision_id
+    assert [reference.logical_page_revision.orientation for reference in references] == [90, 270]
+    assert references[1].logical_page_revision.region_revision_id == revisions[1].pk
     assert references[0].logical_page_revision.region_revision_id == revisions[1].pk
     assert not m.ContentInspection.objects.exists() and not m.ContentConfirmation.objects.exists()
     assert not m.ReviewInspection.objects.exists() and not m.ArchiveProposal.objects.exists()

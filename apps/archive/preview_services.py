@@ -172,7 +172,7 @@ def region_excerpt(file, revision_id):
         return processor.render(logical, 0, dpi=100)
 
 
-def region_sequence(file, revision_ids):
+def region_sequence(file, revision_ids, *, orientations=None):
     """Build a temporary ordered inspection preview, not an approved export."""
     from uuid import UUID
 
@@ -184,6 +184,14 @@ def region_sequence(file, revision_ids):
         identifiers = [UUID(str(value)) for value in revision_ids]
     except (ValueError, TypeError, AttributeError):
         raise Http404 from None
+    if orientations is None:
+        orientations = [0] * len(identifiers)
+    if (
+        not isinstance(orientations, (list, tuple))
+        or len(orientations) != len(identifiers)
+        or any(type(value) is not int or value not in (0, 90, 180, 270) for value in orientations)
+    ):
+        raise Http404
     revisions = {
         item.pk: item
         for item in PageRegionRevision.objects.select_related("region__source_page").filter(
@@ -192,14 +200,16 @@ def region_sequence(file, revision_ids):
         )
     }
     selections = []
-    for identifier in identifiers:
+    for identifier, orientation in zip(identifiers, orientations, strict=True):
         revision = revisions.get(identifier)
         if revision is None:
             raise Http404
         page = revision.region.source_page
         if page.original_crop_box is None or revision.page_fingerprint != page.geometry_fingerprint:
             raise Http404
-        selections.append({"input": 0, "page": page.page_index, "bounds": revision.bounds_points, "orientation": 0})
+        selections.append(
+            {"input": 0, "page": page.page_index, "bounds": revision.bounds_points, "orientation": orientation}
+        )
     root = Path(settings.DIAGNOSTIC_LOG_DIR).parent
     with ProcessLock(root / "preview-render.lock"):
         scratch = root / "preview-scratch"

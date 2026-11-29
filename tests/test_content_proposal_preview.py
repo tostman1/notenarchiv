@@ -20,8 +20,9 @@ def test_proposal_preview_pins_occurrences_and_history(region_preview, monkeypat
     append_region(regions[1].region_id, expected_number=2, bounds_points=[100, 0, 180, 180])
     captured = []
 
-    def render(publication, identifiers):
+    def render(publication, identifiers, *, orientations):
         captured.extend(identifiers)
+        assert orientations == [0, 0]
         assert publication.pk == file.pk
         return b"synthetic-preview"
 
