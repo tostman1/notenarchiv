@@ -10,8 +10,11 @@
   identity and authenticated CSRF-protected slot alignment are covered. Bounded
   independent review found no concrete blocker. Native browser authoring/navigation
   coverage has been added but not executed locally; final integration remains open.
-- PR #107 remains frozen at `b42df18eaae01f6cb796d55709570493828ef7ab`
-  while its exact CI runs independently. Main #106 exact post-merge verification
+- PR #107 passed exact candidate `b42df18eaae01f6cb796d55709570493828ef7ab`
+  (Foundation, Container and Windows) and was independently reviewed/merged.
+  Main `26143a0cface3d70837f68dfef8fe612cdc20eb9` is undergoing exact post-merge
+  verification in run `46250844536`; no success is claimed for that run yet.
+  Main #106 exact post-merge verification
   succeeded at `268fd175a3b21cc2f3e2b0244ab8f1fe5ada3463`, run `46248616496`,
   including Foundation, Container and Windows.
 - Expanded focused verification passed 43 tests in 38.09 seconds, including
