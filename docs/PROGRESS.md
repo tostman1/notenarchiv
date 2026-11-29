@@ -2,8 +2,14 @@
 
 ## Mixed pinned inspection previews — independent follow-up
 
-- PR #106 remains frozen at `cdb0f1fe06c89e66d16eef99b3830ea8e7d83a07`
-  while exact integration CI runs. This follow-up does not alter that candidate.
+- PR #106 exact candidate `cdb0f1fe06c89e66d16eef99b3830ea8e7d83a07`
+  passed Foundation, Container and Windows and was reviewed/merged. Main
+  `268fd175a3b21cc2f3e2b0244ab8f1fe5ada3463` is undergoing exact post-merge
+  verification in run `46248616496`; no Main success is claimed yet. The mixed
+  preview combined local suite remains running on its unchanged implementation.
+
+- This follow-up was developed independently while PR #106 was frozen at
+  `cdb0f1fe06c89e66d16eef99b3830ea8e7d83a07`; it did not alter that candidate.
 - Existing saved manifests can now be previewed with whole-page and region
   occurrences together, bounded to 16. Exact historical region pins, source
   identity, bounds, order/repeats and rotations remain required. The existing
