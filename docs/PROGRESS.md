@@ -6,8 +6,8 @@
   `46250844536` (Foundation, Container and Windows).
 - PR #108 exact candidate `2ea968319d0125332113f5836c8caf9a111943c2`
   passed Foundation, Container and Windows and was reviewed/merged. Main
-  `d00c13f896b8668ed5f726af90d084bce108b624` is undergoing exact post-merge
-  verification in run `46254634451`; success remains pending.
+  `d00c13f896b8668ed5f726af90d084bce108b624` passed exact post-merge
+  verification in run `46254634451` (Foundation, Container and Windows).
   Independent branch `feat/content-workflow-continuation`
   accepts bounded explicit ascending page ranges for intact booklets; order,
   repeats and the 500-occurrence ceiling remain enforced. Thirty-four focused
