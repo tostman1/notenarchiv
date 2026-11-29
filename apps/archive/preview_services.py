@@ -273,3 +273,51 @@ def whole_page_sequence(file, page_indices, *, orientations=None):
             ),
         )
         return processor.logical_pages([preview_bytes(file)], selections)
+
+
+def mixed_logical_sequence(file, logical_revisions):
+    """Render at most 16 pinned whole-page/region occurrences from one source."""
+    from core.page_geometry import PageGeometry
+
+    if file.kind != "BASE" or not isinstance(logical_revisions, list) or not 1 <= len(logical_revisions) <= 16:
+        raise Http404
+    selections = []
+    for logical in logical_revisions:
+        if logical.region_revision_id:
+            region = logical.region_revision
+            page = region.region.source_page
+            bounds = region.bounds_points
+            if region.page_fingerprint != page.geometry_fingerprint:
+                raise Http404
+        elif logical.source_page_id:
+            page = logical.source_page
+            if page.original_crop_box is None:
+                raise Http404
+            bounds = list(
+                PageGeometry(page.media_box, page.original_crop_box, page.rotation, page.user_unit).effective_points
+            )
+        else:
+            raise Http404
+        if (
+            page.source_version_id != file.source_version_id
+            or page.original_crop_box is None
+            or logical.content_bounds_points != bounds
+            or type(logical.orientation) is not int
+            or logical.orientation not in (0, 90, 180, 270)
+        ):
+            raise Http404
+        selections.append({"input": 0, "page": page.page_index, "bounds": bounds, "orientation": logical.orientation})
+    root = Path(settings.DIAGNOSTIC_LOG_DIR).parent
+    with ProcessLock(root / "preview-render.lock"):
+        scratch = root / "preview-scratch"
+        scratch.mkdir(mode=0o700, exist_ok=True)
+        processor = Processor(
+            scratch,
+            limits=Limits(
+                max_bytes=min(settings.PDF_MAX_BYTES, 104_857_600),
+                max_output_bytes=16_777_216,
+                timeout_seconds=15,
+                cpu_seconds=10,
+            ),
+        )
+        return processor.logical_pages([preview_bytes(file)], selections)

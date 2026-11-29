@@ -1,5 +1,19 @@
 # Progress record
 
+## Mixed pinned inspection previews — independent follow-up
+
+- PR #106 remains frozen at `cdb0f1fe06c89e66d16eef99b3830ea8e7d83a07`
+  while exact integration CI runs. This follow-up does not alter that candidate.
+- Existing saved manifests can now be previewed with whole-page and region
+  occurrences together, bounded to 16. Exact historical region pins, source
+  identity, bounds, order/repeats and rotations remain required. The existing
+  verified snapshot, private process lock and isolated renderer remain active;
+  no authoring, inspection, confirmation or other DB mutation is introduced.
+- Independent bounded review found no concrete blocker. Forty-two mixed,
+  saved-preview and whole-page tests passed in 34.91 seconds, including rejection
+  of foreign source identity, stale geometry fingerprints and mismatched bounds
+  before source reads. Native browser and final follow-up integration remain open.
+
 ## Intact original-page proposals — next local increment
 
 - Combined local verification at `8236dc923a4f0d1e6379fd8bc34e5ff2947941ab`
