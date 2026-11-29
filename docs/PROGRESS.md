@@ -1,5 +1,15 @@
 # Progress record
 
+## Intact booklet authoring convenience — independent continuation
+
+- Main #107 `26143a0cface3d70837f68dfef8fe612cdc20eb9` passed exact run
+  `46250844536` (Foundation, Container and Windows).
+- PR #108 remains frozen at `2ea968319d0125332113f5836c8caf9a111943c2`
+  during exact CI. Independent branch `feat/content-workflow-continuation`
+  accepts bounded explicit ascending page ranges for intact booklets; order,
+  repeats and the 500-occurrence ceiling remain enforced. Thirty-four focused
+  tests passed in 21.70 seconds. No source modification or approval shortcut.
+
 ## Explicit mixed occurrence authoring — independent follow-up
 
 - Branch `feat/mixed-content-authoring` adds explicit whole-page/region slots,
