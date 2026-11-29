@@ -1,5 +1,18 @@
 # Progress record
 
+## Temporary rotated sequence — strengthened inspection regression
+
+- Added an actual protected-PDF regression combining distinct historical region
+  sizes, explicit order, repeated occurrences and exact 90°/180°/270° turns.
+  The initial assertion incorrectly assumed the shared fixture had a smaller
+  region; the test now explicitly creates that immutable revision. All 17
+  orientation tests passed in 27.47 seconds. Source bytes, logical rows,
+  inspection and confirmation remain unchanged by this temporary preview.
+- PR #104's corrected candidate is frozen at
+  `57e1ca854ca524043e1cd92463067eb63e674f3d` with exact CI pending. The correction
+  serializes synthetic preview transport responses without retries or application
+  guard changes; delayed-document routing retains that serialization via fallback.
+
 ## Temporary rotated inspection sequences — independent follow-up
 
 - PR #104 freezes saved-occurrence rotation candidate

@@ -114,3 +114,35 @@ def test_temporary_preview_rejects_invalid_rotation_pairing(region_preview, clie
     for name in ("region_sequence_viewer", "region_sequence_document"):
         assert client.get(reverse(f"archive_preview:{name}", args=[file.pk]) + "?" + query).status_code == 404
     assert not m.LogicalPageRevision.objects.exists()
+
+
+@pytest.mark.django_db
+def test_temporary_preview_keeps_distinct_historical_order_and_exact_turns(region_preview, client):  # noqa: F811
+    from urllib.parse import urlencode
+
+    file, regions, target = region_preview
+    original = target.read_bytes()
+    small = m.PageRegionRevision.objects.create(
+        region=regions[1].region,
+        number=3,
+        bounds_points=[100, 0, 150, 80],
+        page_fingerprint=regions[1].page_fingerprint,
+    )
+    query = urlencode(
+        [("region", str(region.pk)) for region in (small, regions[0], small)]
+        + [("orientation", str(turn)) for turn in (90, 180, 270)]
+    )
+    viewer = client.get(reverse("archive_preview:region_sequence_viewer", args=[file.pk]) + "?" + query)
+    assert viewer.status_code == 200 and viewer.context["sequence_count"] == 3
+    document = client.get(viewer.context["export_document_url"])
+    pages = PdfReader(BytesIO(document.content)).pages
+    assert document.status_code == 200
+    assert [page.rotation for page in pages] == [90, 180, 270]
+    assert [(float(page.mediabox.width), float(page.mediabox.height)) for page in pages] == [
+        (50, 80),
+        (100, 200),
+        (50, 80),
+    ]
+    assert target.read_bytes() == original
+    assert not m.LogicalPageRevision.objects.exists()
+    assert not m.ContentInspection.objects.exists() and not m.ContentConfirmation.objects.exists()
