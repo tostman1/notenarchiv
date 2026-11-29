@@ -68,3 +68,50 @@ def test_batch_action_requires_auth_csrf_and_acknowledgement(preview, client):  
     assert target.read_bytes() == data
     client.logout()
     assert client.post(url, payload).status_code == 302
+
+
+def test_folder_ocr_reuses_exact_folder_jobs_without_approval(preview, client):  # noqa: F811
+    from apps.archive import models as m
+    from apps.jobs.models import Job
+
+    file, data, target = preview
+    folder = file.source_version.source_file.folder
+    payload = {"folder": str(folder.pk), "explicit": "on"}
+    url = reverse("archive_ocr_batch")
+    response = client.post(url, payload)
+    assert response.status_code == 200
+    assert Job.objects.get(kind="OCR").payload == {"file_id": str(file.pk)}
+    assert client.post(url, payload).context["result"].jobs == response.context["result"].jobs
+    assert client.post(url, dict(payload, files=[str(file.pk)])).status_code == 400
+    assert client.post(url, {"folder": str(uuid4()), "explicit": "on"}).status_code == 400
+    assert not m.ReviewInspection.objects.exists()
+    assert not m.ContentConfirmation.objects.exists()
+    assert target.read_bytes() == data
+
+
+def test_oversize_folder_rejects_before_any_queue_effect(monkeypatch):
+    class Query:
+        def using(self, using):
+            return self
+
+        def filter(self, **kwargs):
+            return self
+
+        def exists(self):
+            return True
+
+        def order_by(self, *args):
+            return self
+
+        def values_list(self, *args, **kwargs):
+            return self
+
+        def __getitem__(self, limit):
+            assert limit.stop == 101
+            return [uuid4() for _ in range(101)]
+
+    monkeypatch.setattr(services.m.SourceFolder, "objects", Query())
+    monkeypatch.setattr(services.m.ArchiveFile, "objects", Query())
+    monkeypatch.setattr(services, "request", lambda *args, **kwargs: pytest.fail("No truncated batch"))
+    with pytest.raises(ValidationError, match="size"):
+        services.request_folder(uuid4())
