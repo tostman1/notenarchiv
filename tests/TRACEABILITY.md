@@ -928,3 +928,11 @@ missing acknowledgements, reading/print/excerpt/contents and downloads; actual
 worker publication crashes/cancellation/failure/pins/RAW/persistence use Linux
 containers and isolated synthetic binds. New scenarios are not verified until
 the corresponding final-head CI succeeds. Physical DSM acceptance remains separate.
+## Intact-page sequence increment (local evidence)
+
+AR-20/21/25, CAT-05/06 and SC-05: `tests/test_whole_page_sequences.py`
+exercises bounded intact-page proposals/previews, repeated logical pins,
+quarter-turns, stale rollback, publication-health fencing, explicit authoring,
+CSRF and absence of segmentation/approval mutations. `browser/test_review.py`
+adds `2,1,2` at 180 degrees and a three-page pinned preview; native execution is
+pending final integration CI. No manual or physical acceptance is established.

@@ -57,6 +57,33 @@ def detail(request, file_id):
                     request, _("Neue Inhaltsausgabe angelegt. Noch keine Inhalte, Inspektion oder Freigabe.")
                 )
             return redirect("archive_review_detail", file_id=file.pk)
+        if action == "whole_page_content":
+            from apps.archive.whole_page_sequence_services import propose_whole_page_sequence
+
+            form = forms.WholePageContentForm(request.POST)
+            try:
+                if not form.is_valid():
+                    raise ValidationError("Invalid intact-page proposal.")
+                values = form.cleaned_data
+                indices = values["page_numbers"]
+                propose_whole_page_sequence(
+                    file.pk,
+                    edition_id=values["edition"].pk,
+                    expected_edition_number=values["expected_edition_number"],
+                    expected_file_revision=values["expected_file_revision"],
+                    source_version_id=values["source_version_id"],
+                    page_indices=indices,
+                    orientations=[values["orientation"]] * len(indices),
+                )
+            except (ValidationError, DatabaseError, ValueError, OSError, Http404):
+                messages.error(
+                    request, _("Originalseitenfolge nicht gespeichert. Seiten, Ausgabe und Quellstand prüfen.")
+                )
+            else:
+                messages.success(
+                    request, _("Originalseitenfolge als Vorschlag gespeichert – keine automatische Freigabe.")
+                )
+            return redirect("archive_review_detail", file_id=file.pk)
         if action == "region_content":
             from apps.archive.region_sequence_services import propose_region_sequence
 
@@ -342,6 +369,10 @@ def detail(request, file_id):
             "regions": regions,
             "content_proposals": content_proposals,
             "content_edition_creation": forms.ContentEditionCreationForm(auto_id="content_edition_%s"),
+            "whole_page_content": forms.WholePageContentForm(
+                initial={"expected_file_revision": file.revision, "source_version_id": file.source_version_id},
+                auto_id="whole_page_%s",
+            ),
             "region_content": forms.RegionContentForm(
                 initial={"expected_file_revision": file.revision, "source_version_id": file.source_version_id}
             ),

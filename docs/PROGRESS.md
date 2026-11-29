@@ -1,5 +1,59 @@
 # Progress record
 
+## Intact original-page proposals — next local increment
+
+- Combined local verification at `8236dc923a4f0d1e6379fd8bc34e5ff2947941ab`
+  completed: 1564 passed, 161 skipped and two failures in 1603.63 seconds.
+  Both failures are existing Windows symlink fixture setup failures
+  (`WinError 1314`, `tests/test_source_reader.py:77,221`), before application
+  assertions. This is not an all-green local suite. No test/security gate was
+  weakened. Ruff check/format (428 files), requirements (119 definitions,
+  61 aliases), Django checks and migration consistency passed. Component and
+  browser reviews found no confirmed blocker; exact final CI, including native
+  browser execution, remains required before integration.
+
+- Additional focused coverage verifies same-orientation repeats share an exact
+  logical pin while retaining separate occurrences, and invalid preview counts,
+  page values and rotations fail before processing. Twenty-six whole-page tests
+  passed in 24.46 seconds. Prior component/browser reviews remain valid; final
+  combined local verification and exact integration CI are next, not yet green.
+
+- Main `75a433e8b2dce20d70eff6bcdf3c684af152de05` passed exact run
+  `46240461862`: Foundation, Container and Windows. No verification wait remains
+  active for that integration.
+- Saved intact-page manifests now have a local read-only preview path using the
+  exact persisted page order/orientations and complete source bounds. Whole-page
+  sequences are bounded to 500 occurrences; region-only previews retain their
+  16-occurrence limit. Mixed sequences remain explicitly outside this increment.
+  The existing private locked renderer, byte verification and output/time limits
+  remain active. 23 whole-page/content-preview tests passed in 27.34 seconds.
+   Independent preview delta review found no confirmed blocker.
+- Independent authoring and browser delta reviews also found no confirmed
+  blockers. The separate CSRF-protected form accepts explicit original page
+  numbers, order/repeats and a uniform quarter-turn, retaining edition/file pins.
+  Saved previews reuse immutable occurrences; viewing does not approve them.
+  Forty-five whole-page, saved-preview and legacy review tests passed in 44.60
+  seconds. Native browser coverage now authors `2,1,2` at 180 degrees, checks the
+  three-page preview and absence of new regions/approval. Node is unavailable
+  locally: that browser scenario and final integration CI remain unverified.
+
+- The following entries preserve chronological checkpoint statuses. PR #105 exact candidate `9f27eaa8c721246d65b27e1c357d7fec237fdf08`
+  passed Foundation, Container and Windows and was merged. Main
+  `75a433e8b2dce20d70eff6bcdf3c684af152de05` is undergoing exact post-merge
+  verification in run `46240461862`; no post-Main success is claimed yet.
+- New local service pins explicit original-page occurrences and quarter-turns
+  through existing logical/content revisions, without creating segmentation
+  regions or inspection/approval. Original geometry, exact source/publication
+  pins and writer-fenced availability checks remain required. Missing pages and
+  stale proposals roll back new logical rows. Twelve focused tests passed in 15.29
+  seconds, including health changes after verified reads. Bounded independent
+  review found no confirmed blockers and identified further coverage opportunities.
+  UI/inspection-preview support
+  for intact-page proposals remains the next increment, not delivered yet.
+- Prior Main `d2f72eedf9962c784cb38989123efa56473a08cb` passed exact run
+  `46238935932` (Foundation, Container and Windows). The newer post-PR #105
+  Main result remains pending as recorded above.
+
 ## PR #104 integration reconciliation
 
 - Reviewed exact head `57e1ca854ca524043e1cd92463067eb63e674f3d` passed

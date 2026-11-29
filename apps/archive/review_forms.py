@@ -148,6 +148,31 @@ class RegionContentForm(forms.Form):
         )
 
 
+class WholePageContentForm(RegionContentForm):
+    page_numbers = forms.CharField(
+        label=_("Originalseiten in gewünschter Reihenfolge"),
+        max_length=2000,
+        help_text=_("Seitennummern durch Kommas trennen, z. B. 1,2,3. Wiederholungen sind ausdrücklich möglich."),
+    )
+    orientation = forms.TypedChoiceField(
+        label=_("Drehung aller ausgewählten Seiten im Uhrzeigersinn"),
+        choices=[(str(value), f"{value}°") for value in (0, 90, 180, 270)],
+        coerce=int,
+        initial=0,
+    )
+
+    def clean_page_numbers(self):
+        tokens = self.cleaned_data["page_numbers"].split(",")
+        if not 1 <= len(tokens) <= 500 or any(
+            not token.strip().isascii() or not token.strip().isdigit() or len(token.strip()) > 3 for token in tokens
+        ):
+            raise forms.ValidationError(_("Eine bis 500 explizite Seitennummern angeben."))
+        numbers = [int(token.strip()) for token in tokens]
+        if any(not 1 <= number <= 500 for number in numbers):
+            raise forms.ValidationError(_("Seitennummern müssen zwischen 1 und 500 liegen."))
+        return [number - 1 for number in numbers]
+
+
 class InspectionForm(VersionForm):
     explicit = forms.BooleanField(
         label=_("Ich habe alle Seiten dieser Version visuell geprüft und die gespeicherte Zuordnung kontrolliert")

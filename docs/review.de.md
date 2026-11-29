@@ -182,3 +182,18 @@ es werden keine Teilaufträge gespeichert. Die Auswahl läuft nach einer Stunde 
 Nach Neuladen ist eine aktuelle Auswahl möglich. Die Dateien werden erst nach ihren
 individuellen erfolgreichen Publikationsaufträgen nutzbar; der Stapel ist keine
 gemeinsame atomare Dateisystempublikation.
+# Intakte Originalseiten als Inhaltsfolge
+
+Unter „Originalseiten ohne Regionsaufteilung als Inhaltsfolge speichern“ eine
+vorhandene Inhaltsausgabe wählen und deren aktuelle Revision eingeben. Die
+kommagetrennten Seitennummern beginnen bei 1; beispielsweise `2,1,2` erhält diese
+Reihenfolge einschließlich der Wiederholung. Höchstens 500 Vorkommen sind erlaubt.
+Die gewählte Drehung gilt für jedes Vorkommen. Ganze Originalseiten bleiben erhalten;
+es werden dafür keine Regionen angelegt und keine RAW- oder CLEAN-Dateien verändert.
+
+Der gespeicherte Inhaltsvorschlag lässt sich mit seinen festgehaltenen Seiten und
+Drehungen ansehen. Speichern und Vorschau sind keine Sichtprüfung oder Freigabe.
+Die getrennte Sichtprüfung jedes Vorkommens und anschließende musikalische Freigabe
+bleiben erforderlich. Veraltete Datei- oder Ausgabenstände werden abgewiesen.
+Gemischte Folgen aus ganzen Seiten und Regionen werden in dieser Vorschau noch
+nicht unterstützt. Physische Druck- und NAS-Abnahme bleiben getrennte Schritte.
