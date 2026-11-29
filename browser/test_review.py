@@ -179,6 +179,20 @@ def test_explicit_review_and_canonical_publication_in_browser(settings, tmp_path
             persisted.bounds_points == original.bounds_points
             and persisted.page_fingerprint == original.page_fingerprint
         )
+    region_count = m.PageRegion.objects.count()
+    subprocess.run(["node", script, "whole-page", *arguments], check=True, timeout=90)
+    whole_content = m.ContentEditionRevision.objects.get(edition_id=content.edition_id, number=2)
+    whole_references = list(
+        whole_content.references.select_related("logical_page_revision__source_page").order_by("sequence")
+    )
+    assert [entry.logical_page_revision.source_page.page_index for entry in whole_references] == [1, 0, 1]
+    assert all(entry.logical_page_revision.orientation == 180 for entry in whole_references)
+    assert all(entry.logical_page_revision.region_revision_id is None for entry in whole_references)
+    assert whole_references[0].logical_page_revision_id == whole_references[2].logical_page_revision_id
+    assert m.PageRegion.objects.count() == region_count
+    assert not whole_content.inspections.exists()
+    assert not m.ContentConfirmation.objects.filter(inspection__revision=whole_content).exists()
+    assert m.ContentConfirmation.objects.get(pk=confirmation.pk).inspection_id == inspection.pk
     subprocess.run(["node", script, "inspect", *arguments], check=True, timeout=90)
     file.refresh_from_db()
     assert file.current_proposal.parts.count() == 2 and file.current_proposal.inspections.get().reviewer_id == actor.pk

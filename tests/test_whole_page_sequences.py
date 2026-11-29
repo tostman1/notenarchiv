@@ -1,10 +1,17 @@
 """Intact-page proposals preserve originals and never infer segmentation approval."""
 
+from io import BytesIO
+
 import pytest
+from django.contrib.auth import get_user_model
 from django.core.exceptions import ValidationError
+from django.test import Client
+from django.urls import reverse
+from pypdf import PdfReader
 
 from apps.archive import models as m
 from apps.archive import whole_page_sequence_services
+from apps.archive.content_preview_services import proposal_preview
 from apps.archive.services import ArchiveConflict
 from apps.archive.whole_page_sequence_services import propose_whole_page_sequence
 from apps.catalog import models as c
@@ -43,6 +50,9 @@ def test_intact_page_occurrences_create_no_regions_or_approval(region_preview): 
     assert m.PageRegion.objects.count() == old_regions
     assert target.read_bytes() == original
     assert not m.ContentInspection.objects.exists() and not m.ContentConfirmation.objects.exists()
+    output = proposal_preview(file, revision.pk)
+    assert [page.rotation for page in PdfReader(BytesIO(output)).pages] == [0, 90]
+    assert target.read_bytes() == original
 
 
 @pytest.mark.django_db
@@ -89,3 +99,48 @@ def test_whole_page_proposal_rechecks_health_after_verified_read(region_preview,
     with pytest.raises(ArchiveConflict):
         propose(file)
     assert not m.LogicalPage.objects.exists() and not m.ContentEditionRevision.objects.exists()
+
+
+@pytest.mark.django_db
+def test_whole_page_authoring_is_explicit_and_uses_pinned_preview(region_preview, client):  # noqa: F811
+    file, _regions, target = region_preview
+    original = target.read_bytes()
+    edition = m.ContentEdition.objects.create(
+        arrangement=c.Arrangement.objects.create(work=c.Work.objects.create(title="Synthetic intact UI")),
+        part=c.Part.objects.create(instrument=c.InstrumentVariant.objects.create(name="Synthetic UI part"), code="1"),
+    )
+    old_regions = m.PageRegion.objects.count()
+    data = {
+        "action": "whole_page_content",
+        "edition": str(edition.pk),
+        "expected_edition_number": 0,
+        "expected_file_revision": file.revision,
+        "source_version_id": str(file.source_version_id),
+        "page_numbers": "1, 1",
+        "orientation": "180",
+    }
+    strict = Client(enforce_csrf_checks=True)
+    strict.force_login(get_user_model().objects.get(username="synthetic-region-preview"))
+    assert strict.post(reverse("archive_review_detail", args=[file.pk]), data).status_code == 403
+    assert client.post(reverse("archive_review_detail", args=[file.pk]), data).status_code == 302
+    proposal = edition.revisions.get()
+    viewer = client.get(reverse("archive_preview:content_proposal_viewer", args=[file.pk, proposal.pk]))
+    assert viewer.status_code == 200 and viewer.context["sequence_count"] == 2
+    document = client.get(viewer.context["export_document_url"])
+    assert document.status_code == 200
+    assert [page.rotation for page in PdfReader(BytesIO(document.content)).pages] == [180, 180]
+    assert m.PageRegion.objects.count() == old_regions and target.read_bytes() == original
+    assert not m.ContentInspection.objects.exists() and not m.ContentConfirmation.objects.exists()
+    assert client.post(reverse("archive_review_detail", args=[file.pk]), data).status_code == 302
+    assert edition.revisions.count() == 1
+
+
+@pytest.mark.parametrize("text", ["", "0", "501", "1,,2", "1.5", "١", "1," * 500 + "1"])
+def test_whole_page_form_rejects_invalid_page_numbers(text):
+    from apps.archive.review_forms import WholePageContentForm
+
+    # Validate the field parser independently of edition/database selections.
+    form = WholePageContentForm.__new__(WholePageContentForm)
+    form.cleaned_data = {"page_numbers": text}
+    with pytest.raises(ValidationError):
+        form.clean_page_numbers()

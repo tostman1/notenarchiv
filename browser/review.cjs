@@ -84,6 +84,19 @@ async function check(mode, origin, id, arrangement, instrument, parts) {
             await page.locator('[data-region-number="2"]').waitFor({ state: "attached", timeout: 15000 });
             assert.equal(await page.locator('[data-region-number="1"]').count(), 2);
             assert.equal(await page.locator('[data-region-number="2"]').count(), 1);
+        } else if (mode === "whole-page") {
+            await page.getByText("Originalseiten ohne Regionsaufteilung als Inhaltsfolge speichern", { exact: true }).click();
+            const form = page.locator('form:has(input[value="whole_page_content"])');
+            await form.locator('[name="edition"]').selectOption({ index: 1 });
+            await form.locator('[name="expected_edition_number"]').fill("1");
+            await form.locator('[name="page_numbers"]').fill("2,1,2");
+            await form.locator('[name="orientation"]').selectOption("180");
+            await form.locator('button').click();
+            await page.getByRole("link", { name: "Inhaltsvorschlag ansehen – Revision 2", exact: true }).click();
+            await page.locator('#pdf-preview[data-rendered="true"]').waitFor();
+            assert.equal(await page.locator('#pdf-count').textContent(), "3");
+            await page.locator('#pdf-next').click();
+            await page.locator('#pdf-preview[data-rendered="true"][data-page="2"]').waitFor();
         } else if (mode === "content-review") {
             // Settle the unrelated lazy image before requesting the pinned PDF;
             // both deliberately use the same nonblocking native preview slot.

@@ -38,6 +38,9 @@
 <label for="merge_first_region">{% translate "Erste Regionsversion" %}</label><select id="merge_first_region" name="first_region" required><option value="">—</option>{% for region in regions %}<option value="{{ region.pk }}">{% translate "Seite" %} {{ region.page_number }} · {{ region.region_id }} · {% translate "Version" %} {{ region.number }}</option>{% endfor %}</select>
 <label for="merge_second_region">{% translate "Zweite Regionsversion" %}</label><select id="merge_second_region" name="second_region" required><option value="">—</option>{% for region in regions %}<option value="{{ region.pk }}">{% translate "Seite" %} {{ region.page_number }} · {{ region.region_id }} · {% translate "Version" %} {{ region.number }}</option>{% endfor %}</select>
 {{ region_merge.merge_acknowledged.as_field_group }}<button>{% translate "Neue vereinigte Region speichern" %}</button></form></details>{% endif %}
+<details><summary>{% translate "Originalseiten ohne Regionsaufteilung als Inhaltsfolge speichern" %}</summary>
+<p>{% translate "Die vollständigen Originalseiten bleiben zusammen. Die explizite Reihenfolge ist nur ein Vorschlag; Sichtprüfung und musikalische Freigabe erfolgen getrennt." %}</p>
+<form method="post">{% csrf_token %}<input type="hidden" name="action" value="whole_page_content">{{ whole_page_content.as_p }}<button>{% translate "Originalseitenfolge als unbestätigten Vorschlag speichern" %}</button></form></details>
 <details><summary>{% translate "Neue musikalische Inhaltsausgabe anlegen" %}</summary>
 <p>{% translate "Vorhandene Ausgaben zuerst prüfen. Eine neue Ausgabe ist eine eigenständige Identität; gleiche Titel werden nicht zusammengeführt. Das Anlegen bestätigt keine Quelle oder Musik und verändert die Ganzdokument-Zuordnung nicht." %}</p>
 <form method="post">{% csrf_token %}<input type="hidden" name="action" value="content_edition_create">{{ content_edition_creation.as_p }}<button>{% translate "Neue Inhaltsausgabe ausdrücklich anlegen" %}</button></form></details>
@@ -73,7 +76,7 @@
 <p>{{ proposal.arrangement|default:"—" }}</p><ul>{% for entry in parts %}<li>{{ entry.part }}</li>{% empty %}<li>{% translate "Noch keine kontrollierten Stimmen gespeichert." %}</li>{% endfor %}</ul>
 <section><h2>{% translate "Gespeicherte Inhaltsvorschläge ansehen" %}</h2>
 <p>{% translate "Die Vorschau verwendet gespeicherte Vorkommen, nicht die aktuelle Regionsauswahl. Öffnen bestätigt keine Sichtprüfung oder musikalische Freigabe." %}</p>
-{% for content in content_proposals %}<p><a href="{% url 'archive_preview:content_proposal_viewer' file.pk content.pk %}">{% translate "Inhaltsvorschlag ansehen – Revision" %} {{ content.number }}</a> · <code>{{ content.fingerprint }}</code></p>{% empty %}<p>{% translate "Keine passende gespeicherte Regionsfolge verfügbar." %}</p>{% endfor %}</section>
+{% for content in content_proposals %}<p><a href="{% url 'archive_preview:content_proposal_viewer' file.pk content.pk %}">{% translate "Inhaltsvorschlag ansehen – Revision" %} {{ content.number }}</a> · <code>{{ content.fingerprint }}</code></p>{% empty %}<p>{% translate "Keine passende gespeicherte Inhaltsfolge verfügbar." %}</p>{% endfor %}</section>
 <form method="post" class="record-form">{% csrf_token %}<input type="hidden" name="action" value="save">{{ correction.as_p }}<button>{% translate "Zuordnung speichern" %}</button></form>
 </section></div>
 {% if proposal and proposal.state == 'DRAFT' %}

@@ -4,7 +4,7 @@ from django.http import Http404
 
 from apps.archive import models as m
 from apps.archive.content_manifest import manifest_fingerprint
-from apps.archive.preview_services import region_sequence
+from apps.archive.preview_services import region_sequence, whole_page_sequence
 
 
 def proposal_context(file, revision_id):
@@ -15,9 +15,11 @@ def proposal_context(file, revision_id):
     if revision is None or revision.fingerprint != manifest_fingerprint(revision.manifest):
         raise Http404
     references = list(
-        revision.references.select_related("logical_page_revision__region_revision").order_by("sequence")[:17]
+        revision.references.select_related(
+            "logical_page_revision__region_revision", "logical_page_revision__source_page"
+        ).order_by("sequence")[:501]
     )
-    if not 1 <= len(references) <= 16 or len(references) != len(revision.manifest):
+    if not 1 <= len(references) <= 500 or len(references) != len(revision.manifest):
         raise Http404
     identifiers = []
     for reference in references:
@@ -26,12 +28,25 @@ def proposal_context(file, revision_id):
         if (
             reference.archive_file_id != file.pk
             or reference.file_revision != file.revision
-            or not logical.region_revision_id
             or logical.orientation not in (0, 90, 180, 270)
-            or logical.content_bounds_points != logical.region_revision.bounds_points
         ):
             raise Http404
-        identifiers.append(logical.region_revision_id)
+        if logical.region_revision_id:
+            if logical.content_bounds_points != logical.region_revision.bounds_points:
+                raise Http404
+            identifiers.append(logical.region_revision_id)
+        elif logical.source_page_id and logical.content_bounds_points == [
+            float(value) * logical.source_page.user_unit for value in logical.source_page.effective_crop_box
+        ]:
+            identifiers.append(None)
+        else:
+            raise Http404
+    if any(identifier is None for identifier in identifiers) and not all(
+        identifier is None for identifier in identifiers
+    ):
+        raise Http404
+    if any(identifier is not None for identifier in identifiers) and len(identifiers) > 16:
+        raise Http404
     return revision, identifiers
 
 
@@ -39,6 +54,13 @@ def proposal_preview(file, revision_id):
     """Render the stored occurrence order, never a newly submitted selection."""
     revision, identifiers = proposal_context(file, revision_id)
     orientations = list(
-        revision.references.order_by("sequence").values_list("logical_page_revision__orientation", flat=True)[:16]
+        revision.references.order_by("sequence").values_list("logical_page_revision__orientation", flat=True)[:500]
     )
+    if all(identifier is None for identifier in identifiers):
+        indices = list(
+            revision.references.order_by("sequence").values_list(
+                "logical_page_revision__source_page__page_index", flat=True
+            )[:500]
+        )
+        return whole_page_sequence(file, indices, orientations=orientations)
     return region_sequence(file, identifiers, orientations=orientations)
