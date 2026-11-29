@@ -20,8 +20,13 @@
 - Expanded focused verification passed 43 tests in 38.09 seconds, including
   malformed HTTP slot rejection. Ruff check/format passed for 431 files.
   The bounded browser-delta review found no concrete blocker; native execution
-  remains pending. One combined local verification is running at `bab8ae7`,
-  bounded to 35 minutes. No completed checks or healthy CI operations restarted.
+  remains pending. One combined local verification at `bab8ae7` completed:
+  1593 passed, 161 skipped and two existing Windows symlink fixture setup failures
+  (`WinError 1314`, `tests/test_source_reader.py:77,221`) in 1606.71 seconds.
+  This is not all-green local verification. Ruff check/format (431 files),
+  requirements (119 definitions, 61 aliases), Django checks and migration
+  consistency passed. Only documentation changed during the suite; no completed
+  checks or healthy CI operations were restarted and no safeguards were weakened.
 
 ## Mixed pinned inspection previews — independent follow-up
 
