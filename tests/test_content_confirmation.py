@@ -32,6 +32,12 @@ def test_repeated_occurrences_verify_each_publication_once_per_action(edition_in
     assert calls == [file.pk]
     confirm_content(inspection.pk, actor=edition_inputs[0])
     assert calls == [file.pk, file.pk]
+    resolved = confirmed_content_edition(identity.pk)
+    assert len(resolved.inputs) == 125
+    assert len({item.occurrence_id for item in resolved.inputs}) == 125
+    assert calls == [file.pk, file.pk, file.pk]
+    confirmed_content_edition(identity.pk, verify=False)
+    assert calls == [file.pk, file.pk, file.pk]
 
 
 @pytest.mark.django_db

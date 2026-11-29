@@ -10,6 +10,11 @@
   inspection still prevent confirmation. Bounded independent review found no
   concrete blocker. Final focused confirmation/input/preview checks passed
   23 tests in 47.94 seconds; this increment has no separate full-suite or CI run.
+- Verified content resolution uses the same per-action integrity boundary while
+  preserving all ordered occurrence identities and its post-verification
+  eligibility recheck. `verify=False` retains its existing behavior. Twelve
+  focused confirmation/input tests passed in 38.91 seconds. Final cumulative
+  integration and native range-browser checks remain pending.
 
 - Main #107 `26143a0cface3d70837f68dfef8fe612cdc20eb9` passed exact run
   `46250844536` (Foundation, Container and Windows).
