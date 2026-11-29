@@ -2,6 +2,13 @@
 
 ## Intact booklet authoring convenience — independent continuation
 
+- Combined local verification at `405b5bd` completed: 1603 passed, 161 skipped
+  and two existing Windows symlink fixture setup failures (`WinError 1314`,
+  `tests/test_source_reader.py:77,221`) in 1673.20 seconds. This is not all-green
+  local verification. Ruff check/format (431 files), requirements (119 definitions,
+  61 aliases), Django checks and migration consistency passed. No tests or
+  safeguards were weakened; final exact-head integration CI remains required.
+
 - Inspection and confirmation now hash-check each distinct publication/revision
   once per action instead of once per occurrence. Every reference still receives
   existing metadata/current-input validation; no verification is cached across
