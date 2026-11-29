@@ -12,6 +12,11 @@
   accepts bounded explicit ascending page ranges for intact booklets; order,
   repeats and the 500-occurrence ceiling remain enforced. Thirty-four focused
   tests passed in 21.70 seconds. No source modification or approval shortcut.
+- Bounded read-only range-parser review found no concrete blocker. The existing
+  intact-page native fixture now enters `2,1-2`, retaining its asserted order
+  `[1,0,1]`, rotations and absence of region/approval writes. Forty-eight focused
+  whole-page/review tests passed in 32.80 seconds; native range execution remains
+  pending a later cohesive integration boundary.
 
 ## Explicit mixed occurrence authoring — independent follow-up
 
