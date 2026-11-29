@@ -39,7 +39,15 @@ async function check(mode, origin, id, arrangement, instrument, parts) {
         await page.getByLabel("Passwort").fill("Synthetic-review-135");
         await page.getByRole("button", { name: "Anmelden" }).click();
         await page.locator('#pdf-preview[data-rendered="true"]').waitFor();
-        if (mode === "selection") {
+        if (mode === "ocr-batch") {
+            await page.goto(`${origin}/archive/review/`);
+            await page.getByText("Ausgewählte Versionen unabhängig mit OCR analysieren", { exact: true }).click();
+            const form = page.locator('form:has(input[name="files"])');
+            await form.locator(`input[name="files"][value="${id}"]`).check();
+            await form.locator('input[name="explicit"]').check();
+            await form.locator('button').click();
+            await page.getByRole('heading', { name: 'OCR-Stapelauftrag', exact: true }).waitFor();
+        } else if (mode === "selection") {
             const selection = page.locator("#ocr-selection");
             const image = page.locator(".ocr-evidence-image");
             await image.scrollIntoViewIfNeeded();
