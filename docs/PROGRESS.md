@@ -1,5 +1,38 @@
 # Progress record
 
+## Mixed pinned inspection previews — independent follow-up
+
+- Combined local verification at `608d94a` completed: 1569 passed, 161 skipped
+  and two existing Windows symlink fixture setup failures (`WinError 1314`,
+  `tests/test_source_reader.py:77,221`) in 1631.06 seconds. This is not all-green
+  local verification. Ruff check/format (429 files), requirements (119 definitions,
+  61 aliases), Django checks and migration consistency passed. Only progress
+  documentation changed while the suite ran. No tests or safeguards were weakened.
+  Reviewed mixed-preview implementation and browser delta have no open concrete
+  findings; exact final integration/native-browser CI remains mandatory.
+
+- PR #106 exact candidate `cdb0f1fe06c89e66d16eef99b3830ea8e7d83a07`
+  passed Foundation, Container and Windows and was reviewed/merged. Main
+  `268fd175a3b21cc2f3e2b0244ab8f1fe5ada3463` is undergoing exact post-merge
+  verification in run `46248616496`; no Main success is claimed yet.
+
+- This follow-up was developed independently while PR #106 was frozen at
+  `cdb0f1fe06c89e66d16eef99b3830ea8e7d83a07`; it did not alter that candidate.
+- Existing saved manifests can now be previewed with whole-page and region
+  occurrences together, bounded to 16. Exact historical region pins, source
+  identity, bounds, order/repeats and rotations remain required. The existing
+  verified snapshot, private process lock and isolated renderer remain active;
+  no authoring, inspection, confirmation or other DB mutation is introduced.
+- Independent bounded review found no concrete blocker. Forty-two mixed,
+  saved-preview and whole-page tests passed in 34.91 seconds, including rejection
+  of foreign source identity, stale geometry fingerprints and mismatched bounds
+  before source reads. Native browser and final follow-up integration remain open.
+- The native synthetic fixture now creates an explicit saved whole/region/whole
+  manifest via the existing service and navigates all three preview pages without
+  attestation. Its bounded read-only review found no concrete blocker; twelve
+  mixed-preview/content-confirmation tests passed in 30.33 seconds. Browser
+  execution remains pending, not implied by that local result.
+
 ## Intact original-page proposals — next local increment
 
 - Combined local verification at `8236dc923a4f0d1e6379fd8bc34e5ff2947941ab`

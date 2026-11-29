@@ -195,5 +195,7 @@ Der gespeicherte Inhaltsvorschlag lässt sich mit seinen festgehaltenen Seiten u
 Drehungen ansehen. Speichern und Vorschau sind keine Sichtprüfung oder Freigabe.
 Die getrennte Sichtprüfung jedes Vorkommens und anschließende musikalische Freigabe
 bleiben erforderlich. Veraltete Datei- oder Ausgabenstände werden abgewiesen.
-Gemischte Folgen aus ganzen Seiten und Regionen werden in dieser Vorschau noch
-nicht unterstützt. Physische Druck- und NAS-Abnahme bleiben getrennte Schritte.
+Bereits gespeicherte gemischte Folgen aus ganzen Seiten und Regionen können im
+Folgeinkrement mit höchstens 16 Vorkommen vorgeschaut werden. Eine gemeinsame
+gemischte Bearbeitungsmaske ist noch nicht verfügbar. Physische Druck- und
+NAS-Abnahme bleiben getrennte Schritte.

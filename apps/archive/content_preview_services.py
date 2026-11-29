@@ -4,7 +4,7 @@ from django.http import Http404
 
 from apps.archive import models as m
 from apps.archive.content_manifest import manifest_fingerprint
-from apps.archive.preview_services import region_sequence, whole_page_sequence
+from apps.archive.preview_services import mixed_logical_sequence, region_sequence, whole_page_sequence
 
 
 def proposal_context(file, revision_id):
@@ -41,10 +41,6 @@ def proposal_context(file, revision_id):
             identifiers.append(None)
         else:
             raise Http404
-    if any(identifier is None for identifier in identifiers) and not all(
-        identifier is None for identifier in identifiers
-    ):
-        raise Http404
     if any(identifier is not None for identifier in identifiers) and len(identifiers) > 16:
         raise Http404
     return revision, identifiers
@@ -56,6 +52,16 @@ def proposal_preview(file, revision_id):
     orientations = list(
         revision.references.order_by("sequence").values_list("logical_page_revision__orientation", flat=True)[:500]
     )
+    if any(identifier is None for identifier in identifiers) and any(
+        identifier is not None for identifier in identifiers
+    ):
+        logical_revisions = [
+            reference.logical_page_revision
+            for reference in revision.references.select_related(
+                "logical_page_revision__source_page", "logical_page_revision__region_revision__region__source_page"
+            ).order_by("sequence")[:16]
+        ]
+        return mixed_logical_sequence(file, logical_revisions)
     if all(identifier is None for identifier in identifiers):
         indices = list(
             revision.references.order_by("sequence").values_list(
