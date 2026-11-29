@@ -57,6 +57,27 @@ def detail(request, file_id):
                     request, _("Neue Inhaltsausgabe angelegt. Noch keine Inhalte, Inspektion oder Freigabe.")
                 )
             return redirect("archive_review_detail", file_id=file.pk)
+        if action == "mixed_content":
+            from apps.archive.mixed_sequence_services import propose_mixed_sequence
+
+            form = forms.MixedContentForm(request.POST)
+            try:
+                if not form.is_valid():
+                    raise ValidationError("Invalid explicit mixed proposal.")
+                values = form.cleaned_data
+                propose_mixed_sequence(
+                    file.pk,
+                    edition_id=values["edition"].pk,
+                    expected_edition_number=values["expected_edition_number"],
+                    expected_file_revision=values["expected_file_revision"],
+                    source_version_id=values["source_version_id"],
+                    occurrences=values["occurrences"],
+                )
+            except (ValidationError, DatabaseError, ValueError, OSError, Http404):
+                messages.error(request, _("Gemischte Inhaltsfolge nicht gespeichert. Auswahl und Quellstand prüfen."))
+            else:
+                messages.success(request, _("Gemischte Inhaltsfolge als Vorschlag gespeichert – keine Freigabe."))
+            return redirect("archive_review_detail", file_id=file.pk)
         if action == "whole_page_content":
             from apps.archive.whole_page_sequence_services import propose_whole_page_sequence
 
@@ -369,6 +390,13 @@ def detail(request, file_id):
             "regions": regions,
             "content_proposals": content_proposals,
             "content_edition_creation": forms.ContentEditionCreationForm(auto_id="content_edition_%s"),
+            "mixed_pages": m.SourcePage.objects.filter(source_version_id=file.source_version_id).order_by("page_index")[
+                :500
+            ],
+            "mixed_content": forms.MixedContentForm(
+                initial={"expected_file_revision": file.revision, "source_version_id": file.source_version_id},
+                auto_id="mixed_content_%s",
+            ),
             "whole_page_content": forms.WholePageContentForm(
                 initial={"expected_file_revision": file.revision, "source_version_id": file.source_version_id},
                 auto_id="whole_page_%s",
