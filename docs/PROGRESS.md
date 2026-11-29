@@ -2,6 +2,15 @@
 
 ## Temporary rotated sequence — strengthened inspection regression
 
+- Combined local verification at `50c2ce4` completed: **1538 passed, 161 skipped,
+  two failed** in 1629.31 seconds. Both failures are the existing Windows
+  `WinError 1314` symlink-fixture setup failures in `tests/test_source_reader.py`
+  (lines 77 and 221), before application assertions. This is not an all-green
+  local result; no tests were weakened. Ruff check/format (426 files), requirements
+  (119 definitions/61 aliases), Django checks and migration consistency passed.
+  Two preceding commands stopped before pytest (format preflight, then an empty
+  commit); no completed regression suite was restarted.
+
 - Added an actual protected-PDF regression combining distinct historical region
   sizes, explicit order, repeated occurrences and exact 90°/180°/270° turns.
   The initial assertion incorrectly assumed the shared fixture had a smaller
