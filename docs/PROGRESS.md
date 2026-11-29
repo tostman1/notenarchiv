@@ -2,6 +2,15 @@
 
 ## Intact booklet authoring convenience — independent continuation
 
+- Inspection and confirmation now hash-check each distinct publication/revision
+  once per action instead of once per occurrence. Every reference still receives
+  existing metadata/current-input validation; no verification is cached across
+  actions. A 125-occurrence regression checks one source read per action,
+  multi-source coverage checks every distinct file, and changed bytes after
+  inspection still prevent confirmation. Bounded independent review found no
+  concrete blocker. Final focused confirmation/input/preview checks passed
+  23 tests in 47.94 seconds; this increment has no separate full-suite or CI run.
+
 - Main #107 `26143a0cface3d70837f68dfef8fe612cdc20eb9` passed exact run
   `46250844536` (Foundation, Container and Windows).
 - PR #108 exact candidate `2ea968319d0125332113f5836c8caf9a111943c2`
