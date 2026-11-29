@@ -1,5 +1,15 @@
 # Progress record
 
+## PR #104 integration reconciliation
+
+- Reviewed exact head `57e1ca854ca524043e1cd92463067eb63e674f3d` passed
+  Foundation, Container and Windows and was merged. Main
+  `d2f72eedf9962c784cb38989123efa56473a08cb` is undergoing exact post-merge
+  verification in run `46238935932`; success is not yet established.
+- The following checkpoint entries retain their chronological pending statuses.
+  Temporary rotation implementation and completed local evidence are preserved;
+  the verified parent correction is incorporated without history rewriting.
+
 ## Temporary rotated sequence — strengthened inspection regression
 
 - Combined local verification at `50c2ce4` completed: **1538 passed, 161 skipped,
@@ -41,6 +51,25 @@
   exact pinned orientation query. Bounded browser-only review found no findings;
   33 local rotation/preview/traceability checks passed in 41.69 seconds. Native
   execution is still pending, not inferred from static review.
+
+## PR #104 — confirmed synthetic preview contention correction
+
+- Exact candidate `4784e799c95f3f5304e4f4733a36c4a3aaf35742` failed
+  run `46202740399`: Foundation Python passed (1663 passed, 33 skipped), but
+  the region browser flow failed decoding its OCR image. Synthetic diagnostics
+  captured `ocr_excerpt`, `BlockingIOError`, `Resource temporarily unavailable`.
+  Shared nonblocking preview-slot contention is confirmed for this run; earlier
+  sanitized failures do not independently establish the same cause.
+- The browser harness now serializes same-origin preview requests until each
+  response body completes, preserving response status/body without retry. Each
+  transport request has a 30-second bound; the existing browser subprocess has
+  a 90-second bound. Application locks, rendering limits and security guards are
+  unchanged. Corrected exact-head native CI remains required before integration.
+- Bounded independent routing review identified that the delayed-initialization
+  page route must use `fallback()` rather than `continue()` to retain the context
+  serialization and same-origin guard. This is corrected. 35 focused orientation,
+  region-preview and content-preview tests passed in 45.82 seconds; Ruff and diff
+  checks passed. Local Node remains unavailable; native execution is pending CI.
 
 ## Explicit occurrence orientation — local development checkpoint
 
