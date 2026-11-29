@@ -35,6 +35,8 @@ class PrintedValue:
 
 def observations(evidence):
     """Only explicit labels; preserve opposing values and OCR/text provenance."""
+    if not isinstance(evidence, dict):
+        raise ValueError("Invalid printed metadata evidence")
     page = evidence.get("page")
     words = evidence.get("words", [])
     text = evidence.get("text_layer", "")
@@ -80,11 +82,7 @@ def observations(evidence):
             item = (field, value, line, page, method)
             if item not in found:
                 found.append(item)
-            if len(found) == 32:
-                break
-        if len(found) == 32:
-            break
     values = {}
     for field, value, *_ in found:
         values.setdefault(field, set()).add(value.casefold())
-    return [PrintedValue(*item, len(values[item[0]]) > 1) for item in found]
+    return [PrintedValue(*item, len(values[item[0]]) > 1) for item in found[:32]]

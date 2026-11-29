@@ -50,3 +50,28 @@ def test_malformed_oversized_coordinate_fails_without_overflow():
 def test_malformed_line_identity_is_not_retained_in_grouping():
     with pytest.raises(ValueError):
         observations({"page": 0, "words": [{"text": "Composer: Ada", "box": [0, 0, 20, 10], "line": {"bad": 1}}]})
+
+
+@pytest.mark.parametrize("evidence", [None, [], "bad"])
+def test_invalid_top_level_is_rejected(evidence):
+    with pytest.raises(ValueError):
+        observations(evidence)
+
+
+def test_output_limit_does_not_hide_opposing_text_layer_value():
+    result = observations(
+        {
+            "page": 0,
+            "words": [
+                {
+                    "text": f"Composer:{' ' * (index + 1)}Ada",
+                    "box": [0, index, 100, index + 1],
+                    "line": [1, index, 1, 1],
+                }
+                for index in range(32)
+            ],
+            "text_layer": "Composer: Bea",
+        }
+    )
+    assert len(result) == 32
+    assert all(item.conflicting for item in result)
