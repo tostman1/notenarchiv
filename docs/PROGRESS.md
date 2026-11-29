@@ -2,11 +2,19 @@
 
 ## Mixed pinned inspection previews — independent follow-up
 
+- Combined local verification at `608d94a` completed: 1569 passed, 161 skipped
+  and two existing Windows symlink fixture setup failures (`WinError 1314`,
+  `tests/test_source_reader.py:77,221`) in 1631.06 seconds. This is not all-green
+  local verification. Ruff check/format (429 files), requirements (119 definitions,
+  61 aliases), Django checks and migration consistency passed. Only progress
+  documentation changed while the suite ran. No tests or safeguards were weakened.
+  Reviewed mixed-preview implementation and browser delta have no open concrete
+  findings; exact final integration/native-browser CI remains mandatory.
+
 - PR #106 exact candidate `cdb0f1fe06c89e66d16eef99b3830ea8e7d83a07`
   passed Foundation, Container and Windows and was reviewed/merged. Main
   `268fd175a3b21cc2f3e2b0244ab8f1fe5ada3463` is undergoing exact post-merge
-  verification in run `46248616496`; no Main success is claimed yet. The mixed
-  preview combined local suite remains running on its unchanged implementation.
+  verification in run `46248616496`; no Main success is claimed yet.
 
 - This follow-up was developed independently while PR #106 was frozen at
   `cdb0f1fe06c89e66d16eef99b3830ea8e7d83a07`; it did not alter that candidate.
