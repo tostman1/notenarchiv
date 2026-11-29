@@ -11,6 +11,7 @@ from django.core.management import call_command
 from django.db import connections
 
 from apps.archive import models as m
+from apps.archive.content_services import propose_content
 from apps.archive.recognition import build_rule_set, record_candidate
 from apps.archive.services import observe_version, record_validation, register_base
 from apps.catalog import models as c
@@ -193,6 +194,20 @@ def test_explicit_review_and_canonical_publication_in_browser(settings, tmp_path
     assert not whole_content.inspections.exists()
     assert not m.ContentConfirmation.objects.filter(inspection__revision=whole_content).exists()
     assert m.ContentConfirmation.objects.get(pk=confirmation.pk).inspection_id == inspection.pk
+    mixed = propose_content(
+        content.edition_id,
+        expected_number=2,
+        inputs=[
+            (whole_references[0].logical_page_revision_id, file.pk),
+            (references[0].logical_page_revision_id, file.pk),
+            (whole_references[0].logical_page_revision_id, file.pk),
+        ],
+    )
+    subprocess.run(["node", script, "mixed-preview", *arguments], check=True, timeout=90)
+    assert not mixed.inspections.exists()
+    assert not m.ContentConfirmation.objects.filter(inspection__revision=mixed).exists()
+    assert m.ContentInspection.objects.count() == m.ContentConfirmation.objects.count() == 1
+    assert m.PageRegion.objects.count() == region_count
     subprocess.run(["node", script, "inspect", *arguments], check=True, timeout=90)
     file.refresh_from_db()
     assert file.current_proposal.parts.count() == 2 and file.current_proposal.inspections.get().reviewer_id == actor.pk

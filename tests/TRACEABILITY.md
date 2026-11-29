@@ -930,6 +930,12 @@ containers and isolated synthetic binds. New scenarios are not verified until
 the corresponding final-head CI succeeds. Physical DSM acceptance remains separate.
 ## Intact-page sequence increment (local evidence)
 
+Mixed saved-preview follow-up: `tests/test_mixed_content_preview.py` verifies
+historical region/whole-page order, repeats, rotations, the 16-occurrence bound,
+foreign-source/fingerprint/bounds rejection before reads and no approval writes.
+The synthetic native browser fixture adds a three-page mixed preview without
+attestation. Native execution remains pending; mixed authoring is not delivered.
+
 AR-20/21/25, CAT-05/06 and SC-05: `tests/test_whole_page_sequences.py`
 exercises bounded intact-page proposals/previews, repeated logical pins,
 quarter-turns, stale rollback, publication-health fencing, explicit authoring,

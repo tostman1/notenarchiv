@@ -13,6 +13,11 @@
   saved-preview and whole-page tests passed in 34.91 seconds, including rejection
   of foreign source identity, stale geometry fingerprints and mismatched bounds
   before source reads. Native browser and final follow-up integration remain open.
+- The native synthetic fixture now creates an explicit saved whole/region/whole
+  manifest via the existing service and navigates all three preview pages without
+  attestation. Its bounded read-only review found no concrete blocker; twelve
+  mixed-preview/content-confirmation tests passed in 30.33 seconds. Browser
+  execution remains pending, not implied by that local result.
 
 ## Intact original-page proposals — next local increment
 
