@@ -2,6 +2,7 @@ from types import SimpleNamespace
 from uuid import uuid4
 
 from apps.archive import compound_proposal_services as services
+from apps.archive import raster_review
 from apps.archive.recognition import RuleSet
 from tests.test_compound_recognition import word
 
@@ -67,8 +68,8 @@ def test_document_grouping_never_bridges_missing_or_selected_analysis(monkeypatc
             assert chunk_size == 1
             return iter(rows)
 
-    monkeypatch.setattr(services.m.OcrPageEvidence.objects, "using", lambda using: Query())
-    monkeypatch.setattr(services, "build_rule_set", lambda using: rules)
+    monkeypatch.setattr(raster_review.m.OcrPageEvidence.objects, "using", lambda using: Query())
+    monkeypatch.setattr(raster_review, "build_rule_set", lambda using: rules)
     groups = services.document_groups(file)
     assert [group.pages for group in groups] == [(0, 1), (5,)]
     assert groups[0].work_id == work
@@ -101,8 +102,8 @@ def test_invalid_newest_instrument_row_cannot_select_runtime(monkeypatch):
         SimpleNamespace(page=0, evidence={**data, "runtime": "invalid-newest", "text_layer": "x" * 16385}),
         SimpleNamespace(page=0, evidence=data),
     ]
-    monkeypatch.setattr(services.m.OcrPageEvidence.objects, "using", lambda using: _part_query(rows))
-    monkeypatch.setattr(services, "build_rule_set", lambda using: rules)
+    monkeypatch.setattr(raster_review.m.OcrPageEvidence.objects, "using", lambda using: _part_query(rows))
+    monkeypatch.setattr(raster_review, "build_rule_set", lambda using: rules)
     groups = services.document_groups(file)
     assert len(groups) == 1
     assert groups[0].work_id == work
@@ -183,8 +184,8 @@ def test_missing_db_page_breaks_same_work_different_part_runs(monkeypatch):
         row(9, "Trombone 3"),
         row(10, None),
     ]
-    monkeypatch.setattr(services.m.OcrPageEvidence.objects, "using", lambda using: _part_query(rows))
-    monkeypatch.setattr(services, "build_rule_set", lambda using: rules)
+    monkeypatch.setattr(raster_review.m.OcrPageEvidence.objects, "using", lambda using: _part_query(rows))
+    monkeypatch.setattr(raster_review, "build_rule_set", lambda using: rules)
     groups = services.document_groups(file)
     assert [group.pages for group in groups] == [(0, 1, 2), (3, 4), (5, 6, 7), (9, 10)]
     assert all(group.work_id == work for group in groups)
@@ -221,8 +222,8 @@ def test_cover_hint_propagates_to_following_work_heading_without_explicit_contex
     # Page 0: an instrument but no work heading -> cover hint. Page 1: the work
     # heading but no explicit instrument context.
     rows = [row(0, [word("Trombone 2", 1)]), row(1, [word("March", 1)])]
-    monkeypatch.setattr(services.m.OcrPageEvidence.objects, "using", lambda using: _part_query(rows))
-    monkeypatch.setattr(services, "build_rule_set", lambda using: rules)
+    monkeypatch.setattr(raster_review.m.OcrPageEvidence.objects, "using", lambda using: _part_query(rows))
+    monkeypatch.setattr(raster_review, "build_rule_set", lambda using: rules)
     groups = services.document_groups(file)
     assert [group.pages for group in groups] == [(0, 1)]
     assert groups[0].work_id == work
@@ -254,7 +255,7 @@ def test_document_evidence_budget_stops_stream_without_unbounded_materialization
                 consumed.append(page)
                 yield SimpleNamespace(evidence={"excerpt": "x" * (1024 * 1024)})
 
-    monkeypatch.setattr(services.m.OcrPageEvidence.objects, "using", lambda using: Query())
-    monkeypatch.setattr(services, "build_rule_set", lambda using: RuleSet("rules"))
+    monkeypatch.setattr(raster_review.m.OcrPageEvidence.objects, "using", lambda using: Query())
+    monkeypatch.setattr(raster_review, "build_rule_set", lambda using: RuleSet("rules"))
     assert services.document_groups(file) == []
     assert len(consumed) == 8

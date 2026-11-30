@@ -30,7 +30,7 @@ heading. Malformed context and absent pages break coverage, not just headings.
 Pure/adapter/metadata/raster regression verification: **135 passed**; focused
 OCR selection/grouping/heading verification: **81 passed**. These are not full
 regression or exact-head CI results. Representative recognition/continuation acceptance remains
-open, together with automatic region boundaries and blank/duplicate classification.
+open, together with automatic region boundaries and comprehensive blank/duplicate acceptance.
 
 Independent cumulative review added eight regressions for instrument-only
 repetitions in both orders (with/without headings), ambiguous cross-page bridge
@@ -47,8 +47,16 @@ streaming output limits and cancellation. `tests/test_raster_observations.py`
 checks fail-closed immutable hints, strict fields and independent PDF-text/OCR
 conflicts against white pixels; actual synthetic PDF rendering in
 `tests/test_ocr.py` exercises the producer/adapter contract. Raster identity is
-not PDF byte, musical or edition identity. Detection is not yet wired to blank
-classification/omission. Actual native synthetic checks are in the container
+not PDF byte, musical or edition identity. `tests/test_raster_review.py` adds shared
+selector and real-database authenticated review regressions: invalid newest rows
+cannot pin context, strict page/hash/rule/box/orientation/runtime/profile gates,
+legacy/malformed raster retaining musical evidence, white/text conflicts retaining
+work/part groups, uncertain standalone blanks, dimension/digest/context-bound
+repeat warnings, actual page-navigation controls and unchanged regions,
+assignments, confirmation, inspection, file state and source bytes. Existing adapter
+tests retain the 500-row query limit, chunk-size-one stream and 8 MiB crossing-row
+budget assertions at the shared selector seam. Raster-backed blank proposals are
+read-only; no omission or duplicate replacement is implemented. Actual native synthetic checks are in the container
 `scripts/ocr_smoke.py`; no private OCR accuracy or NAS resource result is implied.
 
 `tests/test_index_ocr.py` covers strict opt-in/durable payloads, atomic scheduling
@@ -57,6 +65,12 @@ and retry deduplication, unchanged-file preservation and no confirmation writes.
 OCR, unchanged reindex does not. Local index checks: **7 passed, 15 skipped**
 (server no-follow integration unavailable on Windows); CI execution is pending.
 `docs/wp28-ocr-acceptance.md` is acceptance preparation, not completed WP-28.
+
+Raster-review increment local focused verification: **218 passed**, including
+**35** new selector/UI/adapter cases in `tests/test_raster_review.py`, with Ruff
+check/format passing for all six affected Python files and the structural
+requirements checker reporting zero errors. No full-suite, browser, native OCR,
+NAS or exact-head CI verification was run for this increment.
 
 ## Intact booklet ranges and per-action integrity work (local continuation)
 

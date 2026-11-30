@@ -1,5 +1,59 @@
 # Progress record
 
+## Verified OCR integration and raster-review continuation — 2026-11-30
+
+PR-110 merged candidate `a3c7ad093b13aa57292174462f469d300d8d54f3` into Main
+`8ffaa158fffbc58b7bafba98bcf03196ef6aeb6a`. Both exact candidate CI and post-merge
+Main run [46448226520](https://github.com/tostman1/notenarchiv/actions/runs/46448226520)
+passed Foundation, Container (including actual synthetic OCR/full-stack browser)
+and Windows shared-runtime gates. Independent cumulative review and correction
+delta reviews are complete. Earlier failed candidates are superseded by this
+exact-head evidence; local missing Node/native tooling and Windows symlink
+privileges are not claimed resolved. No private/NAS/hardware or Windows writable
+acceptance was performed. OCR/WP-56 software scope remains partial.
+
+Continuation branch `feat/raster-review-evidence` starts from that verified Main.
+The next bounded increment exposes compatible stored raster hints in review and
+uncertain groups: exact-white blank proposals, retained text contradictions and
+equal-raster warnings, never automatic omission, merging or approval. Work is in
+progress; no implementation or verification result is claimed yet. Unknown-title
+recognition, automatic region proposals and remaining lifecycle acceptance remain
+open. WP-28 measurement preparation exists separately from actual NAS results.
+
+Qwen's bounded run produced the shared read-only row selector and initial view
+integration, but exhausted its step budget before template, tests or verification.
+These edits remain uncommitted and unverified. Sol is completing that concrete
+partial increment, including adapter-seam regressions and real-DB read-only UI
+coverage; no completed feature or successful check is inferred from the partial
+implementation.
+
+Owner-requested resume inspected the actual worktree once and continued the
+existing Sol delegation, preserving all partial edits. Independent unchanged
+foundation checks: raster/metadata/index-OCR **47 passed** (18.45 s), archive and
+relational-history integrity **19 passed** (20.27 s); requirement consistency
+**119 definitions, 61 aliases, zero errors**. These checks are not verification
+of the pending raster-review template/adapter integration or full WP-27 byte
+integrity acceptance. The existing integrity command explicitly covers SQLite
+and relational history only; full file-integrity UI remains a separate gap.
+
+Sol completed the bounded raster-review implementation, German source-page
+controls, compatible-row validation, existing test seam updates and 35 new
+regressions in `tests/test_raster_review.py`. Reported focused verification:
+**218 passed**, final selector/UI delta **70 passed**; requirement check zero
+errors. Coordinator inspection and full Ruff lint/format **448 files**, Django
+system check and migration dry-run passed. Independent cumulative delta review
+and a bounded full `tests/` run are now active. Local browser execution remains
+blocked by previously established missing Node tooling; Linux CI browser/native
+gates remain mandatory. No combined regression/CI success or completed OCR/WP-56
+phase is claimed while these results are outstanding.
+
+Independent Sol review of the full raster-review delta against `8ffaa158` is
+clear: no concrete security, omission, provenance or implementation defect found.
+It confirmed bounded selection, retained ordinary evidence on text conflicts or
+unsupported rasters, consecutive-run gaps and existing source-page navigation.
+The full local regression result remains pending; a pushed development checkpoint
+is not a substitute for exact-head integration CI.
+
 ## Exact checkbox-name regression — 2026-11-30
 
 PR-110 candidate `c30a46e` / run `46438347995` passed Foundation and Windows

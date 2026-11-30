@@ -29,6 +29,25 @@ FORMS = {
 }
 
 
+def _presented_groups(groups, group_reasons):
+    """Present immutable group proposals read-only; never assigns or approves."""
+    presented = []
+    for group in groups:
+        presented.append(
+            {
+                "pages": group.pages,
+                "work_id": group.work_id,
+                "instrument_label": group.instrument.label if group.instrument else None,
+                "conflict": group.conflict,
+                "part_labels": list(group.part_labels),
+                "reasons": [
+                    group_reasons.get(reason, _("Erkennungsvorschlag; visuell prüfen")) for reason in group.reasons
+                ],
+            }
+        )
+    return presented
+
+
 @never_cache
 @login_required
 @require_http_methods(["GET", "POST"])
@@ -347,7 +366,7 @@ def detail(request, file_id):
             for reason in candidate.reasons
         ]
     audit = list(file.auditevent_set.select_related("actor").order_by("-created_at")[:25])
-    from apps.archive.compound_proposal_services import document_groups
+    from apps.archive.raster_review import selected_rows
 
     group_reasons = {
         "work_heading": _("Eindeutig bekannte Werküberschrift als unsicherer Gruppenbeginn"),
@@ -357,31 +376,59 @@ def detail(request, file_id):
         "repeated_work_heading": _("Gleiche Werküberschrift wiederholt"),
         "compound_or_ambiguous_page": _("Mehrere Überschriften oder unklare Werkidentität; nicht automatisch teilen"),
         "unidentified_page": _("Keine eindeutig bekannte Werküberschrift"),
-        "blank_page": _("Als Leerseite klassifiziert; nicht automatisch entfernen"),
+        "blank_page": _("Unsicherer Leerseitenvorschlag aus weißem Raster; nicht automatisch entfernen"),
         "cover_page": _("Als Deckblatt klassifiziert; nicht automatisch entfernen"),
     }
     automatic_groups = []
     cover_instrument_hint = None
-    for group in document_groups(file)[:50]:
-        if cover_instrument_hint is None and group.pages and group.pages[0] == 0:
-            instrument = group.instrument
+    raster_review_rows = selected_rows(file)
+    raster_hints = []
+    raster_conflicts = []
+    repeated_rasters = []
+    digest_groups = {}
+    for row in raster_review_rows:
+        observation = row.observation
+        if cover_instrument_hint is None and observation.page == 0:
+            instrument = observation.instrument
             if instrument is not None and instrument.provenance == "cover_hint" and instrument.conflict is False:
                 # Cover-only instrument: a separate provenance-bearing hint for
                 # the document. It never classifies the cover and never
                 # overwrites explicit page values.
                 cover_instrument_hint = {"label": instrument.label, "page": 0, "provenance": "cover_hint"}
-        automatic_groups.append(
-            {
-                "pages": group.pages,
-                "work_id": group.work_id,
-                "instrument_label": group.instrument.label if group.instrument else None,
-                "conflict": group.conflict,
-                "part_labels": list(group.part_labels),
-                "reasons": [
-                    group_reasons.get(reason, _("Erkennungsvorschlag; visuell prüfen")) for reason in group.reasons
-                ],
-            }
-        )
+        raster = row.raster
+        if raster is None:
+            continue
+        page_number = row.page + 1
+        hint = {"page": row.page, "number": page_number, "width": raster.width, "height": raster.height}
+        if raster.conflict:
+            # A text/OCR conflict opposes the white raster and is always shown
+            # prominently; the page keeps all of its ordinary evidence.
+            raster_conflicts.append(hint)
+        elif raster.blank_candidate:
+            raster_hints.append(hint)
+        digest_groups.setdefault((raster.width, raster.height, raster.pixel_sha256), []).append(page_number)
+    for width, height, digest in sorted(digest_groups, key=lambda item: (item[0], item[1], item[2])):
+        numbers = digest_groups[(width, height, digest)]
+        if len(numbers) >= 2:
+            repeated_rasters.append(
+                {
+                    "width": width,
+                    "height": height,
+                    "pixel_sha256": digest,
+                    "pages": [{"page": number - 1, "number": number} for number in sorted(set(numbers))[:50]],
+                }
+            )
+    from apps.archive.continuation_proposals import propose_groups
+
+    group_run = []
+    for row in raster_review_rows:
+        if group_run and row.page != group_run[-1].page + 1:
+            automatic_groups.extend(_presented_groups(propose_groups(group_run), group_reasons))
+            group_run = []
+        group_run.append(row.observation)
+    if group_run:
+        automatic_groups.extend(_presented_groups(propose_groups(group_run), group_reasons))
+    automatic_groups = automatic_groups[:50]
     from apps.archive.content_preview_services import proposal_context
     from apps.archive.models import ContentEditionRevision
 
@@ -420,6 +467,9 @@ def detail(request, file_id):
             "candidates": candidates,
             "automatic_groups": automatic_groups,
             "cover_instrument_hint": cover_instrument_hint,
+            "raster_hints": raster_hints,
+            "raster_conflicts": raster_conflicts,
+            "repeated_rasters": repeated_rasters,
             "ocr_selection": forms.OcrSelectionForm(),
             "region_split": forms.RegionSplitForm(),
             "region_merge": forms.RegionMergeForm(
