@@ -11,9 +11,14 @@ reservation. Eight new regression cases supplement earlier checks; focused
 context/adapter/continuation verification: **80 passed** (0.28 s), repository Ruff
 lint/format passed. Independent Sol delta review confirmed all four corrections
 with no remaining finding. Additional OCR-selection/heading regression checks:
-**55 passed** (24.93 s). A full `tests/` run was launched
-with a two-hour bound at checkpoint `4a5f692`; it is still pending and cannot be
-claimed to cover these later corrections. No PR, exact CI or merge has occurred.
+**55 passed** (24.93 s). The full baseline `tests/` run started at `4a5f692`
+returned **1737 passed, 162 skipped, 2 failed** (1896.79 s). Both failures are
+synthetic symlink creation in `test_source_reader.py` with local Windows
+`WinError 1314`, not failed source-reader assertions. This is not a green local
+suite and does not cover the later corrections; their focused and independent
+delta evidence is recorded above. Browser checks remain blocked by absent
+Node.js. Linux/browser/native container and shared Windows exact-head CI remain
+required. No merge has occurred; an integration candidate is being prepared.
 
 ## Combined verification in progress — 2026-11-30
 
