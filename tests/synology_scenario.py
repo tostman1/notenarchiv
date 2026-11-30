@@ -60,6 +60,17 @@ def files():
     ]
 
 
+def check_index_ocr():
+    scan = Job.objects.get(kind="INDEX_SCAN")
+    assert scan.status == "SUCCEEDED" and scan.payload["request_ocr"] is True
+    originals = set(str(pk) for pk in archive.ArchiveFile.objects.filter(kind="BASE").values_list("pk", flat=True))
+    jobs = list(Job.objects.filter(kind="OCR"))
+    assert len(originals) == len(jobs) == 6
+    assert {job.payload["file_id"] for job in jobs} == originals
+    assert all(job.status == "SUCCEEDED" for job in jobs)
+    return {"verified": True}
+
+
 def run_state(ids):
     run = GenerationRun.objects.select_related("job").get(pk=ids["run"])
     return {
@@ -147,6 +158,8 @@ if action == "setup":
     result = setup()
 elif action == "files":
     result = files()
+elif action == "check-index-ocr":
+    result = check_index_ocr()
 elif action == "authorize":
     result = authorize(ids)
 elif action == "state":

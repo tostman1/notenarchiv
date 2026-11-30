@@ -1,5 +1,33 @@
 # Progress record
 
+## PR-110 browser-gate diagnosis — 2026-11-30
+
+Candidate `6673d9c6730f6d10ac4c178552c33c8f84d5ff9c`, run `46432003074`:
+Linux Python tests **1876 passed, 33 skipped** (1461.58 s), including the corrected
+POSIX index/OCR publication test; Windows shared runtime **377 passed, 5 skipped**.
+Actual synthetic native OCR/render smoke passed (36.85 s). These are individual
+successful stages, not successful Foundation/Container checks or merge evidence.
+
+Foundation browser smoke: **31 passed, 1 failed**. The index test's non-exact
+filename locator now matches both the review entry and the explicit OCR checkbox
+label. Container stack smoke also failed its final zero-review-links assertion:
+its diagnostic snapshot showed all six sources confirmed and thirteen successful
+jobs after the bounded browser wait. Additional index-requested OCR work makes
+the previous completion window suspect; the browser synchronization is under
+targeted investigation. Production OCR defaults and approval requirements remain
+unchanged. PR-110 is not merged; fresh exact-head gates remain mandatory.
+
+Sol's bounded correction scopes the filename locator to the actual review item
+and preserves exact item/preview counts. Stack synchronization now uses monotonic
+60 s indexing and 180 s final-publication deadlines within the existing 600 s
+outer bound. The single FIFO worker runs automatic OCR before later approvals;
+the smoke additionally verifies the default checkbox and exactly six successful
+OCR jobs for the six BASE sources. No expected result, approval or security gate
+was removed. Coordinator delta inspection found no concrete issue. Combined
+focused checks: **13 passed, 1 platform skip** (20.60 s); full Ruff lint/format
+passed (446 files), diff whitespace check passed. Actual browser/container checks
+remain unavailable locally and require the fresh exact-head CI candidate.
+
 ## PR-110 test isolation correction — 2026-11-30
 
 Exact candidate `fdb4d9182859e2aca6cd38da5cc347394fe48678` failed Foundation

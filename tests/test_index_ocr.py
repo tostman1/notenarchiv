@@ -31,6 +31,7 @@ def test_index_form_requires_explicit_ocr_value_and_cli_exposes_option():
 
     from apps.archive.index_forms import IndexSelection
 
+    assert IndexSelection()["request_ocr"].value() is True
     form = IndexSelection({"folder": "", "confirm": "on"})
     assert form.is_valid() and form.cleaned_data["request_ocr"] is False
     form = IndexSelection({"folder": "", "confirm": "on", "request_ocr": "on"})

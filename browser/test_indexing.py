@@ -47,6 +47,11 @@ def test_index_submission_status_and_review_queue_in_browser(settings, tmp_path,
         run_worker(lock, once=True)
         job = Job.objects.get(status="SUCCEEDED", kind="INDEX_SCAN")
         assert job.index_scan.completed
+        assert job.payload["request_ocr"] is True
+        file = m.ArchiveFile.objects.get(kind="BASE")
+        ocr = Job.objects.get(kind="OCR")
+        assert ocr.status == "QUEUED" and ocr.payload == {"file_id": str(file.pk)}
+        assert file.review_state == "PENDING" and not file.assignments.exists()
         folder = m.SourceFolder.objects.get(relative_path="Synthetic selected")
         subprocess.run(["node", script, server.url, "complete", str(folder.pk)], check=True, timeout=60)
         assert (settings.STATUS_DIR / folder.relative_path / "INDEXSTATUS.json").exists()

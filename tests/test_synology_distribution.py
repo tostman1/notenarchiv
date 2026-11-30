@@ -59,6 +59,19 @@ def test_test_release_keeps_full_stack_before_publication_and_after_pull():
     assert "docker build " not in release and "docker buildx build" not in release
 
 
+def test_stack_waits_for_default_ocr_and_actual_review_publication_with_outer_bound():
+    browser = Path("browser/synology_stack.cjs").read_text(encoding="utf-8")
+    driver = Path("scripts/synology_stack_smoke.py").read_text(encoding="utf-8")
+    assert "REVIEW_PUBLICATION_TIMEOUT_MS = 180_000" in browser
+    assert "performance.now()+timeout" in browser
+    assert "waitForReviewCount(6, INDEX_PUBLICATION_TIMEOUT_MS)" in browser
+    assert "waitForReviewCount(0, REVIEW_PUBLICATION_TIMEOUT_MS)" in browser
+    assert "Neue und geänderte PDFs anschließend lokal mit OCR analysieren" in browser
+    assert ".isChecked(),true" in browser
+    assert 'action("check-index-ocr")["verified"]' in driver
+    assert "timeout=600" in driver
+
+
 @pytest.mark.skipif(os.name != "posix", reason="Linux CI checks real bash syntax")
 def test_all_release_multiline_shell_blocks_parse():
     lines = Path(".github/workflows/release.yml").read_text().splitlines()

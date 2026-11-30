@@ -3,6 +3,9 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const {chromium} = require('playwright-core');
 
+const INDEX_PUBLICATION_TIMEOUT_MS = 60_000;
+const REVIEW_PUBLICATION_TIMEOUT_MS = 180_000;
+
 async function run(origin, ids) {
  const browser = await chromium.launch({channel: process.env.BROWSER_CHANNEL || 'chrome'});
  try {
@@ -47,12 +50,19 @@ async function run(origin, ids) {
   }
   const cookies=await context.cookies();assert.ok(cookies.find(c=>c.name==='notenarchiv_sessionid'&&c.secure&&c.httpOnly));
   await page.goto(`${origin}/archive/index/`);
+  assert.equal(await page.getByLabel('Neue und geänderte PDFs anschließend lokal mit OCR analysieren',{exact:true}).isChecked(),true);
   await page.getByLabel('Auswahl indizieren',{exact:false}).check();
   await submit(page.getByRole('button',{name:'Indizieren',exact:true}));
   await page.goto(`${origin}/archive/review/`);
   const links=()=>page.getByRole('link',{name:'Version prüfen und zuordnen',exact:true});
-  for(let i=0;i<120&&await links().count()!==6;i++){await page.reload();await page.waitForTimeout(500);}
-  assert.equal(await links().count(),6);
+  async function waitForReviewCount(count, timeout){
+   const deadline=performance.now()+timeout;
+   while(await links().count()!==count && performance.now()<deadline){
+    await page.waitForTimeout(500);await page.reload();
+   }
+   assert.equal(await links().count(),count,`Review queue did not reach ${count} items within ${timeout} ms`);
+  }
+  await waitForReviewCount(6, INDEX_PUBLICATION_TIMEOUT_MS);
   const urls=await links().evaluateAll(elements=>elements.map(el=>el.href));
   const reviewedFiles={};
   for(const url of urls){
@@ -80,8 +90,9 @@ async function run(origin, ids) {
    await submit(page.getByRole('button',{name:'Freigabe beauftragen'}));
   }
   await page.goto(`${origin}/archive/review/`);
-  for(let i=0;i<120&&await links().count();i++){await page.reload();await page.waitForTimeout(500);}
-  assert.equal(await links().count(),0);
+  // The single FIFO worker runs six default OCR jobs before later approvals.
+  // Wait for actual publication, not just accepted requests; retain the 600 s outer bound.
+  await waitForReviewCount(0, REVIEW_PUBLICATION_TIMEOUT_MS);
   await page.goto(`${origin}/projects/${ids.project}/participants/`);
   assert.equal(await page.locator('input[name="member"]:checked').count(),3);
   await submit(page.getByRole('button',{name:'Auswahl dieser Seite speichern'}));
