@@ -352,22 +352,36 @@ def detail(request, file_id):
     group_reasons = {
         "work_heading": _("Eindeutig bekannte Werküberschrift als unsicherer Gruppenbeginn"),
         "continuation_without_heading": _("Mögliche Fortsetzung ohne wiederholte Überschrift"),
+        "continuation_uncertain": _("Mögliche Fortsetzung; fehlende wiederholte Überschrift oder Stimmangabe"),
+        "part_context_conflict": _("Widersprüchliche oder mehrere Stimmen/Kontexte; nicht automatisch vereinigt"),
         "repeated_work_heading": _("Gleiche Werküberschrift wiederholt"),
         "compound_or_ambiguous_page": _("Mehrere Überschriften oder unklare Werkidentität; nicht automatisch teilen"),
         "unidentified_page": _("Keine eindeutig bekannte Werküberschrift"),
         "blank_page": _("Als Leerseite klassifiziert; nicht automatisch entfernen"),
         "cover_page": _("Als Deckblatt klassifiziert; nicht automatisch entfernen"),
     }
-    automatic_groups = [
-        {
-            "pages": group.pages,
-            "work_id": group.work_id,
-            "reasons": [
-                group_reasons.get(reason, _("Erkennungsvorschlag; visuell prüfen")) for reason in group.reasons
-            ],
-        }
-        for group in document_groups(file)[:50]
-    ]
+    automatic_groups = []
+    cover_instrument_hint = None
+    for group in document_groups(file)[:50]:
+        if cover_instrument_hint is None and group.pages and group.pages[0] == 0:
+            instrument = group.instrument
+            if instrument is not None and instrument.provenance == "cover_hint" and instrument.conflict is False:
+                # Cover-only instrument: a separate provenance-bearing hint for
+                # the document. It never classifies the cover and never
+                # overwrites explicit page values.
+                cover_instrument_hint = {"label": instrument.label, "page": 0, "provenance": "cover_hint"}
+        automatic_groups.append(
+            {
+                "pages": group.pages,
+                "work_id": group.work_id,
+                "instrument_label": group.instrument.label if group.instrument else None,
+                "conflict": group.conflict,
+                "part_labels": list(group.part_labels),
+                "reasons": [
+                    group_reasons.get(reason, _("Erkennungsvorschlag; visuell prüfen")) for reason in group.reasons
+                ],
+            }
+        )
     from apps.archive.content_preview_services import proposal_context
     from apps.archive.models import ContentEditionRevision
 
@@ -405,6 +419,7 @@ def detail(request, file_id):
             "parts": parts,
             "candidates": candidates,
             "automatic_groups": automatic_groups,
+            "cover_instrument_hint": cover_instrument_hint,
             "ocr_selection": forms.OcrSelectionForm(),
             "region_split": forms.RegionSplitForm(),
             "region_merge": forms.RegionMergeForm(

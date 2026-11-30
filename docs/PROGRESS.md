@@ -1,5 +1,51 @@
 # Progress record
 
+## Combined verification in progress — 2026-11-30
+
+The second bounded Qwen increment delivered 42 new pure context tests, two adapter
+regressions and German group/cover-hint/metadata display. Coordinator completed
+OCR documentation and traceability, fixed formatting, and added two authenticated
+read-only context-display regressions. Qwen evidence: **135 pure/adapter/metadata/
+raster tests passed**, **14 review UI tests passed**. Coordinator verification:
+OCR selection **35 passed** (22.38 s); full-repository Ruff lint and format checks,
+Django system/migration checks and requirement consistency passed. A cumulative
+independent Sol review is running; no final candidate or CI result exists yet.
+The attachment of a first known work heading to preceding cover/part context is
+an intentional uncertain proposal, not a claim that a cover is music or approval.
+
+Part-aware grouping is an uncommitted implementation under focused regression
+and UI/documentation completion; it has not passed cumulative independent review
+or exact-head CI. Existing grouping/adapter/heading tests: **48 passed** after
+coordinator corrections; Django system and migration checks and requirement
+consistency checks passed. New regressions require their own verification.
+
+The first combined pytest invocation was terminated at its 120-second background
+timeout, so it is not a full-suite result. Targeted diagnosis reproduced two
+`tests/test_source_reader.py` failures caused by Windows `WinError 1314` while
+creating test symlinks (**24 passed, 2 failed**); do not weaken the security tests
+or treat them as passed. The cached publication failures did not reproduce:
+`tests/test_publication_contract.py` **26 passed**. A new combined run has a
+bounded 1,800-second timeout; it too was terminated, at approximately 89% with
+three failure markers and no final tracebacks or summary. This is not a complete
+regression result, and the failure markers cannot be reliably attributed from
+the stale pytest cache. Do not repeat the same expensive invocation without a
+concrete environment or execution change. Complete CI regression results and
+diagnosis of any CI failures remain integration gates. The separate browser run
+also timed out after 120 seconds with failures. A fail-fast diagnostic reproduced
+`FileNotFoundError: WinError 2` when launching `node`; Node/npm are not available
+on PATH or at the standard Program Files location. Browser execution is locally
+blocked, not verified; the required CI browser gate remains unchanged.
+Linux security coverage, cumulative review and exact PR/Main CI remain required.
+
+A fail-fast run restricted to `tests/` identified the first non-environment
+failure after **439 passed, 4 skipped** (655.06 s): the existing review-display
+test stub lacked the newly added group fields. Its fixture now uses the real
+backward-compatible `GroupProposal` instead of an incomplete `SimpleNamespace`;
+the no-musical/geometry-write assertions remain intact. Focused OCR selection,
+continuation, adapter and heading regressions: **81 passed** (24.31 s), affected
+Ruff passed. This corrects the identified test-contract mismatch, not the two
+Windows symlink failures or the incomplete combined/browser verification.
+
 ## Explicit musical context observations — 2026-11-30
 
 Checkpoint `2167c26` extends bounded printed metadata with explicitly labelled

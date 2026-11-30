@@ -9,7 +9,11 @@ from apps.archive.recognition import build_rule_set
 
 def document_groups(file, *, using="default"):
     """Never bridge missing analysis, selected rectangles or runtime contexts."""
-    from apps.archive.continuation_proposals import PageObservation, propose_groups
+    from apps.archive.continuation_proposals import (
+        PageObservation,
+        instrument_context,
+        propose_groups,
+    )
 
     if file.kind != "BASE":
         return []
@@ -58,10 +62,28 @@ def document_groups(file, *, using="default"):
             context = current
         # OCR silence is not evidence of a blank/cover page. Those classifications
         # require separate reviewed/detection evidence and are not wired here yet.
-        pages[row.page] = PageObservation(row.page, found)
+        pages[row.page] = (found, words, data.get("text_layer"))
+    observations = {}
+    for page, (found, words, text_layer) in pages.items():
+        instrument = None
+        # A leading page with an instrument but no work heading is a cover-level
+        # hint (AR-25/SC-06): it is shown separately as provenance and never
+        # classifies the page as a cover.
+        try:
+            instrument = instrument_context(
+                {"words": words, "text_layer": text_layer},
+                rules,
+                page=page,
+                work_heading_present=bool(found),
+                cover=page == 0,
+            )
+        except ValueError:
+            # Malformed context is a gap, not evidence-free continuation.
+            continue
+        observations[page] = PageObservation(page, found, "unknown", instrument)
     result = []
     run = []
-    for page, observation in sorted(pages.items()):
+    for page, observation in sorted(observations.items()):
         if run and page != run[-1].page + 1:
             result.extend(propose_groups(run))
             run = []

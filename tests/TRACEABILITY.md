@@ -3,12 +3,13 @@
 ## Explicit printed musical metadata — partial AR-10/11
 
 `tests/test_printed_metadata.py` exercises bounded explicit composer/arranger/
-publisher labels, OCR/text-layer provenance, opposing values, malformed geometry
-and line identities, and absence of unlabeled-name inference. Twelve pure tests
+publisher and musical-context labels, OCR/text-layer provenance, opposing values,
+malformed geometry and line identities, and absence of unlabeled-name inference. Thirteen pure tests
 passed locally, including conflict detection beyond the output limit and malformed
 top-level rejection after independent review findings. Review integration displays escaped hints without changing catalog
-metadata or approval; its combined UI verification currently awaits the concurrent
-continuation module. This is not comprehensive metadata recognition or manual OCR
+metadata or approval; the German template labels cover clef, notation, collection,
+movement/section, alternative title and printed identifier as well. Review UI
+verification: **14 passed**. This is not comprehensive metadata recognition or manual OCR
 accuracy acceptance.
 
 ## Automatic continuation proposals (in progress; not complete WP-56)
@@ -18,9 +19,37 @@ groups from compatible whole-page OCR evidence. Missing analysis, selected-regio
 evidence and differing runtime/profile/rule contexts must not be bridged. Multiple
 headings remain an uncertain shared page, not an automatic physical split. Native
 A3 dimensions are not a grouping signal. These proposals neither assign music nor
-create logical regions, inspection or approval. Algorithm and integration tests
-are being implemented; representative recognition/continuation acceptance remains
+create logical regions, inspection or approval. `tests/test_part_context.py`
+adds 42 synthetic tests for independent OCR/PDF-text instrument evidence,
+opposing variant/part conflicts, ambiguous hints, combined-part identity, strict
+bounds, uncertain continuation, same-work/new-part boundaries and leading-page
+cover-hint propagation without cover classification. Adapter regressions in
+`tests/test_compound_proposal_services.py` cover the four-part AR-19 sequence
+with a missing ninth-page observation and cover context followed by a work
+heading. Malformed context and absent pages break coverage, not just headings.
+Pure/adapter/metadata/raster regression verification: **135 passed**; focused
+OCR selection/grouping/heading verification: **81 passed**. These are not full
+regression or exact-head CI results. Representative recognition/continuation acceptance remains
 open, together with automatic region boundaries and blank/duplicate classification.
+
+## Conservative raster hints and explicit index OCR — partial AR-09/22, WP-28
+
+`tests/test_raster_evidence.py` checks owned RGB render inspection, exact white
+versus faint pixels, dimension-bound raster hashes, malformed/unsupported input,
+streaming output limits and cancellation. `tests/test_raster_observations.py`
+checks fail-closed immutable hints, strict fields and independent PDF-text/OCR
+conflicts against white pixels; actual synthetic PDF rendering in
+`tests/test_ocr.py` exercises the producer/adapter contract. Raster identity is
+not PDF byte, musical or edition identity. Detection is not yet wired to blank
+classification/omission. Actual native synthetic checks are in the container
+`scripts/ocr_smoke.py`; no private OCR accuracy or NAS resource result is implied.
+
+`tests/test_index_ocr.py` covers strict opt-in/durable payloads, atomic scheduling
+and retry deduplication, unchanged-file preservation and no confirmation writes.
+`tests/test_indexing.py` adds a server integration case: new publication queues
+OCR, unchanged reindex does not. Local index checks: **7 passed, 15 skipped**
+(server no-follow integration unavailable on Windows); CI execution is pending.
+`docs/wp28-ocr-acceptance.md` is acceptance preparation, not completed WP-28.
 
 ## Intact booklet ranges and per-action integrity work (local continuation)
 
@@ -135,7 +164,8 @@ Selected OCR review batch additionally exercises authenticated evidence-image
 decoding, source-page navigation and actual selected-job enqueue in
 `browser/test_review.py` / `browser/review.cjs`. Native text regressions include
 non-square 90/270-degree omission/leakage reproductions in
-`tests/test_visible_text.py`; profile `page-v3` separates earlier cache contexts.
+`tests/test_visible_text.py`; profile `page-v4` separates earlier cache contexts
+and adds bounded owned-render raster observations.
 Local focused checks pass; final browser/container CI and manual acceptance remain
 distinct pending evidence, not implied by fixture preparation.
 
