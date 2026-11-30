@@ -59,7 +59,7 @@ def start(request):
     form = IndexSelection(request.POST)
     if form.is_valid():
         try:
-            job = queue_index(form.cleaned_data["folder"])
+            job = queue_index(form.cleaned_data["folder"], request_ocr=form.cleaned_data["request_ocr"])
         except (ValueError, ValidationError):
             form.add_error(None, _("Die Auswahl überschneidet sich mit einem laufenden oder ungeklärten Auftrag."))
         else:

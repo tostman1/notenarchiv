@@ -14,6 +14,14 @@ class IndexSelection(forms.Form):
         help_text=_("Relativer Ordner, z. B. Marsch/Posaune. Leer bedeutet das gesamte Archiv. Keine absoluten Pfade."),
     )
     confirm = forms.BooleanField(label=_("Auswahl indizieren; neue und geänderte PDFs anschließend visuell prüfen"))
+    request_ocr = forms.BooleanField(
+        label=_("Neue und geänderte PDFs anschließend lokal mit OCR analysieren"),
+        required=False,
+        initial=True,
+        help_text=_(
+            "Separate OCR-Aufträge; keine automatische Zuordnung oder Freigabe. Unveränderte Kopien bleiben unberührt."
+        ),
+    )
 
     def clean_folder(self):
         try:

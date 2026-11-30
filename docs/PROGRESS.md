@@ -1,5 +1,20 @@
 # Progress record
 
+## Index-triggered OCR — local continuation, integration pending
+
+- Index selection now offers an explicit local OCR checkbox (initially selected
+  in the UI); CLI/backend callers opt in with `--request-ocr`/`request_ocr=True`.
+  Only publications owned by that scan enqueue OCR. Existing unchanged copies
+  retain recognition and approval; filename clarity never suppresses opted-in
+  OCR of new publications. Jobs use the existing page cache and worker.
+- Enqueue and the entry's COPIED checkpoint share the fenced metadata transaction;
+  publication ownership survives restart after copying. Live scan OCR selection
+  cannot be changed silently by a duplicate request. No schema change is needed.
+- Ruff passed for affected files. Focused index/OCR checks: 7 passed, 15 skipped
+  on Windows in 16.81 seconds. The new independent Linux publication/reindex
+  test is present but not locally executed; combined verification and exact CI
+  remain pending. This is an implemented increment, not complete WP-24/25/56.
+
 ## Automatic recognition gaps — prioritized continuation
 
 - PR #109 exact candidate `32aceba0c8441ffe38be53d33f9aad00651bd1d4`
