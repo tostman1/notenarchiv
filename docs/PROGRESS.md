@@ -1,5 +1,20 @@
 # Progress record
 
+## Exact checkbox-name regression — 2026-11-30
+
+PR-110 candidate `c30a46e` / run `46438347995` passed Foundation and Windows
+shared-runtime gates. Container failed before indexing at the new exact OCR
+checkbox locator; no jobs had started. Actual Django `label_tag()` includes its
+default colon suffix (`analysieren:`), absent from the locator. The correction
+uses the checkbox role with that exact rendered accessible name. The default
+checked assertion, exact publication counts and all existing smoke/security
+requirements remain intact. A Django UI regression verifies the actual rendered
+label and checked default; focused checks **13 passed, 1 platform skip** (15.86 s).
+After formatting, full Ruff lint/format passed (446 files). Native browser and
+container execution remain CI-only here; no merge or completed phase is claimed.
+Independent Sol delta review confirmed the selector matches the rendered form
+and no checked-state, OCR, publication or outer-timeout gate was weakened.
+
 ## PR-110 browser-gate diagnosis — 2026-11-30
 
 Candidate `6673d9c6730f6d10ac4c178552c33c8f84d5ff9c`, run `46432003074`:

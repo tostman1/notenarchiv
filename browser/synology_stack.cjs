@@ -50,7 +50,7 @@ async function run(origin, ids) {
   }
   const cookies=await context.cookies();assert.ok(cookies.find(c=>c.name==='notenarchiv_sessionid'&&c.secure&&c.httpOnly));
   await page.goto(`${origin}/archive/index/`);
-  assert.equal(await page.getByLabel('Neue und geänderte PDFs anschließend lokal mit OCR analysieren',{exact:true}).isChecked(),true);
+  assert.equal(await page.getByRole('checkbox',{name:'Neue und geänderte PDFs anschließend lokal mit OCR analysieren:',exact:true}).isChecked(),true);
   await page.getByLabel('Auswahl indizieren',{exact:false}).check();
   await submit(page.getByRole('button',{name:'Indizieren',exact:true}));
   await page.goto(`${origin}/archive/review/`);

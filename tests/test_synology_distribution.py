@@ -66,7 +66,10 @@ def test_stack_waits_for_default_ocr_and_actual_review_publication_with_outer_bo
     assert "performance.now()+timeout" in browser
     assert "waitForReviewCount(6, INDEX_PUBLICATION_TIMEOUT_MS)" in browser
     assert "waitForReviewCount(0, REVIEW_PUBLICATION_TIMEOUT_MS)" in browser
-    assert "Neue und geänderte PDFs anschließend lokal mit OCR analysieren" in browser
+    assert (
+        "getByRole('checkbox',{name:'Neue und geänderte PDFs anschließend lokal mit OCR analysieren:',exact:true})"
+        in browser
+    )
     assert ".isChecked(),true" in browser
     assert 'action("check-index-ocr")["verified"]' in driver
     assert "timeout=600" in driver
