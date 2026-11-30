@@ -8,7 +8,7 @@ models are involved. Every returned group is ``uncertain=True``.
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from uuid import UUID
 
 from apps.archive.compound_recognition import Heading
@@ -336,6 +336,20 @@ def propose_groups(observations: list[PageObservation]) -> tuple[GroupProposal, 
             )
         pages, work_id, reasons, context, identity, labels = [], None, [], None, None, set()
 
+    def compatible(instrument):
+        return context is None or (
+            instrument.variant_id == context.variant_id
+            and (not instrument.part_ids or not context.part_ids or instrument.part_ids == context.part_ids)
+        )
+
+    def promote(instrument):
+        nonlocal context, identity
+        # Explicit page evidence supersedes inherited provenance; an omitted part
+        # designation never erases the already observed compatible part set.
+        parts = instrument.part_ids or (context.part_ids if context is not None else ())
+        context = replace(instrument, part_ids=parts)
+        identity = context.identity
+
     for obs in observations:
         instrument = obs.instrument
         if obs.classification in (CLASSIFICATION_BLANK, CLASSIFICATION_COVER):
@@ -357,6 +371,15 @@ def propose_groups(observations: list[PageObservation]) -> tuple[GroupProposal, 
             reason = REASON_WORK_HEADING if work is not None else REASON_PART_CONTEXT_CONFLICT
             groups.append(GroupProposal((obs.page,), work, (reason,), True, None, True, (instrument.label,)))
             continue
+        if instrument is not None and instrument.variant_id is None and context is not None:
+            # An ambiguous explicit label is not absence of evidence. Without
+            # candidate compatibility proof it must not inherit the active part.
+            flush()
+            work = obs.headings[0].work_id if obs.headings else None
+            groups.append(
+                GroupProposal((obs.page,), work, (REASON_PART_CONTEXT_CONFLICT,), True, None, True, (instrument.label,))
+            )
+            continue
         if obs.headings:
             heading = obs.headings[0]
             resolved = instrument is not None and instrument.variant_id is not None
@@ -364,7 +387,7 @@ def propose_groups(observations: list[PageObservation]) -> tuple[GroupProposal, 
                 # Same work continues only while the instrument/part context is
                 # unknown on this page, the group has no context yet, or it
                 # still matches the group's context.
-                same_context = not resolved or (identity is None or instrument.identity == identity)
+                same_context = not resolved or compatible(instrument)
                 if not same_context:
                     # A new explicit part is a new group, not contradictory
                     # evidence within this page. Its following pages can continue.
@@ -374,20 +397,18 @@ def propose_groups(observations: list[PageObservation]) -> tuple[GroupProposal, 
                     continue
                 pages.append(obs.page)
                 reasons.append(REASON_REPEATED_WORK_HEADING)
-                if resolved and context is None:
-                    context, identity = instrument, instrument.identity
+                if resolved:
+                    promote(instrument)
                 if instrument is not None:
                     labels.add(instrument.label)
-            elif (
-                pages and work_id is None and identity is not None and (not resolved or instrument.identity == identity)
-            ):
+            elif pages and work_id is None and identity is not None and (not resolved or compatible(instrument)):
                 # The heading names the work of the part context the group
                 # already carries; the uncertain group gains its work.
                 pages.append(obs.page)
                 work_id = heading.work_id
                 reasons.append(REASON_WORK_HEADING)
-                if context is None and instrument is not None:
-                    context = instrument
+                if resolved:
+                    promote(instrument)
                 if instrument is not None:
                     labels.add(instrument.label)
             else:
@@ -403,7 +424,7 @@ def propose_groups(observations: list[PageObservation]) -> tuple[GroupProposal, 
         elif instrument is not None and instrument.variant_id is not None:
             # Heading-less page carrying a resolved instrument/part context.
             if pages:
-                if identity is not None and instrument.identity != identity:
+                if identity is not None and not compatible(instrument):
                     flush()
                     pages, work_id, reasons = [obs.page], None, [REASON_UNIDENTIFIED_PAGE]
                     context, identity, labels = instrument, instrument.identity, {instrument.label}
@@ -411,8 +432,7 @@ def propose_groups(observations: list[PageObservation]) -> tuple[GroupProposal, 
                 pages.append(obs.page)
                 reasons.append(REASON_CONTINUATION_UNCERTAIN)
                 labels.add(instrument.label)
-                if identity is None:
-                    context, identity = instrument, instrument.identity
+                promote(instrument)
             else:
                 pages, work_id, reasons = [obs.page], None, [REASON_UNIDENTIFIED_PAGE]
                 context, identity, labels = instrument, instrument.identity, {instrument.label}

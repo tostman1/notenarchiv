@@ -81,6 +81,33 @@ def test_derivative_never_gets_automatic_source_groups():
     assert services.document_groups(SimpleNamespace(kind="DERIVED")) == []
 
 
+def test_invalid_newest_instrument_row_cannot_select_runtime(monkeypatch):
+    work = uuid4()
+    rules = RuleSet("rules", works={"march": [work]})
+    file = SimpleNamespace(
+        kind="BASE", source_version_id=uuid4(), sha256="a" * 64, source_version=SimpleNamespace(page_info=[{}])
+    )
+    data = {
+        "page": 0,
+        "words": [word("March", 1)],
+        "rules": rules.version,
+        "sha256": file.sha256,
+        "display_box": [0, 0, 1, 1],
+        "orientation": 0,
+        "runtime": "older-valid",
+        "profile": {"version": "synthetic"},
+    }
+    rows = [
+        SimpleNamespace(page=0, evidence={**data, "runtime": "invalid-newest", "text_layer": "x" * 16385}),
+        SimpleNamespace(page=0, evidence=data),
+    ]
+    monkeypatch.setattr(services.m.OcrPageEvidence.objects, "using", lambda using: _part_query(rows))
+    monkeypatch.setattr(services, "build_rule_set", lambda using: rules)
+    groups = services.document_groups(file)
+    assert len(groups) == 1
+    assert groups[0].work_id == work
+
+
 def _part_rules():
     work, trombone, part2, part3 = uuid4(), uuid4(), uuid4(), uuid4()
     rules = RuleSet(

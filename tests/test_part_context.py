@@ -307,6 +307,59 @@ def test_instrument_evidence_must_be_bounded_dict():
 # --- propose_groups: part-aware AR-19 same-work different parts ---------------
 
 
+@pytest.mark.parametrize("heading_present", [False, True])
+@pytest.mark.parametrize("explicit_first", [False, True])
+def test_instrument_only_repetition_keeps_compatible_explicit_part(heading_present, explicit_first):
+    parts = [(TRB_2,), ()] if explicit_first else [(), (TRB_2,)]
+    groups = propose_groups(
+        [
+            obs(0, (heading("March", WORK_A, 0),), instrument=ctx("Trombone", TRB, parts[0], 0)),
+            obs(
+                1,
+                (heading("March", WORK_A, 1),) if heading_present else (),
+                instrument=ctx("Trombone", TRB, parts[1], 1),
+            ),
+        ]
+    )
+    assert len(groups) == 1
+    assert groups[0].pages == (0, 1)
+    assert groups[0].work_id == WORK_A
+    assert groups[0].instrument.part_ids == (TRB_2,)
+
+
+@pytest.mark.parametrize("heading_present", [False, True])
+def test_ambiguous_context_cannot_bridge_active_known_part(heading_present):
+    groups = propose_groups(
+        [
+            obs(0, (heading("March", WORK_A, 0),), instrument=ctx("Trombone 2", TRB, (TRB_2,), 0)),
+            obs(
+                1,
+                (heading("March", WORK_A, 1),) if heading_present else (),
+                instrument=InstrumentContext("Saxophone", None, page=1),
+            ),
+            obs(2),
+        ]
+    )
+    assert [group.pages for group in groups] == [(0,), (1,), (2,)]
+    assert groups[1].conflict
+    assert groups[1].instrument is None
+    assert groups[2].work_id is None
+
+
+def test_matching_explicit_page_replaces_cover_provenance_before_next_work():
+    cover = InstrumentContext("Trombone 2", TRB, (TRB_2,), provenance="cover_hint", page=0)
+    groups = propose_groups(
+        [
+            obs(0, instrument=cover),
+            obs(1, (heading("March", WORK_A, 1),), instrument=ctx("Trombone 2", TRB, (TRB_2,), 1)),
+            obs(2, (heading("Polka", WORK_B, 2),)),
+        ]
+    )
+    assert groups[0].instrument.provenance == "ocr"
+    assert groups[0].instrument.page == 1
+    assert groups[1].instrument is None
+
+
 def _ar19_observations(blank_page8: bool):
     """Same work, different explicit parts across silent pages.
 

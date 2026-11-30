@@ -32,6 +32,13 @@ OCR selection/grouping/heading verification: **81 passed**. These are not full
 regression or exact-head CI results. Representative recognition/continuation acceptance remains
 open, together with automatic region boundaries and blank/duplicate classification.
 
+Independent cumulative review added eight regressions for instrument-only
+repetitions in both orders (with/without headings), ambiguous cross-page bridge
+isolation, matching explicit provenance superseding cover context, and invalid
+newest rows not reserving runtime/page context. Focused context/adapter/continuation
+checks after correction: **80 passed**. The conservative ambiguity disposition
+may split potentially compatible uncertain evidence; it never approves a match.
+
 ## Conservative raster hints and explicit index OCR — partial AR-09/22, WP-28
 
 `tests/test_raster_evidence.py` checks owned RGB render inspection, exact white

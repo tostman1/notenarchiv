@@ -1,5 +1,20 @@
 # Progress record
 
+## Cumulative review corrections — 2026-11-30
+
+Independent cumulative Sol review found two P2 and two P3 issues in the read-only
+grouping increment. Corrections preserve explicit parts across instrument-only
+repetitions, isolate ambiguous cross-page context rather than silently bridging
+a known part, promote matching explicit page provenance instead of retaining
+cover hints, and validate complete instrument evidence before runtime/page
+reservation. Eight new regression cases supplement earlier checks; focused
+context/adapter/continuation verification: **80 passed** (0.28 s), repository Ruff
+lint/format passed. Independent Sol delta review confirmed all four corrections
+with no remaining finding. Additional OCR-selection/heading regression checks:
+**55 passed** (24.93 s). A full `tests/` run was launched
+with a two-hour bound at checkpoint `4a5f692`; it is still pending and cannot be
+claimed to cover these later corrections. No PR, exact CI or merge has occurred.
+
 ## Combined verification in progress — 2026-11-30
 
 The second bounded Qwen increment delivered 42 new pure context tests, two adapter

@@ -56,34 +56,24 @@ def document_groups(file, *, using="default"):
             continue
         try:
             found = tuple(headings(data, rules))
+            instrument = instrument_context(
+                {"words": words, "text_layer": data.get("text_layer")},
+                rules,
+                page=row.page,
+                work_heading_present=bool(found),
+                cover=row.page == 0,
+            )
         except ValueError:
+            # Invalid newer rows cannot reserve a page or runtime/profile context.
             continue
         if context is None:
             context = current
         # OCR silence is not evidence of a blank/cover page. Those classifications
         # require separate reviewed/detection evidence and are not wired here yet.
-        pages[row.page] = (found, words, data.get("text_layer"))
-    observations = {}
-    for page, (found, words, text_layer) in pages.items():
-        instrument = None
-        # A leading page with an instrument but no work heading is a cover-level
-        # hint (AR-25/SC-06): it is shown separately as provenance and never
-        # classifies the page as a cover.
-        try:
-            instrument = instrument_context(
-                {"words": words, "text_layer": text_layer},
-                rules,
-                page=page,
-                work_heading_present=bool(found),
-                cover=page == 0,
-            )
-        except ValueError:
-            # Malformed context is a gap, not evidence-free continuation.
-            continue
-        observations[page] = PageObservation(page, found, "unknown", instrument)
+        pages[row.page] = PageObservation(row.page, found, "unknown", instrument)
     result = []
     run = []
-    for page, observation in sorted(observations.items()):
+    for page, observation in sorted(pages.items()):
         if run and page != run[-1].page + 1:
             result.extend(propose_groups(run))
             run = []

@@ -135,10 +135,18 @@ Opposing known variants or nonempty part sets remain conflicts, never a union;
 an explicit combined `II/III` label is one identity. Same-work headings with a new
 explicit part start a fresh uncertain group. Missing repeated headings/context
 may continue it, but a heading-less new part never inherits the previous work.
+An instrument-only repetition of the same variant retains the prior compatible
+explicit part set; missing part numbers alone never split the group. Ambiguous
+explicit instrument labels cannot silently bridge an active known part: without
+compatibility proof they form a standalone conflict proposal and reset context.
 Malformed context leaves a coverage gap. A leading physical page with instrument
 evidence but no work heading supplies a separately displayed `cover_hint`, not a
 cover classification. It may provide uncertain context for following headings;
 opposing explicit context stops inheritance. No catalog or assignment is changed.
+Matching explicit page observations replace inherited cover provenance; later
+work groups do not inherit that now-explicit previous-work context. Rows complete
+instrument validation before selecting a runtime/profile or reserving their page,
+so an invalid newer row cannot suppress valid older compatible observations.
 This increment does not close automatic segmentation, unknown-title recognition,
 archive-wide OCR or full WP-56 acceptance.
 Explicit exact-folder OCR batches are available separately, bounded to 100 versions.
