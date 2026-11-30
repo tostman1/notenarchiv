@@ -27,6 +27,30 @@ def test_names_without_explicit_labels_and_ambiguous_copyright_are_not_inferred(
     assert observations({"page": 0, "text_layer": "Ada Example\nCopyright 2026 Ada\nMusic by Ada"}) == []
 
 
+def test_explicit_musical_context_labels_are_observations_not_catalog_inferences():
+    result = observations(
+        {
+            "page": 3,
+            "text_layer": "Schlüssel: Bass\nClef: Treble\nNotation: Concert pitch\n"
+            "Heft: Synthetic marches\nSatz: Trio\nAbschnitt: Introduction\n"
+            "Alternativtitel: Synthetic alternative\nPlattennummer: EX-123",
+        }
+    )
+    assert [item.field for item in result] == [
+        "clef",
+        "clef",
+        "notation",
+        "collection",
+        "movement",
+        "section",
+        "alternative_title",
+        "printed_identifier",
+    ]
+    assert [item.conflicting for item in result] == [True, True, False, False, False, False, False, False]
+    assert all(item.page == 3 and item.method == "text_layer" for item in result)
+    assert observations({"page": 0, "text_layer": "Bass clef\nTrio\nSynthetic marches"}) == []
+
+
 @pytest.mark.parametrize("evidence", [{"page": True}, {"page": 500}, {"page": 0, "words": [None]}])
 def test_invalid_evidence_is_rejected(evidence):
     with pytest.raises(ValueError):

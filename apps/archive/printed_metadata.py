@@ -7,7 +7,9 @@ from dataclasses import dataclass
 from apps.archive.recognition import ocr_lines
 
 LABEL = re.compile(
-    r"^(Komponist|Composer|Komposition|Arrangeur|Arranger|Arrangement|Bearbeitung|Verlag|Publisher)\s*:\s*(.+)$",
+    r"^(Komponist|Composer|Komposition|Arrangeur|Arranger|Arrangement|Bearbeitung|Verlag|Publisher|"
+    r"Schlüssel|Clef|Notation|Notierung|Sammlung|Collection|Booklet|Heft|Satz|Movement|"
+    r"Abschnitt|Section|Alternativtitel|Alternative title|Plattennummer|Plate number)\s*:\s*(.+)$",
     re.IGNORECASE,
 )
 FIELDS = {
@@ -20,6 +22,22 @@ FIELDS = {
     "bearbeitung": "arranger",
     "verlag": "publisher",
     "publisher": "publisher",
+    "schlüssel": "clef",
+    "clef": "clef",
+    "notation": "notation",
+    "notierung": "notation",
+    "sammlung": "collection",
+    "collection": "collection",
+    "booklet": "collection",
+    "heft": "collection",
+    "satz": "movement",
+    "movement": "movement",
+    "abschnitt": "section",
+    "section": "section",
+    "alternativtitel": "alternative_title",
+    "alternative title": "alternative_title",
+    "plattennummer": "printed_identifier",
+    "plate number": "printed_identifier",
 }
 
 
