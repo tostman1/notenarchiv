@@ -122,12 +122,12 @@ headings may support a continuation. Multiple or ambiguous headings keep their
 page separate rather than guessing musical region boundaries. Missing analysis,
 selected rectangles and different runtime/profile/rule contexts break coverage.
 No A3-size inference, automatic region creation, assignment, inspection or approval
-is performed. The original booklet can still be used intact. The current database
-adapter supplies only unknown classifications: blank/cover rules exist in the
-pure grouping engine but are not wired to detection or reviewed classification.
-An empty OCR page may therefore remain an uncertain continuation, never an
-automatically omitted blank. Absence of words is not blank classification.
-Evidence is streamed one individually bounded row at a time, stopping at an
+is performed. The original booklet can still be used intact. Only a validated
+exact-white raster without OCR words or independent PDF text supplies an uncertain
+standalone blank proposal; all other pages remain unknown, not cover-classified.
+An empty OCR page without valid raster evidence may remain an uncertain
+continuation. Absence of words alone is not blank classification or omission.
+The shared selector scans at most 500 newest rows, one row at a time, stopping at an
 8 MiB serialized-processing budget. The crossing row is loaded and serialized
 before stopping; this budget is not a hard peak-memory ceiling.
 Instrument/part observations compare native OCR lines with independent PDF text.
@@ -159,8 +159,17 @@ streaming decoding and cancellation checkpoints. Exactly white pixels yield a
 pixel digests identify equal rendered rasters, not identical PDF bytes/pages,
 musical works or interchangeable editions. Any independent PDF text or OCR words
 oppose a white raster regardless of confidence. Unsupported or malformed images
-provide no raster evidence. These observations are stored and validated but not
-yet displayed/applied as blank classifications; pages are never omitted.
+provide no raster evidence, while ordinary valid musical observations (including
+legacy rows without raster fields) remain usable. The review page now displays
+German read-only blank, text-conflict and equal-raster warnings with source-page
+navigation. White/text conflicts retain ordinary work/instrument/group evidence.
+Equal dimensions and digests within the selected runtime/profile context produce
+warnings only, including equal white rasters; all pages remain present. Review and
+grouping use one shared scan with strict page integers, source hash, current rules,
+whole-page box and upright orientation gates. Invalid ordinary evidence cannot
+reserve its page or pin the runtime/profile context before validation. No omission,
+assignment, region, inspection or approval is persisted. This is partial AR-22/
+WP-56 presentation, not general blank/duplicate classification acceptance.
 
 `scripts/ocr_smoke.py` exercises actual container OCR on synthetic inputs,
 including blank-raster, repeated-render and cache-closure contracts. Local mocked

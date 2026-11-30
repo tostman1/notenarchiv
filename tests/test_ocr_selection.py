@@ -325,15 +325,15 @@ def test_job_ocr_uses_selected_geometry_and_retains_candidate_region(
 
 
 def test_automatic_groups_are_visible_without_musical_or_geometry_writes(preview, client, monkeypatch):  # noqa: F811
-    from apps.archive import compound_proposal_services
-    from apps.archive.continuation_proposals import GroupProposal
+    from apps.archive import raster_review
+    from apps.archive.continuation_proposals import PageObservation
 
     file, _, _ = preview
     before = (m.PageRegion.objects.count(), m.ContentConfirmation.objects.count(), m.ReviewInspection.objects.count())
     monkeypatch.setattr(
-        compound_proposal_services,
-        "document_groups",
-        lambda file: [GroupProposal(pages=(0,), work_id=None, reasons=("unidentified_page",), uncertain=True)],
+        raster_review,
+        "selected_rows",
+        lambda file: [raster_review.RasterReviewRow(0, PageObservation(0), None)],
     )
     response = client.get(reverse("archive_review_detail", args=[file.pk]))
     assert response.status_code == 200
@@ -349,21 +349,17 @@ def test_automatic_groups_are_visible_without_musical_or_geometry_writes(preview
 
 @pytest.mark.parametrize("conflict", [False, True])
 def test_group_context_is_visible_without_confirmation(preview, client, monkeypatch, conflict):  # noqa: F811
-    from apps.archive import compound_proposal_services
-    from apps.archive.continuation_proposals import GroupProposal, InstrumentContext
+    from apps.archive import raster_review
+    from apps.archive.continuation_proposals import InstrumentContext, PageObservation
 
     file, _, _ = preview
-    hint = InstrumentContext("Trombone II/III", None, provenance="cover_hint", page=0)
-    group = GroupProposal(
-        (0,),
-        None,
-        ("part_context_conflict" if conflict else "unidentified_page",),
-        instrument=None if conflict else hint,
-        conflict=conflict,
-        part_labels=("Trombone II/III",),
-    )
+    hint = InstrumentContext("Trombone II/III", None, provenance="cover_hint", page=0, conflict=conflict)
     before = (m.PageRegion.objects.count(), m.ContentConfirmation.objects.count(), m.ReviewInspection.objects.count())
-    monkeypatch.setattr(compound_proposal_services, "document_groups", lambda file: [group])
+    monkeypatch.setattr(
+        raster_review,
+        "selected_rows",
+        lambda file: [raster_review.RasterReviewRow(0, PageObservation(0, instrument=hint), None)],
+    )
     response = client.get(reverse("archive_review_detail", args=[file.pk]))
     assert response.status_code == 200
     assert "Trombone II/III" in response.content.decode()
