@@ -12,6 +12,9 @@
   pixel counts and blank consistency for future review integration. Any PDF text
   or OCR words oppose a white raster, regardless of OCR confidence. Adapter and
   raster checks: **30 passed** (0.31 s); no review wiring is claimed yet.
+  The adapter consumes the engine's independent `text_layer` field; a real
+  synthetic blank-PDF render now exercises the producer/adapter contract. Combined
+  raster/adapter/core OCR checks: **38 passed** (6.70 s), affected Ruff passed.
   Focused OCR/raster/services/selection checks: **52 passed, 1 skipped** (27.89 s;
   native server scratch recovery unavailable on Windows). After cancellation
   coverage, raster checks: **8 passed** (0.43 s). Affected Ruff checks passed.

@@ -38,7 +38,7 @@ def raster_observation(evidence):
         return None
     if type(blank) is not bool or blank != (count == 0):
         return None
-    text, words = evidence.get("text"), evidence.get("words")
+    text, words = evidence.get("text_layer"), evidence.get("words")
     if not isinstance(text, str) or not isinstance(words, list):
         return None
     # Even very low-confidence OCR or invisible PDF text opposes a white raster.

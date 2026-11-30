@@ -15,7 +15,7 @@ def evidence(**changes):
         "blank_candidate": True,
     }
     raster.update(changes)
-    return {"raster": raster, "text": "", "words": []}
+    return {"raster": raster, "text_layer": "", "words": []}
 
 
 def test_white_raster_is_only_an_immutable_hint():
@@ -25,10 +25,10 @@ def test_white_raster_is_only_an_immutable_hint():
         result.blank_candidate = False
 
 
-@pytest.mark.parametrize("source", ["text", "words"])
+@pytest.mark.parametrize("source", ["text_layer", "words"])
 def test_any_text_opposes_white_raster(source):
     data = evidence()
-    data[source] = "Synthetic hidden text" if source == "text" else [{"text": "x", "confidence": 0}]
+    data[source] = "Synthetic hidden text" if source == "text_layer" else [{"text": "x", "confidence": 0}]
     result = raster_observation(data)
     assert result.blank_candidate and result.conflict
 
@@ -62,7 +62,7 @@ def test_missing_raster_is_unknown(data):
     assert raster_observation(data) is None
 
 
-@pytest.mark.parametrize("field,value", [("text", None), ("words", {}), ("text", 1)])
+@pytest.mark.parametrize("field,value", [("text_layer", None), ("words", {}), ("text_layer", 1)])
 def test_malformed_text_cannot_prove_no_conflict(field, value):
     data = evidence()
     data[field] = value

@@ -169,3 +169,7 @@ def test_real_blank_pdf_produces_only_a_reviewable_raster_hint(engine, monkeypat
     assert result["text_layer"] == ""
     assert result["raster"]["blank_candidate"] is True
     assert result["profile"]["version"] == "page-v4"
+    from apps.archive.raster_observations import raster_observation
+
+    hint = raster_observation(result)
+    assert hint.blank_candidate and not hint.conflict
