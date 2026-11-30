@@ -1,5 +1,58 @@
 # Progress record
 
+## Automatic recognition gaps — prioritized continuation
+
+- PR #109 exact candidate `32aceba0c8441ffe38be53d33f9aad00651bd1d4`
+  passed Foundation, Container and Windows and was reviewed/merged. Main
+  `807e456aa4f1f9339e230d54e7e86a913dc330f8` completed exact post-merge
+  verification in run `46261947115`. After the server restart, one exact-SHA
+  diagnostic confirmed the completed successful run; the waiter was not restarted.
+
+- Owner refinement: prioritize remaining WP-24/25/26/27/56 functional acceptance
+  over further editor polish. Remaining gaps include automatic boundary/continuation
+  proposals, folder/archive and index-triggered OCR, broader musical metadata
+  recognition, blank/duplicate classification and full integrity/version lifecycle.
+  Representative private quality/resource acceptance is still separate and open.
+- A bounded Qwen implementation task now supplies the pure conservative
+  continuation proposal engine; coordinator work integrates compatible whole-page
+  OCR evidence and a read-only German review surface. Proposals never create
+  regions, assignments, inspection or approval. Missing analysis and differing
+   processing contexts must not be bridged. Saved Qwen work survived the restart;
+   the coordinator preserved it and completed validation/integration corrections.
+
+- Compatible evidence is streamed one bounded row at a time with an 8 MiB review
+  budget, rather than materializing up to 500 large JSON records. Invalid newest
+  evidence cannot select the active grouping context. Explicit composer, arranger
+  and publisher labels are additionally exposed as bounded, provenance-bearing
+  observations; opposing OCR/text-layer values stay conflicting, and no catalog
+  metadata is changed. Twenty-seven focused printed-metadata/compound-heading
+   tests passed before continuation integration. The budget stops after loading
+   and serializing the crossing row; it is not a hard peak-memory ceiling.
+
+- Independent printed-metadata review found conflict detection was prematurely
+  truncated and malformed top-level inputs were not rejected consistently. Both
+  were corrected: bounded OCR/text inputs are inspected before limiting output,
+  and non-mappings raise the handled validation error. Twelve focused tests passed
+  after the corrections, including an independent rerun and clean fixes review.
+   No approval or
+  catalog writer was introduced.
+
+- Explicit OCR selection batches and exact-folder launches now reuse individual
+  provenance-gated durable jobs. Every ID is validated first; empty or oversized
+  folders are rejected without silently queueing a subset. Eleven focused tests
+  passed; independent service/folder reviews found no blockers. Native browser
+  coverage now checks queueing without inspection/approval and isolates its
+   synthetic job from later worker tests; execution awaits final batch CI.
+
+- Continuation engine, evidence adapter, metadata, OCR batches and review UI now
+  passed 98 targeted tests in 23.10 seconds, including the previously transient
+  image-preview cases. Read-only independent continuation review found no other
+  concrete blocker. Blank/cover classifications are not wired in the database
+  adapter: empty OCR remains unknown and may be an uncertain continuation, never
+  an omitted blank. Stale rule/hash, profile mismatch and duplicate-page tests
+  preserve coverage boundaries. Automatic segmentation and full WP-56 remain open;
+  native browser, combined local and exact integration verification are pending.
+
 ## Intact booklet authoring convenience — independent continuation
 
 - Combined local verification at `405b5bd` completed: 1603 passed, 161 skipped

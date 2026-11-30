@@ -49,6 +49,17 @@
 <details><summary>{% translate "Neue musikalische Inhaltsausgabe anlegen" %}</summary>
 <p>{% translate "Vorhandene Ausgaben zuerst prüfen. Eine neue Ausgabe ist eine eigenständige Identität; gleiche Titel werden nicht zusammengeführt. Das Anlegen bestätigt keine Quelle oder Musik und verändert die Ganzdokument-Zuordnung nicht." %}</p>
 <form method="post">{% csrf_token %}<input type="hidden" name="action" value="content_edition_create">{{ content_edition_creation.as_p }}<button>{% translate "Neue Inhaltsausgabe ausdrücklich anlegen" %}</button></form></details>
+{% if automatic_groups %}
+<details><summary>{% translate "Automatische Seiten- und Fortsetzungsvorschläge" %}</summary>
+<p>{% translate "Unsichere Vorschläge aus zusammenhängend analysierten Originalseiten. Fehlende Überschriften beweisen keine Fortsetzung. Es werden keine Regionen, Zuordnungen oder Freigaben gespeichert; die Originalfolge bleibt unverändert." %}</p>
+<ul>{% for group in automatic_groups %}<li>
+{% translate "Seiten" %}: {% for page in group.pages %}{{ page|add:"1" }}{% if not forloop.last %}, {% endif %}{% endfor %}
+{% if group.work_id %} · {% translate "Werk-ID" %}: {{ group.work_id }}{% endif %}
+ · {% translate "Unsicher – musikalisch prüfen" %}
+{% for reason in group.reasons %}<br>{{ reason }}{% endfor %}
+</li>{% endfor %}</ul>
+</details>
+{% endif %}
 {% if regions %}<form method="get" action="{% url 'archive_preview:region_sequence_viewer' file.pk %}">
 <h4>{% translate "Temporäre Regionsfolge ansehen" %}</h4>
 <p>{% translate "Reihenfolge über die Plätze wählen; leere Plätze werden ausgelassen. Wiederholungen sind ausdrücklich möglich. Keine Speicherung, musikalische Freigabe oder Archivexport." %}</p>
@@ -67,6 +78,12 @@
 <button type="button" data-preview-page="{{ candidate.source_page_number }}">{% translate "Quellseite anzeigen" %} {{ candidate.source_page_number }}</button>
 <img class="ocr-evidence-image" loading="lazy" src="{% url 'archive_preview:ocr_excerpt' file.pk candidate.ocr_evidence.pk %}" alt="{% translate 'Hashgeprüfter OCR-Quellausschnitt; keine musikalische Freigabe' %}">
 <details><summary>{% translate "Erkannte Wörter und Konfidenz (höchstens 100)" %}</summary><ul class="ocr-words">{% for word in candidate.ocr_words %}<li>{{ word.text }} · {{ word.confidence|default_if_none:"—" }} · {{ word.box }}</li>{% endfor %}</ul></details>
+{% if candidate.printed_metadata %}
+<details><summary>{% translate "Explizit gedruckte Metadaten (ungeprüfte Hinweise)" %}</summary>
+<p>{% translate "Diese Werte werden nicht automatisch in den Katalog übernommen. Quelle und widersprüchliche Angaben prüfen." %}</p>
+<ul>{% for item in candidate.printed_metadata %}<li>{% if item.field == 'composer' %}{% translate "Komponist" %}{% elif item.field == 'arranger' %}{% translate "Arrangeur" %}{% else %}{% translate "Verlag" %}{% endif %}: {{ item.value }} · {{ item.method }} · {% translate "Seite" %} {{ candidate.source_page_number }}{% if item.conflicting %} · <strong>{% translate "Widersprüchliche Angaben" %}</strong>{% endif %}</li>{% endfor %}</ul>
+</details>
+{% endif %}
 {% if candidate.compound_headings %}
 <h3>{% translate "Bekannte Überschriften im Quellausschnitt" %}</h3>
 <p>{% translate "Fundstellen in Bildpixeln des OCR-Ausschnitts, nicht PDF-Koordinaten. Keine Teilung, Fortsetzungszuordnung oder Freigabe; ganze Seiten bleiben verwendbar. Höchstens 16 Fundstellen werden angezeigt." %}</p>

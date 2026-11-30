@@ -326,10 +326,15 @@ def detail(request, file_id):
         heading_rules = build_rule_set()
     for candidate in candidates:
         candidate.compound_headings = []
+        candidate.printed_metadata = []
         candidate.ocr_evidence = evidence_by_key.get(candidate.rule_version) if candidate.method == "OCR" else None
         if candidate.ocr_evidence:
             candidate.ocr_words = candidate.ocr_evidence.evidence.get("words", [])[:100]
             candidate.source_page_number = candidate.ocr_evidence.page + 1
+            from apps.archive.printed_metadata import observations
+
+            with suppress(ValueError):
+                candidate.printed_metadata = observations(candidate.ocr_evidence.evidence)
             if candidate.ocr_evidence.evidence.get("rules") == heading_rules.version:
                 from apps.archive.compound_recognition import headings
 
@@ -342,6 +347,27 @@ def detail(request, file_id):
             for reason in candidate.reasons
         ]
     audit = list(file.auditevent_set.select_related("actor").order_by("-created_at")[:25])
+    from apps.archive.compound_proposal_services import document_groups
+
+    group_reasons = {
+        "work_heading": _("Eindeutig bekannte Werküberschrift als unsicherer Gruppenbeginn"),
+        "continuation_without_heading": _("Mögliche Fortsetzung ohne wiederholte Überschrift"),
+        "repeated_work_heading": _("Gleiche Werküberschrift wiederholt"),
+        "compound_or_ambiguous_page": _("Mehrere Überschriften oder unklare Werkidentität; nicht automatisch teilen"),
+        "unidentified_page": _("Keine eindeutig bekannte Werküberschrift"),
+        "blank_page": _("Als Leerseite klassifiziert; nicht automatisch entfernen"),
+        "cover_page": _("Als Deckblatt klassifiziert; nicht automatisch entfernen"),
+    }
+    automatic_groups = [
+        {
+            "pages": group.pages,
+            "work_id": group.work_id,
+            "reasons": [
+                group_reasons.get(reason, _("Erkennungsvorschlag; visuell prüfen")) for reason in group.reasons
+            ],
+        }
+        for group in document_groups(file)[:50]
+    ]
     from apps.archive.content_preview_services import proposal_context
     from apps.archive.models import ContentEditionRevision
 
@@ -378,6 +404,7 @@ def detail(request, file_id):
             "proposal": proposal,
             "parts": parts,
             "candidates": candidates,
+            "automatic_groups": automatic_groups,
             "ocr_selection": forms.OcrSelectionForm(),
             "region_split": forms.RegionSplitForm(),
             "region_merge": forms.RegionMergeForm(

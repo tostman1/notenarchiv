@@ -1,5 +1,27 @@
 # Implemented acceptance traceability
 
+## Explicit printed musical metadata — partial AR-10/11
+
+`tests/test_printed_metadata.py` exercises bounded explicit composer/arranger/
+publisher labels, OCR/text-layer provenance, opposing values, malformed geometry
+and line identities, and absence of unlabeled-name inference. Twelve pure tests
+passed locally, including conflict detection beyond the output limit and malformed
+top-level rejection after independent review findings. Review integration displays escaped hints without changing catalog
+metadata or approval; its combined UI verification currently awaits the concurrent
+continuation module. This is not comprehensive metadata recognition or manual OCR
+accuracy acceptance.
+
+## Automatic continuation proposals (in progress; not complete WP-56)
+
+AR-19/25 and SC-06: the current continuation increment derives read-only page
+groups from compatible whole-page OCR evidence. Missing analysis, selected-region
+evidence and differing runtime/profile/rule contexts must not be bridged. Multiple
+headings remain an uncertain shared page, not an automatic physical split. Native
+A3 dimensions are not a grouping signal. These proposals neither assign music nor
+create logical regions, inspection or approval. Algorithm and integration tests
+are being implemented; representative recognition/continuation acceptance remains
+open, together with automatic region boundaries and blank/duplicate classification.
+
 ## Intact booklet ranges and per-action integrity work (local continuation)
 
 AR-25, AR-13 and SC-06: `tests/test_whole_page_sequences.py` covers explicit

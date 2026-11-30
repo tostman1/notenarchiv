@@ -1,11 +1,18 @@
 # Local OCR: initial WP-24/25 increment
 
+Explicit printed labels for composer, arranger and publisher yield bounded
+observations with original text, page and OCR/text-layer method. Conflicting values
+remain visible; unlabeled names and copyright text are not guessed. These hints
+never overwrite confirmed catalog metadata or establish musical approval.
+
 Compound follow-up: exact known catalog titles/aliases in separate native OCR
 lines are shown as bounded heading observations. Repeated headings keep separate
 locations; duplicate catalog titles remain ambiguous. Coordinates are selection
 image pixels, not source-PDF regions. Observations are recalculated only against
-matching rule context and never create regions, editions, approval or inferred
-continuations. Full booklet use and optional segmentation remain separate.
+matching rule context and never create regions, editions or approval. The current
+continuation increment adds explicitly uncertain page groups from compatible
+whole-page evidence; complete booklet analysis and optional segmentation remain
+separate acceptance work.
 Printed heading numbers may be retained alongside an exact known title/alias;
 they never establish musical identity. Exact numeric titles take precedence over
 prefix stripping. Repeated song numbers across booklets remain independent.
@@ -16,6 +23,15 @@ each source page, publishes progress and supports the existing cancellation UI.
 Confirmed unchanged versions may be reanalysed without changing their approval,
 musical assignments, inspection or historical exports. A derivative cannot be
 silently treated as its original source.
+
+Explicit review-page selections and exact source-folder OCR reuse the same
+individual jobs, including cache, progress and cancellation. Folder launches
+include available BASE versions in that folder only, not descendants, and may
+reanalyze confirmed versions without altering approval. All identities are
+validated before enqueueing. Empty or greater-than-100 folder selections are
+rejected rather than silently truncated; select bounded subsets in the review
+queue. Expected unavailable items are reported separately. This is not automatic
+OCR during indexing or an archive-wide launch.
 
 Only verified byte-identical CLEAN publications are read. The processor stages
 private copies, applies the exact original page geometry and renders at the
@@ -87,3 +103,23 @@ open WP-56 scope. This editor batch still requires its own exact-head CI.
 
 WP-27 integrity and WP-28 representative DS224+ measurements remain separate.
 The German manual plan must not infer recognition accuracy from synthetic tests.
+
+## Conservative automatic page grouping (in progress)
+
+Known sole work headings may anchor an uncertain group of consecutive analysed
+pages. Missing headings are a possible continuation, not proof; repeated same-work
+headings may support a continuation. Multiple or ambiguous headings keep their
+page separate rather than guessing musical region boundaries. Missing analysis,
+selected rectangles and different runtime/profile/rule contexts break coverage.
+No A3-size inference, automatic region creation, assignment, inspection or approval
+is performed. The original booklet can still be used intact. The current database
+adapter supplies only unknown classifications: blank/cover rules exist in the
+pure grouping engine but are not wired to detection or reviewed classification.
+An empty OCR page may therefore remain an uncertain continuation, never an
+automatically omitted blank. Absence of words is not blank classification.
+Evidence is streamed one individually bounded row at a time, stopping at an
+8 MiB serialized-processing budget. The crossing row is loaded and serialized
+before stopping; this budget is not a hard peak-memory ceiling.
+This increment does not close automatic segmentation, cover-instrument propagation,
+unknown-title recognition, index-triggered/archive-wide OCR or full WP-56 acceptance.
+Explicit exact-folder OCR batches are available separately, bounded to 100 versions.
