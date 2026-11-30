@@ -122,20 +122,32 @@ def test_complete_new_import_verifies_copies_and_raw_is_identical(indexed_instal
 
 def test_requested_ocr_is_queued_after_new_publication_not_unchanged_reindex(indexed_installation):
     installation = indexed_installation
-    (installation.root / "raw" / "synthetic.pdf").write_bytes(synthetic_pdf())
-    job = installation.run("manage.py", "index_archive", "--request-ocr").stdout.strip().splitlines()[-1]
+    selected = installation.root / "raw" / "Selected"
+    selected.mkdir()
+    (selected / "synthetic.pdf").write_bytes(synthetic_pdf())
+    job = (
+        installation.run("manage.py", "index_archive", "--folder", "Selected", "--request-ocr")
+        .stdout.strip()
+        .splitlines()[-1]
+    )
     installation.worker()
     query(
         installation,
         "from apps.archive import models as m\nfrom apps.jobs.models import Job\n"
         "assert Job.objects.get(pk=data['job']).status=='SUCCEEDED'\n"
         "file=m.ArchiveFile.objects.get(); assert file.review_state=='PENDING'\n"
+        "assert file.source_version.source_file.relative_path=='Selected/synthetic.pdf'\n"
+        "assert not m.SourceVersion.objects.filter(source_file__relative_path='correct.pdf').exists()\n"
         "ocr=Job.objects.get(kind='OCR'); assert ocr.payload=={'file_id':str(file.pk)}\n"
         "assert ocr.status=='QUEUED' and not file.assignments.exists()\n"
         "Job.objects.filter(pk=ocr.pk).update(status='CANCELLED')\n",
         job,
     )
-    again = installation.run("manage.py", "index_archive", "--request-ocr").stdout.strip().splitlines()[-1]
+    again = (
+        installation.run("manage.py", "index_archive", "--folder", "Selected", "--request-ocr")
+        .stdout.strip()
+        .splitlines()[-1]
+    )
     installation.worker()
     query(
         installation,

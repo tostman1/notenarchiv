@@ -1,5 +1,24 @@
 # Progress record
 
+## PR-110 test isolation correction — 2026-11-30
+
+Exact candidate `fdb4d9182859e2aca6cd38da5cc347394fe48678` failed Foundation
+in run `46426986434`: **1875 passed, 33 skipped, 1 failed**. The sole failure
+was the new index/OCR integration test assuming one archive file while the
+installation also seeds `raw/correct.pdf`. Container security/native synthetic
+OCR smoke and Windows shared-runtime checks passed for that candidate; Foundation
+did not reach its later browser gate. No merge took place.
+
+The test now indexes its own `Selected` folder twice, explicitly verifies the
+selected source and exclusion of the seed, and retains all queued-OCR,
+pending-review, no-assignment and unchanged-reindex assertions. No production or
+security behavior changed. Local focused checks: **7 passed, 15 POSIX skips**;
+full Ruff lint and format checks passed (**446 files**). The corrected POSIX test
+requires fresh exact-head CI; previous failed CI is not reused as green evidence.
+Independent Sol delta review accepted the isolation fix with no finding or
+weakened assertion; the prior cumulative and algorithm-correction reviews remain
+valid.
+
 ## Cumulative review corrections — 2026-11-30
 
 Independent cumulative Sol review found two P2 and two P3 issues in the read-only
