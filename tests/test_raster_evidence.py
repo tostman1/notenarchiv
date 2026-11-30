@@ -49,6 +49,16 @@ def test_crc_limits_filters_and_decompression_bomb_fail_closed():
 
 def test_large_multichunk_render_is_streamed():
     image = png(bytes(range(256)) * 768, width=256, height=256)
-    evidence = inspect_render(image)
+    checkpoints = []
+    evidence = inspect_render(image, checkpoint=lambda: checkpoints.append(True))
     assert evidence["width"] == evidence["height"] == 256
     assert evidence["nonwhite_pixels"] == 65536
+    assert len(checkpoints) >= 3
+
+
+def test_raster_analysis_propagates_cancellation():
+    def cancel():
+        raise RuntimeError("Synthetic lease loss")
+
+    with pytest.raises(RuntimeError, match="Synthetic lease loss"):
+        inspect_render(png(b"\xff" * 12), checkpoint=cancel)

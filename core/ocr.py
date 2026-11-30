@@ -181,7 +181,7 @@ class Engine:
         image = self.processor.render(logical, 0, dpi=self.profile.dpi)
         from core.raster_evidence import inspect_render
 
-        raster = inspect_render(image)
+        raster = inspect_render(image, checkpoint=self.checkpoint)
         with self.processor._workspace() as stage:
             self.processor._write(stage / "input.png", image)
             marker = stage / PARSER_ACTIVE_MARKER

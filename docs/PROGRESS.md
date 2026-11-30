@@ -1,5 +1,31 @@
 # Progress record
 
+## Raster evidence and WP-28 preparation — 2026-11-30
+
+- `a9862c6` adds streaming, bounded validation of the owned RGB PNG render. Exact
+  white pixels produce only a blank candidate; pixel hashes identify equal rasters,
+  not equal PDF bytes or musical editions. Unsupported/malformed images give no
+  evidence. Profile `page-v4` invalidates older cache identities. No omission,
+  assignment, approval or geometry change follows from these observations.
+- Follow-up adds cooperative lease/cancellation checkpoints to raster analysis.
+  A fail-closed immutable adapter additionally validates raster dimensions, digest,
+  pixel counts and blank consistency for future review integration. Any PDF text
+  or OCR words oppose a white raster, regardless of OCR confidence. Adapter and
+  raster checks: **30 passed** (0.31 s); no review wiring is claimed yet.
+  Focused OCR/raster/services/selection checks: **52 passed, 1 skipped** (27.89 s;
+  native server scratch recovery unavailable on Windows). After cancellation
+  coverage, raster checks: **8 passed** (0.43 s). Affected Ruff checks passed.
+- `docs/wp28-ocr-acceptance.md` prepares synthetic/native/private resource and
+  quality measurements without invented throughput or recognition thresholds.
+  Updated indexing/manual instructions distinguish integrated Main `807e456`,
+  implemented feature-branch work and unexecuted manual acceptance. Native
+  Tesseract and Docker commands are unavailable locally; no native-runtime,
+  DS224+, real-data or Windows writable acceptance is claimed.
+- Combined local verification, independent cumulative review and exact PR/Main
+  CI remain pending. OCR/compound software scope is still incomplete; next work
+  is part-aware grouping integration, conservative raster hint presentation and
+  remaining automatic segmentation/title/lifecycle acceptance gaps.
+
 ## Index-triggered OCR — local continuation, integration pending
 
 - Index selection now offers an explicit local OCR checkbox (initially selected

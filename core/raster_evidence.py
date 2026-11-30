@@ -5,7 +5,7 @@ import struct
 import zlib
 
 
-def inspect_render(image, *, max_pixels=30_000_000):
+def inspect_render(image, *, max_pixels=30_000_000, checkpoint=lambda: None):
     """Stream bounded pixels; white raster is a review hint, never permission to omit.
 
     Accept only the renderer's non-interlaced RGB8/filter-zero encoding. The
@@ -55,6 +55,7 @@ def inspect_render(image, *, max_pixels=30_000_000):
                 for start in range(0, length, 65536):
                     pending = payload[start : start + 65536]
                     while pending:
+                        checkpoint()
                         block = decoder.decompress(pending, 65536)
                         pending = decoder.unconsumed_tail
                         total += len(block)
