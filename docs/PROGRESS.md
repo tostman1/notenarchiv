@@ -24,6 +24,10 @@
   implemented feature-branch work and unexecuted manual acceptance. Native
   Tesseract and Docker commands are unavailable locally; no native-runtime,
   DS224+, real-data or Windows writable acceptance is claimed.
+- The existing actual container OCR smoke now additionally checks a synthetic
+  blank render, repeated pixel identity and repeated cache closure, and reports
+  synthetic aggregate elapsed time without text. Ruff and compilation passed;
+  native execution remains pending container CI (not available locally).
 - Combined local verification, independent cumulative review and exact PR/Main
   CI remain pending. OCR/compound software scope is still incomplete; next work
   is part-aware grouping integration, conservative raster hint presentation and
