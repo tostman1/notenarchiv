@@ -1,5 +1,19 @@
 # Progress record
 
+## Raster-review combined regression result — 2026-12-01
+
+The full local `uv run pytest tests/ -q --tb=short` completed for the raster-review
+implementation at checkpoint `6c2d423`: **1781 passed, 162 skipped, 2 failed**
+(1786.62 s). Both failures are the unchanged `tests/test_source_reader.py`
+synthetic directory-symlink setup cases raising Windows `WinError 1314` before
+reader assertions; no security test or production guard is weakened. Local
+browser execution remains unavailable because Node is absent. This is not a
+fully green local suite; required Linux Foundation/browser, Container/native and
+Windows shared-runtime exact-head CI must establish the integration evidence.
+The independent raster-review delta review is clear, focused checks and full
+Ruff/Django/migration checks passed as recorded below. No private/NAS/hardware
+acceptance or completion of the whole OCR/WP-56 phase is implied.
+
 ## Verified OCR integration and raster-review continuation — 2026-11-30
 
 PR-110 merged candidate `a3c7ad093b13aa57292174462f469d300d8d54f3` into Main
