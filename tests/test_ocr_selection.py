@@ -207,7 +207,7 @@ def test_review_renders_bounded_escaped_image_evidence(preview, client):  # noqa
             "cache_key": "8" * 64,
             "page": 0,
             "rules": recognition.build_rule_set().version,
-            "text_layer": "",
+            "text_layer": "Composer: <script>unsafe</script>",
             "bounds": [0, 0, 100, 100],
             "orientation": 0,
             "words": [{"text": "<script>unsafe</script>", "confidence": 0.5, "box": [1, 2, 3, 4]}] * 101,
@@ -221,6 +221,8 @@ def test_review_renders_bounded_escaped_image_evidence(preview, client):  # noqa
     assert reverse("archive_preview:ocr_excerpt", args=[file.pk, item.pk]) in html
     assert 'data-preview-page="1"' in html and 'loading="lazy"' in html
     assert "<script>unsafe</script>" not in html
+    assert "Explizit gedruckte Metadaten" in html
+    assert response.context["candidates"][0].printed_metadata[0].field == "composer"
     assert len(response.context["candidates"][0].ocr_words) == 100
     assert m.ReviewInspection.objects.count() == 0
 
@@ -320,3 +322,55 @@ def test_job_ocr_uses_selected_geometry_and_retains_candidate_region(
     assert m.RecognitionCandidate.objects.get(method="OCR").region["box"] == [0, 0, 0.5, 0.5]
     assert m.OcrPageEvidence.objects.get().evidence["display_box"] == [0, 0, 0.5, 0.5]
     assert m.OcrPageEvidence.objects.get().page == selected_page
+
+
+def test_automatic_groups_are_visible_without_musical_or_geometry_writes(preview, client, monkeypatch):  # noqa: F811
+    from apps.archive import compound_proposal_services
+    from apps.archive.continuation_proposals import GroupProposal
+
+    file, _, _ = preview
+    before = (m.PageRegion.objects.count(), m.ContentConfirmation.objects.count(), m.ReviewInspection.objects.count())
+    monkeypatch.setattr(
+        compound_proposal_services,
+        "document_groups",
+        lambda file: [GroupProposal(pages=(0,), work_id=None, reasons=("unidentified_page",), uncertain=True)],
+    )
+    response = client.get(reverse("archive_review_detail", args=[file.pk]))
+    assert response.status_code == 200
+    html = response.content.decode("utf-8")
+    assert "Automatische Seiten- und Fortsetzungsvorschl\u00e4ge" in html, ascii(html)
+    assert response.context["automatic_groups"][0]["reasons"] == ["Keine eindeutig bekannte Werküberschrift"]
+    assert (
+        m.PageRegion.objects.count(),
+        m.ContentConfirmation.objects.count(),
+        m.ReviewInspection.objects.count(),
+    ) == before
+
+
+@pytest.mark.parametrize("conflict", [False, True])
+def test_group_context_is_visible_without_confirmation(preview, client, monkeypatch, conflict):  # noqa: F811
+    from apps.archive import compound_proposal_services
+    from apps.archive.continuation_proposals import GroupProposal, InstrumentContext
+
+    file, _, _ = preview
+    hint = InstrumentContext("Trombone II/III", None, provenance="cover_hint", page=0)
+    group = GroupProposal(
+        (0,),
+        None,
+        ("part_context_conflict" if conflict else "unidentified_page",),
+        instrument=None if conflict else hint,
+        conflict=conflict,
+        part_labels=("Trombone II/III",),
+    )
+    before = (m.PageRegion.objects.count(), m.ContentConfirmation.objects.count(), m.ReviewInspection.objects.count())
+    monkeypatch.setattr(compound_proposal_services, "document_groups", lambda file: [group])
+    response = client.get(reverse("archive_review_detail", args=[file.pk]))
+    assert response.status_code == 200
+    assert "Trombone II/III" in response.content.decode()
+    assert response.context["automatic_groups"][0]["conflict"] is conflict
+    assert bool(response.context["cover_instrument_hint"]) is not conflict
+    assert (
+        m.PageRegion.objects.count(),
+        m.ContentConfirmation.objects.count(),
+        m.ReviewInspection.objects.count(),
+    ) == before

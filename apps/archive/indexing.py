@@ -25,14 +25,21 @@ from core.pdf import PdfError
 
 
 def validate_payload(payload):
-    if set(payload) != {"scan_id"} or not isinstance(payload["scan_id"], str):
+    if set(payload) not in ({"scan_id"}, {"scan_id", "request_ocr"}) or not isinstance(payload["scan_id"], str):
         raise ValueError("Invalid index payload")
-    return {"scan_id": str(UUID(payload["scan_id"]))}
+    result = {"scan_id": str(UUID(payload["scan_id"]))}
+    if "request_ocr" in payload:
+        if type(payload["request_ocr"]) is not bool:
+            raise ValueError("Invalid index OCR selection")
+        result["request_ocr"] = payload["request_ocr"]
+    return result
 
 
-def queue_index(selected_path="", *, using="default"):
+def queue_index(selected_path="", *, request_ocr=False, using="default"):
     """Backend API. WP-16 adds authenticated selection UI; no client roots."""
     path = relative_path(selected_path, allow_root=True)
+    if type(request_ocr) is not bool:
+        raise ValueError("Invalid index OCR selection")
     with transaction.atomic(using=using):
         # Write first serializes overlapping selection checks on SQLite.
         m.SourceFolder.objects.using(using).get_or_create(relative_path="")
@@ -40,11 +47,16 @@ def queue_index(selected_path="", *, using="default"):
         for scan in m.IndexScan.objects.using(using).filter(job__status__in=["QUEUED", "RUNNING", "REVIEW_REQUIRED"]):
             other = scan.selected_path
             if path == other:
+                if scan.job.payload.get("request_ocr", False) != request_ocr:
+                    raise s.ArchiveConflict()
                 return scan.job
             if not path or not other or path.startswith(other + "/") or other.startswith(path + "/"):
                 raise s.ArchiveConflict()
         identifier = m.IndexScan().pk
-        job = queue.enqueue(Job.Kind.INDEX_SCAN, {"scan_id": str(identifier)}, using=using)
+        payload = {"scan_id": str(identifier)}
+        if request_ocr:
+            payload["request_ocr"] = True
+        job = queue.enqueue(Job.Kind.INDEX_SCAN, payload, using=using)
         m.IndexScan.objects.using(using).create(id=identifier, job=job, selected_path=path)
         return job
 
@@ -138,6 +150,30 @@ def _verify_existing_copy(context, entry, existing, root):
     return state == "AVAILABLE"
 
 
+def _finish_entry(context, entry):
+    """Queue once with the entry checkpoint, not in a second crash window.
+
+    Existing publications keep their approval and recognition untouched. OCR is
+    explicit and runs only after byte-identical CLEAN publication is committed.
+    The metadata fence rolls back both enqueue and COPIED on lease loss.
+    """
+
+    def finish():
+        published_here = (
+            m.IndexEntry.objects.using(context.using).filter(pk=entry.pk, operation__job_id=context.job_id).exists()
+        )
+        if published_here and context.payload.get("request_ocr", False):
+            from apps.archive.ocr_services import request
+
+            file = m.ArchiveFile.objects.using(context.using).get(
+                source_version_id=entry.source_version_id, kind="BASE"
+            )
+            request(file.pk, using=context.using)
+        m.IndexEntry.objects.using(context.using).filter(pk=entry.pk).update(state="COPIED")
+
+    context.commit_metadata(finish)
+
+
 def _entry(context, entry, roots, processor):
     using = context.using
     version = None
@@ -220,7 +256,8 @@ def _entry(context, entry, roots, processor):
                 )
             )
             p.run(CopyContext(context, operation))
-        context.commit_metadata(lambda: m.IndexEntry.objects.using(using).filter(pk=entry.pk).update(state="COPIED"))
+        entry.source_version_id = version.pk
+        _finish_entry(context, entry)
     except PdfError as error:
         pdf_code = error.code
         if (

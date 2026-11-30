@@ -56,6 +56,9 @@ def test_overview_review_counts_pagination_and_escaped_source_names(index_client
     response = index_client.get(reverse("archive_index"))
     assert response.status_code == 200 and len(response.context["page"]) == 25
     assert response.context["pending_count"] == 1
+    assert str(response.context["form"]["request_ocr"].label_tag()) in response.content.decode()
+    assert response.context["form"]["request_ocr"].label_tag().endswith("analysieren:</label>")
+    assert response.context["form"]["request_ocr"].value() is True
     assert "Hintergrunddienst nicht verfügbar" in response.content.decode()
     assert "no-store" in response["Cache-Control"]
     assert index_client.get(reverse("archive_index_folder", args=[folder.pk])).status_code == 200

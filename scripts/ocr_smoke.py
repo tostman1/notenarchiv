@@ -1,6 +1,7 @@
 """Actual pinned container OCR; exclusively generated synthetic text fixtures."""
 
 import io
+import time
 
 from reportlab.lib.utils import ImageReader
 from reportlab.pdfgen.canvas import Canvas
@@ -9,6 +10,7 @@ from core.ocr import Engine, Profile
 
 
 def main():
+    started = time.monotonic()
     stream = io.BytesIO()
     canvas = Canvas(stream, pagesize=(420, 300))
     for title in ("Synthetic March", "Synthetic Polka"):
@@ -72,7 +74,27 @@ def main():
         raise RuntimeError("Synthetic image-only compound heading smoke failed")
     if titles[0][1] >= titles[1][1]:
         raise RuntimeError("Synthetic compound heading location order failed")
-    print("Synthetic text-layer, image-only and selected-region OCR smoke passed")  # noqa: T201
+    from pypdf import PdfWriter
+
+    from apps.archive.raster_observations import raster_observation
+
+    blank = io.BytesIO()
+    writer = PdfWriter()
+    writer.add_blank_page(width=72, height=72)
+    writer.write(blank)
+    blank_result = engine.recognize_page(blank.getvalue(), page=0, rules="synthetic-smoke-v1")
+    blank_hint = raster_observation(blank_result)
+    if blank_hint is None or not blank_hint.blank_candidate or blank_hint.conflict:
+        raise RuntimeError("Synthetic native blank-raster smoke failed")
+    repeated = engine.recognize_page(scanned.getvalue(), page=0, rules="synthetic-smoke-v1")
+    if repeated["raster"] != result["raster"] or raster_observation(repeated).blank_candidate:
+        raise RuntimeError("Synthetic repeated-render identity smoke failed")
+    if repeated["cache_key"] != result["cache_key"]:
+        raise RuntimeError("Synthetic repeated-render cache closure failed")
+    # Only synthetic aggregate timing is printed; it is not NAS throughput or
+    # per-page peak-memory acceptance, and no extracted text enters the log.
+    elapsed = time.monotonic() - started
+    print(f"Synthetic OCR/render smoke passed; elapsed_seconds={elapsed:.2f}")  # noqa: T201
 
 
 if __name__ == "__main__":

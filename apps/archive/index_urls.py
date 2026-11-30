@@ -2,6 +2,7 @@ from django.urls import path
 
 from apps.archive import index_views as views
 from apps.archive.batch_views import approve
+from apps.archive.ocr_batch_views import start as ocr_batch_start
 from apps.archive.review_views import detail
 
 urlpatterns = [
@@ -10,5 +11,6 @@ urlpatterns = [
     path("index/folders/<uuid:folder_id>/", views.folder_detail, name="archive_index_folder"),
     path("review/", views.review_queue, name="archive_review_queue"),
     path("review/batch/", approve, name="archive_review_batch"),
+    path("review/ocr/", ocr_batch_start, name="archive_ocr_batch"),
     path("review/<uuid:file_id>/", detail, name="archive_review_detail"),
 ]

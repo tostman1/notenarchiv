@@ -227,6 +227,7 @@ def smoke(parent, image):
             server.server_close()
             thread.join(timeout=10)
         assert len(action("files")) == 6 and all(f["review"] == "CONFIRMED" for f in action("files"))
+        assert action("check-index-ocr")["verified"]
         assert list((root / "status").rglob("*.json")), "Index status was not independently published"
         # Actual worker crash after filesystem publication; regular service recovers.
         compose("stop", WORKER)

@@ -1,0 +1,11 @@
+{% extends "base.html" %}{% load i18n %}
+{% block title %}{% translate "OCR-Stapelauftrag" %} — Notenarchiv{% endblock %}
+{% block content %}
+<h1>{% translate "OCR-Stapelauftrag" %}</h1>
+{% if error %}<p role="alert">{{ error }}</p>{% else %}
+<p>{% translate "OCR erzeugt Erkennungshinweise, keine Inspektion, Zuordnung oder Freigabe. Fortschritt und Abbruch erfolgen beim jeweiligen Auftrag." %}</p>
+<ul>{% for job in result.jobs %}<li><a href="{% url 'job_detail' job_id=job %}">{% translate "OCR-Auftrag öffnen" %}</a></li>{% empty %}<li>{% translate "Kein OCR-Auftrag beauftragt." %}</li>{% endfor %}</ul>
+{% if result.unavailable %}<p role="alert">{% translate "Diese Versionen sind nicht als unveränderte verfügbare Quellen nutzbar und wurden nicht beauftragt:" %}</p><ul>{% for identifier in result.unavailable %}<li>{{ identifier }}</li>{% endfor %}</ul>{% endif %}
+{% endif %}
+<p><a href="{% url 'archive_review_queue' %}">{% translate "Zur Prüfwarteschlange" %}</a></p>
+{% endblock %}

@@ -33,7 +33,12 @@ async function check(origin, mode, folder) {
             await page.getByText("STATUS-JSON veröffentlicht und geprüft.", { exact: true }).waitFor();
             assert.match(await page.locator("body").innerText(), /Textmarker allein beweist weder/);
             await page.getByRole("link", { name: /Versionen visuell prüfen/ }).click();
-            await page.getByText("Synthetic selected/unknown.pdf", { exact: false }).waitFor();
+            const reviewItem = page.getByRole("listitem").filter({
+                has: page.getByRole("link", { name: "Version prüfen und zuordnen", exact: true }),
+                hasText: "Synthetic selected/unknown.pdf",
+            });
+            await reviewItem.waitFor();
+            assert.equal(await reviewItem.count(), 1);
             assert.equal(await page.getByRole("link", { name: "PDF-Vorschau", exact: true }).count(), 1);
             await page.reload();
         }

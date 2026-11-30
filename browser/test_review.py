@@ -111,6 +111,11 @@ def test_explicit_review_and_canonical_publication_in_browser(settings, tmp_path
     assert not m.ReviewInspection.objects.exists() and not m.ArchiveProposal.objects.exists()
     # This browser case verifies enqueue, not native OCR execution (container smoke).
     Job.objects.filter(pk=job.pk).delete()
+    subprocess.run(["node", script, "ocr-batch", *arguments], check=True, timeout=90)
+    batch_job = Job.objects.get(kind="OCR")
+    assert batch_job.payload == {"file_id": str(file.pk)}
+    assert not m.ReviewInspection.objects.exists() and not m.ArchiveProposal.objects.exists()
+    Job.objects.filter(pk=batch_job.pk).delete()
     preview_failures.clear()
     try:
         region_result = subprocess.run(["node", script, "region", *arguments], check=False, timeout=90)

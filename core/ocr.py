@@ -71,7 +71,7 @@ class Profile:
     dpi: int = 200
     timeout: int = 60
     max_words: int = 2048
-    version: str = "page-v3"
+    version: str = "page-v4"
 
     def __post_init__(self):
         if not re.fullmatch(r"[a-z]{3}(?:\+[a-z]{3}){0,3}", self.languages):
@@ -79,7 +79,7 @@ class Profile:
         for name, low, high in (("dpi", 100, 300), ("timeout", 1, 60), ("max_words", 1, 2048)):
             if type(getattr(self, name)) is not int or not low <= getattr(self, name) <= high:
                 raise ValueError("Invalid OCR profile limit")
-        if self.version != "page-v3":
+        if self.version != "page-v4":
             raise ValueError("Unsupported OCR profile")
 
 
@@ -179,6 +179,9 @@ class Engine:
         logical = self.processor.logical_pages([data], [selection])
         text = self.processor.extract_visible_text(logical)[0][:16384]
         image = self.processor.render(logical, 0, dpi=self.profile.dpi)
+        from core.raster_evidence import inspect_render
+
+        raster = inspect_render(image, checkpoint=self.checkpoint)
         with self.processor._workspace() as stage:
             self.processor._write(stage / "input.png", image)
             marker = stage / PARSER_ACTIVE_MARKER
@@ -227,4 +230,5 @@ class Engine:
             "rules": rules,
             "text_layer": text,
             "words": words,
+            "raster": raster,
         }

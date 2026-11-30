@@ -1,5 +1,246 @@
 # Progress record
 
+## Exact checkbox-name regression — 2026-11-30
+
+PR-110 candidate `c30a46e` / run `46438347995` passed Foundation and Windows
+shared-runtime gates. Container failed before indexing at the new exact OCR
+checkbox locator; no jobs had started. Actual Django `label_tag()` includes its
+default colon suffix (`analysieren:`), absent from the locator. The correction
+uses the checkbox role with that exact rendered accessible name. The default
+checked assertion, exact publication counts and all existing smoke/security
+requirements remain intact. A Django UI regression verifies the actual rendered
+label and checked default; focused checks **13 passed, 1 platform skip** (15.86 s).
+After formatting, full Ruff lint/format passed (446 files). Native browser and
+container execution remain CI-only here; no merge or completed phase is claimed.
+Independent Sol delta review confirmed the selector matches the rendered form
+and no checked-state, OCR, publication or outer-timeout gate was weakened.
+
+## PR-110 browser-gate diagnosis — 2026-11-30
+
+Candidate `6673d9c6730f6d10ac4c178552c33c8f84d5ff9c`, run `46432003074`:
+Linux Python tests **1876 passed, 33 skipped** (1461.58 s), including the corrected
+POSIX index/OCR publication test; Windows shared runtime **377 passed, 5 skipped**.
+Actual synthetic native OCR/render smoke passed (36.85 s). These are individual
+successful stages, not successful Foundation/Container checks or merge evidence.
+
+Foundation browser smoke: **31 passed, 1 failed**. The index test's non-exact
+filename locator now matches both the review entry and the explicit OCR checkbox
+label. Container stack smoke also failed its final zero-review-links assertion:
+its diagnostic snapshot showed all six sources confirmed and thirteen successful
+jobs after the bounded browser wait. Additional index-requested OCR work makes
+the previous completion window suspect; the browser synchronization is under
+targeted investigation. Production OCR defaults and approval requirements remain
+unchanged. PR-110 is not merged; fresh exact-head gates remain mandatory.
+
+Sol's bounded correction scopes the filename locator to the actual review item
+and preserves exact item/preview counts. Stack synchronization now uses monotonic
+60 s indexing and 180 s final-publication deadlines within the existing 600 s
+outer bound. The single FIFO worker runs automatic OCR before later approvals;
+the smoke additionally verifies the default checkbox and exactly six successful
+OCR jobs for the six BASE sources. No expected result, approval or security gate
+was removed. Coordinator delta inspection found no concrete issue. Combined
+focused checks: **13 passed, 1 platform skip** (20.60 s); full Ruff lint/format
+passed (446 files), diff whitespace check passed. Actual browser/container checks
+remain unavailable locally and require the fresh exact-head CI candidate.
+
+## PR-110 test isolation correction — 2026-11-30
+
+Exact candidate `fdb4d9182859e2aca6cd38da5cc347394fe48678` failed Foundation
+in run `46426986434`: **1875 passed, 33 skipped, 1 failed**. The sole failure
+was the new index/OCR integration test assuming one archive file while the
+installation also seeds `raw/correct.pdf`. Container security/native synthetic
+OCR smoke and Windows shared-runtime checks passed for that candidate; Foundation
+did not reach its later browser gate. No merge took place.
+
+The test now indexes its own `Selected` folder twice, explicitly verifies the
+selected source and exclusion of the seed, and retains all queued-OCR,
+pending-review, no-assignment and unchanged-reindex assertions. No production or
+security behavior changed. Local focused checks: **7 passed, 15 POSIX skips**;
+full Ruff lint and format checks passed (**446 files**). The corrected POSIX test
+requires fresh exact-head CI; previous failed CI is not reused as green evidence.
+Independent Sol delta review accepted the isolation fix with no finding or
+weakened assertion; the prior cumulative and algorithm-correction reviews remain
+valid.
+
+## Cumulative review corrections — 2026-11-30
+
+Independent cumulative Sol review found two P2 and two P3 issues in the read-only
+grouping increment. Corrections preserve explicit parts across instrument-only
+repetitions, isolate ambiguous cross-page context rather than silently bridging
+a known part, promote matching explicit page provenance instead of retaining
+cover hints, and validate complete instrument evidence before runtime/page
+reservation. Eight new regression cases supplement earlier checks; focused
+context/adapter/continuation verification: **80 passed** (0.28 s), repository Ruff
+lint/format passed. Independent Sol delta review confirmed all four corrections
+with no remaining finding. Additional OCR-selection/heading regression checks:
+**55 passed** (24.93 s). The full baseline `tests/` run started at `4a5f692`
+returned **1737 passed, 162 skipped, 2 failed** (1896.79 s). Both failures are
+synthetic symlink creation in `test_source_reader.py` with local Windows
+`WinError 1314`, not failed source-reader assertions. This is not a green local
+suite and does not cover the later corrections; their focused and independent
+delta evidence is recorded above. Browser checks remain blocked by absent
+Node.js. Linux/browser/native container and shared Windows exact-head CI remain
+required. No merge has occurred; an integration candidate is being prepared.
+
+## Combined verification in progress — 2026-11-30
+
+The second bounded Qwen increment delivered 42 new pure context tests, two adapter
+regressions and German group/cover-hint/metadata display. Coordinator completed
+OCR documentation and traceability, fixed formatting, and added two authenticated
+read-only context-display regressions. Qwen evidence: **135 pure/adapter/metadata/
+raster tests passed**, **14 review UI tests passed**. Coordinator verification:
+OCR selection **35 passed** (22.38 s); full-repository Ruff lint and format checks,
+Django system/migration checks and requirement consistency passed. A cumulative
+independent Sol review is running; no final candidate or CI result exists yet.
+The attachment of a first known work heading to preceding cover/part context is
+an intentional uncertain proposal, not a claim that a cover is music or approval.
+
+Part-aware grouping is an uncommitted implementation under focused regression
+and UI/documentation completion; it has not passed cumulative independent review
+or exact-head CI. Existing grouping/adapter/heading tests: **48 passed** after
+coordinator corrections; Django system and migration checks and requirement
+consistency checks passed. New regressions require their own verification.
+
+The first combined pytest invocation was terminated at its 120-second background
+timeout, so it is not a full-suite result. Targeted diagnosis reproduced two
+`tests/test_source_reader.py` failures caused by Windows `WinError 1314` while
+creating test symlinks (**24 passed, 2 failed**); do not weaken the security tests
+or treat them as passed. The cached publication failures did not reproduce:
+`tests/test_publication_contract.py` **26 passed**. A new combined run has a
+bounded 1,800-second timeout; it too was terminated, at approximately 89% with
+three failure markers and no final tracebacks or summary. This is not a complete
+regression result, and the failure markers cannot be reliably attributed from
+the stale pytest cache. Do not repeat the same expensive invocation without a
+concrete environment or execution change. Complete CI regression results and
+diagnosis of any CI failures remain integration gates. The separate browser run
+also timed out after 120 seconds with failures. A fail-fast diagnostic reproduced
+`FileNotFoundError: WinError 2` when launching `node`; Node/npm are not available
+on PATH or at the standard Program Files location. Browser execution is locally
+blocked, not verified; the required CI browser gate remains unchanged.
+Linux security coverage, cumulative review and exact PR/Main CI remain required.
+
+A fail-fast run restricted to `tests/` identified the first non-environment
+failure after **439 passed, 4 skipped** (655.06 s): the existing review-display
+test stub lacked the newly added group fields. Its fixture now uses the real
+backward-compatible `GroupProposal` instead of an incomplete `SimpleNamespace`;
+the no-musical/geometry-write assertions remain intact. Focused OCR selection,
+continuation, adapter and heading regressions: **81 passed** (24.31 s), affected
+Ruff passed. This corrects the identified test-contract mismatch, not the two
+Windows symlink failures or the incomplete combined/browser verification.
+
+## Explicit musical context observations — 2026-11-30
+
+Checkpoint `2167c26` extends bounded printed metadata with explicitly labelled
+clef, notation, collection/booklet, movement/section, alternative title and
+printed identifier evidence. German/English labels retain their original value,
+page and OCR/text-layer provenance; opposing values remain conflicts. This is
+not notation-glyph recognition or automatic catalog/assignment mutation.
+Focused verification: `tests/test_printed_metadata.py` **13 passed**; affected
+Ruff lint/format passed. Review label integration is part of the pending
+part-aware grouping increment. Combined verification, independent cumulative
+review and exact-head PR/Main CI remain outstanding; OCR/WP-56 are not complete.
+
+## Raster evidence and WP-28 preparation — 2026-11-30
+
+- `a9862c6` adds streaming, bounded validation of the owned RGB PNG render. Exact
+  white pixels produce only a blank candidate; pixel hashes identify equal rasters,
+  not equal PDF bytes or musical editions. Unsupported/malformed images give no
+  evidence. Profile `page-v4` invalidates older cache identities. No omission,
+  assignment, approval or geometry change follows from these observations.
+- Follow-up adds cooperative lease/cancellation checkpoints to raster analysis.
+  A fail-closed immutable adapter additionally validates raster dimensions, digest,
+  pixel counts and blank consistency for future review integration. Any PDF text
+  or OCR words oppose a white raster, regardless of OCR confidence. Adapter and
+  raster checks: **30 passed** (0.31 s); no review wiring is claimed yet.
+  The adapter consumes the engine's independent `text_layer` field; a real
+  synthetic blank-PDF render now exercises the producer/adapter contract. Combined
+  raster/adapter/core OCR checks: **38 passed** (6.70 s), affected Ruff passed.
+  Focused OCR/raster/services/selection checks: **52 passed, 1 skipped** (27.89 s;
+  native server scratch recovery unavailable on Windows). After cancellation
+  coverage, raster checks: **8 passed** (0.43 s). Affected Ruff checks passed.
+- `docs/wp28-ocr-acceptance.md` prepares synthetic/native/private resource and
+  quality measurements without invented throughput or recognition thresholds.
+  Updated indexing/manual instructions distinguish integrated Main `807e456`,
+  implemented feature-branch work and unexecuted manual acceptance. Native
+  Tesseract and Docker commands are unavailable locally; no native-runtime,
+  DS224+, real-data or Windows writable acceptance is claimed.
+- The existing actual container OCR smoke now additionally checks a synthetic
+  blank render, repeated pixel identity and repeated cache closure, and reports
+  synthetic aggregate elapsed time without text. Ruff and compilation passed;
+  native execution remains pending container CI (not available locally).
+- Combined local verification, independent cumulative review and exact PR/Main
+  CI remain pending. OCR/compound software scope is still incomplete; next work
+  is part-aware grouping integration, conservative raster hint presentation and
+  remaining automatic segmentation/title/lifecycle acceptance gaps.
+
+## Index-triggered OCR — local continuation, integration pending
+
+- Index selection now offers an explicit local OCR checkbox (initially selected
+  in the UI); CLI/backend callers opt in with `--request-ocr`/`request_ocr=True`.
+  Only publications owned by that scan enqueue OCR. Existing unchanged copies
+  retain recognition and approval; filename clarity never suppresses opted-in
+  OCR of new publications. Jobs use the existing page cache and worker.
+- Enqueue and the entry's COPIED checkpoint share the fenced metadata transaction;
+  publication ownership survives restart after copying. Live scan OCR selection
+  cannot be changed silently by a duplicate request. No schema change is needed.
+- Ruff passed for affected files. Focused index/OCR checks: 7 passed, 15 skipped
+  on Windows in 16.81 seconds. The new independent Linux publication/reindex
+  test is present but not locally executed; combined verification and exact CI
+  remain pending. This is an implemented increment, not complete WP-24/25/56.
+
+## Automatic recognition gaps — prioritized continuation
+
+- PR #109 exact candidate `32aceba0c8441ffe38be53d33f9aad00651bd1d4`
+  passed Foundation, Container and Windows and was reviewed/merged. Main
+  `807e456aa4f1f9339e230d54e7e86a913dc330f8` completed exact post-merge
+  verification in run `46261947115`. After the server restart, one exact-SHA
+  diagnostic confirmed the completed successful run; the waiter was not restarted.
+
+- Owner refinement: prioritize remaining WP-24/25/26/27/56 functional acceptance
+  over further editor polish. Remaining gaps include automatic boundary/continuation
+  proposals, folder/archive and index-triggered OCR, broader musical metadata
+  recognition, blank/duplicate classification and full integrity/version lifecycle.
+  Representative private quality/resource acceptance is still separate and open.
+- A bounded Qwen implementation task now supplies the pure conservative
+  continuation proposal engine; coordinator work integrates compatible whole-page
+  OCR evidence and a read-only German review surface. Proposals never create
+  regions, assignments, inspection or approval. Missing analysis and differing
+   processing contexts must not be bridged. Saved Qwen work survived the restart;
+   the coordinator preserved it and completed validation/integration corrections.
+
+- Compatible evidence is streamed one bounded row at a time with an 8 MiB review
+  budget, rather than materializing up to 500 large JSON records. Invalid newest
+  evidence cannot select the active grouping context. Explicit composer, arranger
+  and publisher labels are additionally exposed as bounded, provenance-bearing
+  observations; opposing OCR/text-layer values stay conflicting, and no catalog
+  metadata is changed. Twenty-seven focused printed-metadata/compound-heading
+   tests passed before continuation integration. The budget stops after loading
+   and serializing the crossing row; it is not a hard peak-memory ceiling.
+
+- Independent printed-metadata review found conflict detection was prematurely
+  truncated and malformed top-level inputs were not rejected consistently. Both
+  were corrected: bounded OCR/text inputs are inspected before limiting output,
+  and non-mappings raise the handled validation error. Twelve focused tests passed
+  after the corrections, including an independent rerun and clean fixes review.
+   No approval or
+  catalog writer was introduced.
+
+- Explicit OCR selection batches and exact-folder launches now reuse individual
+  provenance-gated durable jobs. Every ID is validated first; empty or oversized
+  folders are rejected without silently queueing a subset. Eleven focused tests
+  passed; independent service/folder reviews found no blockers. Native browser
+  coverage now checks queueing without inspection/approval and isolates its
+   synthetic job from later worker tests; execution awaits final batch CI.
+
+- Continuation engine, evidence adapter, metadata, OCR batches and review UI now
+  passed 98 targeted tests in 23.10 seconds, including the previously transient
+  image-preview cases. Read-only independent continuation review found no other
+  concrete blocker. Blank/cover classifications are not wired in the database
+  adapter: empty OCR remains unknown and may be an uncertain continuation, never
+  an omitted blank. Stale rule/hash, profile mismatch and duplicate-page tests
+  preserve coverage boundaries. Automatic segmentation and full WP-56 remain open;
+  native browser, combined local and exact integration verification are pending.
+
 ## Intact booklet authoring convenience — independent continuation
 
 - Combined local verification at `405b5bd` completed: 1603 passed, 161 skipped
