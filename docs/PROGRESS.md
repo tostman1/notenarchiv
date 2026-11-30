@@ -1,5 +1,17 @@
 # Progress record
 
+## Explicit musical context observations — 2026-11-30
+
+Checkpoint `2167c26` extends bounded printed metadata with explicitly labelled
+clef, notation, collection/booklet, movement/section, alternative title and
+printed identifier evidence. German/English labels retain their original value,
+page and OCR/text-layer provenance; opposing values remain conflicts. This is
+not notation-glyph recognition or automatic catalog/assignment mutation.
+Focused verification: `tests/test_printed_metadata.py` **13 passed**; affected
+Ruff lint/format passed. Review label integration is part of the pending
+part-aware grouping increment. Combined verification, independent cumulative
+review and exact-head PR/Main CI remain outstanding; OCR/WP-56 are not complete.
+
 ## Raster evidence and WP-28 preparation — 2026-11-30
 
 - `a9862c6` adds streaming, bounded validation of the owned RGB PNG render. Exact
