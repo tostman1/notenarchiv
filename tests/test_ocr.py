@@ -88,6 +88,7 @@ def test_partial_text_never_skips_ocr_and_uncertain_cleanup_retains_stage(engine
     result = engine.recognize_page(b"pdf", page=0, bounds=[0, 0, 100, 100], rules="v1")
     assert result["text_layer"] == "Misleading title"
     assert result["words"][0]["text"] == "Posaune II"
+    assert result["raster"] is None
     assert calls[0]["env"] == {"OMP_THREAD_LIMIT": "2"}
     assert calls[0]["memory_bytes"] == 402_653_184
     assert not list(engine.processor.root.glob("pdf-*"))
@@ -145,3 +146,26 @@ def test_real_pdf_geometry_text_and_rendering_with_local_ocr_stub(engine, monkey
     assert result["bounds"] == [10, 20, 170, 220]
     assert "Synthetic musical title" in result["text_layer"]
     assert result["words"] == parse_tsv(TSV)
+    assert result["raster"]["blank_candidate"] is False
+    assert result["raster"]["nonwhite_pixels"] > 0
+
+
+def test_real_blank_pdf_produces_only_a_reviewable_raster_hint(engine, monkeypatch):
+    import io
+    from pathlib import Path
+
+    from pypdf import PdfWriter
+
+    writer = PdfWriter()
+    writer.add_blank_page(width=72, height=72)
+    stream = io.BytesIO()
+    writer.write(stream)
+    monkeypatch.setattr(
+        "core.ocr.run_process",
+        lambda args, **kwargs: Path(args[2] + ".tsv").write_bytes(TSV.splitlines(keepends=True)[0]),
+    )
+    result = engine.recognize_page(stream.getvalue(), page=0, rules="v1")
+    assert result["words"] == []
+    assert result["text_layer"] == ""
+    assert result["raster"]["blank_candidate"] is True
+    assert result["profile"]["version"] == "page-v4"
