@@ -19,6 +19,23 @@ Printed heading numbers may be retained alongside an exact known title/alias;
 they never establish musical identity. Exact numeric titles take precedence over
 prefix stripping. Repeated song numbers across booklets remain independent.
 
+Unknown printed titles are a separate identity-free, read-only observation, not
+a heading or group boundary. Only explicit `Titel:`/`Title:` labels or `Nr.`/
+`No.` followed by a 1–4 digit number and title remainder yield an unverified hint.
+Bare `1812 Overture`, `12 March` and unlabeled text never infer an unknown title.
+Both native OCR lines and independent PDF text exclude exact known full titles,
+aliases, ambiguous equal-title catalog entries and known labelled/numbered
+remainders; full numeric catalog titles retain precedence. Repeated occurrences
+and independent source provenance remain separate. OCR boxes refer to selection
+image pixels, never PDF coordinates; PDF text has no image box. Validation bounds
+are 2,048 words, 16,384 PDF-text characters, 256 title characters and 128 constructed
+observations, with strict integer pages and finite native numeric geometry.
+Authenticated review displays at most 16 escaped hints with page, printed number
+and German provenance/warning labels, only against matching catalog rules. It
+does not create catalog entries, assignments, regions, inspection, approval or
+audit writes. Existing heading/group behavior remains unchanged. This is partial
+AR-19/25 evidence, not comprehensive unknown-title recognition or WP-56 acceptance.
+
 From a published version's review page, **Alle Seiten lokal mit OCR analysieren**
 enqueues the existing OCR job. The normal single-heavy-worker runner processes
 each source page, publishes progress and supports the existing cancellation UI.
@@ -147,7 +164,7 @@ Matching explicit page observations replace inherited cover provenance; later
 work groups do not inherit that now-explicit previous-work context. Rows complete
 instrument validation before selecting a runtime/profile or reserving their page,
 so an invalid newer row cannot suppress valid older compatible observations.
-This increment does not close automatic segmentation, unknown-title recognition,
+This increment does not close automatic segmentation, comprehensive unknown-title recognition,
 archive-wide OCR or full WP-56 acceptance.
 Explicit exact-folder OCR batches are available separately, bounded to 100 versions.
 

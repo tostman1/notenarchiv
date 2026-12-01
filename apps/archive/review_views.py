@@ -345,6 +345,7 @@ def detail(request, file_id):
         heading_rules = build_rule_set()
     for candidate in candidates:
         candidate.compound_headings = []
+        candidate.printed_titles = []
         candidate.printed_metadata = []
         candidate.ocr_evidence = evidence_by_key.get(candidate.rule_version) if candidate.method == "OCR" else None
         if candidate.ocr_evidence:
@@ -355,12 +356,20 @@ def detail(request, file_id):
             with suppress(ValueError):
                 candidate.printed_metadata = observations(candidate.ocr_evidence.evidence)
             if candidate.ocr_evidence.evidence.get("rules") == heading_rules.version:
-                from apps.archive.compound_recognition import headings
+                from apps.archive.compound_recognition import headings, printed_title_observations
 
                 # Historical evidence remains readable even if its shape
                 # cannot support additional compound observations.
                 with suppress(ValueError):
                     candidate.compound_headings = headings(candidate.ocr_evidence.evidence, heading_rules)[:16]
+                # Separate unknown-title hints: explicit labels only, pixel
+                # boxes for OCR words and pdf_text provenance for independent
+                # PDF text lines. Never duplicates a known heading and never
+                # changes catalog, work, assignment or group evidence.
+                with suppress(ValueError):
+                    candidate.printed_titles = printed_title_observations(
+                        candidate.ocr_evidence.evidence, heading_rules
+                    )[:16]
         candidate.reason_labels = [
             REASONS.get(reason, _("Erkennung unsicher; Inhalt und Zuordnung manuell prüfen."))
             for reason in candidate.reasons

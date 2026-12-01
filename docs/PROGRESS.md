@@ -20,6 +20,27 @@ creation, musical assignment, group boundaries or geometry inference. Automatic
 region proposals and remaining recognition/lifecycle acceptance remain open;
 neither OCR/WP-56 completion nor private/NAS/Windows writable acceptance is claimed.
 
+Qwen's bounded title-evidence run produced the separate immutable observation
+API, candidate presentation, translated warning and initial pure tests, but
+ended before UI regressions, verification and documentation. These uncommitted
+changes are preserved. Coordinator inspection identified inconsistent known-title
+precedence between OCR and PDF-text labels, missing mapping validation and
+post-collection-only output limiting. A bounded Sol completion task is correcting
+these issues and finishing the original tests/docs scope; no passing new test,
+review or integration result is claimed yet.
+
+Sol completion preserves the separate observation contract and fixes both-source
+known-title precedence, mapping validation and construction-time output limits.
+Authenticated UI regressions cover escaping, provenance/page/number presentation,
+display bounds, stale rules, anonymous denial and absence of persistent changes.
+The combined focused title/heading/UI/raster/metadata/continuation/part/adapter
+checks passed **289 tests**. Full Ruff lint/format (**449 files**), Django system
+check, migration dry run and requirements consistency (**zero errors**) passed.
+Independent cumulative review against verified Main `05703bf` is clear, with no
+concrete defects identified; full local regression is running. Exact-head
+PR/Main CI remains outstanding. Node, Docker and Tesseract remain unavailable
+locally, so no local browser or native OCR execution is claimed.
+
 ## Raster-review combined regression result — 2026-12-01
 
 The full local `uv run pytest tests/ -q --tb=short` completed for the raster-review
