@@ -1,5 +1,25 @@
 # Progress record
 
+## Verified raster-review integration and title-evidence continuation — 2026-12-01
+
+PR-111 candidate `5f7e50ac5934e4660dee576eac4bc3da6cdf56dd` passed all required
+exact-head checks and merged into Main `05703bf9cf9828691765d5b1afede57556919e4a`.
+The deterministic post-merge waiter for run
+[46539437751](https://github.com/tostman1/notenarchiv/actions/runs/46539437751)
+timed out at its configured 1800-second bound; that timeout result is not green
+evidence. A single subsequent terminal diagnostic returned the same exact Main
+SHA with completed successful Foundation (including browser), Container
+(including native synthetic OCR and full-stack browser) and Windows shared-runtime
+jobs. This terminal evidence establishes post-merge verification independently
+of the retained timeout report. The local platform limitations below remain.
+
+The clean continuation branch `feat/unknown-title-evidence` starts from this Main.
+The next bounded increment preserves explicitly labelled or explicitly numbered
+unknown printed titles as uncertain read-only observations, without catalog
+creation, musical assignment, group boundaries or geometry inference. Automatic
+region proposals and remaining recognition/lifecycle acceptance remain open;
+neither OCR/WP-56 completion nor private/NAS/Windows writable acceptance is claimed.
+
 ## Raster-review combined regression result — 2026-12-01
 
 The full local `uv run pytest tests/ -q --tb=short` completed for the raster-review
