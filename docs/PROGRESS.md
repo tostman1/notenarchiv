@@ -1,5 +1,18 @@
 # Progress record
 
+## Printed-title combined regression result — 2026-12-01
+
+The full local `uv run pytest tests/ -q --tb=short` completed for the unchanged
+implementation published as `ed29dbb`: **1857 passed, 162 skipped, 2 failed**
+(1846.46 s). Both failures remain the existing synthetic directory-symlink setup
+cases in `tests/test_source_reader.py`, raising Windows `WinError 1314` before
+reader assertions. No security test or production safeguard is weakened. The
+289 focused passes, clear independent cumulative review and full Ruff/Django/
+migration/requirements checks remain valid. Local browser/native execution is
+unavailable; required exact-head Foundation/browser, Container/native and Windows
+shared-runtime CI remains the integration gate. No fully green local suite or
+completed OCR/WP-56/private acceptance is claimed.
+
 ## Verified raster-review integration and title-evidence continuation — 2026-12-01
 
 PR-111 candidate `5f7e50ac5934e4660dee576eac4bc3da6cdf56dd` passed all required
