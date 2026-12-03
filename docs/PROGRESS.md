@@ -1,5 +1,18 @@
 # Progress record
 
+## Main security scan correction — 2026-12-03
+
+Exact post-merge Main run `47062195370` at `3b9641ce621ec3922315f20f4cdee6fc2281016b`
+failed Container security scanning; Foundation and Windows succeeded. Seven HIGH
+findings affect inherited BusyBox and OpenSSL packages (CVE-2026-140044,
+CVE-2026-107494 and CVE-2026-124709). Main is **not** verified green.
+Alpine v3.24 package records confirm BusyBox `1.37.0-r32` (including binsh and
+ssl_client) and OpenSSL libraries `3.5.10-r0` as available fixed versions.
+The shared Docker base stage now pins those updates, retaining Kerberos fixes,
+the immutable upstream image and all vulnerability/secret scan gates. Local
+Docker execution is unavailable; a static pin contract is not an image scan.
+Exact candidate and subsequent Main container verification remain required.
+
 ## Segmentation application and integrity batch — 2026-12-03
 
 PR #112 was merged only after exact candidate `523f43eb` completed Foundation,
