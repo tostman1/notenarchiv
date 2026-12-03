@@ -1,5 +1,20 @@
 # Progress record
 
+## PR-113 integrated and exact Main verified — 2026-12-03
+
+PR #113 candidate `983ff341375839ca8939a2971442f90f9a224654` passed
+Foundation, Container and Windows checks and was merged without branch deletion.
+Exact Main `c1890ac8aa71c03224f2383260589f05fb49d1d9` passed the same required
+checks in run `47097339701`; the SHA-bound waiter returned success. This verifies
+the patched container security scan, explicit current-group application and
+durable read-only integrity checks. Earlier failed Main/candidate runs remain
+historical evidence, not current blockers.
+
+Continuation branch `feat/archive-ocr-launch` adds the remaining explicit,
+bounded whole-archive OCR launch. Its implementation and verification are pending;
+OCR/WP-56 phase completion, private music quality, NAS resource measurements and
+native Windows writable acceptance are not claimed.
+
 ## PR-113 synthetic corruption fixture correction — 2026-12-03
 
 Exact candidate `c4fed396` failed Foundation in run `47088870202`: **2034 passed,
