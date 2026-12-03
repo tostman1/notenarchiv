@@ -13,8 +13,12 @@ optional geometry and provenance; existing locked stale-evidence checks remain.
 Primary focused checks: **310 passed**; adjacent checks: **211 passed** with
 overlapping coverage. Independent cumulative review is clear. Full Ruff lint/
 format (455 files), Django system/migration checks and requirements validation
-passed (119 definitions, 61 aliases, zero errors). The combined local suite is
-running; exact candidate CI remains pending. No private acceptance or complete
+passed (119 definitions, 61 aliases, zero errors). The combined local suite
+completed: **1950 passed, 163 skipped, 2 failed** (1970.50 s). Both failures
+are unchanged Windows directory-symlink fixture setup failures (`WinError 1314`
+in `tests/test_source_reader.py`), before reader assertions. Local Node/Docker/
+Tesseract remain unavailable; browser/native verification requires CI. Exact
+candidate CI remains pending. No private acceptance or complete
 OCR/WP-56 phase claim is made.
 
 ## PR-114 integrated; independent heading evidence next — 2026-12-03
