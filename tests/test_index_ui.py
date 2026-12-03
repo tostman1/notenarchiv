@@ -111,3 +111,41 @@ def test_error_codes_and_job_cancellation_are_visible_without_private_payload(in
     )
     body = index_client.get(reverse("archive_index")).content.decode()
     assert "Fehlgeschlagen" in body and "Ordnerinventar nicht lesbar" in body and "synthetic-private" not in body
+
+
+def test_index_archive_ocr_form_is_separate_explicit_and_bounded(index_client):
+    from html.parser import HTMLParser
+
+    class Forms(HTMLParser):
+        def __init__(self):
+            super().__init__()
+            self.forms = []
+            self.current = None
+
+        def handle_starttag(self, tag, attrs):
+            if tag == "form":
+                self.current = {"attrs": dict(attrs), "inputs": []}
+                self.forms.append(self.current)
+            elif tag == "input" and self.current is not None:
+                self.current["inputs"].append(dict(attrs))
+
+        def handle_endtag(self, tag):
+            if tag == "form":
+                self.current = None
+
+    body = index_client.get(reverse("archive_index")).content.decode()
+    parser = Forms()
+    parser.feed(body)
+    forms = [form for form in parser.forms if form["attrs"].get("action") == reverse("archive_ocr_batch")]
+    assert len(forms) == 1 and forms[0]["attrs"]["method"] == "post"
+    inputs = {field["name"]: field for field in forms[0]["inputs"]}
+    assert set(inputs) == {"csrfmiddlewaretoken", "archive", "explicit"}
+    assert inputs["csrfmiddlewaretoken"]["value"]
+    assert inputs["archive"]["type"] == "hidden" and inputs["archive"]["value"] == "on"
+    assert inputs["explicit"]["type"] == "checkbox" and "required" in inputs["explicit"]
+    assert "checked" not in inputs["explicit"]
+    assert "Gesamtes Archiv lokal mit OCR analysieren" in body
+    assert "Höchstens 100 Versionen pro Start" in body and "nicht gekürzt" in body
+    assert "Ordner für Ordner" in body and "ohne Unterordner" in body
+    assert "keine Indizierung" in body and "keine Freigabe" in body
+    assert not Job.objects.exists()

@@ -1,5 +1,19 @@
 # Progress record
 
+## Explicit archive OCR launch — implemented, verification in progress — 2026-12-03
+
+The bounded archive-launch service and scope dispatch are preserved from the
+Qwen increment; template integration, actual-DB regressions and documentation
+are complete. Explicit whole-archive selection rejects empty or over-100-version
+archives before dispatch, never truncates silently, and reuses existing per-file
+provenance and active-job deduplication. Confirmed history and source bytes remain
+unchanged. Focused launch/index UI checks: **28 passed**; preceding OCR-service
+checks: **32 passed, 1 POSIX-only skip**. Independent cumulative review is clear.
+Full Ruff lint/format (455 files), Django system and migration checks passed.
+Combined tests are running; archive-launch exact CI remains pending. No phase
+completion or private acceptance claim is made. Verified Main remains `c1890ac`
+(run `47097339701`).
+
 ## PR-113 integrated and exact Main verified — 2026-12-03
 
 PR #113 candidate `983ff341375839ca8939a2971442f90f9a224654` passed

@@ -49,8 +49,18 @@ include available BASE versions in that folder only, not descendants, and may
 reanalyze confirmed versions without altering approval. All identities are
 validated before enqueueing. Empty or greater-than-100 folder selections are
 rejected rather than silently truncated; select bounded subsets in the review
-queue. Expected unavailable items are reported separately. This is not an
-archive-wide launch. Indexing can explicitly request OCR for new/changed
+queue. Expected unavailable items are reported separately. The index overview
+also offers a separate authenticated, CSRF-protected **Gesamtes Archiv lokal mit
+OCR analysieren** action with required explicit acknowledgement. It scans available
+BASE versions across all source folders in deterministic creation-time/UUID order,
+including confirmed unchanged versions. The query reads at most 101 identities;
+empty or greater-than-100 archives reject before batch dispatch or any enqueue,
+never launch only the first 100. Larger archives require explicit bounded review
+selections or exact-folder launches (without descendants). Launching creates or
+reuses individual queued/running OCR jobs, not indexing, inspection, assignments
+or approval; source bytes and confirmed history remain unchanged. This bounded
+launch completes this manual-launch increment, not full WP-24/25/56 acceptance.
+Indexing can explicitly request OCR for new/changed
 publications through its checkbox or `index_archive --request-ocr`. Backend/CLI
 default is off; the unbound UI initially selects the option. Scheduling is atomic
 with the index-entry publication checkpoint, uses separate durable OCR jobs, and
@@ -165,8 +175,9 @@ work groups do not inherit that now-explicit previous-work context. Rows complet
 instrument validation before selecting a runtime/profile or reserving their page,
 so an invalid newer row cannot suppress valid older compatible observations.
 This increment does not close automatic segmentation, comprehensive unknown-title recognition,
-archive-wide OCR or full WP-56 acceptance.
-Explicit exact-folder OCR batches are available separately, bounded to 100 versions.
+full WP-56 acceptance.
+Explicit exact-folder and whole-archive OCR launches are available separately,
+bounded to 100 versions with oversize rejection rather than truncation.
 
 ## Owned raster observations and resource acceptance preparation
 
