@@ -38,6 +38,16 @@ those three files passed **12 tests** (42.08 s); their full-run failure cause is
 not established. Neither the focused rerun nor the platform limitations make
 the full suite green. Combined independent review and exact candidate CI remain
 required, including the patched container packages.
+
+A six-file combined content/edition run reproduced three failures at different
+tests (**28 passed, 3 failed**, 86.70 s). Temporary in-process diagnostics, with
+no repository changes or validation bypass, identified `SOURCE_CHANGED` from
+the Windows snapshot boundary, rather than model validation or a hash mismatch,
+for incidental failures. Subsequent instrumented runs passed 13, 18 and finally
+all 31 combined tests; observed metadata changes in the last run were the tests'
+intentional content mutations. The incidental handle-fingerprint change has not
+yet been captured, so its underlying cause remains unresolved. No retries,
+fingerprint relaxation or approval bypass have been added to production code.
 Automatic group application is concurrently delegated; cumulative review and
 integration gates remain outstanding. See `docs/archive-integrity.md`.
 
