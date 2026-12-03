@@ -1,5 +1,19 @@
 # Progress record
 
+## PR-114 integrated; independent heading evidence next — 2026-12-03
+
+PR #114 candidate `31267cbba036db51939d4ba84b7eb28478eadb07` passed
+Foundation, Container and Windows checks in the exact SHA-bound waiter and was
+merged without branch deletion. Main is now
+`c530797a44e4a999850f53d8d0fa2d7985b568eb`; its exact run `47117052608`
+passed Foundation, Container and Windows checks. The deterministic SHA-bound
+waiter returned success (20 attempts, no rate-limit waits).
+
+Independent work continues on `feat/independent-heading-evidence`: use exact
+known headings from the independent PDF text layer while retaining opposing OCR
+observations and provenance. Pixel boxes must not be invented for PDF text.
+No approval, assignment, source modification or phase completion is implied.
+
 ## Explicit archive OCR launch — implemented, verification in progress — 2026-12-03
 
 The bounded archive-launch service and scope dispatch are preserved from the
