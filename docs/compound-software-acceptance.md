@@ -22,8 +22,8 @@ Paths below are relative to `tests/`. New evidence is in
 | REF-07 | AR-19/20, SC-05 | Two-region case preserves explicitly configured right/left order; four-region case also rejects implicit coordinate sorting by its non-spatial sequence. | Manual facing-page definitions, not automatic open-booklet detection. |
 | REF-08 | AR-22, SC-05 | **ingestion** canonical blank has no PDF content stream; stored white-raster hint is uncertain, nonpresentable, has no application fingerprint and remains page 8 of the unchanged 11-page source. | Blank hint is seeded, not produced by native OCR/render analysis in this test; no automatic source omission. |
 | REF-11 | AR-25/26, CAT-05 | Existing `test_full_instrumental_booklet.py::test_all_125_works_have_independently_reviewed_instrumental_locations`: 125 independent work/song-number memberships, 250 confirmed editions, two intact 32-page sources and distinct per-instrument locations. | Uses A4 synthetic sheets/four cards; physical A5/custom booklet and search UI acceptance are not established. |
-| REF-12 | AR-20/25, CAT-05 | Existing full instrumental booklet demonstrates four distinct associations per source page; `test_compound_content_acceptance.py::test_incremental_booklet_uses_shared_pages_without_merging_work_identity` retains shared-page/partial-confirmation identity evidence. | Exact five-works-on-one-page oracle is not covered by these tests; remains acceptance work, not a confirmed missing service capability. |
-| REF-13 | AR-20/25 | Existing `test_mass_content_sequences.py::test_mass_and_movements_share_explicit_pages_without_merging_editions` renders all ordered shared continuations across two sources. Full instrumental booklet retains ordered adjacent region pins, including page-crossing pairs such as locations 75/76. | Complete rendered region-continuation oracle across a physical page boundary remains acceptance work; the booklet checks pins, not rendering. |
+| REF-12 | AR-20/25, CAT-05 | `test_compound_content_density.py::test_five_independent_works_share_one_original_page` creates five distinct work identities on five explicit regions of one original page, confirms each independently and rejects unconfirmed siblings. | Explicit synthetic region associations, not automatic recognition accuracy. |
+| REF-13 | AR-20/25 | `test_compound_content_density.py::test_rendered_cross_page_region_continuation_preserves_explicit_order` confirms and renders two regions across original pages 1/0 in explicitly reversed order, with exact CropBox-derived output dimensions. Existing mass/movement and booklet tests retain cross-source and history evidence. | Synthetic service/rendering evidence; no real booklet or scanner quality claim. |
 | REF-14 | AR-25, CAT-05 | Existing full instrumental booklet reverses locations across instruments and asserts exact edition/part/page and logical pins. `test_compound_region_acceptance.py::test_instrument_specific_cards_require_exact_review_and_preserve_history` checks differing bounds, affected-only invalidation and historical inputs. | Musical identity never follows page-number equality. |
 | REF-15 | CAT-05, EX-11 | Existing mass/movement test independently confirms three movement editions and their parent, preserves ordered relationships and renders 1/2/1/4 pages. | Service-level selection/export evidence; no search/browser claim. |
 | REF-16 | CAT-05, AR-20/25 | Same mass/movement test preserves independent shared-page movement occurrences and explicit cross-source continuation. | Region geometry is separately covered, not inferred from page sharing. |
@@ -52,10 +52,9 @@ inspect and confirm before rendering. Source file/page state and bytes stay inta
   manual rectangles do not establish AR-19's full geometry/whitespace proposal
   functionality. Comprehensive WP-56 blank/duplicate/editor workflow coverage is
   not closed by this bounded suite.
-- **Synthetic acceptance gaps:** exact five-works-on-one-page, physical-boundary
-  region continuation, and complete search/browser oracles above remain distinct
-  from confirmed service defects. Existing tests must not be relabeled as those
-  exact scenarios.
+- **Synthetic acceptance gaps:** complete search/browser oracles above remain
+  distinct from confirmed service defects. The five-work and rendered cross-page
+  region cases now have separate exact synthetic service oracles.
 - **Private NAS / real quality:** real scan/OCR accuracy, representative musical
   continuation/blank quality, NAS resource/recovery and manual visual quality
   acceptance remain unverified by synthetic stored OCR evidence.
@@ -83,3 +82,8 @@ all six new ingestion/manual-region cases. Earlier draft execution failures were
 corrected (page identity, rule-context setup, exact geometry container and visible
 clipped-text oracle); the final focused run is green. This result covers the
 listed test files, not concurrent unreviewed changes elsewhere in the worktree.
+
+The additional `uv run pytest tests/test_compound_content_density.py -q --tb=short`
+passed **two tests in 19.67 seconds**. Its distinct work fixtures share an explicit
+playable part; no musical identity is derived from coordinates. This result does
+not certify the concurrent automatic-partition application increment or CI.

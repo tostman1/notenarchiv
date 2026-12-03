@@ -1,5 +1,17 @@
 # Progress record
 
+## Exact compound content density oracles — implemented — 2026-12-03
+
+Added two synthetic service/rendering acceptance cases: five independently
+confirmed work identities on one unchanged original page, and a region continuation
+across two original pages with explicit reversed order and exact rendered dimensions.
+`tests/test_compound_content_density.py` passed **2 tests in 19.67s**; its initial
+fixture incorrectly reused a unique instrument name and was corrected by sharing
+the existing explicit part across distinct work identities. No production change,
+automatic musical assignment, source mutation or approval shortcut was introduced.
+Concurrent automatic partition application remains independently verified work;
+combined independent review and exact candidate/Main CI are still pending.
+
 ## Composite evidence baseline regression — completed with local limits — 2026-12-03
 
 The full `uv run pytest tests/ -q --tb=short` baseline for composite-page evidence
