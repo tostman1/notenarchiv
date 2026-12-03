@@ -17,8 +17,8 @@ Exact candidate and subsequent Main container verification remain required.
 
 PR #112 was merged only after exact candidate `523f43eb` completed Foundation,
 Container and Windows checks. Main is `3b9641ce621ec3922315f20f4cdee6fc2281016b`;
-exact post-merge run `47062195370` is under one deterministic 60-minute wait.
-No pending Main result is represented as success.
+exact post-merge run `47062195370` completed with the Container security failure
+recorded above. Foundation and Windows succeeded; Main is not verified green.
 
 On `feat/segmentation-proposal-application`, the read-only published-file full-hash
 job, CLI, authenticated launch and aggregate result UI are implemented. Checks
@@ -28,6 +28,16 @@ assignments or file availability. Focused integrity/index UI verification:
 Job UI/lifecycle/SQLite recovery regression checks: **27 passed, 2 skipped**
 (87.01 s; server OCR recovery is unavailable locally). Affected Ruff passed.
 This is not completed WP-27 acceptance or combined/exact-head batch verification.
+
+The full local regression run collected at checkpoint `c6b19fd` completed with
+**1868 passed, 163 skipped, 5 failed** (1870.13 s). Two failures are the unchanged
+Windows directory-symlink privilege errors in `test_source_reader.py`. Three
+content-publication integrity failures occurred in compound-content acceptance,
+content confirmation and content preferences. An unchanged focused rerun of
+those three files passed **12 tests** (42.08 s); their full-run failure cause is
+not established. Neither the focused rerun nor the platform limitations make
+the full suite green. Combined independent review and exact candidate CI remain
+required, including the patched container packages.
 Automatic group application is concurrently delegated; cumulative review and
 integration gates remain outstanding. See `docs/archive-integrity.md`.
 
