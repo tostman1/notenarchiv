@@ -1,5 +1,19 @@
 # Progress record
 
+## PR-115 integrated; compound acceptance closure in progress — 2026-12-03
+
+Exact PR #115 candidate `34e42cb4dca4e8bfe04141a56c1f6b3c07ae5dd1`
+passed Foundation, Container and Windows checks. It was merged without branch
+deletion to Main `65712f9393ee7db378563f422dc3963ae3ad1236`. Exact Main run
+`47155392546` passed Foundation, Container and Windows checks. The exact
+SHA-bound waiter returned success (21 attempts, no rate-limit waits).
+
+Independent synthetic acceptance work continues on
+`test/compound-acceptance-closure`, reusing existing region/booklet/content tests
+and adding only missing end-to-end ingestion oracles. Functional gaps remain
+distinct from private NAS, representative music quality and Windows writable
+acceptance. No full-phase completion claim is made.
+
 ## Independent PDF heading evidence — implemented, verification in progress — 2026-12-03
 
 Exact known PDF-text headings now retain independent `pdf_text` provenance and
