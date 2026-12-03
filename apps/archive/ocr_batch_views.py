@@ -8,7 +8,7 @@ from django.utils.translation import gettext as _
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_POST
 
-from apps.archive.ocr_batch_services import request_batch, request_folder
+from apps.archive.ocr_batch_services import request_archive, request_batch, request_folder
 
 
 @never_cache
@@ -20,10 +20,13 @@ def start(request):
         return render(
             request, "archive/ocr_batch_result.html", {"error": _("OCR-Auswahl ausdrücklich bestätigen.")}, status=400
         )
+    scopes = sum(bool(value) for value in (identifiers, request.POST.get("folder"), request.POST.get("archive")))
     try:
-        if request.POST.get("folder"):
-            if identifiers:
-                raise ValidationError("Mixed OCR selection scopes.")
+        if scopes > 1:
+            raise ValidationError("Mixed OCR selection scopes.")
+        if request.POST.get("archive"):
+            result = request_archive()
+        elif request.POST.get("folder"):
             result = request_folder(request.POST["folder"])
         else:
             result = request_batch(identifiers)
@@ -34,7 +37,7 @@ def start(request):
             {
                 "error": _(
                     "Ungültige oder leere OCR-Auswahl; höchstens 100 Versionen auswählen. "
-                    "Größere Ordner in der Prüfwarteschlange gezielt auswählen."
+                    "Größere Bestände in der Prüfwarteschlange oder Ordner für Ordner gezielt auswählen."
                 )
             },
             status=400,

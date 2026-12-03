@@ -12,6 +12,16 @@ from apps.archive.ocr_services import request
 MAX_BATCH = 100
 
 
+def _ordered_available_base_identifiers(*, using="default", **filters):
+    """Deterministic bounded scan; the MAX_BATCH+1 sentinel marks an oversize selection."""
+    return list(
+        m.ArchiveFile.objects.using(using)
+        .filter(kind="BASE", publication_state="AVAILABLE", **filters)
+        .order_by("created_at", "pk")
+        .values_list("pk", flat=True)[: MAX_BATCH + 1]
+    )
+
+
 def request_folder(folder_id, *, using="default"):
     """Explicit exact-folder selection; reject oversize rather than silently truncate."""
     try:
@@ -20,16 +30,20 @@ def request_folder(folder_id, *, using="default"):
         raise ValidationError("Invalid OCR folder identity.") from None
     if not m.SourceFolder.objects.using(using).filter(pk=identifier).exists():
         raise Http404
-    identifiers = list(
-        m.ArchiveFile.objects.using(using)
-        .filter(
-            source_version__source_file__folder_id=identifier,
-            kind="BASE",
-            publication_state="AVAILABLE",
-        )
-        .order_by("created_at", "pk")
-        .values_list("pk", flat=True)[: MAX_BATCH + 1]
-    )
+    identifiers = _ordered_available_base_identifiers(source_version__source_file__folder_id=identifier, using=using)
+    return request_batch(identifiers, using=using)
+
+
+def request_archive(*, using="default"):
+    """Explicit bounded whole-archive selection.
+
+    Scans at most MAX_BATCH+1 available BASE publications in deterministic order.
+    An empty or oversize selection is rejected before any queue write; larger
+    archives require explicit bounded review-queue or exact-folder selections.
+    """
+    identifiers = _ordered_available_base_identifiers(using=using)
+    if not 1 <= len(identifiers) <= MAX_BATCH:
+        raise ValidationError("Invalid OCR batch size.")
     return request_batch(identifiers, using=using)
 
 

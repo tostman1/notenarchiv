@@ -1,5 +1,38 @@
 # Progress record
 
+## Explicit archive OCR launch — implemented, verification in progress — 2026-12-03
+
+The bounded archive-launch service and scope dispatch are preserved from the
+Qwen increment; template integration, actual-DB regressions and documentation
+are complete. Explicit whole-archive selection rejects empty or over-100-version
+archives before dispatch, never truncates silently, and reuses existing per-file
+provenance and active-job deduplication. Confirmed history and source bytes remain
+unchanged. Focused launch/index UI checks: **28 passed**; preceding OCR-service
+checks: **32 passed, 1 POSIX-only skip**. Independent cumulative review is clear.
+Full Ruff lint/format (455 files), Django system and migration checks passed.
+Combined tests completed: **1915 passed, 163 skipped, 2 failed** (1960.01 s).
+Both failures are unchanged Windows directory-symlink fixture setup failures
+(`WinError 1314` in `tests/test_source_reader.py`), before reader assertions.
+No integrity-check bypass or test weakening was introduced; local Node/Docker/
+Tesseract execution remains unavailable. Archive-launch exact CI remains pending. No phase
+completion or private acceptance claim is made. Verified Main remains `c1890ac`
+(run `47097339701`).
+
+## PR-113 integrated and exact Main verified — 2026-12-03
+
+PR #113 candidate `983ff341375839ca8939a2971442f90f9a224654` passed
+Foundation, Container and Windows checks and was merged without branch deletion.
+Exact Main `c1890ac8aa71c03224f2383260589f05fb49d1d9` passed the same required
+checks in run `47097339701`; the SHA-bound waiter returned success. This verifies
+the patched container security scan, explicit current-group application and
+durable read-only integrity checks. Earlier failed Main/candidate runs remain
+historical evidence, not current blockers.
+
+Continuation branch `feat/archive-ocr-launch` adds the remaining explicit,
+bounded whole-archive OCR launch. Its implementation and verification are pending;
+OCR/WP-56 phase completion, private music quality, NAS resource measurements and
+native Windows writable acceptance are not claimed.
+
 ## PR-113 synthetic corruption fixture correction — 2026-12-03
 
 Exact candidate `c4fed396` failed Foundation in run `47088870202`: **2034 passed,

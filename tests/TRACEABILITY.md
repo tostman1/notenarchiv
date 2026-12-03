@@ -1,5 +1,25 @@
 # Implemented acceptance traceability
 
+## Explicit bounded archive OCR launch — partial AR-09/11, SC-06, WP-25
+
+`tests/test_ocr_batch_services.py` adds real-database available BASE selections
+across source folders, excluding derivatives/unavailable publications; exact
+100/101 boundaries for archive and folder launches, creation-time/UUID ordering
+with tied timestamps, zero OCR enqueue on oversize rejection, empty-archive
+rejection before batch dispatch, and queued-job reuse. Real confirmed publication
+fixtures retain source/file/proposal/assignment/inspection/confirmation/audit
+snapshots and exact synthetic CLEAN bytes; captured POST SQL allows job writes
+only. Authenticated POST, CSRF, required acknowledgement and all mixed selection
+scopes reject safely, including trailing empty file identities.
+`tests/test_index_ui.py` checks the separate German whole-archive form, real CSRF
+token, initially unchecked required acknowledgement, 100-version warning and
+review-queue/exact-folder fallback. This is bounded manual launch evidence, not
+full WP-24/25/56, native OCR accuracy, browser or private NAS acceptance.
+Focused launch/index UI verification: **28 passed locally**. The preceding focused
+launch/index UI/existing OCR-service run passed **32 tests, 1 POSIX-only skip**;
+the final boundary/SQL/dedup refinements were rechecked in the 28-test run.
+Affected Python Ruff check/format checks passed. No full suite or CI was run.
+
 ## Explicit group application — partial AR-19/20/21/22/25, SC-05/06, WP-56
 
 `tests/test_group_proposal_application.py` covers per-group authenticated,
