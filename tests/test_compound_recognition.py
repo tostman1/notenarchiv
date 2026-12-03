@@ -107,3 +107,61 @@ def test_compound_observations_fail_closed_at_bounds(evidence):
 def test_malformed_native_observations_fail_closed(bad):
     with pytest.raises(ValueError):
         headings({"page": 0, "words": [bad]}, RuleSet("test"))
+
+
+def test_independent_sources_retain_agreement_opposition_and_repeats():
+    first, second = uuid4(), uuid4()
+    rules = RuleSet("test", works={"march": [first], "polka": [second]})
+    result = headings({"page": 0, "words": [word("March", 1)], "text_layer": "March\nPolka\nMarch"}, rules)
+    assert [entry.work_id for entry in result] == [first, first, second, first]
+    assert [entry.provenance for entry in result] == ["ocr", "pdf_text", "pdf_text", "pdf_text"]
+    assert [entry.box for entry in result] == [(0, 10, 20, 30), None, None, None]
+
+
+@pytest.mark.parametrize("source", ["ocr", "pdf_text"])
+@pytest.mark.parametrize("text", ["Titel: March", "Title: March", "Title: Alias", "7. Alias", "1812 Overture"])
+def test_known_labels_numeric_aliases_and_full_numeric_precedence(source, text):
+    work, numeric, remainder = uuid4(), uuid4(), uuid4()
+    rules = RuleSet(
+        "test",
+        works={"march": [work], "1812 overture": [numeric], "overture": [remainder]},
+        work_aliases={"alias": work},
+    )
+    result = headings(
+        {
+            "page": 0,
+            "words": [word(text, 1)] if source == "ocr" else [],
+            "text_layer": text if source == "pdf_text" else "",
+        },
+        rules,
+    )
+    assert len(result) == 1
+    assert result[0].work_id == (numeric if text == "1812 Overture" else work)
+    assert result[0].printed_number == ("7" if text == "7. Alias" else None)
+    assert result[0].provenance == source
+
+
+def test_exact_label_and_numeric_alias_spelling_wins_over_remainder():
+    full, remainder = uuid4(), uuid4()
+    rules = RuleSet("test", works={"march": [remainder]}, work_aliases={"title: march": full, "12 march": full})
+    result = headings({"page": 0, "words": [], "text_layer": "Title: March\n12 March"}, rules)
+    assert [entry.work_id for entry in result] == [full, full]
+    assert all(entry.printed_number is None for entry in result)
+    assert headings({"page": 0, "words": [], "text_layer": "Title: Unknown\nTitle: March extended"}, rules) == []
+
+
+@pytest.mark.parametrize("layer", [None, [], 42, "x" * 16385])
+def test_malformed_pdf_layer_fails_closed_even_with_valid_ocr(layer):
+    with pytest.raises(ValueError, match="text layer"):
+        headings({"page": 0, "words": [word("March", 1)], "text_layer": layer}, RuleSet("test"))
+
+
+def test_combined_heading_and_pdf_text_bounds():
+    rules = RuleSet("test", works={"march": [uuid4()]})
+    layer = "x" * 1025 + "\n" + "March\n" * 200
+    result = headings({"page": 0, "words": [word("March", 1)], "text_layer": layer}, rules)
+    assert len(result) == 128 and result[0].provenance == "ocr"
+    assert all(entry.provenance == "pdf_text" for entry in result[1:])
+    assert len(headings({"page": 0, "words": [], "text_layer": "March" + " " * (16384 - 5)}, rules)) == 1
+    with pytest.raises(ValueError, match="geometry"):
+        headings({"page": 0, "words": [word("March", 1) | {"box": [0, 0, 0, 0]}], "text_layer": "March"}, rules)

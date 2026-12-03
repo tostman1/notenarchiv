@@ -1,6 +1,7 @@
 """Explicit group application pins originals and fails closed without orphan history."""
 
 from copy import deepcopy
+from dataclasses import replace
 from hashlib import sha256
 from uuid import uuid4
 
@@ -12,6 +13,7 @@ from django.db import connection
 from django.db.models import F
 from django.http import Http404
 from django.test import Client
+from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
 
 from apps.archive import group_proposal_services as groups
@@ -339,3 +341,107 @@ def test_new_edition_revision_preserves_prior_history_and_rejects_old_request(gr
         )
     ] == before
     assert prior.references.count() == 2
+
+
+@pytest.mark.parametrize("source", ["pdf_only", "agreement"])
+def test_pdf_heading_group_is_uncertain_readonly_and_explicitly_applicable(group_input, client, source):
+    file, edition, _, target = group_input
+    rules = raster_review.build_rule_set()
+    evidence = add(
+        file,
+        data(
+            file,
+            rules,
+            1,
+            words=[word("March", 1)] if source == "agreement" else [],
+            text_layer="Title: March",
+            raster=raster(count=1),
+        ),
+        page=1,
+    )
+    selected = raster_review.selected_rows(file)
+    found = selected[1].observation.headings
+    assert [entry.provenance for entry in found] == (["ocr", "pdf_text"] if source == "agreement" else ["pdf_text"])
+    assert found[-1].box is None and selected[1].evidence_row.pk == evidence.pk
+    before, content = protected_state(), target.read_bytes()
+    with CaptureQueriesContext(connection) as queries:
+        request = values(client, file, edition)
+    assert not any(
+        query["sql"].lstrip().split()[0].upper() in {"INSERT", "UPDATE", "DELETE", "REPLACE"} for query in queries
+    )
+    proposed = list(groups.group_choices(file, selected))[1]
+    assert proposed[0].uncertain and proposed[0].work_id == c.Work.objects.get(title="March").pk
+    assert proposed[1] == request["fingerprint"]
+    assert protected_state() == before
+    revision = groups.apply_group(file.pk, **request)
+    assert [ref.logical_page_revision.source_page.page_index for ref in revision.references.order_by("sequence")] == [
+        1,
+        2,
+    ]
+    assert protected_state() == before and target.read_bytes() == content
+    assert not m.ContentInspection.objects.exists() and not m.ContentConfirmation.objects.exists()
+
+
+@pytest.mark.parametrize("kind", ["opposing", "repeat_ocr", "repeat_pdf", "different_numbers", "ambiguous"])
+def test_independent_heading_conflicts_preserve_occurrences_and_reject_application(group_input, client, kind):
+    file, edition, _, _ = group_input
+    request = values(client, file, edition)
+    words, layer = [word("March", 1)], "March"
+    if kind == "opposing":
+        c.Work.objects.create(title="Polka")
+        layer = "Polka"
+    elif kind == "repeat_ocr":
+        words.append(word("March", 2))
+    elif kind == "repeat_pdf":
+        layer = "March\nMarch"
+    elif kind == "different_numbers":
+        words, layer = [word("1. March", 1)], "2. March"
+    else:
+        c.Work.objects.create(title="March")
+    rules = raster_review.build_rule_set()
+    add(file, data(file, rules, 1, words=words, text_layer=layer, raster=raster(count=1)), page=1)
+    selected = raster_review.selected_rows(file)
+    found = next(row.observation.headings for row in selected if row.page == 1)
+    assert len(found) == (3 if kind in ("repeat_ocr", "repeat_pdf") else 2)
+    if kind == "different_numbers":
+        assert [entry.printed_number for entry in found] == ["1", "2"]
+    if kind == "ambiguous":
+        assert all(entry.ambiguous and entry.work_id is None for entry in found)
+    response = client.get(reverse("archive_review_detail", args=[file.pk]))
+    assert all("content_form" not in group for group in response.context["automatic_groups"])
+    assert any("compound_or_ambiguous_page" in group.reasons for group, _ in groups.group_choices(file, selected))
+    with pytest.raises(ValidationError):
+        groups.apply_group(file.pk, **request)
+    no_content()
+
+
+def test_heading_provenance_and_optional_geometry_are_fingerprinted(group_input):
+    file, _, _, _ = group_input
+    rows = raster_review.selected_rows(file)[1:]
+    group = groups.propose_groups([row.observation for row in rows])[0]
+
+    def fingerprint(selected):
+        return groups.group_fingerprint(
+            file,
+            group=group,
+            rows=selected,
+            evidence_rows=[row.evidence_row for row in rows],
+            source_version=file.source_version,
+        )
+
+    original = fingerprint(rows)
+    heading = rows[0].observation.headings[0]
+    for changed in (replace(heading, provenance="pdf_text"), replace(heading, box=None)):
+        updated = [replace(rows[0], observation=replace(rows[0].observation, headings=(changed,))), rows[1]]
+        assert fingerprint(updated) != original
+
+
+def test_same_work_changed_source_provenance_invalidates_old_application(group_input, client):
+    file, edition, _, _ = group_input
+    request = values(client, file, edition)
+    rules = raster_review.build_rule_set()
+    add(file, data(file, rules, 1, text_layer="March\nTrombone 2", raster=raster(count=1)), page=1)
+    assert choice(client, file) != request["fingerprint"]
+    with pytest.raises(ValidationError):
+        groups.apply_group(file.pk, **request)
+    no_content()

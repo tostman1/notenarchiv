@@ -351,7 +351,9 @@ def test_review_known_numeric_identity_keeps_headings_and_no_unknown_warning(pre
     assert candidate.printed_titles == []
     assert candidate.compound_headings[0].work_id == complete.pk
     assert candidate.compound_headings[0].printed_number is None
-    assert candidate.compound_headings[1].printed_number == "12"
+    assert [entry.text for entry in candidate.compound_headings] == lines * 2
+    assert [entry.printed_number for entry in candidate.compound_headings] == [None, None, "12"] * 2
+    assert [entry.provenance for entry in candidate.compound_headings] == ["ocr"] * 3 + ["pdf_text"] * 3
     assert 'class="printed-titles"' not in response.content.decode()
     assert (state(file), _catalog_state()) == before
 
@@ -368,3 +370,27 @@ def test_review_title_display_is_bounded_and_stale_rules_suppress_hints(preview,
     response = client.get(reverse("archive_review_detail", args=[file.pk]))
     assert response.status_code == 200
     assert response.context["candidates"][0].printed_titles == []
+
+
+def test_known_heading_review_escapes_both_sources_and_does_not_invent_pdf_position(preview, client):  # noqa: F811
+    from apps.catalog.models import Work
+
+    file, _, target = preview
+    title = "<script>Known march</script>"
+    Work.objects.create(title=title)
+    _candidate(file, 0, [word(title, 1)], "Title: " + title)
+    before, content = (state(file), _catalog_state()), target.read_bytes()
+    with CaptureQueriesContext(connection) as queries:
+        response = client.get(reverse("archive_review_detail", args=[file.pk]))
+    assert response.status_code == 200
+    assert not any(
+        query["sql"].lstrip().split()[0].upper() in {"INSERT", "UPDATE", "DELETE", "REPLACE"} for query in queries
+    )
+    found = response.context["candidates"][0].compound_headings
+    assert len(found) == 2 and found[1].box is None and found[1].provenance == "pdf_text"
+    html = response.content.decode()
+    assert "&lt;script&gt;Known march&lt;/script&gt;" in html and title not in html
+    assert "PDF-Textschicht – keine Bildposition" in html
+    assert "OCR · (0, 10, 20, 30)" in html
+    assert "Title: &lt;script&gt;Known march&lt;/script&gt; · PDF-Textschicht – keine Bildposition</li>" in html
+    assert (state(file), _catalog_state()) == before and target.read_bytes() == content

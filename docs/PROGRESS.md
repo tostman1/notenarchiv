@@ -1,5 +1,40 @@
 # Progress record
 
+## Independent PDF heading evidence — implemented, verification in progress — 2026-12-03
+
+Exact known PDF-text headings now retain independent `pdf_text` provenance and
+no image coordinates. OCR occurrences remain visible. Only a single resolved
+OCR/PDF pair agreeing on work identity and printed number qualifies as a sole
+heading; repeats, differing numbers, opposing works and ambiguous identities
+remain conservative compound/non-applicable observations. Exact known title
+labels preserve full-title/numeric-alias precedence. Group fingerprints pin
+optional geometry and provenance; existing locked stale-evidence checks remain.
+
+Primary focused checks: **310 passed**; adjacent checks: **211 passed** with
+overlapping coverage. Independent cumulative review is clear. Full Ruff lint/
+format (455 files), Django system/migration checks and requirements validation
+passed (119 definitions, 61 aliases, zero errors). The combined local suite
+completed: **1950 passed, 163 skipped, 2 failed** (1970.50 s). Both failures
+are unchanged Windows directory-symlink fixture setup failures (`WinError 1314`
+in `tests/test_source_reader.py`), before reader assertions. Local Node/Docker/
+Tesseract remain unavailable; browser/native verification requires CI. Exact
+candidate CI remains pending. No private acceptance or complete
+OCR/WP-56 phase claim is made.
+
+## PR-114 integrated; independent heading evidence next — 2026-12-03
+
+PR #114 candidate `31267cbba036db51939d4ba84b7eb28478eadb07` passed
+Foundation, Container and Windows checks in the exact SHA-bound waiter and was
+merged without branch deletion. Main is now
+`c530797a44e4a999850f53d8d0fa2d7985b568eb`; its exact run `47117052608`
+passed Foundation, Container and Windows checks. The deterministic SHA-bound
+waiter returned success (20 attempts, no rate-limit waits).
+
+Independent work continues on `feat/independent-heading-evidence`: use exact
+known headings from the independent PDF text layer while retaining opposing OCR
+observations and provenance. Pixel boxes must not be invented for PDF text.
+No approval, assignment, source modification or phase completion is implied.
+
 ## Explicit archive OCR launch — implemented, verification in progress — 2026-12-03
 
 The bounded archive-launch service and scope dispatch are preserved from the

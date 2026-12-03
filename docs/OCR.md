@@ -7,17 +7,25 @@ Only explicitly labelled values are retained; unlabeled names and copyright text
 are not guessed. Conflicting values remain visible. These hints never overwrite
 confirmed catalog metadata or establish musical approval.
 
-Compound follow-up: exact known catalog titles/aliases in separate native OCR
-lines are shown as bounded heading observations. Repeated headings keep separate
-locations; duplicate catalog titles remain ambiguous. Coordinates are selection
-image pixels, not source-PDF regions. Observations are recalculated only against
+Compound follow-up: exact known catalog titles/aliases in native OCR lines and
+independent PDF text-layer lines are shown as bounded heading observations.
+Every source occurrence remains separate, including agreement, opposing works
+and repeats; duplicate catalog titles remain ambiguous. OCR coordinates are
+selection image pixels, not source-PDF regions; PDF text has `pdf_text` provenance
+and no box or invented position. Observations are recalculated only against
 matching rule context and never create regions, editions or approval. The current
 continuation increment adds explicitly uncertain page groups from compatible
 whole-page evidence; complete booklet analysis and optional segmentation remain
 separate acceptance work.
 Printed heading numbers may be retained alongside an exact known title/alias;
 they never establish musical identity. Exact numeric titles take precedence over
-prefix stripping. Repeated song numbers across booklets remain independent.
+prefix stripping, including exact numeric aliases. Explicit `Titel:`/`Title:`
+labels resolve only exact known remainders, with full catalog spelling taking
+precedence. Repeated song numbers across booklets remain independent. Combined
+heading output is bounded to 128 observations, with 2,048 words and 16,384 PDF
+text characters; malformed layers or native geometry fail closed. PDF lines
+over 1,024 characters after trimming are skipped. Authenticated review shows at
+most 16 escaped headings with German provenance and no fake PDF image positions.
 
 Unknown printed titles are a separate identity-free, read-only observation, not
 a heading or group boundary. Only explicit `Titel:`/`Title:` labels or `Nr.`/
@@ -33,8 +41,9 @@ observations, with strict integer pages and finite native numeric geometry.
 Authenticated review displays at most 16 escaped hints with page, printed number
 and German provenance/warning labels, only against matching catalog rules. It
 does not create catalog entries, assignments, regions, inspection, approval or
-audit writes. Existing heading/group behavior remains unchanged. This is partial
-AR-19/25 evidence, not comprehensive unknown-title recognition or WP-56 acceptance.
+audit writes. These hints remain independent of known heading/group behavior.
+This is partial AR-19/25 evidence, not comprehensive unknown-title recognition
+or WP-56 acceptance.
 
 From a published version's review page, **Alle Seiten lokal mit OCR analysieren**
 enqueues the existing OCR job. The normal single-heavy-worker runner processes
@@ -145,8 +154,12 @@ The German manual plan must not infer recognition accuracy from synthetic tests.
 
 Known sole work headings may anchor an uncertain group of consecutive analysed
 pages. Missing headings are a possible continuation, not proof; repeated same-work
-headings may support a continuation. Multiple or ambiguous headings keep their
-page separate rather than guessing musical region boundaries. Missing analysis,
+headings may support a continuation. Exactly one resolved OCR heading and one
+PDF heading agreeing on work identity and printed number may anchor a sole-work
+group, without removing either observation. This does not prove musical identity
+or approve content. Same-source repeats, additional occurrences, differing printed
+numbers, opposing works and any unresolved ambiguity keep the page separate;
+ambiguous candidate sets are never collapsed or narrowed. Missing analysis,
 selected rectangles and different runtime/profile/rule contexts break coverage.
 No A3-size inference, automatic region creation, assignment, inspection or approval
 is performed. The original booklet can still be used intact. Only a validated
