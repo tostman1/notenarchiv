@@ -28,11 +28,17 @@ EVIDENCE_BUDGET_BYTES = 8 * 1024 * 1024
 
 @dataclass(frozen=True)
 class RasterReviewRow:
-    """One selected whole-page observation with its immutable raster hint."""
+    """One selected whole-page observation with its immutable raster hint.
+
+    ``evidence_row`` is the exact immutable OCR evidence row that produced the
+    observation (``None`` for synthetic/test rows), so callers can pin the
+    evidence identity without re-scanning the bounded archive.
+    """
 
     page: int
     observation: PageObservation
     raster: RasterObservation | None
+    evidence_row: m.OcrPageEvidence | None = None
 
 
 def selected_rows(file, *, using="default"):
@@ -118,5 +124,9 @@ def selected_rows(file, *, using="default"):
         if context is None:
             context = current
         pages.add(row.page)
-        rows.append(RasterReviewRow(row.page, PageObservation(row.page, found, classification, instrument), raster))
+        rows.append(
+            RasterReviewRow(
+                row.page, PageObservation(row.page, found, classification, instrument), raster, evidence_row=row
+            )
+        )
     return sorted(rows, key=lambda row: row.page)

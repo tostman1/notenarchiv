@@ -21,6 +21,7 @@ def propose_whole_page_sequence(
     page_indices,
     orientations=None,
     using="default",
+    validate_current=None,
 ):
     """Pin ordered original pages without creating regions or musical approval."""
     if (
@@ -55,6 +56,10 @@ def propose_whole_page_sequence(
             or file.review_state in ("REJECTED", "WITHDRAWN")
         ):
             raise ArchiveConflict()
+        if validate_current is not None:
+            # Optional evidence guard runs under the existing SQLite writer lock,
+            # after byte verification and before any logical identities exist.
+            validate_current(file)
         pages = {
             page.page_index: page
             for page in m.SourcePage.objects.using(using).filter(

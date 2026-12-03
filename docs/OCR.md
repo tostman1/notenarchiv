@@ -193,3 +193,32 @@ including blank-raster, repeated-render and cache-closure contracts. Local mocke
 tests are not native OCR accuracy measurements. `wp28-ocr-acceptance.md` prepares
 separate synthetic/container, authorized private DS224+ and Windows acceptance
 lanes; no actual NAS throughput, memory or quality measurement is claimed.
+
+## Explicit whole-page group application (WP-56 increment)
+
+The authenticated review detail page offers a separate CSRF-protected form for
+each eligible automatic group. An archivist explicitly chooses an active content
+edition, enters its current proposal revision and acknowledges saving all shown
+pages. OCR never chooses the edition or changes catalog/legacy assignments.
+Only sole-known-work groups anchored by a heading and allowed continuation reasons
+are eligible. Blank, unidentified, compound/ambiguous, part-conflicting and
+white-raster/text-conflicting groups retain the manual intact-page fallback with
+no automatic omission or splitting. Combined part labels remain one observation,
+not several assigned or extracted parts.
+
+GET and POST share the bounded selected rows and group adapter. The opaque
+fingerprint pins source/file identity and revisions, hash, current rules,
+runtime/profile, headings, instrument observations, group context and immutable
+selected OCR row IDs/content. POST recomputes it, verifies publication bytes
+before the short SQLite writer transaction, then rechecks current publication
+receipt/source closure, selected evidence and active edition under the writer
+lock. The existing whole-page sequence service creates upright logical revisions
+for every group page in original order and an unconfirmed edition revision.
+Stale editions, source/file state, OCR or tampered choices roll back all logicals
+and references. Existing originals, regions and content history are preserved;
+application records no inspection, confirmation, approval or RAW writes.
+
+Synthetic coverage is in `tests/test_group_proposal_application.py`, including
+authenticated CSRF POST, excluded-group alignment, stale identities, post-read
+race guards, combined parts and mid-reference rollback. This is a bounded WP-56
+increment, not full compound ingestion/editor or private NAS acceptance.

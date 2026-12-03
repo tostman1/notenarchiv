@@ -1,5 +1,23 @@
 # Progress record
 
+## Explicit automatic-group application — 2026-12-03
+
+The pending integration batch now exposes eligible recognized continuation
+groups as an explicit, acknowledged choice of content edition. GET and POST
+share selection and fingerprints of immutable OCR rows, rules/runtime/profile,
+source/file revisions and group context. Application creates only unconfirmed
+upright original-page sequences. Locked database rechecks precede logical-page
+creation; source hashing remains outside the write transaction. Blank, conflict
+and compound/ambiguous groups retain the manual intact-source workflow.
+
+Implementer verification: **105 focused tests passed**. Coordinator combined
+group/integrity/whole-page/raster/adapter/container-pin checks: **120 passed**
+(67.88 s). Full Ruff lint/format (**455 files**), Django system check,
+no-migration check and requirement consistency (**119 definitions, 61 aliases,
+zero errors**) passed. Independent cumulative review and a new combined local
+regression run are in progress. No exact-head CI or complete WP-56 acceptance
+is claimed; the earlier Windows snapshot failures remain unresolved.
+
 ## Main security scan correction — 2026-12-03
 
 Exact post-merge Main run `47062195370` at `3b9641ce621ec3922315f20f4cdee6fc2281016b`

@@ -148,6 +148,15 @@ class RegionContentForm(forms.Form):
         )
 
 
+class GroupContentForm(RegionContentForm):
+    fingerprint = forms.RegexField(r"\Awp56g1-[0-9a-f]{64}\Z", widget=forms.HiddenInput)
+    explicit = forms.BooleanField(
+        label=_(
+            "Alle angezeigten Gruppenseiten unverändert als unbestätigten Vorschlag für die gewählte Ausgabe speichern"
+        )
+    )
+
+
 class MixedContentForm(RegionContentForm):
     def clean(self):
         from uuid import UUID
