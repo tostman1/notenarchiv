@@ -1,5 +1,16 @@
 # Progress record
 
+## Exact composite partition Main verification succeeded — 2026-12-03
+
+Main `8cc5bbaa9391d0828c2ed39ea0991ca565604b1d` passed exact run
+`47216862712`: Foundation, Container (security and native synthetic OCR), Windows
+shared runtime and changes all succeeded. The existing deterministic waiter
+returned success after 19 attempts with no rate waits; evidence is in
+`.dev/ci-wait/run-47216862712.json`. PR #116 integration gates are now satisfied.
+Manual classification remains a separate uncommitted implementation in progress;
+this Main result does not verify it or establish real-music/NAS/Windows writable
+acceptance. Requirements traceability separately passed five tests in 0.07s.
+
 ## Manual page classification recovery and WP-28 record preparation — 2026-12-03
 
 Preserved Qwen's partial model/migration/service/form/view implementation and
@@ -16,7 +27,7 @@ requirements checker: 119 definitions, 61 aliases, zero errors; diff whitespace
 check passed. Exact post-merge Main verification remains pending its existing
 deterministic waiter; no polling/restart or inferred success.
 
-## Composite partition batch integrated; Main verification pending — 2026-12-03
+## Composite partition batch integrated; original Main wait checkpoint — 2026-12-03
 
 PR #116 exact candidate `6420d662f6e4335570ec0e891dcf4c9a16091e6b` passed
 Foundation, Container (security and actual native synthetic OCR) and Windows

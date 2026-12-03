@@ -66,7 +66,9 @@ inspect and confirm before rendering. Source file/page state and bytes stay inta
   `6420d662f6e4335570ec0e891dcf4c9a16091e6b` passed Foundation, Container and
   Windows checks, including actual native OCR of the image-only partition fixture.
   It merged as Main `8cc5bbaa9391d0828c2ed39ea0991ca565604b1d`; exact post-merge
-  verification is pending and must not be inferred from PR success.
+   run `47216862712` passed Foundation, Container and Windows checks on that exact
+   SHA. This is synthetic software/native-runtime evidence, not private quality or
+   physical acceptance.
 
 ## Local verification scope
 
