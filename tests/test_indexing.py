@@ -190,7 +190,14 @@ def test_full_integrity_job_hashes_published_bytes_without_repair(indexed_instal
     copy = next((installation.root / "clean" / "_Ungeprueft").rglob("*.pdf"))
     original = copy.read_bytes()
     changed = bytes([original[0] ^ 1]) + original[1:]
-    copy.write_bytes(changed)
+    original_mode = copy.stat().st_mode & 0o7777
+    # Simulate external corruption of this owned synthetic fixture only.
+    try:
+        copy.chmod(original_mode | 0o200)
+        copy.write_bytes(changed)
+    finally:
+        copy.chmod(original_mode)
+    assert copy.stat().st_mode & 0o7777 == original_mode
     check("CHANGED")
     assert copy.read_bytes() == changed
     assert raw_snapshot(installation.root / "raw") == before

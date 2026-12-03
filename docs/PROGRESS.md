@@ -1,5 +1,18 @@
 # Progress record
 
+## PR-113 synthetic corruption fixture correction — 2026-12-03
+
+Exact candidate `c4fed396` failed Foundation in run `47088870202`: **2034 passed,
+33 skipped, 1 failed**. The sole failure attempted to mutate a correctly
+read-only published synthetic CLEAN fixture. The test now temporarily enables
+owner-write only for that fixture and restores/asserts its original mode before
+checking changed bytes. Production permissions and all integrity assertions are
+unchanged; independent delta review is clear. Local focused checks: **18 passed,
+16 POSIX-skipped**, affected Ruff lint/format and diff checks passed.
+Container (including patched OS vulnerability scan/native smoke) and Windows
+passed on the earlier candidate; they are not verification of this new candidate.
+Exact updated PR and post-merge Main CI remain mandatory; no green Main claim.
+
 ## Segmentation/integrity batch baseline — 2026-12-03
 
 The full `tests/` baseline completed with **1,902 passed, 163 skipped, 2 failed**
