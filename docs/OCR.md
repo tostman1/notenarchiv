@@ -152,8 +152,9 @@ image through an authenticated, no-store endpoint that verifies the publication
 and source hash again. Image rendering shares the bounded preview process lock;
 foreign-version evidence cannot be read through another source's URL. OCR word
 confidence describes recognition, not musical approval. Independent multiple-work
-proposals, complete booklet continuation analysis and graphical segmentation
-remain subsequent increments, not delivered WP-26/56 acceptance.
+observations, conservative continuations and graphical segmentation now have
+separate synthetic coverage; representative booklet recognition accuracy is not
+established by these contracts.
 The subsequent region-editor batch adds explicit **unconfirmed** rectangle saves
 from the same source viewer. These are separate from transient OCR selections:
 the archivist deliberately saves a new stable region, or loads a saved region
@@ -166,11 +167,13 @@ disabled during PDF initialization/rendering. Saving never creates musical
 assignments, inspection, confirmation, logical editions or new export eligibility.
 Prior region revisions and historical logical-page pins remain unchanged.
 Manual reordering, merging, sequence preview and separate musical confirmation
-were integrated in subsequent editor increments. Automatic region boundaries and
-complete compound recognition remain open WP-56 scope; proposals never substitute
-for those explicit revision/inspection/confirmation workflows.
+were integrated in subsequent editor increments. Conservative automatic boundaries
+and explicit unconfirmed application supplement them; comprehensive compound
+recognition accuracy remains unverified. Proposals never substitute for explicit
+revision/inspection/confirmation workflows.
 
-WP-27 integrity and WP-28 representative DS224+ measurements remain separate.
+WP-27 published-byte integrity is a separate implemented read-only workflow;
+WP-28 representative DS224+ measurements remain independently gated.
 The German manual plan must not infer recognition accuracy from synthetic tests.
 
 ## Conservative automatic page grouping (in progress)
