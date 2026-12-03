@@ -243,6 +243,8 @@ def _validate_observations(observations: object) -> None:
                 raise ValueError("heading page does not match its observation page")
             if type(heading.ambiguous) is not bool:
                 raise ValueError("heading ambiguity must be a bool")
+            if heading.provenance not in ("ocr", "pdf_text"):
+                raise ValueError("invalid heading provenance")
             if heading.ambiguous:
                 if heading.work_id is not None:
                     raise ValueError("ambiguous heading must not carry a work_id")
@@ -277,6 +279,30 @@ def _validate_observations(observations: object) -> None:
                 raise ValueError("conflicting instrument must not resolve part ids")
 
 
+def _sole_heading(headings):
+    """One known occurrence, or one resolved agreement pair across sources.
+
+    Keep all producer observations intact. Only exactly one OCR and one PDF
+    text observation of the same resolved work and printed number can describe
+    a sole heading. Same-source repeats, differing numbers and all unresolved
+    ambiguities remain compound/ambiguous, without guessing candidate sets or
+    matching multiple occurrences across sources.
+    """
+    if len(headings) == 1 and not headings[0].ambiguous:
+        return headings[0]
+    if len(headings) == 2:
+        first, second = headings
+        if (
+            not first.ambiguous
+            and not second.ambiguous
+            and first.work_id == second.work_id
+            and first.printed_number == second.printed_number
+            and {first.provenance, second.provenance} == {"ocr", "pdf_text"}
+        ):
+            return first
+    return None
+
+
 def propose_groups(observations: list[PageObservation]) -> tuple[GroupProposal, ...]:
     """Group consecutive observed pages into conservative work proposals.
 
@@ -290,8 +316,10 @@ def propose_groups(observations: list[PageObservation]) -> tuple[GroupProposal, 
     - A different known sole work heading starts a new group.
     - ``blank``/``cover`` pages break the prior group and form a standalone
       ``work_id=None`` group with an explicit classification reason.
-    - A page with multiple headings (even the same work repeated) or an
-      ambiguous sole heading forms a standalone ``work_id=None`` uncertain
+    - One resolved OCR/PDF agreement pair with the same printed number counts
+      as a sole heading, retaining both source observations. Other multiple
+      headings (even the same work repeated) or any ambiguous heading form a
+      standalone ``work_id=None`` uncertain
       group (``compound_or_ambiguous_page``) and breaks the prior group; no
       full-page musical boundary is inferred.
     - An initial heading-less page is a standalone uncertain
@@ -352,12 +380,13 @@ def propose_groups(observations: list[PageObservation]) -> tuple[GroupProposal, 
 
     for obs in observations:
         instrument = obs.instrument
+        heading = _sole_heading(obs.headings)
         if obs.classification in (CLASSIFICATION_BLANK, CLASSIFICATION_COVER):
             flush()
             reason = REASON_BLANK_PAGE if obs.classification == CLASSIFICATION_BLANK else REASON_COVER_PAGE
             groups.append(GroupProposal((obs.page,), None, (reason,), True))
             continue
-        if len(obs.headings) >= 2 or (obs.headings and obs.headings[0].ambiguous):
+        if obs.headings and heading is None:
             flush()
             groups.append(GroupProposal((obs.page,), None, (REASON_COMPOUND_OR_AMBIGUOUS_PAGE,), True))
             continue
@@ -366,7 +395,6 @@ def propose_groups(observations: list[PageObservation]) -> tuple[GroupProposal, 
             # identity. The page breaks the group and stands alone; an
             # explicit work heading on it still shows that work.
             flush()
-            heading = obs.headings[0] if obs.headings else None
             work = heading.work_id if heading is not None and not heading.ambiguous else None
             reason = REASON_WORK_HEADING if work is not None else REASON_PART_CONTEXT_CONFLICT
             groups.append(GroupProposal((obs.page,), work, (reason,), True, None, True, (instrument.label,)))
@@ -375,13 +403,12 @@ def propose_groups(observations: list[PageObservation]) -> tuple[GroupProposal, 
             # An ambiguous explicit label is not absence of evidence. Without
             # candidate compatibility proof it must not inherit the active part.
             flush()
-            work = obs.headings[0].work_id if obs.headings else None
+            work = heading.work_id if heading else None
             groups.append(
                 GroupProposal((obs.page,), work, (REASON_PART_CONTEXT_CONFLICT,), True, None, True, (instrument.label,))
             )
             continue
-        if obs.headings:
-            heading = obs.headings[0]
+        if heading is not None:
             resolved = instrument is not None and instrument.variant_id is not None
             if pages and heading.work_id == work_id:
                 # Same work continues only while the instrument/part context is

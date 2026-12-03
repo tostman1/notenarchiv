@@ -241,6 +241,20 @@ suppression and unchanged approval/inspection. These are heading observations,
 not completed segmentation, booklet indexing or manual OCR acceptance.
 Printed-number tests retain numbered exact titles/aliases without conflating
 song numbers with work identity; exact full numeric titles take precedence.
+Independent heading evidence (partial AR-19/25, SC-06):
+`tests/test_compound_recognition.py` additionally covers exact known PDF-text
+headings with `pdf_text` provenance and no box, retained cross-source agreement,
+opposition/repeats, explicit known title labels, numeric alias precedence and
+combined bounds/fail-closed validation. `tests/test_continuation_proposals.py`
+checks that only one resolved cross-source pair agreeing on work/printed number
+counts as a sole heading; same-source repeats, differing numbers and ambiguous
+identities remain standalone. `tests/test_group_proposal_application.py` exercises
+the actual database selector, uncertain PDF-only/agreement group controls,
+explicit intact application without approval, exclusion of conflicting/repeated
+headings, optional-box/provenance fingerprints and stale-source rejection.
+`tests/test_printed_titles.py` covers escaped German known-heading provenance,
+no invented PDF positions and absence of GET writes. Full WP-56, browser/native
+OCR accuracy and private NAS acceptance are not established by these tests.
 
 Selected OCR review batch additionally exercises authenticated evidence-image
 decoding, source-page navigation and actual selected-job enqueue in

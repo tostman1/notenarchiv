@@ -1,5 +1,22 @@
 # Progress record
 
+## Independent PDF heading evidence — implemented, verification in progress — 2026-12-03
+
+Exact known PDF-text headings now retain independent `pdf_text` provenance and
+no image coordinates. OCR occurrences remain visible. Only a single resolved
+OCR/PDF pair agreeing on work identity and printed number qualifies as a sole
+heading; repeats, differing numbers, opposing works and ambiguous identities
+remain conservative compound/non-applicable observations. Exact known title
+labels preserve full-title/numeric-alias precedence. Group fingerprints pin
+optional geometry and provenance; existing locked stale-evidence checks remain.
+
+Primary focused checks: **310 passed**; adjacent checks: **211 passed** with
+overlapping coverage. Independent cumulative review is clear. Full Ruff lint/
+format (455 files), Django system/migration checks and requirements validation
+passed (119 definitions, 61 aliases, zero errors). The combined local suite is
+running; exact candidate CI remains pending. No private acceptance or complete
+OCR/WP-56 phase claim is made.
+
 ## PR-114 integrated; independent heading evidence next — 2026-12-03
 
 PR #114 candidate `31267cbba036db51939d4ba84b7eb28478eadb07` passed

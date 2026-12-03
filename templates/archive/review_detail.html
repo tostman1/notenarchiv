@@ -108,8 +108,8 @@
 {% endif %}
 {% if candidate.compound_headings %}
 <h3>{% translate "Bekannte Überschriften im Quellausschnitt" %}</h3>
-<p>{% translate "Fundstellen in Bildpixeln des OCR-Ausschnitts, nicht PDF-Koordinaten. Keine Teilung, Fortsetzungszuordnung oder Freigabe; ganze Seiten bleiben verwendbar. Höchstens 16 Fundstellen werden angezeigt." %}</p>
-<ul class="compound-headings">{% for heading in candidate.compound_headings %}<li>{{ heading.text }} · {{ heading.box }}{% if heading.printed_number %} · {% translate "Gedruckte Nummer (keine Werkidentität)" %}: {{ heading.printed_number }}{% endif %}{% if heading.ambiguous %} · {% translate "Gleicher Titel, mehrere Werke: Identität manuell klären" %}{% endif %}</li>{% endfor %}</ul>
+<p>{% translate "OCR-Fundstellen in Bildpixeln des Ausschnitts, nicht PDF-Koordinaten; PDF-Text ohne Bildposition. Keine Teilung, Fortsetzungszuordnung oder Freigabe; ganze Seiten bleiben verwendbar. Höchstens 16 Fundstellen werden angezeigt." %}</p>
+<ul class="compound-headings">{% for heading in candidate.compound_headings %}<li>{{ heading.text }} · {% if heading.provenance == "pdf_text" %}{% translate "PDF-Textschicht – keine Bildposition" %}{% else %}{% translate "OCR" %}{% if heading.box %} · {{ heading.box }}{% endif %}{% endif %}{% if heading.printed_number %} · {% translate "Gedruckte Nummer (keine Werkidentität)" %}: {{ heading.printed_number }}{% endif %}{% if heading.ambiguous %} · {% translate "Gleicher Titel, mehrere Werke: Identität manuell klären" %}{% endif %}</li>{% endfor %}</ul>
 {% endif %}
 {% if candidate.printed_titles %}
 <h3>{% translate "Unbekannter gedruckter Titel" %}</h3>

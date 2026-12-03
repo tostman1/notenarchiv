@@ -1,4 +1,9 @@
-"""Conservative compound-heading observations; never segmentation or approval."""
+"""Conservative compound-heading observations; never segmentation or approval.
+
+Both independent sources are observed separately: native OCR lines and the
+PDF text layer. Known exact catalog titles/aliases from either source are
+retained with their provenance; nothing is merged, narrowed or approved.
+"""
 
 import math
 import re
@@ -13,6 +18,9 @@ MAX_WORDS = 2048
 MAX_HEADINGS = 128
 MAX_TITLES = 128
 MAX_TEXT_LAYER = 16384
+#: Bounded independent PDF text line length; longer lines are skipped (not
+#: rejected) so one malformed line cannot suppress the remaining evidence.
+MAX_TEXT_LINE = 1024
 NUMBERED_HEADING = re.compile(r"^(?:(?:Nr\.|No\.)\s*)?([0-9]{1,4})[.)]?\s+(.+)$", re.IGNORECASE)
 # Unknown titles require an explicit label: ``Titel:``/``Title:`` or an
 # explicit ``Nr.``/``No.`` printed number followed by a title remainder.
@@ -29,8 +37,13 @@ class Heading:
     work_id: UUID | None
     ambiguous: bool
     page: int
-    box: tuple
+    box: tuple | None
     printed_number: str | None = None
+    # Provenance of the observation: ``"ocr"`` for a native OCR line (box in
+    # rendered-selection pixels) or ``"pdf_text"`` for an independent PDF text
+    # layer line (box is always ``None``: no selection image exists, and PDF
+    # coordinates are never used or invented as a fake box).
+    provenance: str = PROVENANCE_OCR
 
 
 @dataclass(frozen=True)
@@ -51,12 +64,17 @@ class PrintedTitleObservation:
 
 
 def _grouped_lines(evidence):
-    """Validate bounded evidence and group native OCR words into printed lines.
+    """Validate bounded evidence and group each independent source into lines.
 
-    Returns ``(page, [(joined text, word boxes), ...])``. The same strict
-    word/line/geometry validation the heading observations use applies
-    unchanged: legacy words without native line identities are ignored, never
-    reguessed, and malformed geometry fails closed.
+    Returns ``(page, [(text, boxes, provenance), ...])``. Native OCR words are
+    grouped by native line identity (the same strict word/line/geometry
+    validation the heading observations use: legacy words without line
+    identities are ignored, never reguessed; malformed geometry fails closed).
+    The independent PDF text layer contributes one line per printed line with
+    ``boxes=None`` and provenance ``pdf_text``; it has no image, so no box is
+    ever invented, and an over-long line is skipped rather than rejected so
+    one bad line cannot suppress the remaining evidence. The whole text layer
+    is bounded by ``MAX_TEXT_LAYER`` characters; malformed layers fail closed.
     """
     if not isinstance(evidence, Mapping):
         raise ValueError("Invalid compound evidence")
@@ -66,6 +84,9 @@ def _grouped_lines(evidence):
     page = evidence.get("page")
     if type(page) is not int or not 0 <= page < 500:
         raise ValueError("Invalid compound evidence page")
+    text_layer = evidence.get("text_layer", "")
+    if not isinstance(text_layer, str) or len(text_layer) > MAX_TEXT_LAYER:
+        raise ValueError("Invalid compound evidence text layer")
     lines = []
     for word in words:
         # Immutable OCR evidence can predate native line identities. Do not
@@ -96,38 +117,70 @@ def _grouped_lines(evidence):
             lines.append([identity, [], []])
         lines[-1][1].append(word["text"])
         lines[-1][2].append(word["box"])
-    return page, [(" ".join(texts), boxes) for _, texts, boxes in lines]
+    grouped = [(" ".join(texts), boxes, PROVENANCE_OCR) for _, texts, boxes in lines]
+    for raw in text_layer.splitlines():
+        line = raw.strip()
+        if not line or len(line) > MAX_TEXT_LINE:
+            continue
+        grouped.append((line, None, PROVENANCE_PDF_TEXT))
+    return page, grouped
+
+
+def _match_known_heading(text, rules):
+    """Resolve one printed line against the exact catalog identities.
+
+    Exact complete titles always win: e.g. "1812 Overture" must not lose its
+    actual title number. A printed number prefix is stripped only when the
+    remainder is an independently known exact catalog title or alias. Explicit
+    title labels follow the same exact-remainder rule. Returns
+    ``(work_id | None, ambiguous, printed_number)`` or ``None`` when the line
+    is no known exact heading; unknown prefix relations never match.
+    """
+    key = normalize(text)
+    printed_number = None
+    if key not in rules.works and key not in rules.work_aliases:
+        label = TITLE_LABEL.fullmatch(text)
+        numbered = NUMBERED_HEADING.fullmatch(text) if not label else None
+        if label or numbered:
+            remainder_key = normalize(label[1] if label else numbered[2])
+            if remainder_key in rules.works or remainder_key in rules.work_aliases:
+                printed_number, key = None if label else numbered[1], remainder_key
+    if key not in rules.works and key not in rules.work_aliases:
+        return None
+    work_id, exact = match_work(key, rules)
+    ambiguous = work_id == WORK_AMBIGUOUS
+    if not exact and not ambiguous:
+        return None
+    return None if ambiguous else work_id, ambiguous, printed_number
 
 
 def headings(evidence, rules):
-    """Find exact catalog headings with their rendered-selection pixel locations.
+    """Find exact catalog headings in both independent evidence sources.
 
-    Locations are NOT source-PDF rectangles: they refer to the OCR selection's
-    rendered image, including its rotation. Repeated headings remain distinct.
-    No continuation, blank, page-size or musical boundary is inferred here.
+    Native OCR lines keep rendered-selection pixel locations, which are NOT
+    source-PDF rectangles: they refer to the OCR selection's rendered image,
+    including its rotation, and carry provenance ``"ocr"``. Independent PDF
+    text layer lines carry provenance ``"pdf_text"`` and a ``None`` box: there
+    is no selection image, so no pixel or PDF geometry is invented. The two
+    sources are never merged or re-ranked against each other: opposing known
+    identities from OCR and PDF text both remain visible observations.
+    Repeated headings remain distinct. No continuation, blank, page-size or
+    musical boundary is inferred here; the shared output bound applies to the
+    combined result of both sources.
     """
     page, lines = _grouped_lines(evidence)
     found = []
-    for text, boxes in lines:
-        key = normalize(text)
-        printed_number = None
-        # Exact complete titles always win: e.g. "1812 Overture" must not lose
-        # its actual title number. Only strip a prefix when the remainder is an
-        # independently known exact catalog title or alias.
-        if key not in rules.works and key not in rules.work_aliases:
-            numbered = NUMBERED_HEADING.fullmatch(text)
-            if numbered:
-                remainder_key = normalize(numbered[2])
-                if remainder_key in rules.works or remainder_key in rules.work_aliases:
-                    printed_number, key = numbered[1], remainder_key
-        if key not in rules.works and key not in rules.work_aliases:
+    for text, boxes, provenance in lines:
+        matched = _match_known_heading(text, rules)
+        if matched is None:
             continue
-        work_id, exact = match_work(key, rules)
-        ambiguous = work_id == WORK_AMBIGUOUS
-        if not exact and not ambiguous:
-            continue
-        box = (min(b[0] for b in boxes), min(b[1] for b in boxes), max(b[2] for b in boxes), max(b[3] for b in boxes))
-        found.append(Heading(text, None if ambiguous else work_id, ambiguous, page, box, printed_number))
+        work_id, ambiguous, printed_number = matched
+        box = (
+            (min(b[0] for b in boxes), min(b[1] for b in boxes), max(b[2] for b in boxes), max(b[3] for b in boxes))
+            if boxes is not None
+            else None
+        )
+        found.append(Heading(text, work_id, ambiguous, page, box, printed_number, provenance))
         if len(found) == MAX_HEADINGS:
             break
     return found
@@ -150,24 +203,16 @@ def printed_title_observations(evidence, rules):
     Repeated occurrences remain distinct observations.
     """
     page, lines = _grouped_lines(evidence)
-    text_layer = evidence.get("text_layer", "")
-    if not isinstance(text_layer, str) or len(text_layer) > MAX_TEXT_LAYER:
-        raise ValueError("Invalid compound evidence text layer")
     found = []
-    for text, boxes in lines:
+    for text, boxes, provenance in lines:
         parsed = _unknown_title(text, rules)
         if parsed:
             title, number = parsed
-            found.append(PrintedTitleObservation(title, number, page, PROVENANCE_OCR, _bounding_box(boxes)))
-            if len(found) == MAX_TITLES:
-                return found
-    for line in text_layer.splitlines():
-        if len(line) > 1024:
-            continue
-        parsed = _unknown_title(line.strip(), rules)
-        if parsed:
-            title, number = parsed
-            found.append(PrintedTitleObservation(title, number, page, PROVENANCE_PDF_TEXT, None))
+            found.append(
+                PrintedTitleObservation(
+                    title, number, page, provenance, None if boxes is None else _bounding_box(boxes)
+                )
+            )
             if len(found) == MAX_TITLES:
                 return found
     return found

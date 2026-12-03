@@ -243,3 +243,41 @@ def test_default_page_observation_values() -> None:
     assert obs.headings == ()
     assert obs.classification == "unknown"
     assert replace(obs, page=8).page == 8  # frozen dataclass still supports replace
+
+
+def test_single_resolved_cross_source_agreement_is_not_compound_and_keeps_observations():
+    ocr = heading("March", WORK_A, 0)
+    layer = replace(ocr, text="Title: Alias", provenance="pdf_text", box=None)
+    obs = observation(0, (ocr, layer))
+    assert propose_groups([obs, observation(1)]) == (
+        GroupProposal((0, 1), WORK_A, ("work_heading", "continuation_without_heading")),
+    )
+    assert obs.headings == (ocr, layer) and layer.box is None
+
+
+@pytest.mark.parametrize("kind", ["opposing", "numbers", "same_source", "repeat", "ambiguous", "mixed_ambiguity"])
+def test_cross_source_identity_aggregation_does_not_hide_compound_or_ambiguous(kind):
+    first = heading("March", WORK_A, 0)
+    second = replace(first, provenance="pdf_text", box=None)
+    pair = (first, second)
+    if kind == "opposing":
+        pair = (first, replace(second, work_id=WORK_B))
+    elif kind == "numbers":
+        pair = (replace(first, printed_number="1"), replace(second, printed_number="2"))
+    elif kind == "same_source":
+        pair = (first, first)
+    elif kind == "repeat":
+        pair = (first, second, second)
+    elif kind == "ambiguous":
+        pair = (
+            replace(first, ambiguous=True, work_id=None),
+            replace(second, text="Other ambiguity set", ambiguous=True, work_id=None),
+        )
+    else:
+        pair = (first, replace(second, ambiguous=True, work_id=None))
+    assert propose_groups([observation(0, pair)])[0] == GroupProposal((0,), None, ("compound_or_ambiguous_page",))
+
+
+def test_invalid_heading_provenance_fails_closed():
+    with pytest.raises(ValueError, match="provenance"):
+        propose_groups([observation(0, (replace(heading("March", WORK_A, 0), provenance="unknown"),))])

@@ -140,8 +140,9 @@ def group_fingerprint(file, *, group, rows, evidence_rows, source_version):
                     "text": heading.text,
                     "work_id": str(heading.work_id) if heading.work_id else None,
                     "ambiguous": heading.ambiguous,
-                    "box": list(heading.box),
+                    "box": list(heading.box) if heading.box is not None else None,
                     "printed_number": heading.printed_number,
+                    "provenance": heading.provenance,
                 }
                 for heading in row.observation.headings
             ],
