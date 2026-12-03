@@ -178,3 +178,42 @@ def test_exact_folder_selection_and_cancellation_preserve_completed_results(arch
     service.run(context(job))
     assert job.operations.count() == 1
     assert seen == [True]
+
+
+def test_resumed_revision_checks_summarize_latest_file_without_truncation(
+    archive, client, django_user_model, monkeypatch
+):
+    from uuid import uuid4
+
+    from django.urls import reverse
+
+    from apps.jobs.models import OperationIntent
+
+    file, _ = published(archive)
+    monkeypatch.setattr(service, "MAX_FILES", 1)
+    monkeypatch.setattr(service, "_verify", lambda *args: "VERIFIED")
+    job = service.request()
+    service.run(context(job))
+    # A resumed attempt observes a changed metadata revision for the same file.
+    m.ArchiveFile.objects.filter(pk=file.pk).update(revision=file.revision + 1)
+    monkeypatch.setattr(service, "_verify", lambda *args: "CHANGED")
+    resumed = context(job)
+    resumed.attempt_number = 2
+    service.run(resumed)
+    assert job.operations.count() == 2
+    assert list(service.latest_results(job))[0]["state"] == "CHANGED"
+    # Additional historical receipts must not consume a file-selection slice.
+    other = uuid4()
+    OperationIntent.objects.create(
+        job=job,
+        key=f"integrity:{other}:1",
+        attempt=2,
+        state="APPLIED",
+        payload={"file_id": str(other), "revision": 1},
+        result={"state": "MISSING"},
+    )
+    user = django_user_model.objects.create_user("synthetic-integrity-resume")
+    client.force_login(user)
+    response = client.get(reverse("job_detail", args=[job.pk]))
+    assert response.context["integrity"] == {"verified": 0, "missing": 1, "changed": 1, "unreadable": 0, "stale": 0}
+    assert job.operations.count() == 3

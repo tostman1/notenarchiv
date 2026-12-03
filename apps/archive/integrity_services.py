@@ -2,6 +2,8 @@
 
 from django.conf import settings
 from django.db import transaction
+from django.db.models import F, Window
+from django.db.models.functions import RowNumber
 from django.utils import timezone
 
 from apps.archive import models as m
@@ -12,6 +14,30 @@ from core.files import FileError
 from core.paths import relative_path
 
 MAX_FILES = 10000
+
+
+def latest_results(job, *, using="default"):
+    """One latest completed check per file; retain all historical receipts.
+
+    The selection limit bounds files, not revision receipts accumulated across
+    attempts. Let SQLite select the newest receipt per file before streaming;
+    never slice the historical receipt set and silently hide later failures.
+    """
+    return (
+        OperationIntent.objects.using(using)
+        .filter(job_id=job.pk, state="APPLIED", key__startswith="integrity:")
+        .annotate(
+            latest=Window(
+                expression=RowNumber(),
+                partition_by=[F("payload__file_id")],
+                order_by=[F("created_at").desc(), F("pk").desc()],
+            )
+        )
+        .filter(latest=1)
+        .order_by()
+        .values_list("result", flat=True)
+        .iterator(chunk_size=1)
+    )
 
 
 def validate_payload(payload):

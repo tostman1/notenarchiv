@@ -1,5 +1,18 @@
 # Progress record
 
+## Integrity summary correction — 2026-12-03
+
+Independent cumulative review identified revision receipts being counted as files
+and truncated at the file-selection limit. The correction selects the latest
+completed receipt per file in SQLite before streaming the summary; historical
+receipts remain intact. A resumed revision and a later missing-file receipt are
+covered without silent truncation. Focused integrity checks: **15 passed**
+(19.60 s); affected Ruff lint/format passed. Independent delta review is clear
+and independently exercised the SQLite regression (**1 passed**, 22.50 s).
+The ongoing full baseline does not itself cover this later correction. Exact
+candidate Container/Foundation/Windows and post-merge Main gates remain required;
+the previous Main Container security failure is not yet cleared.
+
 ## Explicit automatic-group application — 2026-12-03
 
 The pending integration batch now exposes eligible recognized continuation

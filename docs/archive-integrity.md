@@ -17,8 +17,10 @@ Neither filename, mtime nor matching size substitutes for a hash comparison.
 Results are local, durable per-file revision receipts: verified, missing, changed
 bytes, unsafe/unreadable, or stale metadata. Metadata results use the worker lease
 fence; interrupted work can resume without repeating completed revision checks.
-The authenticated job page shows aggregate counts, including partial results
-after cancellation. Results describe the check time, not perpetual availability.
+The authenticated job page summarizes the latest completed check per file,
+including partial results after cancellation. Earlier revision receipts remain
+in history; they neither inflate file counts nor truncate later failures from
+the summary. Results describe the check time, not perpetual availability.
 
 This check is read-only: it does not repair files, rewrite RAW/CLEAN/PROCESSED,
 change availability or approval, replace assignments, or delete historical

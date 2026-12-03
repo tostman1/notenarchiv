@@ -54,14 +54,9 @@ def job_detail(request, job_id):
     if job.kind == Job.Kind.INTEGRITY_CHECK:
         from collections import Counter
 
-        from apps.archive.integrity_services import MAX_FILES
+        from apps.archive.integrity_services import latest_results
 
-        counts = Counter(
-            result.get("state", "STALE")
-            for result in job.operations.filter(state="APPLIED", key__startswith="integrity:").values_list(
-                "result", flat=True
-            )[:MAX_FILES]
-        )
+        counts = Counter(result.get("state", "STALE") for result in latest_results(job))
         integrity = {
             "verified": counts["VERIFIED"],
             "missing": counts["MISSING"],
