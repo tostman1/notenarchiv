@@ -30,3 +30,10 @@ class IndexSelection(forms.Form):
             raise forms.ValidationError(
                 _("Bitte einen gültigen RAW-relativen Ordner ohne Pfadumleitungen wählen.")
             ) from None
+
+
+class IntegritySelection(IndexSelection):
+    """Reuse safe folder validation without claiming an indexing action."""
+
+    confirm = None
+    request_ocr = None

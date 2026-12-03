@@ -10,6 +10,11 @@
 <progress value="{{ job.progress }}" max="100" aria-label="{% translate 'Fortschritt' %}">{{ job.progress }} %</progress> {{ job.progress }} %
 {% if job.error_message %}<p role="alert">{{ job.error_message }}</p>{% endif %}
 <p>{% translate "Versuch" %}: {{ job.attempt }}</p>
+{% if integrity %}
+<h2>{% translate "Dateiintegrität" %}</h2>
+<p>{% translate "Vollständig hashgeprüft" %}: {{ integrity.verified }} · {% translate "Fehlend" %}: {{ integrity.missing }} · {% translate "Abweichende Bytes" %}: {{ integrity.changed }} · {% translate "Unsicher oder nicht lesbar" %}: {{ integrity.unreadable }} · {% translate "Veraltete Prüfung" %}: {{ integrity.stale }}</p>
+<p>{% translate "Die Ergebnisse gelten für den Prüfzeitpunkt. Dateien, Zuordnungen und Freigaben wurden nicht geändert. Bei Abbruch sind nur die bereits geprüften Dateien erfasst." %}</p>
+{% endif %}
 {% if job.can_cancel %}<form method="post" action="{% url 'job_cancel' job.pk %}">{% csrf_token %}<button type="submit">{% translate "Abbrechen" %}</button></form>{% endif %}
 <p><a href="{% url 'job_detail' job.pk %}">{% translate "Aktualisieren" %}</a></p>
 <h2>{% translate "Verarbeitungsversuche" %}</h2>

@@ -1,5 +1,23 @@
 # Progress record
 
+## Segmentation application and integrity batch — 2026-12-03
+
+PR #112 was merged only after exact candidate `523f43eb` completed Foundation,
+Container and Windows checks. Main is `3b9641ce621ec3922315f20f4cdee6fc2281016b`;
+exact post-merge run `47062195370` is under one deterministic 60-minute wait.
+No pending Main result is represented as success.
+
+On `feat/segmentation-proposal-application`, the read-only published-file full-hash
+job, CLI, authenticated launch and aggregate result UI are implemented. Checks
+stream bounded bytes, fence durable revision results and never alter approval,
+assignments or file availability. Focused integrity/index UI verification:
+**19 passed** (19.19 s); Django system check passed and no migrations detected.
+Job UI/lifecycle/SQLite recovery regression checks: **27 passed, 2 skipped**
+(87.01 s; server OCR recovery is unavailable locally). Affected Ruff passed.
+This is not completed WP-27 acceptance or combined/exact-head batch verification.
+Automatic group application is concurrently delegated; cumulative review and
+integration gates remain outstanding. See `docs/archive-integrity.md`.
+
 ## Printed-title combined regression result — 2026-12-01
 
 The full local `uv run pytest tests/ -q --tb=short` completed for the unchanged
