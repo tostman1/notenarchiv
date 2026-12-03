@@ -1,5 +1,19 @@
 # Progress record
 
+## Conservative region foundation — implemented, not integrated — 2026-12-03
+
+Added a pure bounded owned-raster gutter/heading-anchor proposal foundation.
+Two/four full-cover rectangles require independent anchors and exact-white
+interior gutters; crossing/competing anchors and faint gutter content abstain.
+No dimensions-only A3 split, persistence, assignment, approval or omission occurs.
+It is not yet connected to OCR evidence, review or explicit region application;
+automatic region segmentation therefore remains a functional acceptance gap.
+See `docs/region-proposal-foundation.md`.
+
+Actual focused foundation/raster/OCR tests: **27 passed** (8.28s); affected Ruff
+lint/format passed. Combined verification, independent review and exact CI are
+pending. Existing synthetic acceptance test work is preserved independently.
+
 ## PR-115 integrated; compound acceptance closure in progress — 2026-12-03
 
 Exact PR #115 candidate `34e42cb4dca4e8bfe04141a56c1f6b3c07ae5dd1`

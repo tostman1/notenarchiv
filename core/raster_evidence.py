@@ -12,6 +12,11 @@ def inspect_render(image, *, max_pixels=30_000_000, checkpoint=lambda: None):
     digest identifies equal rendered pixels, NOT byte-identical PDF pages or
     musical/edition identity. Unsupported encodings fail closed to no evidence.
     """
+    return _inspect_render(image, max_pixels=max_pixels, checkpoint=checkpoint)
+
+
+def _inspect_render(image, *, max_pixels=30_000_000, checkpoint=lambda: None, row_observer=None):
+    """Internal validated-row stream; observers must discard data on parse failure."""
     if not isinstance(image, bytes) or not 0 < len(image) <= 104_857_600:
         return None
     if type(max_pixels) is not int or not 1 <= max_pixels <= 30_000_000:
@@ -67,6 +72,8 @@ def inspect_render(image, *, max_pixels=30_000_000, checkpoint=lambda: None):
                                 return None
                             pixels = bytes(row[1:row_size])
                             digest.update(pixels)
+                            if row_observer is not None:
+                                row_observer(rows, width, height, pixels)
                             nonwhite += sum(pixels[i : i + 3] != b"\xff\xff\xff" for i in range(0, len(pixels), 3))
                             rows += 1
                             del row[:row_size]
