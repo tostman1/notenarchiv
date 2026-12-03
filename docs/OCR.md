@@ -8,10 +8,20 @@ Every proposed cell requires an independent anchor; the complete partition retai
 all pixels. Faint gutter content, crossing/competing anchors, unsupported images
 and dimensions alone do not establish a split. Whole-page review validates current
 source/rules/runtime/profile provenance and complete normalized partitions before
-showing German hints. This is read-only evidence, not musical assignment, approved
-reading order or region creation. The existing editor remains the explicit saving
-route, followed by separate inspection and confirmation. See
-`region-proposal-foundation.md`; automatic partition application remains open.
+showing German hints. GET remains read-only. When inspected original geometry is
+available, a separate authenticated, CSRF-protected POST requires an unchecked
+visual-boundary acknowledgement and saves all two/four cells as unconfirmed
+PageRegion revisions. An opaque fingerprint pins the immutable selected OCR row
+and its complete digest, exact file/source/receipt closure, original geometry and
+boxes. CLEAN snapshot bytes are verified outside the SQLite writer; database-only
+authorization and the same current whole-page selection are rechecked under its
+lock. Stale inputs or late failures roll back every new region. No musical
+sequence, assignment, inspection, approval, omission or reading order is created.
+Original/manual regions and history remain intact. The existing editor and intact
+original-page workflow remain alternatives; musical ordering, inspection and
+confirmation are separate explicit steps. See `region-proposal-foundation.md`.
+This closes explicit application only, not general automatic segmentation or
+full WP-56 acceptance.
 
 Explicit printed labels for composer, arranger, publisher, clef/notation,
 collection/booklet, movement/section, alternative title and printed identifier

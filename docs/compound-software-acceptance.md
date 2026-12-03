@@ -48,10 +48,11 @@ inspect and confirm before rendering. Source file/page state and bytes stay inta
 
 ## Remaining acceptance categories
 
-- **Functional implementation:** automatic region-boundary proposals remain open;
-  manual rectangles do not establish AR-19's full geometry/whitespace proposal
-  functionality. Comprehensive WP-56 blank/duplicate/editor workflow coverage is
-  not closed by this bounded suite.
+- **Functional implementation:** conservative explicit-heading/white-gutter
+  proposals and explicit unconfirmed partition application now have separate
+  producer/service tests. The manual rectangles here do not establish general
+  segmentation accuracy. Comprehensive WP-56 blank/duplicate/editor workflow
+  coverage is not closed by this bounded suite.
 - **Synthetic acceptance gaps:** complete search/browser oracles above remain
   distinct from confirmed service defects. The five-work and rendered cross-page
   region cases now have separate exact synthetic service oracles.

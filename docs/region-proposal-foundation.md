@@ -10,9 +10,10 @@ the new detector. Whole-page review shows only compatible selected evidence and
 validates a complete, non-overlapping Cartesian partition before display.
 
 The German review hints preserve all original pages and propose no musical
-identity or reading order. Explicit saving in the existing manual editor and
-separate inspection/confirmation remain required. Automatic partition application
-and comprehensive representative scan accuracy are not established by this step.
+identity or reading order. Explicit saving through the manual editor or current
+fingerprinted partition action remains separate from musical ordering and
+inspection/confirmation. Comprehensive representative scan accuracy is not
+established by this step.
 
 `core.region_proposals.propose_regions` is a processing foundation with review
 evidence integration, not a completed WP-56 acceptance gate.
@@ -38,5 +39,7 @@ measured NAS performance or music-recognition quality.
 blank/single-anchor abstention, faint pixels, malformed/oversized anchors,
 missing/crossing anchors, late PNG corruption and cancellation. OCR producer,
 partition validation and current-evidence read-only UI have focused regressions.
-Explicit unconfirmed automatic region materialization remains pending. Private representative music,
-physical scanner/NAS and native Windows writable acceptance remain separate.
+`tests/test_region_proposal_services.py` covers explicit unconfirmed application,
+current immutable evidence/geometry/receipt pins, atomic stale/late-failure rejection
+and authentication/CSRF. Private representative music, physical scanner/NAS and
+native Windows writable acceptance remain separate.

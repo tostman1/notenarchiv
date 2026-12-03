@@ -2,6 +2,17 @@
 
 ## Conservative composite-page evidence — partial AR-19/20, SC-06
 
+`test_region_proposal_services.py` covers explicit application of CURRENT two/four
+cell partitions as geometry only: real database rows and verified synthetic CLEAN
+bytes, rotated original CropBox/UserUnit conversion, immutable OCR-row/digest and
+file/source/receipt fingerprints, shared GET/POST selection, no musical sequence
+or approval/history writes, stale/tampered inputs, newer OCR/rule/receipt/file/source
+races, atomic late rollback preserving manual revisions, missing/corrupt bytes,
+hashing outside the SQLite writer and authenticated CSRF-protected acknowledgement.
+Existing `test_region_editor_services.py` retains broader crop/rotation and manual
+editor coverage. This is partial AR-20/21, SC-06 / WP-56, not NAS/native OCR accuracy
+or general segmentation acceptance.
+
 `test_region_proposals.py` covers explicit native-heading anchors, bounded owned
 render gutters, complete two/four partitions and conservative abstention for faint
 content, invalid/crossing anchors and cancellation. `test_ocr.py` exercises the
@@ -11,8 +22,9 @@ native OCR accuracy test. `test_region_observations.py` rejects invalid bounds,
 overlaps, omissions, old profiles and approval claims. The actual DB/UI regression
 in `test_raster_review.py` excludes stale/partial-page evidence and verifies no
 persistent or source-byte changes. Coordinator focused result: **64 passed**
-(41.56s). Automatic partition application and private representative scan quality
-remain open; manual region acceptance does not establish those capabilities.
+(41.56s). Explicit application is now covered separately above; private
+representative scan quality remains open, and synthetic/manual region acceptance
+does not establish native OCR accuracy.
 
 ## Bounded compound acceptance — REF-01–08 and reused REF-11–16 evidence
 

@@ -1,5 +1,20 @@
 # Progress record
 
+## Explicit current partition application — implemented — 2026-12-03
+
+The separate CSRF-protected action now saves all current two/four proposed regions
+only after explicit boundary acknowledgement. Its fingerprint pins immutable OCR
+evidence/digest, original geometry and file/source/publication closure. Bytes are
+verified before the SQLite writer; locked rechecks and atomic creation prevent
+stale evidence and late failures from leaving orphan regions. No musical sequence,
+assignment, reading order, inspection or approval is inferred; original/manual
+regions remain intact. The implementer recorded **154 focused passes** (102.85s),
+including **33 new feature cases**. Full Ruff lint/format (463 files), Django check,
+migration check and requirements structure (119 definitions, 61 aliases, zero
+errors) passed. The prior full baseline remains 1977 passed/163 skipped/two local
+WinError 1314 setup failures; new delta results supplement, not replace, it.
+Independent cumulative review and exact candidate/Main CI remain pending.
+
 ## Native partition smoke preparation — implemented, execution pending — 2026-12-03
 
 Extended the existing container-only synthetic native OCR smoke with an image-only
