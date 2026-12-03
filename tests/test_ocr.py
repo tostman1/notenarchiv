@@ -108,6 +108,33 @@ def test_profile_rejects_unbounded_or_shell_like_configuration():
             Profile(**kwargs)
 
 
+def test_region_proposals_are_cached_evidence_from_same_native_render(engine, monkeypatch):
+    from pathlib import Path
+
+    from tests.test_region_proposals import sheet
+
+    image, anchors = sheet(four=True)
+    monkeypatch.setattr(engine.processor, "logical_pages", lambda *a: b"logical")
+    monkeypatch.setattr(engine.processor, "extract_visible_text", lambda *a: ("",))
+    monkeypatch.setattr(engine.processor, "render", lambda *a, **k: image)
+    header = b"level\tpage_num\tblock_num\tpar_num\tline_num\tleft\ttop\twidth\theight\tconf\ttext\n"
+    rows = []
+    for i, (left, top, right, bottom) in enumerate(anchors):
+        rows.append(f"5\t1\t{i + 1}\t1\t1\t{left}\t{top}\t{right - left}\t{bottom - top}\t95\tTitel: Synthetic {i}\n")
+
+    def run(arguments, **kwargs):
+        Path(arguments[2] + ".tsv").write_bytes(header + "".join(rows).encode())
+
+    monkeypatch.setattr("core.ocr.run_process", run)
+    result = engine.recognize_page(b"pdf", page=0, bounds=[0, 0, 100, 100], rules="v1")
+    assert result["profile"]["version"] == "page-v5"
+    assert len(result["region_proposals"]["candidates"]) == 4
+    assert all(candidate["uncertain"] for candidate in result["region_proposals"]["candidates"])
+    from apps.archive.region_observations import region_boxes
+
+    assert len(region_boxes(result)) == 4
+
+
 def test_native_package_manifest_changes_runtime_identity(engine, tmp_path):
     manifest = tmp_path / "installed"
     manifest.write_bytes(b"synthetic libtesseract version 1")
@@ -168,7 +195,7 @@ def test_real_blank_pdf_produces_only_a_reviewable_raster_hint(engine, monkeypat
     assert result["words"] == []
     assert result["text_layer"] == ""
     assert result["raster"]["blank_candidate"] is True
-    assert result["profile"]["version"] == "page-v4"
+    assert result["profile"]["version"] == "page-v5"
     from apps.archive.raster_observations import raster_observation
 
     hint = raster_observation(result)

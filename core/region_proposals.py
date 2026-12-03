@@ -1,9 +1,49 @@
 """Conservative review-only partitions from owned raster gutters and OCR anchors."""
 
 import math
+import re
 from dataclasses import dataclass
 
 from core.raster_evidence import _inspect_render
+
+_EXPLICIT_HEADING = re.compile(r"^(?:(?:Titel|Title)\s*:\s*|(?:Nr|No)\.\s*\d{1,4}[.)]?\s+)\S", re.IGNORECASE)
+
+
+def explicit_heading_boxes(words):
+    """Bounded native OCR line anchors; no inferred title or catalog identity."""
+    if not isinstance(words, list) or len(words) > 2048:
+        return ()
+    lines = {}
+    for word in words:
+        if not isinstance(word, dict):
+            return ()
+        line, box, text = word.get("line"), word.get("box"), word.get("text")
+        if (
+            not isinstance(line, list)
+            or len(line) != 4
+            or any(type(value) is not int or not 0 <= value <= 100000 for value in line)
+            or not isinstance(box, list)
+            or len(box) != 4
+            or any(type(value) is not int or not 0 <= value <= 100000 for value in box)
+            or not box[0] < box[2]
+            or not box[1] < box[3]
+            or not isinstance(text, str)
+            or not 1 <= len(text) <= 512
+        ):
+            return ()
+        lines.setdefault(tuple(line), []).append((text, box))
+    anchors = []
+    for parts in lines.values():
+        text = " ".join(part[0] for part in parts)
+        if len(text) > 256 or not _EXPLICIT_HEADING.match(text):
+            continue
+        boxes = [part[1] for part in parts]
+        anchors.append(
+            (min(b[0] for b in boxes), min(b[1] for b in boxes), max(b[2] for b in boxes), max(b[3] for b in boxes))
+        )
+        if len(anchors) > 128:
+            return ()
+    return tuple(anchors)
 
 
 @dataclass(frozen=True)

@@ -1,7 +1,21 @@
 # Conservative region proposal foundation
 
-`core.region_proposals.propose_regions` is a processing foundation, not an
-integrated segmentation feature or a completed WP-56 acceptance gate.
+## OCR evidence integration
+
+Profile `page-v5` stores review-only candidate partitions using the same owned
+page/selection render. Only explicit `Titel:`/`Title:` or `Nr.`/`No.` native OCR
+lines supply independent anchors; unlabelled text and PDF text without rendered
+geometry do not. Cache profile invalidation prevents old evidence from claiming
+the new detector. Whole-page review shows only compatible selected evidence and
+validates a complete, non-overlapping Cartesian partition before display.
+
+The German review hints preserve all original pages and propose no musical
+identity or reading order. Explicit saving in the existing manual editor and
+separate inspection/confirmation remain required. Automatic partition application
+and comprehensive representative scan accuracy are not established by this step.
+
+`core.region_proposals.propose_regions` is a processing foundation with review
+evidence integration, not a completed WP-56 acceptance gate.
 
 It accepts only the bounded owned RGB PNG encoding and explicit rendered-pixel
 heading anchors. Two or four rectangles are proposed only when substantial
@@ -22,7 +36,7 @@ measured NAS performance or music-recognition quality.
 
 `tests/test_region_proposals.py` exercises two/four partitions, full coverage,
 blank/single-anchor abstention, faint pixels, malformed/oversized anchors,
-missing/crossing anchors, late PNG corruption and cancellation. Integration with
-versioned OCR evidence, provenance/cache closure, review presentation and explicit
-unconfirmed region materialization remains pending. Private representative music,
+missing/crossing anchors, late PNG corruption and cancellation. OCR producer,
+partition validation and current-evidence read-only UI have focused regressions.
+Explicit unconfirmed automatic region materialization remains pending. Private representative music,
 physical scanner/NAS and native Windows writable acceptance remain separate.

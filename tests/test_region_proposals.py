@@ -1,6 +1,6 @@
 import pytest
 
-from core.region_proposals import propose_regions
+from core.region_proposals import explicit_heading_boxes, propose_regions
 from tests.test_raster_evidence import png
 
 
@@ -67,3 +67,15 @@ def test_crossing_anchors_and_unanchored_quadrants_abstain():
     assert propose_regions(image, anchors[:3]) == ()
     assert propose_regions(image, [*anchors, (30, 10, 70, 20)]) == ()
     assert propose_regions(image[:-1] + bytes([image[-1] ^ 1]), anchors) == ()
+
+
+def test_explicit_native_heading_anchors_feed_region_producer():
+    image, anchors = sheet(four=True)
+    words = [
+        {"text": f"Titel: Synthetic {i}", "line": [1, i + 1, 1, 1], "box": list(box)} for i, box in enumerate(anchors)
+    ]
+    assert explicit_heading_boxes(words) == tuple(anchors)
+    assert len(propose_regions(image, explicit_heading_boxes(words))) == 4
+    assert explicit_heading_boxes([{**words[0], "text": "Synthetic unlabelled"}]) == ()
+    assert explicit_heading_boxes([{**words[0], "line": [True, 1, 1, 1]}]) == ()
+    assert explicit_heading_boxes([{**words[0], "box": [0, 0, 10**400, 3]}]) == ()

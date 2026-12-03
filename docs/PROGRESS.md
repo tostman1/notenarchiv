@@ -1,5 +1,27 @@
 # Progress record
 
+## Compound acceptance and region evidence — in progress — 2026-12-03
+
+Completed six synthetic ingestion cases for canonical eleven-page grouping,
+retained blank, intact A3 pins/rendering, explicit manual two/four regions and
+configured reading order. The acceptance agent recorded **161 focused passes**
+(235.54s) and **5 traceability passes**; see `docs/compound-software-acceptance.md`.
+
+The conservative gutter foundation now produces cached `page-v5` OCR evidence
+from explicit native OCR heading labels and the same owned render. Review uses
+the existing compatible whole-page selection and a fail-closed full-partition
+validator. German controls show uncertain normalized boundaries without writes,
+musical identities, omissions or approval. Applying a suggested partition still
+uses explicit manual region editing; automated application remains open.
+
+Actual coordinator region/OCR/selector/UI tests: **64 passed** (41.56s), following
+**66 passed, 1 server-filesystem skip** (46.01s). Full Ruff lint passed. Independent
+cumulative review is clear; combined full regression is running. Ruff format
+(460 files), Django checks/no migration changes, requirements checker (zero errors)
+and diff whitespace checks passed. No new CI or complete
+WP-56 acceptance is claimed. Native Windows writable, private music/NAS quality
+and physical acceptance remain separate.
+
 ## Conservative region foundation — implemented, not integrated — 2026-12-03
 
 Added a pure bounded owned-raster gutter/heading-anchor proposal foundation.

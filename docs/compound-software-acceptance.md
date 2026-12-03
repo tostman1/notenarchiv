@@ -1,0 +1,85 @@
+# Bounded compound software acceptance
+
+This records synthetic evidence for the WP-56 acceptance references, not complete
+WP-56 delivery. Requirements remain binding. No private scans, OCR text or member
+data are used. The new tests exercise existing services without a region detector
+or a new ingestion architecture. Their visual attestations are explicit simulated
+service actions, not a human quality pass.
+
+## Reference and requirement mapping
+
+Paths below are relative to `tests/`. New evidence is in
+`test_compound_ingestion_acceptance.py` (abbreviated **ingestion**).
+
+| Reference | Requirements | Exact software oracle / evidence | Boundary |
+| --- | --- | --- | --- |
+| REF-01 | AR-19, SC-06 | **ingestion** `test_eleven_page_a3_scan_produces_five_uncertain_groups_with_blank_gap`: real `OcrPageEvidence` rows through shared selection/group choices yield `(0,1,2)/(3,4)/(5,6,7)/(8)/(9,10)`. `test_group_application_pins_intact_a3_originals_and_never_confirms` explicitly applies all four musical groups. | Verified synthetic stored evidence; not OCR recognition accuracy. |
+| REF-02 | AR-19/20 | **ingestion** group application retains exactly three ordered original-page references for the first part. | No inferred musical assignment or approval. |
+| REF-03 | AR-19, SC-06 | **ingestion** canonical grouping retains heading-free continuations at 1–2, 4, 6–7 and 10. | Explicit heading/part changes and blank break the run. |
+| REF-04 | GR-11, AR-20 | **ingestion** application pins upright whole original A3 CropBoxes, including the actual shorter CropBox on page 1, without regions. `test_explicit_a3_group_inspection_confirmation_and_rendering` verifies three native-width derivative pages after separate inspection/confirmation. Existing `test_pdf_logical.py::test_native_a3_is_not_automatically_split` retains core geometry evidence. | No dimension-only split; original bytes unchanged. |
+| REF-05 | AR-20, SC-05 | **ingestion** `test_manual_regions_round_trip_configured_reading_order_without_original_changes[two-a4-on-a3-right-first]`: two explicit rectangles on one landscape A3 scan, confirmed separately from saving, rendered to two A4-sized pages with exact visible labels and right-first order. | Manual interpretation only; automatic region proposals remain open. |
+| REF-06 | AR-20, SC-05 | Same test `[four-cards-explicit-order]`: four explicit rectangles on one A4 sheet, sequence `(3,0,2,1)`, exact bounds/dimensions and isolated visible-label order. | Synthetic image plus authored vector labels; no real scanner-quality claim. |
+| REF-07 | AR-19/20, SC-05 | Two-region case preserves explicitly configured right/left order; four-region case also rejects implicit coordinate sorting by its non-spatial sequence. | Manual facing-page definitions, not automatic open-booklet detection. |
+| REF-08 | AR-22, SC-05 | **ingestion** canonical blank has no PDF content stream; stored white-raster hint is uncertain, nonpresentable, has no application fingerprint and remains page 8 of the unchanged 11-page source. | Blank hint is seeded, not produced by native OCR/render analysis in this test; no automatic source omission. |
+| REF-11 | AR-25/26, CAT-05 | Existing `test_full_instrumental_booklet.py::test_all_125_works_have_independently_reviewed_instrumental_locations`: 125 independent work/song-number memberships, 250 confirmed editions, two intact 32-page sources and distinct per-instrument locations. | Uses A4 synthetic sheets/four cards; physical A5/custom booklet and search UI acceptance are not established. |
+| REF-12 | AR-20/25, CAT-05 | Existing full instrumental booklet demonstrates four distinct associations per source page; `test_compound_content_acceptance.py::test_incremental_booklet_uses_shared_pages_without_merging_work_identity` retains shared-page/partial-confirmation identity evidence. | Exact five-works-on-one-page oracle is not covered by these tests; remains acceptance work, not a confirmed missing service capability. |
+| REF-13 | AR-20/25 | Existing `test_mass_content_sequences.py::test_mass_and_movements_share_explicit_pages_without_merging_editions` renders all ordered shared continuations across two sources. Full instrumental booklet retains ordered adjacent region pins, including page-crossing pairs such as locations 75/76. | Complete rendered region-continuation oracle across a physical page boundary remains acceptance work; the booklet checks pins, not rendering. |
+| REF-14 | AR-25, CAT-05 | Existing full instrumental booklet reverses locations across instruments and asserts exact edition/part/page and logical pins. `test_compound_region_acceptance.py::test_instrument_specific_cards_require_exact_review_and_preserve_history` checks differing bounds, affected-only invalidation and historical inputs. | Musical identity never follows page-number equality. |
+| REF-15 | CAT-05, EX-11 | Existing mass/movement test independently confirms three movement editions and their parent, preserves ordered relationships and renders 1/2/1/4 pages. | Service-level selection/export evidence; no search/browser claim. |
+| REF-16 | CAT-05, AR-20/25 | Same mass/movement test preserves independent shared-page movement occurrences and explicit cross-source continuation. | Region geometry is separately covered, not inferred from page sharing. |
+
+Existing `test_content_shared_page_policy.py` verifies explicit REGIONS,
+PAGES_ONCE and PAGES_REPEAT authorization/render counts and rejects expanding a
+partial confirmation to a whole page. `test_mixed_content_preview.py` verifies
+ordered whole-page/region/rotation previews and historical bounds without approval.
+These complement REF-11–16; a second 125-work fixture is unnecessary.
+
+## Safety and history
+
+The new canonical application test retains earlier content reference IDs across
+four proposal revisions, leaves source/page/region/OCR state and CLEAN bytes
+unchanged, and writes no legacy assignment, inspection or content confirmation.
+The new tampered/stale-choice test rejects unknown fingerprints and newer OCR rows
+without orphan logical pages. Existing `test_group_proposal_application.py` retains
+authenticated/CSRF, race, rollback, stale bytes/source/rules and replay coverage.
+The manual region cases create regions only through the existing verified editor,
+pin exact file/revision/region inputs, reject unconfirmed resolution, then explicitly
+inspect and confirm before rendering. Source file/page state and bytes stay intact.
+
+## Remaining acceptance categories
+
+- **Functional implementation:** automatic region-boundary proposals remain open;
+  manual rectangles do not establish AR-19's full geometry/whitespace proposal
+  functionality. Comprehensive WP-56 blank/duplicate/editor workflow coverage is
+  not closed by this bounded suite.
+- **Synthetic acceptance gaps:** exact five-works-on-one-page, physical-boundary
+  region continuation, and complete search/browser oracles above remain distinct
+  from confirmed service defects. Existing tests must not be relabeled as those
+  exact scenarios.
+- **Private NAS / real quality:** real scan/OCR accuracy, representative musical
+  continuation/blank quality, NAS resource/recovery and manual visual quality
+  acceptance remain unverified by synthetic stored OCR evidence.
+- **Windows / physical:** this local run exercises services and the isolated PDF
+  processor on Windows. It does not certify native writable archive security,
+  Windows packaging, NAS mounts/RAW isolation, hardware, duplex or printer output.
+- **Integration:** no full suite, browser, container, candidate CI or post-merge CI
+  was run for this delta. Existing verified Main evidence does not certify it.
+
+## Local verification scope
+
+Focused command (not the full suite):
+
+```text
+uv run pytest tests/test_compound_ingestion_acceptance.py tests/test_group_proposal_application.py tests/test_raster_review.py tests/test_raster_observations.py tests/test_raster_evidence.py tests/test_compound_proposal_services.py tests/test_region_editor_services.py tests/test_region_sequence_services.py tests/test_compound_region_acceptance.py tests/test_pdf_logical.py tests/test_full_instrumental_booklet.py tests/test_content_shared_page_policy.py tests/test_mass_content_sequences.py tests/test_mixed_content_preview.py tests/test_compound_content_acceptance.py -q
+```
+
+`uv run ruff check tests/test_compound_ingestion_acceptance.py` and
+`uv run ruff format --check tests/test_compound_ingestion_acceptance.py` passed.
+`uv run python scripts/check_requirements.py` reported zero errors;
+`uv run pytest tests/test_requirements_traceability.py -q` passed five tests.
+Assigned-file whitespace checks and focused source/document inspection passed.
+The focused command passed **161 tests in 235.54 seconds, no skips**, including
+all six new ingestion/manual-region cases. Earlier draft execution failures were
+corrected (page identity, rule-context setup, exact geometry container and visible
+clipped-text oracle); the final focused run is green. This result covers the
+listed test files, not concurrent unreviewed changes elsewhere in the worktree.

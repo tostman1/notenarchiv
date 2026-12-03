@@ -1,5 +1,18 @@
 # Local OCR: initial WP-24/25 increment
 
+## Conservative composite-page evidence
+
+Profile `page-v5` adds uncertain two/four-region hints from explicit native OCR
+heading labels and exact-white substantial interior gutters in the owned render.
+Every proposed cell requires an independent anchor; the complete partition retains
+all pixels. Faint gutter content, crossing/competing anchors, unsupported images
+and dimensions alone do not establish a split. Whole-page review validates current
+source/rules/runtime/profile provenance and complete normalized partitions before
+showing German hints. This is read-only evidence, not musical assignment, approved
+reading order or region creation. The existing editor remains the explicit saving
+route, followed by separate inspection and confirmation. See
+`region-proposal-foundation.md`; automatic partition application remains open.
+
 Explicit printed labels for composer, arranger, publisher, clef/notation,
 collection/booklet, movement/section, alternative title and printed identifier
 yield bounded observations with original text, page and OCR/text-layer method.
@@ -116,7 +129,7 @@ The isolated PDF worker extracts only text geometrically inside the clipped
 logical canvas, so outside headings cannot contaminate selected text evidence.
 Native block/paragraph/line identities preserve side-by-side headings; legacy
 word evidence retains its conservative geometric grouping fallback. Profile
-`page-v4` separates prior cache contexts, including earlier grouping/extraction
+`page-v5` separates prior cache contexts, including earlier grouping/extraction
 and incorrect rotated-canvas text bounds, and adds owned-render raster evidence.
 Native text clipping uses unrotated
 MediaBox/CropBox intersection coordinates, not displayed rotated dimensions.
@@ -194,7 +207,7 @@ bounded to 100 versions with oversize rejection rather than truncation.
 
 ## Owned raster observations and resource acceptance preparation
 
-Profile `page-v4` inspects only the owned RGB8/filter-zero PNG render, with bounded
+Profile `page-v5` inspects only the owned RGB8/filter-zero PNG render, with bounded
 streaming decoding and cancellation checkpoints. Exactly white pixels yield a
 `blank_candidate`; even a faint nonwhite pixel prevents it. Equal dimensions and
 pixel digests identify equal rendered rasters, not identical PDF bytes/pages,

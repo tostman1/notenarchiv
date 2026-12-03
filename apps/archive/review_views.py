@@ -421,8 +421,14 @@ def detail(request, file_id):
     raster_hints = []
     raster_conflicts = []
     repeated_rasters = []
+    region_hints = []
     digest_groups = {}
     for row in raster_review_rows:
+        from apps.archive.region_observations import region_boxes
+
+        boxes = region_boxes(row.evidence_row.evidence) if row.evidence_row is not None else ()
+        if boxes:
+            region_hints.append({"number": row.page + 1, "boxes": boxes})
         observation = row.observation
         if cover_instrument_hint is None and observation.page == 0:
             instrument = observation.instrument
@@ -511,6 +517,7 @@ def detail(request, file_id):
             "raster_hints": raster_hints,
             "raster_conflicts": raster_conflicts,
             "repeated_rasters": repeated_rasters,
+            "region_hints": region_hints,
             "ocr_selection": forms.OcrSelectionForm(),
             "region_split": forms.RegionSplitForm(),
             "region_merge": forms.RegionMergeForm(

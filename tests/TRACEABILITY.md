@@ -1,5 +1,43 @@
 # Implemented acceptance traceability
 
+## Conservative composite-page evidence — partial AR-19/20, SC-06
+
+`test_region_proposals.py` covers explicit native-heading anchors, bounded owned
+render gutters, complete two/four partitions and conservative abstention for faint
+content, invalid/crossing anchors and cancellation. `test_ocr.py` exercises the
+actual producer with a synthetic owned render and native TSV stub, proving cached
+`page-v5` evidence matches the normalized full-partition validator. It is not a
+native OCR accuracy test. `test_region_observations.py` rejects invalid bounds,
+overlaps, omissions, old profiles and approval claims. The actual DB/UI regression
+in `test_raster_review.py` excludes stale/partial-page evidence and verifies no
+persistent or source-byte changes. Coordinator focused result: **64 passed**
+(41.56s). Automatic partition application and private representative scan quality
+remain open; manual region acceptance does not establish those capabilities.
+
+## Bounded compound acceptance — REF-01–08 and reused REF-11–16 evidence
+
+`tests/test_compound_ingestion_acceptance.py` adds six synthetic cases: canonical
+11-page stored OCR/raster evidence through shared selection/grouping, explicit
+application of four musical spans while retaining the blank, intact original A3
+pins and immutable proposal history, stale/tampered-choice rejection, separate
+simulated inspection/confirmation with actual A3 rendering, and two-/four-region
+manual definitions with exact configured order and visible-label isolation.
+Sources, original geometry and CLEAN bytes remain unchanged; saving never approves.
+
+[compound-software-acceptance.md](../docs/compound-software-acceptance.md) maps
+each REF-01–08/11–16 to requirements and exact new/existing test oracles. Reused
+full instrumental booklet, shared-page policy, mass/movement, mixed preview and
+compound content tests are not duplicated. The mapping explicitly retains exact
+five-work/page and page-boundary region-continuation acceptance gaps, automatic
+region proposal functionality, real OCR quality, private NAS, native Windows
+writable security/packaging and physical acceptance as separate unfinished work.
+No complete WP-56, full-suite or exact-head CI claim is made.
+Focused new/group/raster/adapter/region/booklet/content verification:
+**161 passed locally in 235.54 seconds, no skips**, including all six new cases.
+Affected-file Ruff check/format checks passed; requirements structure reported
+zero errors and its five traceability tests passed. Assigned-file whitespace and
+delta inspection passed. No `docs/PROGRESS.md` update or commit was made here.
+
 ## Explicit bounded archive OCR launch — partial AR-09/11, SC-06, WP-25
 
 `tests/test_ocr_batch_services.py` adds real-database available BASE selections
