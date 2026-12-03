@@ -1,5 +1,22 @@
 # Progress record
 
+## Segmentation/integrity batch baseline — 2026-12-03
+
+The full `tests/` baseline completed with **1,902 passed, 163 skipped, 2 failed**
+in 1,916.97 s. Both failures are unchanged Windows synthetic directory-symlink
+setup errors (`WinError 1314`) in `test_source_reader.py`, before reader assertions.
+The earlier incidental `SOURCE_CHANGED` failures did not recur; this does not
+establish their cause or justify weakening verification. No full local green
+claim is made. The later latest-per-file summary correction is supplemented by
+15 focused passes and an independently executed SQLite regression.
+
+Cumulative independent review and correction delta review are clear. Full Ruff
+lint/format, Django system/migration checks and requirements consistency passed.
+Local Node/Docker/native OCR remain unavailable; exact-head Foundation, Container
+(including patched OS security pins/native smoke) and Windows CI are required.
+The candidate remains partial OCR/WP-56 software scope, not NAS, real-music quality
+or native Windows writable acceptance.
+
 ## Integrity summary correction — 2026-12-03
 
 Independent cumulative review identified revision receipts being counted as files
