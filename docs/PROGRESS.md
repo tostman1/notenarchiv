@@ -8,8 +8,9 @@ fixture's left column from 20 to 60 points puts the double-rendered gutter at
 439–973 of 1667 pixels (26.33%–58.37%). The smoke and a new geometry-only regression
 share the same image-only fixture builder. That actual PDFium render regression
 passed (1 test, 3.52s); supplied anchors establish geometry, not native OCR quality.
-No detector threshold or security/approval boundary was weakened. Exact native
-Container smoke and correction delta review remain pending.
+No detector threshold or security/approval boundary was weakened. Independent
+correction delta review confirms the P1 geometry finding resolved, with no new
+concrete finding. Exact native Container smoke remains pending.
 
 ## Explicit current partition application — implemented — 2026-12-03
 
