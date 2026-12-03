@@ -1,5 +1,16 @@
 # Progress record
 
+## Native partition fixture geometry correction — 2026-12-03
+
+Independent cumulative review found the synthetic smoke's gutter began at 19.68%
+of page width, outside the detector's unchanged 20% interior threshold. Moving the
+fixture's left column from 20 to 60 points puts the double-rendered gutter at
+439–973 of 1667 pixels (26.33%–58.37%). The smoke and a new geometry-only regression
+share the same image-only fixture builder. That actual PDFium render regression
+passed (1 test, 3.52s); supplied anchors establish geometry, not native OCR quality.
+No detector threshold or security/approval boundary was weakened. Exact native
+Container smoke and correction delta review remain pending.
+
 ## Explicit current partition application — implemented — 2026-12-03
 
 The separate CSRF-protected action now saves all current two/four proposed regions
