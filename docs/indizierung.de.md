@@ -29,4 +29,18 @@ Hintergrunddienst ergänzt. Vor echten Noten sind NAS-Rechte und Backup zu prüf
 
 RAW wird nie verändert. Kopien liegen zunächst getrennt in CLEAN/_Ungeprueft.
 Defekte/unsichere Quellen werden gemeldet; fehlende RAW-Dateien löschen keine
-historischen Kopien. Die vollständige Integritätsprüfung bleibt bis WP-27 deaktiviert.
+historischen Kopien.
+
+## Vollständige Hashprüfung
+
+Der neue Entwicklungsstand enthält auf der Indexseite **Veröffentlichte Dateien
+vollständig prüfen**. Die Prüfung läuft als eigener Auftrag und liest sämtliche
+Bytes veröffentlichter CLEAN-/PROCESSED-Dateien, auch bei unveränderter Größe.
+Sie meldet geprüfte, fehlende, abweichende, nicht sicher lesbare und inzwischen
+veraltete Ergebnisse. Sie repariert keine Dateien und verändert weder Freigaben
+noch Zuordnungen oder Verfügbarkeit. Abgebrochene Prüfungen zeigen nur bereits
+abgeschlossene Teilergebnisse; spätere Dateiveränderungen erfordern einen neuen Lauf.
+Für einen einzelnen Quellordner steht `check_archive_integrity --folder ORDNER`
+bereit; die Auswahl umfasst genau diesen Ordner, nicht seine Unterordner.
+Dieser Entwicklungsstand benötigt noch die gemeinsame Review und CI-Verifikation;
+die manuelle NAS-Abnahme bleibt separat. Details: `docs/archive-integrity.md`.
