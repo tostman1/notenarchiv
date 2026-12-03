@@ -15,7 +15,13 @@ This checklist does not authorize a deployment or access to real archive data.
    application SHA, Tesseract/language package versions and runtime fingerprint.
    Verify actual OCR on scans, text-only and mixed text layers, small headings,
    Roman/combined parts and numbered multi-work pages. A successful smoke test is
-   not a representative quality study.
+    not a representative quality study.
+
+   The native synthetic smoke also checks an image-only two-column sheet with
+   explicit `Title:` headings and a white gutter: current `page-v5` evidence must
+   retain two full-cover uncertain region candidates. This is a narrow generated
+   fixture oracle, not general booklet segmentation quality. Measure the additional
+   raster occupancy scan and cancellation latency independently on the DS224+.
 3. **Authorized private DS224+ acceptance:** retain actual PDFs, OCR text, member
    data and per-document results locally. No upload to agents, Git or CI. Record
    approved build/image and local evidence location without private content.

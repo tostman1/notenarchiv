@@ -1,5 +1,14 @@
 # Progress record
 
+## Native partition smoke preparation — implemented, execution pending — 2026-12-03
+
+Extended the existing container-only synthetic native OCR smoke with an image-only
+two-column sheet. Explicit heading anchors plus a white gutter must produce two
+current full-cover region hints; text-layer assistance is forbidden in this oracle.
+Ruff lint/format and Python compilation passed locally. Docker/Tesseract execution
+is not claimed here and remains required in exact candidate Container CI. WP-28
+preparation records its narrow quality scope and additional raster-scan measurement.
+
 ## Exact compound content density oracles — implemented — 2026-12-03
 
 Added two synthetic service/rendering acceptance cases: five independently

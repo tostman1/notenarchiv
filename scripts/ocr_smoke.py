@@ -91,6 +91,30 @@ def main():
         raise RuntimeError("Synthetic repeated-render identity smoke failed")
     if repeated["cache_key"] != result["cache_key"]:
         raise RuntimeError("Synthetic repeated-render cache closure failed")
+    # Actual native OCR must supply independent explicit heading anchors before
+    # a white gutter can yield a partition; size alone never supplies evidence.
+    partition = io.BytesIO()
+    partition_canvas = Canvas(partition, pagesize=(600, 300))
+    for left, title in ((20, "Title: March"), (350, "Title: Polka")):
+        partition_canvas.setFont("Helvetica", 18)
+        partition_canvas.drawString(left, 250, title)
+        partition_canvas.setFont("Helvetica", 14)
+        for bottom in (180, 110, 40):
+            partition_canvas.drawString(left, bottom, "Synthetic music")
+    partition_canvas.save()
+    partition_image = engine.processor.render(partition.getvalue(), 0, dpi=200)
+    partition_scan = io.BytesIO()
+    partition_scan_canvas = Canvas(partition_scan, pagesize=(600, 300))
+    partition_scan_canvas.drawImage(ImageReader(io.BytesIO(partition_image)), 0, 0, width=600, height=300)
+    partition_scan_canvas.save()
+    partition_result = engine.recognize_page(partition_scan.getvalue(), page=0, rules="synthetic-smoke-v1")
+    from apps.archive.region_observations import region_boxes
+
+    boxes = region_boxes(partition_result)
+    if partition_result["text_layer"] or len(boxes) != 2:
+        raise RuntimeError("Synthetic native explicit-heading partition smoke failed")
+    if boxes[0][0] != 0 or boxes[1][2] != 1 or boxes[0][2] != boxes[1][0]:
+        raise RuntimeError("Synthetic native partition full-cover smoke failed")
     # Only synthetic aggregate timing is printed; it is not NAS throughput or
     # per-page peak-memory acceptance, and no extracted text enters the log.
     elapsed = time.monotonic() - started
