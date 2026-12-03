@@ -52,6 +52,17 @@ and no assignment or approval mutation from reanalysis. Blank/raster-duplicate
 suggestions never omit/delete pages; equal raster hashes do not prove equal PDF
 bytes or edition identity. White pixels plus OCR/text disagreement remain uncertain.
 
+For the separate published-file integrity job, measure full-byte read throughput,
+worker RSS and cancellation latency over the largest supported synthetic files
+and a representative file count. Record queue delay alongside OCR, rather than
+assuming concurrent heavy processing. Include a same-size changed-byte fixture,
+missing/unsafe files, metadata changes during hashing and restart after partial
+results. Verify that the job writes only local result metadata and does not repair
+files, change approval/availability or write to RAW. Its 10,000-file selection cap,
+100 MiB per-file ceiling and reader deadline are bounds, not NAS performance
+measurements; see `archive-integrity.md`. Keep relational/history validation and
+RAW reindexing results distinct from published-byte verification.
+
 Use manual cases MA-016/018/021–024/052 in `MANUAL_ACCEPTANCE_TESTS.md`; record each
 open software step separately. Final pass/fail criteria for real throughput and
 acceptable recognition quality require owner review of the measured results,

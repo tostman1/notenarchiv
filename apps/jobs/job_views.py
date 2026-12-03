@@ -50,6 +50,20 @@ def job_detail(request, job_id):
     history = list(job.history.order_by("-number")[:20])
     for entry in history:
         describe(entry)
+    integrity = None
+    if job.kind == Job.Kind.INTEGRITY_CHECK:
+        from collections import Counter
+
+        from apps.archive.integrity_services import latest_results
+
+        counts = Counter(result.get("state", "STALE") for result in latest_results(job))
+        integrity = {
+            "verified": counts["VERIFIED"],
+            "missing": counts["MISSING"],
+            "changed": counts["CHANGED"],
+            "unreadable": counts["UNSAFE_OR_UNREADABLE"],
+            "stale": counts["STALE"],
+        }
     return render(
         request,
         "jobs/detail.html",
@@ -57,6 +71,7 @@ def job_detail(request, job_id):
             "job": describe(job),
             "history": history,
             "worker_available": worker_is_healthy(),
+            "integrity": integrity,
         },
     )
 

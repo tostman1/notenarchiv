@@ -16,3 +16,6 @@ class ArchiveConfig(AppConfig):
         from apps.archive.ocr_services import register as register_ocr
 
         register_ocr()
+        from apps.archive.integrity_services import register as register_integrity
+
+        register_integrity()

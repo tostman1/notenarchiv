@@ -1,5 +1,22 @@
 # Implemented acceptance traceability
 
+## Explicit group application — partial AR-19/20/21/22/25, SC-05/06, WP-56
+
+`tests/test_group_proposal_application.py` covers per-group authenticated,
+CSRF-protected explicit edition/revision authoring; exact original page order,
+upright logical/source pins and no assignment, inspection or confirmation writes.
+A preceding nonpresentable blank group cannot offset the selected valid group's
+fingerprint. Blank, unidentified, compound/ambiguous, part-conflicting and
+raster/text-conflicting groups cannot materialize automatically; combined parts
+remain one intact group. Stale file/source revisions, source identity, rules,
+runtime/profile, changed/new immutable OCR rows, edition revision and bytes,
+tampered fingerprints and replay reject without orphan logicals or references.
+Post-byte-read evidence/health/receipt/edition changes are rechecked under the
+writer boundary; instrumentation asserts no added atomic block during hashing.
+A failure on the second content reference rolls back the complete application.
+Whole-page/raster/compound-adapter regressions remain separate evidence. No full
+WP-56 completion, native OCR quality or private NAS acceptance is implied.
+
 ## Unknown explicit printed-title hints — partial AR-19/25, SC-06
 
 `tests/test_printed_titles.py` covers the separate identity-free observation

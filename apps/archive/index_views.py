@@ -17,6 +17,7 @@ from apps.archive.batch_review import selection
 from apps.archive.index_forms import IndexSelection
 from apps.archive.index_presentation import CANDIDATES, ERRORS, REVIEW, STATES, json_published, review_files
 from apps.archive.indexing import queue_index
+from apps.archive.integrity_services import request as request_integrity
 from apps.jobs.presentation import describe
 from apps.jobs.services.queue import worker_is_healthy
 
@@ -56,16 +57,21 @@ def overview(request):
 @login_required
 @require_POST
 def start(request):
-    form = IndexSelection(request.POST)
+    from apps.archive.index_forms import IntegritySelection
+
+    form = (
+        IntegritySelection(request.POST) if request.POST.get("action") == "integrity" else IndexSelection(request.POST)
+    )
     if form.is_valid():
         try:
-            job = queue_index(form.cleaned_data["folder"], request_ocr=form.cleaned_data["request_ocr"])
+            if request.POST.get("action") == "integrity":
+                job = request_integrity(form.cleaned_data["folder"])
+            else:
+                job = queue_index(form.cleaned_data["folder"], request_ocr=form.cleaned_data["request_ocr"])
         except (ValueError, ValidationError):
             form.add_error(None, _("Die Auswahl überschneidet sich mit einem laufenden oder ungeklärten Auftrag."))
         else:
-            messages.info(
-                request, _("Indizierung beauftragt. Dies ist keine Freigabe; bitte jede neue Version prüfen.")
-            )
+            messages.info(request, _("Prüfung beauftragt. Dies ist keine Freigabe; bitte neue Versionen prüfen."))
             return redirect("job_detail", job_id=job.pk)
     return render(request, "archive/index_start.html", {"form": form}, status=400)
 

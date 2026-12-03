@@ -1,5 +1,123 @@
 # Progress record
 
+## PR-113 synthetic corruption fixture correction — 2026-12-03
+
+Exact candidate `c4fed396` failed Foundation in run `47088870202`: **2034 passed,
+33 skipped, 1 failed**. The sole failure attempted to mutate a correctly
+read-only published synthetic CLEAN fixture. The test now temporarily enables
+owner-write only for that fixture and restores/asserts its original mode before
+checking changed bytes. Production permissions and all integrity assertions are
+unchanged; independent delta review is clear. Local focused checks: **18 passed,
+16 POSIX-skipped**, affected Ruff lint/format and diff checks passed.
+Container (including patched OS vulnerability scan/native smoke) and Windows
+passed on the earlier candidate; they are not verification of this new candidate.
+Exact updated PR and post-merge Main CI remain mandatory; no green Main claim.
+
+## Segmentation/integrity batch baseline — 2026-12-03
+
+The full `tests/` baseline completed with **1,902 passed, 163 skipped, 2 failed**
+in 1,916.97 s. Both failures are unchanged Windows synthetic directory-symlink
+setup errors (`WinError 1314`) in `test_source_reader.py`, before reader assertions.
+The earlier incidental `SOURCE_CHANGED` failures did not recur; this does not
+establish their cause or justify weakening verification. No full local green
+claim is made. The later latest-per-file summary correction is supplemented by
+15 focused passes and an independently executed SQLite regression.
+
+Cumulative independent review and correction delta review are clear. Full Ruff
+lint/format, Django system/migration checks and requirements consistency passed.
+Local Node/Docker/native OCR remain unavailable; exact-head Foundation, Container
+(including patched OS security pins/native smoke) and Windows CI are required.
+The candidate remains partial OCR/WP-56 software scope, not NAS, real-music quality
+or native Windows writable acceptance.
+
+## Integrity summary correction — 2026-12-03
+
+Independent cumulative review identified revision receipts being counted as files
+and truncated at the file-selection limit. The correction selects the latest
+completed receipt per file in SQLite before streaming the summary; historical
+receipts remain intact. A resumed revision and a later missing-file receipt are
+covered without silent truncation. Focused integrity checks: **15 passed**
+(19.60 s); affected Ruff lint/format passed. Independent delta review is clear
+and independently exercised the SQLite regression (**1 passed**, 22.50 s).
+The ongoing full baseline does not itself cover this later correction. Exact
+candidate Container/Foundation/Windows and post-merge Main gates remain required;
+the previous Main Container security failure is not yet cleared.
+
+## Explicit automatic-group application — 2026-12-03
+
+The pending integration batch now exposes eligible recognized continuation
+groups as an explicit, acknowledged choice of content edition. GET and POST
+share selection and fingerprints of immutable OCR rows, rules/runtime/profile,
+source/file revisions and group context. Application creates only unconfirmed
+upright original-page sequences. Locked database rechecks precede logical-page
+creation; source hashing remains outside the write transaction. Blank, conflict
+and compound/ambiguous groups retain the manual intact-source workflow.
+
+Implementer verification: **105 focused tests passed**. Coordinator combined
+group/integrity/whole-page/raster/adapter/container-pin checks: **120 passed**
+(67.88 s). Full Ruff lint/format (**455 files**), Django system check,
+no-migration check and requirement consistency (**119 definitions, 61 aliases,
+zero errors**) passed. Independent cumulative review and a new combined local
+regression run are in progress. No exact-head CI or complete WP-56 acceptance
+is claimed; the earlier Windows snapshot failures remain unresolved.
+
+## Main security scan correction — 2026-12-03
+
+Exact post-merge Main run `47062195370` at `3b9641ce621ec3922315f20f4cdee6fc2281016b`
+failed Container security scanning; Foundation and Windows succeeded. Seven HIGH
+findings affect inherited BusyBox and OpenSSL packages (CVE-2026-140044,
+CVE-2026-107494 and CVE-2026-124709). Main is **not** verified green.
+Alpine v3.24 package records confirm BusyBox `1.37.0-r32` (including binsh and
+ssl_client) and OpenSSL libraries `3.5.10-r0` as available fixed versions.
+The shared Docker base stage now pins those updates, retaining Kerberos fixes,
+the immutable upstream image and all vulnerability/secret scan gates. Local
+Docker execution is unavailable; a static pin contract is not an image scan.
+Exact candidate and subsequent Main container verification remain required.
+
+## Segmentation application and integrity batch — 2026-12-03
+
+PR #112 was merged only after exact candidate `523f43eb` completed Foundation,
+Container and Windows checks. Main is `3b9641ce621ec3922315f20f4cdee6fc2281016b`;
+exact post-merge run `47062195370` completed with the Container security failure
+recorded above. Foundation and Windows succeeded; Main is not verified green.
+
+On `feat/segmentation-proposal-application`, the read-only published-file full-hash
+job, CLI, authenticated launch and aggregate result UI are implemented. Checks
+stream bounded bytes, fence durable revision results and never alter approval,
+assignments or file availability. Focused integrity/index UI verification:
+**19 passed** (19.19 s); Django system check passed and no migrations detected.
+Job UI/lifecycle/SQLite recovery regression checks: **27 passed, 2 skipped**
+(87.01 s; server OCR recovery is unavailable locally). Affected Ruff passed.
+This is not completed WP-27 acceptance or combined/exact-head batch verification.
+
+The full local regression run collected at checkpoint `c6b19fd` completed with
+**1868 passed, 163 skipped, 5 failed** (1870.13 s). Two failures are the unchanged
+Windows directory-symlink privilege errors in `test_source_reader.py`. Three
+content-publication integrity failures occurred in compound-content acceptance,
+content confirmation and content preferences. An unchanged focused rerun of
+those three files passed **12 tests** (42.08 s); their full-run failure cause is
+not established. Neither the focused rerun nor the platform limitations make
+the full suite green. Combined independent review and exact candidate CI remain
+required, including the patched container packages.
+
+A six-file combined content/edition run reproduced three failures at different
+tests (**28 passed, 3 failed**, 86.70 s). Temporary in-process diagnostics, with
+no repository changes or validation bypass, identified `SOURCE_CHANGED` from
+the Windows snapshot boundary, rather than model validation or a hash mismatch,
+for incidental failures. Subsequent instrumented runs passed 13, 18 and finally
+all 31 combined tests; observed metadata changes in the last run were the tests'
+intentional content mutations. The incidental handle-fingerprint change has not
+yet been captured, so its underlying cause remains unresolved. No retries,
+fingerprint relaxation or approval bypass have been added to production code.
+Automatic group application is concurrently delegated; cumulative review and
+integration gates remain outstanding. See `docs/archive-integrity.md`.
+
+The server integration fixture now exercises the actual queued integrity worker
+over published bytes, then changes a CLEAN byte without changing its length and
+requires a `CHANGED` result without repair, approval or RAW mutation. Local
+integrity/index tests: **17 passed, 16 skipped** (15.76 s); the new POSIX worker
+scenario is skipped locally and must execute in Linux CI. Affected Ruff passed.
+
 ## Printed-title combined regression result — 2026-12-01
 
 The full local `uv run pytest tests/ -q --tb=short` completed for the unchanged

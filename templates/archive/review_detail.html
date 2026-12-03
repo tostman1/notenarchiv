@@ -63,7 +63,7 @@
 {% endif %}
 {% if automatic_groups %}
 <details><summary>{% translate "Automatische Seiten- und Fortsetzungsvorschläge" %}</summary>
-<p>{% translate "Unsichere Vorschläge aus zusammenhängend analysierten Originalseiten. Fehlende Überschriften beweisen keine Fortsetzung. Es werden keine Regionen, Zuordnungen oder Freigaben gespeichert; die Originalfolge bleibt unverändert." %}</p>
+<p>{% translate "Unsichere Vorschläge aus zusammenhängend analysierten Originalseiten. Fehlende Überschriften beweisen keine Fortsetzung. Die Anzeige speichert nichts; die Originalfolge bleibt unverändert. Nur ausdrücklich gewählte Gruppen werden als unbestätigte Originalseitenfolge gespeichert, niemals automatisch zugeordnet oder freigegeben." %}</p>
 <ul>{% for group in automatic_groups %}<li>
 {% translate "Seiten" %}: {% for page in group.pages %}{{ page|add:"1" }}{% if not forloop.last %}, {% endif %}{% endfor %}
 {% if group.work_id %} · {% translate "Werk-ID" %}: {{ group.work_id }}{% endif %}
@@ -72,6 +72,13 @@
  · {% translate "Unsicher – musikalisch prüfen" %}
 {% if group.conflict %}<br><strong>{% translate "Widersprüchlicher oder mehrstimmiger Kontext – nicht automatisch vereinigt" %}</strong>{% endif %}
 {% for reason in group.reasons %}<br>{{ reason }}{% endfor %}
+{% if group.content_form %}
+<form method="post">{% csrf_token %}<input type="hidden" name="action" value="group_content">
+<p>{% translate "Inhaltsausgabe und aktuelle Revision ausdrücklich wählen. Alle Gruppenseiten bleiben vollständig, aufrecht und in Originalreihenfolge; keine Werk- oder Stimmenzuordnung aus OCR. Veraltete Vorschläge werden abgewiesen." %}</p>
+{{ group.content_form.as_p }}
+<button>{% translate "Gruppe als unbestätigten Inhaltsvorschlag speichern" %}</button>
+</form>
+{% else %}<p>{% translate "Diese Gruppe ist nicht automatisch übernehmbar. Originalseiten weiterhin manuell auswählen; nichts wird ausgelassen oder geteilt." %}</p>{% endif %}
 </li>{% endfor %}</ul>
 </details>
 {% endif %}

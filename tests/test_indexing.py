@@ -158,6 +158,51 @@ def test_requested_ocr_is_queued_after_new_publication_not_unchanged_reindex(ind
     )
 
 
+def test_full_integrity_job_hashes_published_bytes_without_repair(indexed_installation):
+    installation = indexed_installation
+    selected = installation.root / "raw" / "Selected"
+    selected.mkdir()
+    (selected / "synthetic.pdf").write_bytes(synthetic_pdf())
+    before = raw_snapshot(installation.root / "raw")
+    enqueue(installation, "Selected")
+    installation.worker()
+
+    def check(expected):
+        job = (
+            installation.run("manage.py", "check_archive_integrity", "--folder", "Selected")
+            .stdout.strip()
+            .splitlines()[-1]
+        )
+        installation.worker()
+        query(
+            installation,
+            "from apps.archive import models as m\nfrom apps.jobs.models import Job\n"
+            "job=Job.objects.get(pk=data['job']); assert job.status=='SUCCEEDED',(job.status,job.error_code)\n"
+            "assert job.operations.count()==1\n"
+            f"assert job.operations.get().result['state']=={expected!r}\n"
+            "file=m.ArchiveFile.objects.get(); assert file.review_state=='PENDING'\n"
+            "assert file.publication_state=='AVAILABLE' and not file.assignments.exists()\n"
+            "assert not m.ArchiveFile.objects.usable().exists()\n",
+            job,
+        )
+
+    check("VERIFIED")
+    copy = next((installation.root / "clean" / "_Ungeprueft").rglob("*.pdf"))
+    original = copy.read_bytes()
+    changed = bytes([original[0] ^ 1]) + original[1:]
+    original_mode = copy.stat().st_mode & 0o7777
+    # Simulate external corruption of this owned synthetic fixture only.
+    try:
+        copy.chmod(original_mode | 0o200)
+        copy.write_bytes(changed)
+    finally:
+        copy.chmod(original_mode)
+    assert copy.stat().st_mode & 0o7777 == original_mode
+    check("CHANGED")
+    assert copy.read_bytes() == changed
+    assert raw_snapshot(installation.root / "raw") == before
+
+
 @pytest.mark.parametrize("state", ["MISSING", "CORRUPT"])
 def test_index_records_unavailable_clean_without_replacing_publication(indexed_installation, state):
     installation = indexed_installation

@@ -59,6 +59,33 @@ def detail(request, file_id):
     failed_form, status = None, 200
     if request.method == "POST":
         action = request.POST.get("action")
+        if action == "group_content":
+            from apps.archive.group_proposal_services import apply_group
+
+            form = forms.GroupContentForm(request.POST)
+            try:
+                if not form.is_valid():
+                    raise ValidationError("Invalid explicit group proposal.")
+                values = form.cleaned_data
+                apply_group(
+                    file.pk,
+                    fingerprint=values["fingerprint"],
+                    edition_id=values["edition"].pk,
+                    expected_edition_number=values["expected_edition_number"],
+                    expected_file_revision=values["expected_file_revision"],
+                    source_version_id=values["source_version_id"],
+                )
+            except (ValidationError, DatabaseError, ValueError, OSError, Http404):
+                messages.error(
+                    request,
+                    _("Gruppenvorschlag nicht gespeichert. Prüfseite neu laden; OCR, Ausgabe und Quellstand prüfen."),
+                )
+            else:
+                messages.success(
+                    request,
+                    _("Gruppenseiten als unbestätigte Originalfolge gespeichert – keine Inspektion oder Freigabe."),
+                )
+            return redirect("archive_review_detail", file_id=file.pk)
         if action == "content_edition_create":
             from apps.archive.region_sequence_services import create_content_edition
 
@@ -427,17 +454,22 @@ def detail(request, file_id):
                     "pages": [{"page": number - 1, "number": number} for number in sorted(set(numbers))[:50]],
                 }
             )
-    from apps.archive.continuation_proposals import propose_groups
+    from apps.archive.group_proposal_services import group_choices
 
-    group_run = []
-    for row in raster_review_rows:
-        if group_run and row.page != group_run[-1].page + 1:
-            automatic_groups.extend(_presented_groups(propose_groups(group_run), group_reasons))
-            group_run = []
-        group_run.append(row.observation)
-    if group_run:
-        automatic_groups.extend(_presented_groups(propose_groups(group_run), group_reasons))
-    automatic_groups = automatic_groups[:50]
+    for index, (group, fingerprint) in enumerate(group_choices(file, raster_review_rows)):
+        if index >= 50:
+            break
+        presented = _presented_groups([group], group_reasons)[0]
+        if fingerprint:
+            presented["content_form"] = forms.GroupContentForm(
+                initial={
+                    "fingerprint": fingerprint,
+                    "expected_file_revision": file.revision,
+                    "source_version_id": file.source_version_id,
+                },
+                auto_id=f"group_{index}_%s",
+            )
+        automatic_groups.append(presented)
     from apps.archive.content_preview_services import proposal_context
     from apps.archive.models import ContentEditionRevision
 
