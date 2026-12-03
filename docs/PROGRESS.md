@@ -10,7 +10,11 @@ provenance and active-job deduplication. Confirmed history and source bytes rema
 unchanged. Focused launch/index UI checks: **28 passed**; preceding OCR-service
 checks: **32 passed, 1 POSIX-only skip**. Independent cumulative review is clear.
 Full Ruff lint/format (455 files), Django system and migration checks passed.
-Combined tests are running; archive-launch exact CI remains pending. No phase
+Combined tests completed: **1915 passed, 163 skipped, 2 failed** (1960.01 s).
+Both failures are unchanged Windows directory-symlink fixture setup failures
+(`WinError 1314` in `tests/test_source_reader.py`), before reader assertions.
+No integrity-check bypass or test weakening was introduced; local Node/Docker/
+Tesseract execution remains unavailable. Archive-launch exact CI remains pending. No phase
 completion or private acceptance claim is made. Verified Main remains `c1890ac`
 (run `47097339701`).
 
