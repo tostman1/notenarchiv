@@ -1,5 +1,17 @@
 # Progress record
 
+## Composite evidence baseline regression — completed with local limits — 2026-12-03
+
+The full `uv run pytest tests/ -q --tb=short` baseline for composite-page evidence
+completed with **1977 passed, 163 skipped, 2 failed** (1982.14s). Both failures are
+the unchanged synthetic directory-symlink setup cases in `test_source_reader.py`
+(lines 77 and 221): Windows `WinError 1314` occurs before reader assertions because
+this local account lacks symlink creation privilege. No integrity/security checks
+were relaxed. This is not a fully green local suite; required Linux/container and
+Windows shared-runtime CI remain pending. Browser/native OCR execution is not
+claimed locally. Subsequent explicit region-application work is not covered by
+this collected baseline and requires its own focused verification and review.
+
 ## Compound acceptance and region evidence — in progress — 2026-12-03
 
 Completed six synthetic ingestion cases for canonical eleven-page grouping,
