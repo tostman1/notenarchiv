@@ -1,5 +1,16 @@
 # Progress record
 
+## Composite partition batch integrated; Main verification pending — 2026-12-03
+
+PR #116 exact candidate `6420d662f6e4335570ec0e891dcf4c9a16091e6b` passed
+Foundation, Container (security and actual native synthetic OCR) and Windows
+shared-runtime CI. Independent cumulative and correction review have no unresolved
+concrete findings. It merged as Main `8cc5bbaa9391d0828c2ed39ea0991ca565604b1d`.
+The exact post-merge wait is running; PR success is not Main success. This establishes
+native feasibility of the corrected explicit-heading partition fixture, not real
+music segmentation quality or DS224+ resource acceptance. Full OCR/WP-56 completion
+is not declared; existing separate physical/private/native-Windows gates remain.
+
 ## Native partition fixture geometry correction — 2026-12-03
 
 Independent cumulative review found the synthetic smoke's gutter began at 19.68%
