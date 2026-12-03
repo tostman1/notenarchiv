@@ -59,6 +59,32 @@ def detail(request, file_id):
     failed_form, status = None, 200
     if request.method == "POST":
         action = request.POST.get("action")
+        if action == "region_proposal":
+            from apps.archive.region_proposal_services import apply_regions
+
+            form = forms.RegionProposalForm(request.POST)
+            try:
+                if not form.is_valid():
+                    raise ValidationError("Explicit visual boundary acknowledgement is required.")
+                values = form.cleaned_data
+                apply_regions(
+                    file.pk,
+                    page=values["page"] - 1,
+                    fingerprint=values["fingerprint"],
+                    expected_file_revision=values["expected_file_revision"],
+                    source_version_id=values["source_version_id"],
+                )
+            except (ValidationError, DatabaseError, ValueError, OSError, Http404):
+                messages.error(request, _("Regionsvorschläge nicht gespeichert. Neu laden und Quellstand prüfen."))
+            else:
+                messages.success(
+                    request,
+                    _(
+                        "Unbestätigte Regionen gespeichert. "
+                        "Reihenfolge, Zuordnung, Inspektion und Freigabe separat festlegen."
+                    ),
+                )
+            return redirect("archive_review_detail", file_id=file.pk)
         if action == "group_content":
             from apps.archive.group_proposal_services import apply_group
 
@@ -418,11 +444,34 @@ def detail(request, file_id):
     automatic_groups = []
     cover_instrument_hint = None
     raster_review_rows = selected_rows(file)
+    from apps.archive.region_proposal_services import region_choices
+
+    region_application_choices = [
+        {
+            "number": page + 1,
+            "form": forms.RegionProposalForm(
+                initial={
+                    "page": page + 1,
+                    "fingerprint": fingerprint,
+                    "expected_file_revision": file.revision,
+                    "source_version_id": file.source_version_id,
+                },
+                auto_id=f"region_hint_{page}_%s",
+            ),
+        }
+        for page, boxes, fingerprint in region_choices(file, raster_review_rows)
+    ]
     raster_hints = []
     raster_conflicts = []
     repeated_rasters = []
+    region_hints = []
     digest_groups = {}
     for row in raster_review_rows:
+        from apps.archive.region_observations import region_boxes
+
+        boxes = region_boxes(row.evidence_row.evidence) if row.evidence_row is not None else ()
+        if boxes:
+            region_hints.append({"number": row.page + 1, "boxes": boxes})
         observation = row.observation
         if cover_instrument_hint is None and observation.page == 0:
             instrument = observation.instrument
@@ -511,6 +560,8 @@ def detail(request, file_id):
             "raster_hints": raster_hints,
             "raster_conflicts": raster_conflicts,
             "repeated_rasters": repeated_rasters,
+            "region_hints": region_hints,
+            "region_application_choices": region_application_choices,
             "ocr_selection": forms.OcrSelectionForm(),
             "region_split": forms.RegionSplitForm(),
             "region_merge": forms.RegionMergeForm(

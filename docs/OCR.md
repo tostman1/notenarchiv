@@ -1,5 +1,28 @@
 # Local OCR: initial WP-24/25 increment
 
+## Conservative composite-page evidence
+
+Profile `page-v5` adds uncertain two/four-region hints from explicit native OCR
+heading labels and exact-white substantial interior gutters in the owned render.
+Every proposed cell requires an independent anchor; the complete partition retains
+all pixels. Faint gutter content, crossing/competing anchors, unsupported images
+and dimensions alone do not establish a split. Whole-page review validates current
+source/rules/runtime/profile provenance and complete normalized partitions before
+showing German hints. GET remains read-only. When inspected original geometry is
+available, a separate authenticated, CSRF-protected POST requires an unchecked
+visual-boundary acknowledgement and saves all two/four cells as unconfirmed
+PageRegion revisions. An opaque fingerprint pins the immutable selected OCR row
+and its complete digest, exact file/source/receipt closure, original geometry and
+boxes. CLEAN snapshot bytes are verified outside the SQLite writer; database-only
+authorization and the same current whole-page selection are rechecked under its
+lock. Stale inputs or late failures roll back every new region. No musical
+sequence, assignment, inspection, approval, omission or reading order is created.
+Original/manual regions and history remain intact. The existing editor and intact
+original-page workflow remain alternatives; musical ordering, inspection and
+confirmation are separate explicit steps. See `region-proposal-foundation.md`.
+This closes explicit application only, not general automatic segmentation or
+full WP-56 acceptance.
+
 Explicit printed labels for composer, arranger, publisher, clef/notation,
 collection/booklet, movement/section, alternative title and printed identifier
 yield bounded observations with original text, page and OCR/text-layer method.
@@ -116,7 +139,7 @@ The isolated PDF worker extracts only text geometrically inside the clipped
 logical canvas, so outside headings cannot contaminate selected text evidence.
 Native block/paragraph/line identities preserve side-by-side headings; legacy
 word evidence retains its conservative geometric grouping fallback. Profile
-`page-v4` separates prior cache contexts, including earlier grouping/extraction
+`page-v5` separates prior cache contexts, including earlier grouping/extraction
 and incorrect rotated-canvas text bounds, and adds owned-render raster evidence.
 Native text clipping uses unrotated
 MediaBox/CropBox intersection coordinates, not displayed rotated dimensions.
@@ -129,8 +152,9 @@ image through an authenticated, no-store endpoint that verifies the publication
 and source hash again. Image rendering shares the bounded preview process lock;
 foreign-version evidence cannot be read through another source's URL. OCR word
 confidence describes recognition, not musical approval. Independent multiple-work
-proposals, complete booklet continuation analysis and graphical segmentation
-remain subsequent increments, not delivered WP-26/56 acceptance.
+observations, conservative continuations and graphical segmentation now have
+separate synthetic coverage; representative booklet recognition accuracy is not
+established by these contracts.
 The subsequent region-editor batch adds explicit **unconfirmed** rectangle saves
 from the same source viewer. These are separate from transient OCR selections:
 the archivist deliberately saves a new stable region, or loads a saved region
@@ -143,11 +167,13 @@ disabled during PDF initialization/rendering. Saving never creates musical
 assignments, inspection, confirmation, logical editions or new export eligibility.
 Prior region revisions and historical logical-page pins remain unchanged.
 Manual reordering, merging, sequence preview and separate musical confirmation
-were integrated in subsequent editor increments. Automatic region boundaries and
-complete compound recognition remain open WP-56 scope; proposals never substitute
-for those explicit revision/inspection/confirmation workflows.
+were integrated in subsequent editor increments. Conservative automatic boundaries
+and explicit unconfirmed application supplement them; comprehensive compound
+recognition accuracy remains unverified. Proposals never substitute for explicit
+revision/inspection/confirmation workflows.
 
-WP-27 integrity and WP-28 representative DS224+ measurements remain separate.
+WP-27 published-byte integrity is a separate implemented read-only workflow;
+WP-28 representative DS224+ measurements remain independently gated.
 The German manual plan must not infer recognition accuracy from synthetic tests.
 
 ## Conservative automatic page grouping (in progress)
@@ -194,7 +220,7 @@ bounded to 100 versions with oversize rejection rather than truncation.
 
 ## Owned raster observations and resource acceptance preparation
 
-Profile `page-v4` inspects only the owned RGB8/filter-zero PNG render, with bounded
+Profile `page-v5` inspects only the owned RGB8/filter-zero PNG render, with bounded
 streaming decoding and cancellation checkpoints. Exactly white pixels yield a
 `blank_candidate`; even a faint nonwhite pixel prevents it. Equal dimensions and
 pixel digests identify equal rendered rasters, not identical PDF bytes/pages,

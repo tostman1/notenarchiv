@@ -9,6 +9,25 @@ from reportlab.pdfgen.canvas import Canvas
 from core.ocr import Engine, Profile
 
 
+def partition_fixture(processor):
+    """Image-only columns with an interior gutter inside detector bounds."""
+    partition = io.BytesIO()
+    canvas = Canvas(partition, pagesize=(600, 300))
+    for left, title in ((60, "Title: March"), (350, "Title: Polka")):
+        canvas.setFont("Helvetica", 18)
+        canvas.drawString(left, 250, title)
+        canvas.setFont("Helvetica", 14)
+        for bottom in (180, 110, 40):
+            canvas.drawString(left, bottom, "Synthetic music")
+    canvas.save()
+    image = processor.render(partition.getvalue(), 0, dpi=200)
+    scanned = io.BytesIO()
+    canvas = Canvas(scanned, pagesize=(600, 300))
+    canvas.drawImage(ImageReader(io.BytesIO(image)), 0, 0, width=600, height=300)
+    canvas.save()
+    return scanned.getvalue()
+
+
 def main():
     started = time.monotonic()
     stream = io.BytesIO()
@@ -91,6 +110,16 @@ def main():
         raise RuntimeError("Synthetic repeated-render identity smoke failed")
     if repeated["cache_key"] != result["cache_key"]:
         raise RuntimeError("Synthetic repeated-render cache closure failed")
+    # Actual native OCR must supply independent explicit heading anchors before
+    # a white gutter can yield a partition; size alone never supplies evidence.
+    partition_result = engine.recognize_page(partition_fixture(engine.processor), page=0, rules="synthetic-smoke-v1")
+    from apps.archive.region_observations import region_boxes
+
+    boxes = region_boxes(partition_result)
+    if partition_result["text_layer"] or len(boxes) != 2:
+        raise RuntimeError("Synthetic native explicit-heading partition smoke failed")
+    if boxes[0][0] != 0 or boxes[1][2] != 1 or boxes[0][2] != boxes[1][0]:
+        raise RuntimeError("Synthetic native partition full-cover smoke failed")
     # Only synthetic aggregate timing is printed; it is not NAS throughput or
     # per-page peak-memory acceptance, and no extracted text enters the log.
     elapsed = time.monotonic() - started

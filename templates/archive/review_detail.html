@@ -49,6 +49,21 @@
 <details><summary>{% translate "Neue musikalische Inhaltsausgabe anlegen" %}</summary>
 <p>{% translate "Vorhandene Ausgaben zuerst prüfen. Eine neue Ausgabe ist eine eigenständige Identität; gleiche Titel werden nicht zusammengeführt. Das Anlegen bestätigt keine Quelle oder Musik und verändert die Ganzdokument-Zuordnung nicht." %}</p>
 <form method="post">{% csrf_token %}<input type="hidden" name="action" value="content_edition_create">{{ content_edition_creation.as_p }}<button>{% translate "Neue Inhaltsausgabe ausdrücklich anlegen" %}</button></form></details>
+{% if region_hints %}
+<section aria-label="{% translate 'Unbestätigte Regionsvorschläge' %}">
+<h2>{% translate "Unbestätigte Regionsvorschläge" %}</h2>
+<p>{% translate "Weiße Zwischenräume und ausdrücklich beschriftete OCR-Titel deuten auf mehrere Bereiche hin. Keine Teilung, Zuordnung oder Lesereihenfolge ist bestätigt. Originalseiten bleiben vollständig erhalten. Grenzen und Reihenfolge im Regionseditor visuell prüfen und ausdrücklich speichern." %}</p>
+{% for hint in region_hints %}<div><button type="button" data-preview-page="{{ hint.number }}">{% translate "Quellseite anzeigen" %} {{ hint.number }}</button><ul>{% for box in hint.boxes %}<li>{% translate "Vorgeschlagene Grenzen in angezeigten Seitenanteilen" %}: {{ box }}</li>{% endfor %}</ul></div>{% endfor %}
+{% for choice in region_application_choices %}
+<form method="post">{% csrf_token %}<input type="hidden" name="action" value="region_proposal">
+<h3>{% translate "Vorgeschlagene Grenzen speichern – Quellseite" %} {{ choice.number }}</h3>
+{{ choice.form.as_p }}
+<button>{% translate "Alle vorgeschlagenen Bereiche als unbestätigte Regionen speichern" %}</button>
+<p>{% translate "Nur zwei oder vier Regionen werden angelegt. Originalseite und manuelle Regionen bleiben unverändert. Musikalische Zuordnung und geordnete Inhaltsfolge anschließend manuell auswählen, separat inspizieren und bestätigen. Bei ungeeigneten Grenzen nicht speichern; den manuellen Regionseditor verwenden oder den Zuordnungsvorschlag separat verwerfen." %}</p>
+</form>
+{% endfor %}
+</section>
+{% endif %}
 {% if raster_hints or raster_conflicts or repeated_rasters %}
 <section aria-label="{% translate 'Rasterhinweise – keine Freigabe' %}">
 <h3>{% translate "Rasterhinweise – keine Freigabe" %}</h3>

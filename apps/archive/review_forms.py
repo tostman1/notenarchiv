@@ -6,6 +6,20 @@ from django.utils.translation import gettext_lazy as _
 from apps.catalog.models import Arrangement, InstrumentVariant, Part
 
 
+class RegionProposalForm(forms.Form):
+    fingerprint = forms.RegexField(r"\Aregion1-[0-9a-f]{64}\Z", widget=forms.HiddenInput)
+    page = forms.IntegerField(min_value=1, max_value=500, widget=forms.HiddenInput)
+    expected_file_revision = forms.IntegerField(min_value=1, widget=forms.HiddenInput)
+    source_version_id = forms.UUIDField(widget=forms.HiddenInput)
+    explicit = forms.BooleanField(
+        label=_(
+            "Ich habe alle vorgeschlagenen Grenzen auf dieser Quellseite visuell geprüft. "
+            "Nur unbestätigte geometrische Regionen anlegen; keine musikalische Reihenfolge oder Freigabe."
+        ),
+        initial=False,
+    )
+
+
 class RegionSplitForm(forms.Form):
     # These controls share the OCR/region form. Only the split action validates
     # them server-side; browser-required attributes would block unrelated actions.

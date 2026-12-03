@@ -189,6 +189,25 @@ def test_equal_white_rasters_warn_without_omitting_any_page(multipage_preview, c
     assert state(file) == before
 
 
+def test_region_proposals_use_current_whole_page_selection_without_writes(multipage_preview, client):
+    from tests.test_region_observations import evidence
+
+    file, source_bytes, target = multipage_preview
+    rules = raster_review.build_rule_set()
+    hints = evidence()
+    add(file, data(file, rules, 0, raster=raster(count=1), **hints), page=0)
+    add(file, data(file, rules, 1, display_box=[0, 0, 0.5, 1], **hints), page=1)
+    add(file, data(file, rules, 2, sha256="b" * 64, **hints), page=2)
+    before = state(file)
+    response = client.get(reverse("archive_review_detail", args=[file.pk]))
+    assert response.status_code == 200
+    assert response.context["region_hints"] == [{"number": 1, "boxes": ((0, 0, 0.5, 1), (0.5, 0, 1, 1))}]
+    html = response.content.decode()
+    assert "Unbestätigte Regionsvorschläge" in html
+    assert "Keine Teilung, Zuordnung oder Lesereihenfolge ist bestätigt" in html
+    assert state(file) == before and target.read_bytes() == source_bytes
+
+
 @pytest.mark.parametrize("text_source", ["ocr", "pdf"])
 def test_white_text_conflict_retains_work_instrument_and_group(preview, client, monkeypatch, text_source):  # noqa: F811
     file, _, _ = preview

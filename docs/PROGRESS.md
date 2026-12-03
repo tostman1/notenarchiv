@@ -1,5 +1,117 @@
 # Progress record
 
+## Native partition fixture geometry correction — 2026-12-03
+
+Independent cumulative review found the synthetic smoke's gutter began at 19.68%
+of page width, outside the detector's unchanged 20% interior threshold. Moving the
+fixture's left column from 20 to 60 points puts the double-rendered gutter at
+439–973 of 1667 pixels (26.33%–58.37%). The smoke and a new geometry-only regression
+share the same image-only fixture builder. That actual PDFium render regression
+passed (1 test, 3.52s); supplied anchors establish geometry, not native OCR quality.
+No detector threshold or security/approval boundary was weakened. Independent
+correction delta review confirms the P1 geometry finding resolved, with no new
+concrete finding. Exact native Container smoke remains pending.
+
+## Explicit current partition application — implemented — 2026-12-03
+
+The separate CSRF-protected action now saves all current two/four proposed regions
+only after explicit boundary acknowledgement. Its fingerprint pins immutable OCR
+evidence/digest, original geometry and file/source/publication closure. Bytes are
+verified before the SQLite writer; locked rechecks and atomic creation prevent
+stale evidence and late failures from leaving orphan regions. No musical sequence,
+assignment, reading order, inspection or approval is inferred; original/manual
+regions remain intact. The implementer recorded **154 focused passes** (102.85s),
+including **33 new feature cases**. Full Ruff lint/format (463 files), Django check,
+migration check and requirements structure (119 definitions, 61 aliases, zero
+errors) passed. The prior full baseline remains 1977 passed/163 skipped/two local
+WinError 1314 setup failures; new delta results supplement, not replace, it.
+Coordinator delta verification also passed **54 tests** (41.35s): current partition
+application, five-work/cross-page rendering, gutter detection and validation.
+Independent cumulative review and exact candidate/Main CI remain pending.
+
+## Native partition smoke preparation — implemented, execution pending — 2026-12-03
+
+Extended the existing container-only synthetic native OCR smoke with an image-only
+two-column sheet. Explicit heading anchors plus a white gutter must produce two
+current full-cover region hints; text-layer assistance is forbidden in this oracle.
+Ruff lint/format and Python compilation passed locally. Docker/Tesseract execution
+is not claimed here and remains required in exact candidate Container CI. WP-28
+preparation records its narrow quality scope and additional raster-scan measurement.
+
+## Exact compound content density oracles — implemented — 2026-12-03
+
+Added two synthetic service/rendering acceptance cases: five independently
+confirmed work identities on one unchanged original page, and a region continuation
+across two original pages with explicit reversed order and exact rendered dimensions.
+`tests/test_compound_content_density.py` passed **2 tests in 19.67s**; its initial
+fixture incorrectly reused a unique instrument name and was corrected by sharing
+the existing explicit part across distinct work identities. No production change,
+automatic musical assignment, source mutation or approval shortcut was introduced.
+Concurrent automatic partition application remains independently verified work;
+combined independent review and exact candidate/Main CI are still pending.
+
+## Composite evidence baseline regression — completed with local limits — 2026-12-03
+
+The full `uv run pytest tests/ -q --tb=short` baseline for composite-page evidence
+completed with **1977 passed, 163 skipped, 2 failed** (1982.14s). Both failures are
+the unchanged synthetic directory-symlink setup cases in `test_source_reader.py`
+(lines 77 and 221): Windows `WinError 1314` occurs before reader assertions because
+this local account lacks symlink creation privilege. No integrity/security checks
+were relaxed. This is not a fully green local suite; required Linux/container and
+Windows shared-runtime CI remain pending. Browser/native OCR execution is not
+claimed locally. Subsequent explicit region-application work is not covered by
+this collected baseline and requires its own focused verification and review.
+
+## Compound acceptance and region evidence — in progress — 2026-12-03
+
+Completed six synthetic ingestion cases for canonical eleven-page grouping,
+retained blank, intact A3 pins/rendering, explicit manual two/four regions and
+configured reading order. The acceptance agent recorded **161 focused passes**
+(235.54s) and **5 traceability passes**; see `docs/compound-software-acceptance.md`.
+
+The conservative gutter foundation now produces cached `page-v5` OCR evidence
+from explicit native OCR heading labels and the same owned render. Review uses
+the existing compatible whole-page selection and a fail-closed full-partition
+validator. German controls show uncertain normalized boundaries without writes,
+musical identities, omissions or approval. Applying a suggested partition still
+uses explicit manual region editing; automated application remains open.
+
+Actual coordinator region/OCR/selector/UI tests: **64 passed** (41.56s), following
+**66 passed, 1 server-filesystem skip** (46.01s). Full Ruff lint passed. Independent
+cumulative review is clear; combined full regression is running. Ruff format
+(460 files), Django checks/no migration changes, requirements checker (zero errors)
+and diff whitespace checks passed. No new CI or complete
+WP-56 acceptance is claimed. Native Windows writable, private music/NAS quality
+and physical acceptance remain separate.
+
+## Conservative region foundation — implemented, not integrated — 2026-12-03
+
+Added a pure bounded owned-raster gutter/heading-anchor proposal foundation.
+Two/four full-cover rectangles require independent anchors and exact-white
+interior gutters; crossing/competing anchors and faint gutter content abstain.
+No dimensions-only A3 split, persistence, assignment, approval or omission occurs.
+It is not yet connected to OCR evidence, review or explicit region application;
+automatic region segmentation therefore remains a functional acceptance gap.
+See `docs/region-proposal-foundation.md`.
+
+Actual focused foundation/raster/OCR tests: **27 passed** (8.28s); affected Ruff
+lint/format passed. Combined verification, independent review and exact CI are
+pending. Existing synthetic acceptance test work is preserved independently.
+
+## PR-115 integrated; compound acceptance closure in progress — 2026-12-03
+
+Exact PR #115 candidate `34e42cb4dca4e8bfe04141a56c1f6b3c07ae5dd1`
+passed Foundation, Container and Windows checks. It was merged without branch
+deletion to Main `65712f9393ee7db378563f422dc3963ae3ad1236`. Exact Main run
+`47155392546` passed Foundation, Container and Windows checks. The exact
+SHA-bound waiter returned success (21 attempts, no rate-limit waits).
+
+Independent synthetic acceptance work continues on
+`test/compound-acceptance-closure`, reusing existing region/booklet/content tests
+and adding only missing end-to-end ingestion oracles. Functional gaps remain
+distinct from private NAS, representative music quality and Windows writable
+acceptance. No full-phase completion claim is made.
+
 ## Independent PDF heading evidence — implemented, verification in progress — 2026-12-03
 
 Exact known PDF-text headings now retain independent `pdf_text` provenance and
