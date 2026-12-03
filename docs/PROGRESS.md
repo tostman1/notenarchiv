@@ -1,5 +1,21 @@
 # Progress record
 
+## Manual page classification recovery and WP-28 record preparation — 2026-12-03
+
+Preserved Qwen's partial model/migration/service/form/view implementation and
+delegated bounded completion to Sol: German UI, real-DB regressions, locked current
+publication checks and latest-per-page history selection. No manual classification
+test success or integration is claimed yet. Manual states remain separate from
+uncertain OCR hints and never imply musical approval or automatic omission.
+
+Reconciled outdated MA-018/021–024 availability descriptions with already
+integrated archive launch, evidence, group/partition application and read-only
+integrity functionality. Added an empty private WP-28 measurement record template;
+no resource/quality run, deployment or private-data access occurred. Structural
+requirements checker: 119 definitions, 61 aliases, zero errors; diff whitespace
+check passed. Exact post-merge Main verification remains pending its existing
+deterministic waiter; no polling/restart or inferred success.
+
 ## Composite partition batch integrated; Main verification pending — 2026-12-03
 
 PR #116 exact candidate `6420d662f6e4335570ec0e891dcf4c9a16091e6b` passed
