@@ -1,5 +1,59 @@
 # Progress record
 
+## Printed-title combined regression result — 2026-12-01
+
+The full local `uv run pytest tests/ -q --tb=short` completed for the unchanged
+implementation published as `ed29dbb`: **1857 passed, 162 skipped, 2 failed**
+(1846.46 s). Both failures remain the existing synthetic directory-symlink setup
+cases in `tests/test_source_reader.py`, raising Windows `WinError 1314` before
+reader assertions. No security test or production safeguard is weakened. The
+289 focused passes, clear independent cumulative review and full Ruff/Django/
+migration/requirements checks remain valid. Local browser/native execution is
+unavailable; required exact-head Foundation/browser, Container/native and Windows
+shared-runtime CI remains the integration gate. No fully green local suite or
+completed OCR/WP-56/private acceptance is claimed.
+
+## Verified raster-review integration and title-evidence continuation — 2026-12-01
+
+PR-111 candidate `5f7e50ac5934e4660dee576eac4bc3da6cdf56dd` passed all required
+exact-head checks and merged into Main `05703bf9cf9828691765d5b1afede57556919e4a`.
+The deterministic post-merge waiter for run
+[46539437751](https://github.com/tostman1/notenarchiv/actions/runs/46539437751)
+timed out at its configured 1800-second bound; that timeout result is not green
+evidence. A single subsequent terminal diagnostic returned the same exact Main
+SHA with completed successful Foundation (including browser), Container
+(including native synthetic OCR and full-stack browser) and Windows shared-runtime
+jobs. This terminal evidence establishes post-merge verification independently
+of the retained timeout report. The local platform limitations below remain.
+
+The clean continuation branch `feat/unknown-title-evidence` starts from this Main.
+The next bounded increment preserves explicitly labelled or explicitly numbered
+unknown printed titles as uncertain read-only observations, without catalog
+creation, musical assignment, group boundaries or geometry inference. Automatic
+region proposals and remaining recognition/lifecycle acceptance remain open;
+neither OCR/WP-56 completion nor private/NAS/Windows writable acceptance is claimed.
+
+Qwen's bounded title-evidence run produced the separate immutable observation
+API, candidate presentation, translated warning and initial pure tests, but
+ended before UI regressions, verification and documentation. These uncommitted
+changes are preserved. Coordinator inspection identified inconsistent known-title
+precedence between OCR and PDF-text labels, missing mapping validation and
+post-collection-only output limiting. A bounded Sol completion task is correcting
+these issues and finishing the original tests/docs scope; no passing new test,
+review or integration result is claimed yet.
+
+Sol completion preserves the separate observation contract and fixes both-source
+known-title precedence, mapping validation and construction-time output limits.
+Authenticated UI regressions cover escaping, provenance/page/number presentation,
+display bounds, stale rules, anonymous denial and absence of persistent changes.
+The combined focused title/heading/UI/raster/metadata/continuation/part/adapter
+checks passed **289 tests**. Full Ruff lint/format (**449 files**), Django system
+check, migration dry run and requirements consistency (**zero errors**) passed.
+Independent cumulative review against verified Main `05703bf` is clear, with no
+concrete defects identified; full local regression is running. Exact-head
+PR/Main CI remains outstanding. Node, Docker and Tesseract remain unavailable
+locally, so no local browser or native OCR execution is claimed.
+
 ## Raster-review combined regression result — 2026-12-01
 
 The full local `uv run pytest tests/ -q --tb=short` completed for the raster-review

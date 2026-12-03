@@ -104,6 +104,11 @@
 <p>{% translate "Fundstellen in Bildpixeln des OCR-Ausschnitts, nicht PDF-Koordinaten. Keine Teilung, Fortsetzungszuordnung oder Freigabe; ganze Seiten bleiben verwendbar. Höchstens 16 Fundstellen werden angezeigt." %}</p>
 <ul class="compound-headings">{% for heading in candidate.compound_headings %}<li>{{ heading.text }} · {{ heading.box }}{% if heading.printed_number %} · {% translate "Gedruckte Nummer (keine Werkidentität)" %}: {{ heading.printed_number }}{% endif %}{% if heading.ambiguous %} · {% translate "Gleicher Titel, mehrere Werke: Identität manuell klären" %}{% endif %}</li>{% endfor %}</ul>
 {% endif %}
+{% if candidate.printed_titles %}
+<h3>{% translate "Unbekannter gedruckter Titel" %}</h3>
+<p>{% translate "Nur explizit gedruckte Titelangaben („Titel:“/„Title:“ oder „Nr.“/„No.“ mit Titelrest) als ungeprüfte Hinweise. Bekannte Katalogtitel erscheinen nicht hier und behalten ihre bestehenden Überschriften. Keine Katalogerstellung, Zuordnung, Freigabe oder Region; Werte manuell prüfen. Höchstens 16 Hinweise werden angezeigt." %}</p>
+<ul class="printed-titles">{% for title in candidate.printed_titles %}<li><strong>{% translate "Unbekannter gedruckter Titel" %}</strong>: {{ title.title }}{% if title.number %} · {% translate "Gedruckte Nummer (keine Werkidentität)" %}: {{ title.number }}{% endif %} · {% translate "Seite" %} {{ candidate.source_page_number }} · {% translate "Herkunft" %}: {% if title.provenance == 'pdf_text' %}{% translate "PDF-Text (eigenständig, ohne Bildposition)" %}{% else %}{% translate "OCR (Bildpixel des Ausschnitts)" %}{% endif %}</li>{% endfor %}</ul>
+{% endif %}
 {% endif %}
 <ul>{% for entry in candidate.parts.all %}<li>{{ entry.part }}</li>{% endfor %}</ul>
 <p>{% translate "Erkennungsqualität (keine musikalische Gewissheit)" %}: {{ candidate.confidence|default_if_none:"—" }}</p>

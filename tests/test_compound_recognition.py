@@ -88,7 +88,9 @@ def test_same_printed_number_never_merges_different_works_or_resolves_equal_titl
     assert [entry.printed_number for entry in result] == ["1", "1", "1"]
 
 
-@pytest.mark.parametrize("evidence", [{"page": True}, {"page": 500}, {"page": 0, "words": [{}] * 2049}])
+@pytest.mark.parametrize(
+    "evidence", [None, [], "not evidence", {"page": True}, {"page": 500}, {"page": 0, "words": [{}] * 2049}]
+)
 def test_compound_observations_fail_closed_at_bounds(evidence):
     with pytest.raises(ValueError):
         headings(evidence, RuleSet("test"))

@@ -1,5 +1,29 @@
 # Implemented acceptance traceability
 
+## Unknown explicit printed-title hints — partial AR-19/25, SC-06
+
+`tests/test_printed_titles.py` covers the separate identity-free observation
+contract: only explicit title labels or `Nr.`/`No.` with a 1–4 digit number and
+remainder, no bare-number/unlabeled inference, independent OCR/PDF-text provenance,
+repeated occurrences and selection-pixel (not PDF) geometry. Both sources exclude
+known complete titles/aliases, ambiguous exact identities and known labelled or
+numbered remainders. Complete numeric catalog titles retain heading precedence.
+Bounds cover 2,048 words, 16,384 text-layer characters, 256 title characters and
+128 observations; constructor instrumentation verifies stopping at the output
+limit, including mixed sources. Nonmapping evidence, boolean pages and malformed
+native/finite geometry fail with `ValueError`; existing headings retain their
+behavior and share top-level validation regressions.
+
+Authenticated real-database review tests verify German warnings, page/number/
+provenance, HTML escaping, 16-hint display limits, stale-rule suppression and
+anonymous denial. Catalog snapshots, archive/review state, unchanged source bytes
+and captured GET SQL prove no catalog/work, assignment, region, inspection,
+confirmation or audit writes. Known numeric identities retain headings without
+an unknown warning. Focused title/heading/UI/raster/metadata/continuation/part/
+adapter verification: **289 passed locally**; Ruff check and format check passed
+for the four affected Python files. No full-suite, browser, native OCR, NAS or
+exact-head CI run is claimed; comprehensive recognition and WP-56 remain open.
+
 ## Explicit printed musical metadata — partial AR-10/11
 
 `tests/test_printed_metadata.py` exercises bounded explicit composer/arranger/
