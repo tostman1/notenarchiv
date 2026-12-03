@@ -18,6 +18,12 @@ This is not completed WP-27 acceptance or combined/exact-head batch verification
 Automatic group application is concurrently delegated; cumulative review and
 integration gates remain outstanding. See `docs/archive-integrity.md`.
 
+The server integration fixture now exercises the actual queued integrity worker
+over published bytes, then changes a CLEAN byte without changing its length and
+requires a `CHANGED` result without repair, approval or RAW mutation. Local
+integrity/index tests: **17 passed, 16 skipped** (15.76 s); the new POSIX worker
+scenario is skipped locally and must execute in Linux CI. Affected Ruff passed.
+
 ## Printed-title combined regression result — 2026-12-01
 
 The full local `uv run pytest tests/ -q --tb=short` completed for the unchanged
