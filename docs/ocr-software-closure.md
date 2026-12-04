@@ -3,8 +3,9 @@
 ## Decision boundary
 
 The applicable implementation scope of WP-24, WP-25, WP-26, WP-27 and WP-56 is
-implemented and independently reviewed. Final integration verification awaits
-the exact Main checks for `e49338bcefa6ebe5323e7dbb87dfc75b953a924d`.
+implemented, independently reviewed and verified through exact integration CI.
+Main run `47344606477` passed all required checks for
+`e49338bcefa6ebe5323e7dbb87dfc75b953a924d`.
 This is a software-only assessment, not a release, deployment or private-data
 acceptance authorization. Binding requirements are unchanged.
 
@@ -41,7 +42,8 @@ observation deletes, merges, approves or omits content automatically.
   its underlying metadata cause is not claimed fixed.
 - PR #120 exact candidate `f6e8faf6aee43adb60f85420ac01c70d14ba00c3` passed
   Foundation, Container/security/native synthetic OCR and Windows shared-runtime
-  checks. Post-merge Main verification is pending at this documentation checkpoint.
+  checks. Exact post-merge Main run `47344606477` passed those same required
+  checks on `e49338bcefa6ebe5323e7dbb87dfc75b953a924d`.
 - Local Node, Docker and native Tesseract execution were unavailable; successful
   CI evidence is kept distinct from local execution.
 
