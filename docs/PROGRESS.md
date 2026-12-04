@@ -1,5 +1,25 @@
 # Progress record
 
+## Manual page classification implemented; verification in progress — 2026-12-04
+
+Completed the preserved model/migration/service/form/view increment with German
+controls and separate OCR uncertainty. Exact publication, receipt, source version
+and original page geometry are rechecked under the SQLite writer after authorized
+byte verification outside the transaction. The writer lock is a no-op revision
+update; classification adds immutable history only, never approval, assignment,
+output exclusion or source changes. SQLite guards protect updates and deletion;
+transactional test cleanup includes the new history table.
+
+Implementer verification: 158 focused tests passed with repository-local fixtures.
+Coordinator combined lint/format: 466 files passed; Django system check passed,
+migration check found no changes, requirements checker reported 119 definitions,
+61 aliases and zero errors. Independent cumulative migration/security review is
+clear, with no concrete blocking defects; migration reversal was inspected, not
+executed. Full regression is running and uses ignored
+`.dev/pytest-classification-integration`; no new CI or full-suite success is
+claimed. Comprehensive duplicate classification and output exclusion remain
+outside this increment; private NAS/quality/native-Windows gates remain separate.
+
 ## Repository-local integration continuation — 2026-12-04
 
 Owner instruction: continue integration using repository-local files, Git and

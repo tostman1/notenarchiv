@@ -73,6 +73,20 @@
 {% for repeated in repeated_rasters %}<p><strong>{% translate "Gleiches Raster – keine PDF- oder Musikidentität; alle Seiten bleiben erhalten" %}</strong> · {{ repeated.width }} × {{ repeated.height }} · {% for page in repeated.pages %}<button type="button" data-preview-page="{{ page.number }}">{% translate "Quellseite anzeigen" %} {{ page.number }}</button>{% endfor %}</p>{% endfor %}
 </section>
 {% endif %}
+{% if classification_forms %}
+<section aria-label="{% translate 'Manuelle Seitenklassifikation' %}">
+<h3>{% translate "Manuelle Seitenklassifikation – getrennt von OCR" %}</h3>
+<p>{% translate "Nur eine ausdrücklich bestätigte manuelle Notiz. Auch als leer markierte Seiten bleiben vollständig enthalten. Keine Änderung von Quelle, Ausgabe, Reihenfolge, Zuordnung, Inspektion oder Freigabe. Frühere Einträge bleiben erhalten; höchstens fünf Einträge je Seite werden angezeigt." %}</p>
+{% for page, choice in classification_forms.items %}
+<details><summary>{% translate "Quellseite" %} {{ choice.number }} · {% if choice.latest %}{{ choice.latest.state_label }}{% else %}{% translate "Unbekannt – noch keine manuelle Klassifikation" %}{% endif %}</summary>
+<button type="button" data-preview-page="{{ choice.number }}">{% translate "Quellseite anzeigen" %} {{ choice.number }}</button>
+{% if choice.blank_hint %}<p>{% translate "OCR/Raster: möglicherweise leer – unsicherer Hinweis, keine manuelle Entscheidung." %}</p>{% endif %}
+<form method="post">{% csrf_token %}<input type="hidden" name="action" value="page_classification">{{ choice.form.as_p }}<button>{% translate "Manuelle Klassifikation ausdrücklich speichern" %}</button></form>
+<h4>{% translate "Manuelle Klassifikationsgeschichte dieser Quellseite" %}</h4>
+<ul>{% for entry in choice.history %}<li>{{ entry.created_at }} · {{ entry.state_label }} · {{ entry.actor }} · {% translate "Dateirevision" %} {{ entry.file_revision }} · <code>{{ entry.source_sha256 }}</code></li>{% empty %}<li>{% translate "Noch keine manuelle Klassifikation gespeichert." %}</li>{% endfor %}</ul>
+</details>
+{% endfor %}</section>
+{% endif %}
 {% if cover_instrument_hint %}
 <p><strong>{% translate "Deckblatt-Stimmen-Hinweis (nur Herkunft; ordnet nichts zu und klassifiziert keine Seite)" %}</strong>: {{ cover_instrument_hint.label }} · {% translate "Seite" %} {{ cover_instrument_hint.page|add:"1" }}</p>
 {% endif %}

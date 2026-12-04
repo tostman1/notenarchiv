@@ -6,7 +6,8 @@ from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import ValidationError
 from django.db import DatabaseError
-from django.db.models import OuterRef, Q, Subquery
+from django.db.models import F, OuterRef, Q, Subquery, Window
+from django.db.models.functions import RowNumber
 from django.http import Http404
 from django.shortcuts import redirect, render
 from django.utils.translation import gettext as _
@@ -304,6 +305,35 @@ def detail(request, file_id):
                 )
                 return redirect("archive_review_detail", file_id=file.pk)
             return redirect("job_detail", job_id=job.pk)
+        if action == "page_classification":
+            from apps.archive.page_classification_services import record_classification
+
+            form = forms.PageClassificationForm(request.POST)
+            try:
+                if not form.is_valid():
+                    raise ValidationError("Invalid explicit page classification.")
+                values = form.cleaned_data
+                record_classification(
+                    file.pk,
+                    page=values["page"],
+                    classification=values["classification"],
+                    actor=request.user,
+                    expected_file_revision=values["expected_file_revision"],
+                    source_version_id=values["source_version_id"],
+                )
+            except (ValidationError, DatabaseError, ValueError, OSError, Http404):
+                messages.error(
+                    request, _("Seitenklassifikation nicht gespeichert. Prüfseite neu laden und Quellstand prüfen.")
+                )
+            else:
+                messages.success(
+                    request,
+                    _(
+                        "Manuelle Seitenklassifikation gespeichert – keine Änderung von Quelle, Ausgabe, "
+                        "Reihenfolge oder Freigabe. Die vorherigen Einträge bleiben als Geschichte erhalten."
+                    ),
+                )
+            return redirect("archive_review_detail", file_id=file.pk)
         if action not in FORMS:
             raise Http404
         failed_form = FORMS[action](request.POST, auto_id=action + "_%s")
@@ -503,6 +533,48 @@ def detail(request, file_id):
                     "pages": [{"page": number - 1, "number": number} for number in sorted(set(numbers))[:50]],
                 }
             )
+    all_source_pages = list(
+        m.SourcePage.objects.filter(source_version_id=file.source_version_id).order_by("page_index")[:500]
+    )
+    # Bound AFTER selecting history per page, not by globally truncating rows:
+    # a heavily edited page must never hide another page's current manual state.
+    manual_history = {}
+    labels = dict(forms.PageClassificationForm.base_fields["classification"].choices)
+    for row in (
+        m.SourcePageClassification.objects.select_related("actor", "source_page")
+        .filter(source_page_id__in=[page.pk for page in all_source_pages])
+        .annotate(
+            history_rank=Window(
+                expression=RowNumber(),
+                partition_by=[F("source_page_id")],
+                order_by=[F("created_at").desc(), F("id").desc()],
+            )
+        )
+        .filter(history_rank__lte=5)
+        .order_by("source_page__page_index", "-created_at", "-id")
+    ):
+        row.state_label = labels[row.classification]
+        manual_history.setdefault(row.source_page_id, []).append(row)
+    blank_hint_pages = {hint["page"] for hint in raster_hints}
+    classification_forms = {}
+    for page in all_source_pages:
+        history = manual_history.get(page.pk, [])
+        latest = history[0] if history else None
+        classification_forms[page.page_index] = {
+            "form": forms.PageClassificationForm(
+                initial={
+                    "page": page.page_index,
+                    "classification": latest.classification if latest else "UNKNOWN",
+                    "expected_file_revision": file.revision,
+                    "source_version_id": file.source_version_id,
+                },
+                auto_id=f"page_class_{page.page_index}_%s",
+            ),
+            "latest": latest,
+            "history": history,
+            "number": page.page_index + 1,
+            "blank_hint": page.page_index in blank_hint_pages,
+        }
     from apps.archive.group_proposal_services import group_choices
 
     for index, (group, fingerprint) in enumerate(group_choices(file, raster_review_rows)):
@@ -558,6 +630,7 @@ def detail(request, file_id):
             "automatic_groups": automatic_groups,
             "cover_instrument_hint": cover_instrument_hint,
             "raster_hints": raster_hints,
+            "classification_forms": classification_forms,
             "raster_conflicts": raster_conflicts,
             "repeated_rasters": repeated_rasters,
             "region_hints": region_hints,

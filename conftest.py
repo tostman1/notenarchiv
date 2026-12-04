@@ -33,6 +33,7 @@ def content_history_transactional_cleanup(request):
     tables = (
         import_module("apps.archive.migrations.0007_content_history_guards").TABLES
         + import_module("apps.archive.migrations.0009_content_confirmation_guards").TABLES
+        + import_module("apps.archive.migrations.0013_sourcepageclassification").TABLES
     )
     catalog_tables = (
         import_module("apps.catalog.migrations.0003_catalog_association_history").TABLES
