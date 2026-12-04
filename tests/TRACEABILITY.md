@@ -1158,3 +1158,28 @@ quarter-turns, stale rollback, publication-health fencing, explicit authoring,
 CSRF and absence of segmentation/approval mutations. `browser/test_review.py`
 adds `2,1,2` at 180 degrees and a three-page pinned preview; native execution is
 pending final integration CI. No manual or physical acceptance is established.
+## Manual page classification — partial AR-22 / SC-05 / WP-56
+
+`tests/test_page_classification.py` covers acknowledged manual `UNKNOWN`/`BLANK`/
+`CONTENT` notes tied to exact source pages, actors, file revisions and hashes.
+Actual SQLite tests exercise append-only model and UPDATE/DELETE trigger guards,
+rollback after a late insert failure, strict integer/bool/page bounds, invalid
+states, stale revision/version pins, unavailable/corrupt bytes and missing pages.
+Injected database changes after the verified snapshot exercise the writer-bound
+recheck of publication health/review/hash/path, operation receipt/state, intent
+result/payload/key/state, source current version/presence/revision, version revision
+and exact page geometry. SQL observation proves snapshot hashing precedes the
+writer and the lock is a no-op revision UPDATE followed only by the history INSERT.
+Snapshots of every other archive/job model and source bytes establish no unrelated
+workflow writes or orphans. Authenticated UI tests exercise login, CSRF, methods,
+missing visual acknowledgement, read-only GET, separate uncertain OCR hints,
+unchecked controls, retained history and latest-per-page selection with more than
+2,000 edits on one page and older current states on other pages.
+
+Local focused verification: **158 passed** across classification, review UI,
+raster review, adjacent region proposal/observation contracts and requirements
+traceability. Changed-file Ruff lint/format, Django system check, migration drift
+check and the requirements structural checker passed separately. This is partial
+manual blank handling, not output exclusion, comprehensive
+AR-22/SC-05/WP-56 acceptance, recognition accuracy, full regression, CI integration
+or physical/NAS acceptance.

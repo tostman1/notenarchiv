@@ -1,5 +1,38 @@
 # Local OCR: initial WP-24/25 increment
 
+## Explicit manual source-page classification (partial AR-22 / SC-05)
+
+The authenticated version-review page now offers a separate manual decision for
+each recorded physical source page: `UNKNOWN`, `BLANK` or `CONTENT`. The checkbox
+attesting visual review is unchecked, including when OCR suggests a blank or a
+previous manual state exists. OCR/raster uncertainty remains separate evidence;
+it never preselects `BLANK` or becomes a manual decision automatically.
+
+An acknowledged, CSRF-protected POST appends a `SourcePageClassification` with
+the exact source-page identity, actor, current file revision and source hash.
+The latest creation-time/UUID-ordered row is the current manual interpretation;
+choosing `UNKNOWN` restores an unknown interpretation without removing history.
+The German UI shows at most five newest entries **per page**, with actor, hash
+and file revision. Its indexed SQLite window query selects history per page
+before bounding it, so a frequently edited page cannot hide another page's state.
+Model saves/deletes and SQLite UPDATE/DELETE triggers protect retained history,
+including bulk mutations. This follows the existing content-history convention.
+
+Hash-verified CLEAN snapshot reads occur outside the SQLite writer transaction.
+A no-op `F(revision)` update acquires the writer without bumping review revision;
+database-only publication authorization and the exact operation/intent receipt,
+file/source/version/page closure are then reloaded and compared before appending.
+Stale requests, changed current source, unavailable bytes and late failures do not
+leave classification rows behind. GET only presents forms and retained history.
+
+This is a manual review note, **not output exclusion**: all original pages and
+bytes remain intact. No assignment, region, logical sequence, inspection,
+approval, source/publication state or export eligibility is changed. Blank/output
+exclusion authoring and full AR-22/SC-05/WP-56 acceptance remain outstanding.
+Focused synthetic database/UI evidence is in `tests/test_page_classification.py`;
+these contracts do not establish representative recognition accuracy, physical
+NAS acceptance, full regression or CI integration of this working increment.
+
 ## Conservative composite-page evidence
 
 Profile `page-v5` adds uncertain two/four-region hints from explicit native OCR

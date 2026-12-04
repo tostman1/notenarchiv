@@ -255,6 +255,34 @@ class RejectionForm(VersionForm):
     )
 
 
+class PageClassificationForm(forms.Form):
+    """Explicit manual blank/content state of one exact source page.
+
+    A separate, acknowledged decision. OCR hints are read-only evidence; they
+    neither fill this form nor approve or omit anything automatically.
+    """
+
+    page = forms.IntegerField(min_value=0, max_value=499, widget=forms.HiddenInput)
+    classification = forms.ChoiceField(
+        label=_("Manuelle Seitenklassifikation"),
+        choices=(
+            ("UNKNOWN", _("Unbekannt: keine Aussage, Seite bleibt vollständig enthalten")),
+            ("BLANK", _("Leerseite: visuell geprüft und bewusst als leere Seite klassifiziert")),
+            ("CONTENT", _("Musikalischer Inhalt: visuell geprüft, Seite enthält Notation")),
+        ),
+    )
+    expected_file_revision = forms.IntegerField(min_value=1, widget=forms.HiddenInput)
+    source_version_id = forms.UUIDField(widget=forms.HiddenInput)
+    explicit = forms.BooleanField(
+        label=_(
+            "Ich habe die ausgewählte Quellseite dieser Version visuell geprüft. "
+            "Die Klassifikation ist eine manuelle Notiz in der Prüfgeschichte; "
+            "sie ändert keine Quelle, keine Ausgabe, keine Freigabe und lässt nichts aus."
+        ),
+        initial=False,
+    )
+
+
 class OcrSelectionForm(forms.Form):
     """Optional localized OCR region as percentages of the displayed page.
 

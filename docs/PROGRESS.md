@@ -1,5 +1,84 @@
 # Progress record
 
+## Classification combined local regression completed — 2026-12-04
+
+At unchanged implementation `9e0494c`, the repository-local full `tests/` run
+completed: 2064 passed, 163 skipped, two failed in 2027.90 seconds. Both failures
+are the existing Windows synthetic directory-symlink setup errors (`WinError
+1314`) in `test_source_reader.py`, before security assertions. No classification
+or other application test failed. This is not a fully green local suite; no
+security checks were disabled. Browser/native container verification remains an
+exact-candidate CI requirement. Independent cumulative review is clear and the
+158 focused passes plus lint/system/migration/requirements checks remain valid.
+
+## Manual page classification implemented; verification in progress — 2026-12-04
+
+Completed the preserved model/migration/service/form/view increment with German
+controls and separate OCR uncertainty. Exact publication, receipt, source version
+and original page geometry are rechecked under the SQLite writer after authorized
+byte verification outside the transaction. The writer lock is a no-op revision
+update; classification adds immutable history only, never approval, assignment,
+output exclusion or source changes. SQLite guards protect updates and deletion;
+transactional test cleanup includes the new history table.
+
+Implementer verification: 158 focused tests passed with repository-local fixtures.
+Coordinator combined lint/format: 466 files passed; Django system check passed,
+migration check found no changes, requirements checker reported 119 definitions,
+61 aliases and zero errors. Independent cumulative migration/security review is
+clear, with no concrete blocking defects; migration reversal was inspected, not
+executed. Full regression is running and uses ignored
+`.dev/pytest-classification-integration`; no new CI or full-suite success is
+claimed. Comprehensive duplicate classification and output exclusion remain
+outside this increment; private NAS/quality/native-Windows gates remain separate.
+
+## Repository-local integration continuation — 2026-12-04
+
+Owner instruction: continue integration using repository-local files, Git and
+existing GitHub authentication. No wildcard external-directory permissions or
+unrestricted filesystem access are requested. Any genuinely required external
+operation must first identify its exact path, operation and technical reason.
+The existing manual-classification completion assignment continues from preserved
+changes; focused pytest fixture output is directed to ignored
+`.dev/pytest-page-classification`. No new test or CI success is inferred.
+
+## Exact composite partition Main verification succeeded — 2026-12-03
+
+Main `8cc5bbaa9391d0828c2ed39ea0991ca565604b1d` passed exact run
+`47216862712`: Foundation, Container (security and native synthetic OCR), Windows
+shared runtime and changes all succeeded. The existing deterministic waiter
+returned success after 19 attempts with no rate waits; evidence is in
+`.dev/ci-wait/run-47216862712.json`. PR #116 integration gates are now satisfied.
+Manual classification remains a separate uncommitted implementation in progress;
+this Main result does not verify it or establish real-music/NAS/Windows writable
+acceptance. Requirements traceability separately passed five tests in 0.07s.
+
+## Manual page classification recovery and WP-28 record preparation — 2026-12-03
+
+Preserved Qwen's partial model/migration/service/form/view implementation and
+delegated bounded completion to Sol: German UI, real-DB regressions, locked current
+publication checks and latest-per-page history selection. No manual classification
+test success or integration is claimed yet. Manual states remain separate from
+uncertain OCR hints and never imply musical approval or automatic omission.
+
+Reconciled outdated MA-018/021–024 availability descriptions with already
+integrated archive launch, evidence, group/partition application and read-only
+integrity functionality. Added an empty private WP-28 measurement record template;
+no resource/quality run, deployment or private-data access occurred. Structural
+requirements checker: 119 definitions, 61 aliases, zero errors; diff whitespace
+check passed. Exact post-merge Main verification remains pending its existing
+deterministic waiter; no polling/restart or inferred success.
+
+## Composite partition batch integrated; original Main wait checkpoint — 2026-12-03
+
+PR #116 exact candidate `6420d662f6e4335570ec0e891dcf4c9a16091e6b` passed
+Foundation, Container (security and actual native synthetic OCR) and Windows
+shared-runtime CI. Independent cumulative and correction review have no unresolved
+concrete findings. It merged as Main `8cc5bbaa9391d0828c2ed39ea0991ca565604b1d`.
+The exact post-merge wait is running; PR success is not Main success. This establishes
+native feasibility of the corrected explicit-heading partition fixture, not real
+music segmentation quality or DS224+ resource acceptance. Full OCR/WP-56 completion
+is not declared; existing separate physical/private/native-Windows gates remain.
+
 ## Native partition fixture geometry correction — 2026-12-03
 
 Independent cumulative review found the synthetic smoke's gutter began at 19.68%

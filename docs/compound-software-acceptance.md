@@ -62,8 +62,13 @@ inspect and confirm before rendering. Source file/page state and bytes stay inta
 - **Windows / physical:** this local run exercises services and the isolated PDF
   processor on Windows. It does not certify native writable archive security,
   Windows packaging, NAS mounts/RAW isolation, hardware, duplex or printer output.
-- **Integration:** no full suite, browser, container, candidate CI or post-merge CI
-  was run for this delta. Existing verified Main evidence does not certify it.
+- **Integration:** PR #116 exact candidate
+  `6420d662f6e4335570ec0e891dcf4c9a16091e6b` passed Foundation, Container and
+  Windows checks, including actual native OCR of the image-only partition fixture.
+  It merged as Main `8cc5bbaa9391d0828c2ed39ea0991ca565604b1d`; exact post-merge
+   run `47216862712` passed Foundation, Container and Windows checks on that exact
+   SHA. This is synthetic software/native-runtime evidence, not private quality or
+   physical acceptance.
 
 ## Local verification scope
 

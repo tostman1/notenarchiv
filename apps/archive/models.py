@@ -180,6 +180,11 @@ class SourcePage(Record):
     user_unit = models.FloatField()
     geometry_fingerprint = models.CharField(max_length=64, editable=False, validators=[HASH])
 
+    @property
+    def latest_classification(self):
+        """Newest explicit manual state, separate from any uncertain OCR hint."""
+        return self.classifications.order_by("-created_at", "-id").first()
+
     def clean(self):
         if not self._state.adding:
             raise ValidationError("Source page identity and geometry are immutable.")
@@ -222,6 +227,47 @@ class SourcePage(Record):
             models.CheckConstraint(
                 condition=Q(user_unit__gt=0, user_unit__lte=75000), name="archive_source_page_user_unit"
             ),
+        ]
+
+
+class SourcePageClassification(Record):
+    """Append-only manual blank/content classification of one exact source page.
+
+    Explicitly reviewed page state, independent of uncertain OCR blank hints.
+    The newest row for a source page is the current manual classification;
+    earlier rows remain immutable history. It never approves, inspects, assigns,
+    excludes or deletes anything and never modifies source or publication state.
+    """
+
+    class Classification(models.TextChoices):
+        UNKNOWN = "UNKNOWN"
+        BLANK = "BLANK"
+        CONTENT = "CONTENT"
+
+    source_page = models.ForeignKey(SourcePage, on_delete=models.PROTECT, related_name="classifications")
+    classification = models.CharField(max_length=16, choices=Classification)
+    actor = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="page_classifications")
+    file_revision = models.PositiveBigIntegerField()
+    source_sha256 = models.CharField(max_length=64, validators=[HASH])
+
+    def clean(self):
+        if not self._state.adding:
+            raise ValidationError("Manual classification history is append-only.")
+        if self.source_page_id and (
+            self.source_sha256 != reference(self, "source_page").source_version.sha256
+            or self.source_page.page_index >= len(reference(self, "source_page").source_version.page_info)
+        ):
+            raise ValidationError("Classification must identify the exact recorded source page.")
+
+    class Meta:
+        ordering = ["created_at", "id"]
+        indexes = [models.Index(fields=["source_page", "-created_at", "-id"], name="archive_page_class_latest")]
+        constraints = [
+            models.CheckConstraint(
+                condition=Q(classification__in=["UNKNOWN", "BLANK", "CONTENT"]),
+                name="archive_classification_valid_state",
+            ),
+            models.CheckConstraint(condition=Q(file_revision__gt=0), name="archive_classification_positive_revision"),
         ]
 
 
