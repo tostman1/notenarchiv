@@ -267,7 +267,10 @@ def group_choices(file, rows):
 
 def _resolve_group(file, fingerprint, using):
     """Recompute current selection and grouping under the writer boundary."""
+    from apps.archive.proposal_dismissal_services import ensure_not_dismissed
     from apps.archive.raster_review import selected_rows
+
+    ensure_not_dismissed(file, using=using)
 
     for group, value in group_choices(file, selected_rows(file, using=using)):
         if value == fingerprint:

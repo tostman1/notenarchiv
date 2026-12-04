@@ -60,6 +60,28 @@ def detail(request, file_id):
     failed_form, status = None, 200
     if request.method == "POST":
         action = request.POST.get("action")
+        if action == "dismiss_automatic_proposals":
+            from apps.archive.proposal_dismissal_services import dismiss_proposals
+
+            form = forms.ProposalDismissalForm(request.POST)
+            try:
+                if not form.is_valid():
+                    raise ValidationError("Explicit rejection acknowledgement is required.")
+                values = form.cleaned_data
+                dismiss_proposals(
+                    file.pk,
+                    actor=request.user,
+                    fingerprint=values["fingerprint"],
+                    expected_file_revision=values["expected_file_revision"],
+                    source_version_id=values["source_version_id"],
+                )
+            except (ValidationError, DatabaseError, ValueError, OSError, Http404):
+                messages.error(request, _("Automatische Vorschläge nicht verworfen. Neu laden und Quellstand prüfen."))
+            else:
+                messages.success(
+                    request, _("Aktuelle automatische Vorschläge verworfen. Originalseiten bleiben erhalten.")
+                )
+            return redirect("archive_review_detail", file_id=file.pk)
         if action == "region_proposal":
             from apps.archive.region_proposal_services import apply_regions
 
@@ -474,6 +496,24 @@ def detail(request, file_id):
     automatic_groups = []
     cover_instrument_hint = None
     raster_review_rows = selected_rows(file)
+    from apps.archive.proposal_dismissal_services import current_dismissal, proposal_set
+
+    dismissal_fingerprint = None
+    with suppress(ValidationError, Http404, ValueError):
+        dismissal_fingerprint = proposal_set(file, rows=raster_review_rows)
+    dismissal = current_dismissal(file, fingerprint=dismissal_fingerprint) if dismissal_fingerprint else None
+    dismissal_form = (
+        forms.ProposalDismissalForm(
+            initial={
+                "fingerprint": dismissal_fingerprint,
+                "expected_file_revision": file.revision,
+                "source_version_id": file.source_version_id,
+            },
+            auto_id="dismissal_%s",
+        )
+        if dismissal_fingerprint and dismissal is None
+        else None
+    )
     from apps.archive.region_proposal_services import region_choices
 
     region_application_choices = [
@@ -490,6 +530,7 @@ def detail(request, file_id):
             ),
         }
         for page, boxes, fingerprint in region_choices(file, raster_review_rows)
+        if dismissal is None
     ]
     raster_hints = []
     raster_conflicts = []
@@ -581,7 +622,7 @@ def detail(request, file_id):
         if index >= 50:
             break
         presented = _presented_groups([group], group_reasons)[0]
-        if fingerprint:
+        if fingerprint and dismissal is None:
             presented["content_form"] = forms.GroupContentForm(
                 initial={
                     "fingerprint": fingerprint,
@@ -628,6 +669,11 @@ def detail(request, file_id):
             "parts": parts,
             "candidates": candidates,
             "automatic_groups": automatic_groups,
+            "proposal_dismissal": dismissal,
+            "proposal_dismissal_form": dismissal_form,
+            "proposal_dismissal_history": file.proposal_dismissals.select_related("actor").order_by(
+                "-created_at", "-id"
+            )[:10],
             "cover_instrument_hint": cover_instrument_hint,
             "raster_hints": raster_hints,
             "classification_forms": classification_forms,

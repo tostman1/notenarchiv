@@ -1,5 +1,30 @@
 # Progress record
 
+## Exact proposal dismissal implemented; verification running — 2026-12-04
+
+Independent cumulative review identified missing disposable transactional-test
+cleanup registration for the new DELETE guard. Added the table to the existing
+cleanup mechanism and two real transactional dismissal cases proving protection
+during each test and successful flush between cases. All 32 dismissal tests
+passed in 45.36 seconds; affected lint passed and formatting was corrected.
+Independent correction review confirms the finding resolved with no further
+concrete delta findings. Production append-only guards remain unchanged.
+The full baseline started before these two new cases; its results must be
+supplemented by this focused coverage, not represented as covering the delta.
+
+The scoped implementation records append-only rejection of the exact current
+group/region proposal set, with actor and pinned source/evidence closure.
+Authenticated CSRF-protected acknowledgement, writer-bound stale checks and
+server-side application enforcement preserve original bytes, interpretations,
+manual blank notes and approvals. Changed evidence does not inherit rejection.
+
+The implementer reports 153 focused passes. Coordinator full Ruff lint/format
+checks passed (469 files), Django system checks passed, migration consistency
+reported no changes, and requirements checking reported zero errors. Independent
+cumulative review is clear after correction; the repository-local full regression
+is running. No full
+suite, candidate CI, Main CI or complete OCR/WP-56 acceptance is inferred.
+
 ## Explicit restoration PR integrated; exact Main wait running — 2026-12-04
 
 PR #118 exact candidate `05c4bb3265eb65b3d67dbf3c2e14fb21d49dfc5f`

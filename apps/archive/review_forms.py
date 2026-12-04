@@ -6,6 +6,19 @@ from django.utils.translation import gettext_lazy as _
 from apps.catalog.models import Arrangement, InstrumentVariant, Part
 
 
+class ProposalDismissalForm(forms.Form):
+    fingerprint = forms.RegexField(r"\Adismissal1-[0-9a-f]{64}\Z", widget=forms.HiddenInput)
+    expected_file_revision = forms.IntegerField(min_value=1, widget=forms.HiddenInput)
+    source_version_id = forms.UUIDField(widget=forms.HiddenInput)
+    explicit = forms.BooleanField(
+        label=_(
+            "Alle aktuellen automatischen Gruppen- und Regionsvorschläge ausdrücklich verwerfen. "
+            "Originalseiten, gespeicherte Inhalte und Freigaben bleiben unverändert."
+        ),
+        initial=False,
+    )
+
+
 class RegionProposalForm(forms.Form):
     fingerprint = forms.RegexField(r"\Aregion1-[0-9a-f]{64}\Z", widget=forms.HiddenInput)
     page = forms.IntegerField(min_value=1, max_value=500, widget=forms.HiddenInput)

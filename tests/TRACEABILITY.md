@@ -1,5 +1,21 @@
 # Implemented acceptance traceability
 
+## Exact-set automatic proposal dismissal — partial SC-05 / SC-06 / WP-56
+
+`test_proposal_dismissal.py` exercises acknowledged authenticated/CSRF-protected
+rejection of the current group + region materialization set; opaque fingerprints
+pin selected immutable OCR IDs/digests, runtime/profile/rules and existing exact
+source/publication/page closure. It covers idempotent replay, append-only model and
+SQLite bulk mutation guards, migration/model consistency, unchanged existing
+regions/sequences/manual blank notes and all other archive/job rows/source bytes,
+GET-only presentation and hidden automatic controls, server rejection in both
+apply services including a dismissal arriving after byte verification, stale and
+tampered requests, writer-locked OCR/rules/source/receipt/file/geometry race
+rechecks, and renewed evidence receiving a distinct rejection rather than
+inheriting historical dismissal. Manual intact original-page authoring remains
+available. This is synthetic focused coverage, not complete WP-56/SC-05, private
+quality, hardware/NAS acceptance or full regression/CI integration.
+
 ## Explicit selection and intact restoration — AR-22 / SC-05
 
 `test_compound_review_closure.py` exercises manual BLANK notes without output
