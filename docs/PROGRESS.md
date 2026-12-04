@@ -2,6 +2,26 @@
 
 ## Exact dismissal Main verified; residual recognition/duplicate work — 2026-12-04
 
+The preserved abbreviation increment now has a completed implementation: direct
+configured parsed-name lookup, bounded identity-free uncertain labels, grammar
+`v2`, and actual DB/UI coverage. Implementer evidence: 20 bounded core tests;
+the expanded run had 192 passes and three incorrect UI-context assertions, then
+the corrected affected-file run passed all 57 tests. No private quality claim.
+Independent cumulative review found two P2 recognition defects: filename suffix
+matching could narrow an unconfigured `B. Bass 2` to `Bass 2`, and rejected
+punctuated pitches could lose uncertainty or reach bare-part inference. Sol is
+correcting these with focused coverage. A P3 test/documentation claim is also being
+narrowed: independent filename-supported candidate parts are not automatic
+assignments or parts inferred from unresolved text. Exact-source/page logic had
+no concrete review defect; missing/asymmetric page metadata and mismatched BASE
+metadata now have additional coverage (four tests passed in 28.02 seconds,
+affected Ruff lint/format passed).
+Full repository Ruff lint/format
+(472 files), Django system/migration consistency and structural requirements
+checks passed. The combined regression is running repository-locally; no result
+or new candidate CI success is inferred. Corresponding-source-page tests passed
+again with the final nonempty-result assertion: two passes in 22.22 seconds.
+
 Main `d17f474b4132a2b79957e5a651840ebd64222667` passed exact run
 `47310405904`: Foundation, Container security/native synthetic smoke, Windows
 shared runtime and changes all succeeded (20 deterministic attempts, no rate

@@ -58,3 +58,41 @@ def test_exact_source_warning_is_escaped_bounded_and_never_approves(preview, cli
     assert b"Identische Quellseiten" in response.content
     file.refresh_from_db()
     assert (m.ReviewInspection.objects.count(), m.ContentConfirmation.objects.count(), file.review_state) == before
+
+
+def test_mismatched_base_metadata_cannot_claim_exact_identity(preview):  # noqa: F811
+    file, _, _ = preview
+    another(file, "other/same.pdf")
+    for field, value in (("sha256", "f" * 64), ("byte_size", file.byte_size + 1)):
+        original = getattr(file, field)
+        setattr(file, field, value)
+        result = observations.exact_source_matches(file)
+        assert result.versions == () and result.corresponding_pages == ()
+        setattr(file, field, original)
+
+
+def test_missing_or_asymmetric_page_metadata_does_not_invent_correspondence(preview):  # noqa: F811
+    file, _, _ = preview
+    folder, _ = m.SourceFolder.objects.get_or_create(relative_path="other")
+    unknown = services.observe_version(
+        folder.pk,
+        "other/uninspected.pdf",
+        sha256=file.sha256,
+        byte_size=file.byte_size,
+        mtime_ns=1,
+    )[0]
+    assert not unknown.pages.exists()
+    result = observations.exact_source_matches(file)
+    assert result.versions == (unknown,) and result.corresponding_pages == ()
+    # An index absent from the current source cannot be claimed as corresponding.
+    asymmetric = services.observe_version(
+        folder.pk,
+        "other/asymmetric-metadata.pdf",
+        sha256=file.sha256,
+        byte_size=file.byte_size,
+        mtime_ns=1,
+        pdf_state="VALID",
+        page_info=file.source_version.page_info * 2,
+    )[0]
+    assert asymmetric.pages.count() == 2
+    assert observations.exact_source_matches(file).corresponding_pages == ((asymmetric.pk, 0),)
