@@ -1,5 +1,19 @@
 # Progress record
 
+## Explicit output/restoration acceptance strengthened — 2026-12-04
+
+Preserved Qwen's four-test draft and corrected fixture/stale-inspection
+expectations without production changes. Independent review identified missing
+vertical geometry and existing-sequence preservation assertions. Added exact
+original CropBox bounds, native A3 output heights and widths, plus content
+revision/manifest/fingerprint and ordered reference snapshots around manual BLANK
+POST. Four strengthened tests passed in 30.70 seconds with repository-local
+fixtures; affected Ruff passed. Requirements structural checker has zero errors;
+traceability passed five tests. Independent correction review confirms both
+findings resolved with no remaining substantive issue; integration remains pending.
+These tests verify explicit interpretation/restoration, not persisted dismissal
+of every automatic proposal or complete duplicate/human-quality acceptance.
+
 ## Exact manual-classification Main verification succeeded — 2026-12-04
 
 Main `8d03c376780257334da659dddef17b3fe58cc4e2` passed exact run

@@ -34,6 +34,36 @@ partial confirmation to a whole page. `test_mixed_content_preview.py` verifies
 ordered whole-page/region/rotation previews and historical bounds without approval.
 These complement REF-11–16; a second 125-work fixture is unnecessary.
 
+## Explicit omission and intact restoration (AR-22 / SC-05)
+
+`test_compound_review_closure.py` adds four repository-local acceptance oracles:
+
+- `test_manual_blank_classification_alone_never_omits`: a manual BLANK note
+  changes neither independently observed grouping nor source/sequence state.
+- `test_explicit_selected_sequence_skips_middle_page_only_in_new_interpretation`:
+  explicit `[0,2]` pins those intact A3 pages; rendering after separate review
+  contains exactly `Page-0`, `Page-2`.
+- `test_full_original_pages_restore_and_reject_partial_partition`: `[0,1,2]`
+  restores originals without region repair; stale inspection is rejected, older
+  confirmed references remain and the new revision requires fresh review.
+- `test_whole_page_and_classification_form_controls_are_exposed`: existing forms
+  author intact sequences and separate manual notes without new production code.
+
+These are explicit interpretation/restoration semantics, not persisted dismissal
+of every automatic proposal or confidence-based exclusion. Simulated visual
+attestations do not establish a human quality pass. The repository-local focused
+command with `--basetemp=.dev/pytest-compound-review-closure-final` passed four
+tests in 28.29 seconds; affected Ruff lint/format passed. Earlier fixture
+expectations combined an OCR blank break with a full musical group and expected
+stale inspection to succeed; corrected tests retain production safeguards.
+Independent review identified two oracle gaps: intact geometry needed height and
+original CropBox checks, and manual-note preservation needed the existing content
+manifest/fingerprint and ordered pins snapshot. Both assertions are now included;
+four strengthened tests passed in 30.70 seconds with repository-local fixtures.
+Independent correction review confirms both findings resolved with no remaining
+substantive issue. Exact-candidate integration remains pending. The 28.29-second
+run above is historical; the strengthened 30.70-second run is current evidence.
+
 ## Safety and history
 
 The new canonical application test retains earlier content reference IDs across
