@@ -12,7 +12,7 @@ never an approval and no assignment is ever made here.
 
 from __future__ import annotations
 
-from dataclasses import FrozenInstanceError
+from dataclasses import FrozenInstanceError, replace
 from uuid import UUID
 
 import pytest
@@ -211,6 +211,55 @@ def test_explicit_pitch_disambiguates_ambiguous_name():
 def test_no_instrument_evidence_returns_none():
     assert instrument_context({"words": [word("Some ordinary line")], "text_layer": ""}, rules(), page=1) is None
     assert instrument_context({"words": [], "text_layer": ""}, rules(), page=1) is None
+
+
+@pytest.mark.parametrize("label", ["Pos. 2", "Trb. 2", "B. Bass", "Pos.2", "Trb.2", "B.Bass"])
+@pytest.mark.parametrize("source", ["ocr", "pdf_text"])
+def test_unconfigured_abbreviation_retains_visible_identity_free_context(label, source):
+    evidence = {"words": [word(label)] if source == "ocr" else [], "text_layer": label if source == "pdf_text" else ""}
+    context = instrument_context(evidence, rules(), page=1)
+    assert context == InstrumentContext(label, None, provenance=source, page=1)
+    assert context.identity == (None, ())
+
+
+@pytest.mark.parametrize(
+    "label,expected", [("Trb. 2", (TRB_2,)), ("Trb. II", (TRB_2,)), ("Trb. II/III", (TRB_2, TRB_3))]
+)
+def test_configured_abbreviation_resolves_context_without_splitting(label, expected):
+    configured = replace(rules(), instrument_by_alias={"trb.": TRB})
+    context = instrument_context({"words": [word(label)]}, configured, page=1)
+    assert context.variant_id == TRB
+    assert context.part_ids == expected
+    assert context.label == label
+
+
+def test_configured_alias_pitch_contradiction_never_substitutes_other_variant():
+    configured = replace(rules(), instrument_by_alias={"sax.": SAX_EB})
+    context = instrument_context({"text_layer": "Sax. Bb"}, configured, page=1)
+    assert context == InstrumentContext("Sax. Bb", None, provenance="pdf_text", page=1)
+
+
+@pytest.mark.parametrize("label", ["Sax. F# 2", "Sax. H# 2"])
+@pytest.mark.parametrize("source", ["ocr", "pdf_text"])
+def test_punctuated_opposing_pitch_retains_unresolved_native_context(label, source):
+    configured = replace(rules(), instrument_by_alias={"sax.": SAX_BB})
+    evidence = {"words": [word(label)] if source == "ocr" else [], "text_layer": label if source == "pdf_text" else ""}
+    context = instrument_context(evidence, configured, page=1)
+    assert context == InstrumentContext(label, None, provenance=source, page=1)
+    assert context.identity == (None, ())
+
+
+def test_unconfigured_and_resolved_context_remain_visible_as_conflict():
+    context = instrument_context({"text_layer": "Trombone 2\nPos. 2"}, rules(), page=1)
+    assert context.conflict and context.variant_id is None and context.part_ids == ()
+    assert "Trombone 2" in context.label and "Pos. 2" in context.label
+
+
+@pytest.mark.parametrize(
+    "label", ["Ordinary sentence.", "This is e.g. some ordinary sentence", "Pos. " + "2" * 257, "Pos. 2/", "Pos. -2"]
+)
+def test_malformed_or_sentence_context_is_not_instrument_identity(label):
+    assert instrument_context({"text_layer": label}, rules(), page=1) is None
 
 
 # --- instrument_context: cover hint and provenance ---------------------------

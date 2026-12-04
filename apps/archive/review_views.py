@@ -17,6 +17,7 @@ from django.views.decorators.http import require_http_methods
 from apps.archive import models as m
 from apps.archive import review_forms as forms
 from apps.archive import review_services as services
+from apps.archive.duplicate_observations import exact_source_matches
 from apps.archive.index_presentation import CANDIDATES, REVIEW, review_files
 from apps.archive.review_presentation import EVENTS, REASONS
 from apps.jobs.models import Job
@@ -665,6 +666,7 @@ def detail(request, file_id):
         "archive/review_detail.html",
         {
             "file": file,
+            "exact_sources": exact_source_matches(file),
             "proposal": proposal,
             "parts": parts,
             "candidates": candidates,

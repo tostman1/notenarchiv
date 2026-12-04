@@ -105,10 +105,19 @@ def build_rule_set(using="default") -> RuleSet:
 
 
 def _variant_matches(parsed, rules) -> list:
-    """All variants whose normalized name matches the parsed label name."""
+    """All variants whose normalized name matches the parsed label name.
+
+    First the exact variant name (existing behavior); then, per AR-10, the
+    parsed name against the existing normalized instrument-alias map. Part
+    and pitch tokens remain separate; no alias scan or second index is needed.
+    """
     if not parsed.name:
         return []
-    return [variant for variant in rules.variants if variant["name_key"] == parsed.name]
+    variants = [variant for variant in rules.variants if variant["name_key"] == parsed.name]
+    if variants:
+        return variants
+    alias_id = rules.instrument_by_alias.get(parsed.name)
+    return [variant for variant in rules.variants if variant["id"] == alias_id] if alias_id is not None else []
 
 
 def match_instrument(label, rules):
@@ -117,6 +126,14 @@ def match_instrument(label, rules):
     Returns ``(variant_ids, part_ids, exact)``. Ambiguous names yield several
     variant ids; part ids come from resolved part-code segments and part
     aliases. The caller records conflicts, never silently narrows.
+
+    Precedence: a whole-label part alias wins first, then a whole-label
+    instrument alias (exact key), then the parsed label (name words plus
+    optional configured-alias match) with its separate part and pitch tokens.
+    A label's explicit pitch must not contradict the transposition of the
+    variant an alias identifies; such a combination stays ambiguous. Unmatched
+    labels with no rule-based evidence yield an empty result and remain
+    visible to the caller (uncertain observation), never a guessed instrument.
     """
     key = rec.normalize(label)
     if not key:
@@ -127,7 +144,13 @@ def match_instrument(label, rules):
         return ([variant_id] if variant_id else []), [part_id], True
     if key in rules.instrument_by_alias:
         variant_id = rules.instrument_by_alias[key]
-        parts = _parts_for(rec.parse_label(label), [variant_id], rules)
+        parsed = rec.parse_label(label)
+        if parsed.pitch and not any(
+            variant["id"] == variant_id and variant["pitch_key"] == rec.canonical_pitch(parsed.pitch)
+            for variant in rules.variants
+        ):
+            return [], [], False
+        parts = _parts_for(parsed, [variant_id], rules)
         return [variant_id], parts, True
     parsed = rec.parse_label(label)
     variants = _variant_matches(parsed, rules)
@@ -136,7 +159,7 @@ def match_instrument(label, rules):
     if parsed.pitch:
         pitch = rec.canonical_pitch(parsed.pitch)
         variants = [variant for variant in variants if variant["pitch_key"] == pitch]
-    exact = bool(parsed.pitch)
+    exact = bool(parsed.pitch and variants)
     parts = _parts_for(parsed, [variant["id"] for variant in variants], rules)
     return [variant["id"] for variant in variants], parts, exact
 
@@ -201,7 +224,8 @@ def _filename_evidence(stem, rules):
     """Classify a filename stem into instrument and title evidence.
 
     The instrument is the longest word suffix that resolves against the rule
-    set; the remaining leading words form the title. This covers both
+    set; an unresolved whole abbreviation label blocks shorter suffix matches.
+    The remaining leading words form the title. This covers both
     structured names ("Einzug - Klarinette A 2") and unseparated ones
     ("An der Nordseekueste Posaune1").
     """
@@ -209,10 +233,17 @@ def _filename_evidence(stem, rules):
     instrument_id, instrument_ids, instrument_exact, parts, part_codes = None, [], False, [], []
     instrument_conflict = False
     title = stem
+    visible_label = ""
     for index in range(len(words)):
         candidate = " ".join(words[index:])
         variant_ids, part_ids, exact = match_instrument(candidate, rules)
         if not variant_ids and not part_ids:
+            if rec.is_uncertain_instrument_label(candidate):
+                # Unconfigured "B. Bass 2" must not become a known "Bass 2"
+                # by dropping the abbreviation prefix from its label boundary.
+                visible_label = candidate
+                title = " ".join(words[:index])
+                break
             continue
         part_codes = list(rec.parse_label(candidate).part_tokens)
         if len(variant_ids) == 1:
@@ -243,6 +274,7 @@ def _filename_evidence(stem, rules):
         "instrument_conflict": instrument_conflict,
         "parts": parts,
         "part_codes": part_codes,
+        "visible_label": visible_label,
     }
 
 
@@ -259,6 +291,7 @@ def _text_evidence(lines, rules, filename):
     parts: list = []
     part_codes: list = []
     title_candidate: str | None = None
+    visible_labels: list = []
     for raw in lines[:MAX_TEXT_LINES]:
         line = str(raw).strip()
         if not line:
@@ -279,6 +312,9 @@ def _text_evidence(lines, rules, filename):
             else:
                 observed.extend(variant_ids)
             continue
+        if rec.is_uncertain_instrument_label(line):
+            visible_labels.append(line)
+            continue
         if parsed.has_part and instrument_id is not None:
             part_codes.extend(parsed.part_tokens)
             parts = list(dict.fromkeys(parts + _parts_for(parsed, [instrument_id], rules)))
@@ -298,6 +334,7 @@ def _text_evidence(lines, rules, filename):
         "instrument_conflict": instrument_conflict,
         "parts": parts,
         "part_codes": part_codes,
+        "visible_label": " / ".join(visible_labels)[:256],
     }
 
 
@@ -378,8 +415,14 @@ def _excerpt(filename, text) -> str:
     pieces = []
     if filename["stem"]:
         pieces.append("Dateiname: " + filename["stem"])
+    if filename.get("visible_label"):
+        # Unresolved instrument-like suffix (e.g. "Pos. 2" without configured
+        # rules): retained as visible uncertain evidence, never resolved.
+        pieces.append("Unaufgelöste Stimmbezeichnung: " + filename["visible_label"])
     if text["title"]:
         pieces.append("Text: " + text["title"])
+    if text.get("visible_label"):
+        pieces.append("Unaufgelöste Text-Stimmbezeichnung: " + text["visible_label"])
     if filename["title"] and filename["title"] != text["title"]:
         pieces.append("Dateiname-Titel: " + filename["title"])
     return "\n".join(pieces)[:MAX_EXCERPT]

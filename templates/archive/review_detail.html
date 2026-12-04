@@ -11,6 +11,11 @@
 <section aria-label="{% translate 'PDF-Inhalt' %}">{% include "archive/_pdf_viewer.html" %}</section>
 <section aria-label="{% translate 'Zuordnung und Erkennung' %}">
 <h2>{% translate "Erkennungsevidenz – keine Freigabe" %}</h2>
+{% if exact_sources.versions %}<section aria-label="{% translate 'Byte-identische Quellen' %}"><h3>{% translate "Byte-identische Quellen – gleicher vollständiger Hash und gleiche Größe" %}</h3>
+<ul>{% for version in exact_sources.versions %}<li>{{ version.source_file.relative_path }} · {% translate "Quellversion" %} {{ version.pk }}</li>{% endfor %}</ul>
+{% if exact_sources.truncated %}<p>{% translate "Mehr als 20 Treffer; Anzeige begrenzt." %}</p>{% endif %}
+{% if exact_sources.corresponding_pages %}<p>{% translate "Identische Quellseiten: gleicher vollständiger Quell-Byteinhalt und gleicher physischer Seitenindex (höchstens 20 angezeigt)." %}</p><ul>{% for version_id,page_index in exact_sources.corresponding_pages %}<li>{% translate "Quellversion" %} {{ version_id }} · {% translate "Seite" %} {{ page_index|add:1 }}</li>{% endfor %}</ul>{% endif %}
+<p>{% translate "Dies vergleicht gespeicherte vollständige Byte-Hashes, nicht musikalische Identität. Jede Quelle und Freigabe bleibt eigenständig. Keine automatische Löschung, Zusammenführung oder Ersetzung. Wiederholte Raster, doppelte Stimmen und verschiedene Ausgaben sind andere Sachverhalte; gleiche Bildpunkte allein beweisen keine identischen PDF-Bytes." %}</p></section>{% endif %}
 <section aria-label="{% translate 'Automatische Vorschläge verwerfen' %}">
 {% if proposal_dismissal %}<p><strong>{% translate "Alle aktuellen automatischen Gruppen- und Regionsvorschläge wurden ausdrücklich verworfen." %}</strong> {{ proposal_dismissal.created_at }} · {{ proposal_dismissal.actor }}</p>{% endif %}
 {% if proposal_dismissal_form %}<form method="post">{% csrf_token %}<input type="hidden" name="action" value="dismiss_automatic_proposals">{{ proposal_dismissal_form.as_p }}<button>{% translate "Alle aktuellen automatischen Vorschläge verwerfen" %}</button></form>{% endif %}

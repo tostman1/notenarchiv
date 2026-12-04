@@ -1,5 +1,107 @@
 # Progress record
 
+## Corrected residual batch combined verification — 2026-12-04
+
+The corrected implementation and strengthened batch preparation completed 2212
+passing tests, 163 platform skips and two failures in 2244.21 seconds. Only the
+unchanged Windows directory-symlink fixture creation errors (WinError 1314) in
+`test_source_reader.py` remain; they occur before the source-reader assertions.
+The previous batch-review preparation failure did not recur. Its intermittent
+root cause is not claimed fixed. All recognition correction and assertion reviews
+are clear; full Ruff lint/format, Django system/migration and structural
+requirements checks passed. Browser/Node and native Container execution are not
+available locally; exact Foundation, Container and Windows CI remain mandatory.
+This is local regression evidence, not full local success or candidate CI success.
+
+## Residual batch full regression result — 2026-12-04
+
+The pre-correction baseline completed 2174 passing tests, 163 platform skips
+and three failures in 2211.43 seconds. Two are the unchanged Windows directory
+symlink fixture creation errors (WinError 1314) before source-reader assertions.
+The additional batch-review security test received a redirect but queued no job;
+captured output includes a 409 during its preparation. The entire unchanged
+`test_batch_review.py` subsequently passed all 15 tests in 28.58 seconds. That
+does not establish a cause or clear the full regression failure. A bounded
+diagnosis is investigating preparation/state integrity without relaxing review,
+CSRF, hash verification or source-reader safeguards. Diagnosis confirms the old
+test helper ignored failed save/inspection preparation and could produce an empty
+token; redirects occur on both batch rejection and success. The helper now
+requires successful preparation, a persisted exact reviewer/hash inspection and
+a nonempty token. Adjacent batch/review/preview tests passed 51 cases with one
+POSIX skip in 57.76 seconds. No production defect or metadata root cause is
+established. Independent assertion-delta review is clear: the known rendered 409
+path exposes the bound failed form, rollback assertions remain intact, and no
+security check or retry was introduced. A fresh combined regression with these
+stronger diagnostics is running; no successful result is inferred.
+Later abbreviation fixes
+have 183 focused passes and independent correction-review clearance; the earlier
+full baseline does not itself cover those edits. No candidate CI is claimed.
+
+## Exact dismissal Main verified; residual recognition/duplicate work — 2026-12-04
+
+The two P2 corrections and P3 clarification are implemented. Complete unresolved
+filename labels now block shorter suffix matches; supported opposing `F#`/`H#`
+pitch labels remain visible without text-derived parts. Real filename-part tests
+distinguish independent filename candidate parts from unresolved text evidence.
+The corrected focused batch passed 183 tests in 47.72 seconds. Full Ruff lint/
+format (472 files), Django system check and migration consistency passed after
+these corrections. Independent correction review confirms all three findings
+resolved, with no remaining concrete correction-delta finding. The running full
+baseline started before the corrections; it will require the focused delta as
+supplementary evidence, not be represented as verification of later edits.
+
+The preserved abbreviation increment now has a completed implementation: direct
+configured parsed-name lookup, bounded identity-free uncertain labels, grammar
+`v2`, and actual DB/UI coverage. Implementer evidence: 20 bounded core tests;
+the expanded run had 192 passes and three incorrect UI-context assertions, then
+the corrected affected-file run passed all 57 tests. No private quality claim.
+Independent cumulative review found two P2 recognition defects: filename suffix
+matching could narrow an unconfigured `B. Bass 2` to `Bass 2`, and rejected
+punctuated pitches could lose uncertainty or reach bare-part inference. Sol is
+correcting these with focused coverage. A P3 test/documentation claim is also being
+narrowed: independent filename-supported candidate parts are not automatic
+assignments or parts inferred from unresolved text. Exact-source/page logic had
+no concrete review defect; missing/asymmetric page metadata and mismatched BASE
+metadata now have additional coverage (four tests passed in 28.02 seconds,
+affected Ruff lint/format passed).
+Full repository Ruff lint/format
+(472 files), Django system/migration consistency and structural requirements
+checks passed. The combined regression is running repository-locally; no result
+or new candidate CI success is inferred. Corresponding-source-page tests passed
+again with the final nonempty-result assertion: two passes in 22.22 seconds.
+
+Main `d17f474b4132a2b79957e5a651840ebd64222667` passed exact run
+`47310405904`: Foundation, Container security/native synthetic smoke, Windows
+shared runtime and changes all succeeded (20 deterministic attempts, no rate
+waits). PR #119 integration gates are closed.
+
+A bounded assessment identified residual name-level configured instrument-alias
+handling and reviewable exact-source byte identity. Qwen's partial recognition
+increment is preserved; Sol is completing its final correctness and coverage gaps
+without identity guessing. A read-only source match query
+and German review warning compare authoritative full hashes and sizes, retain
+distinct historical identities and cap displayed matches with an explicit
+truncation notice. Two actual-DB/UI tests passed in 17.57 seconds; affected lint
+passed and formatting was corrected. This is not page-stream fingerprinting,
+musical/edition identity, approval reuse, source reread, deletion or merging.
+Corresponding original pages are now identified only for equal complete source
+bytes at the same physical page index (20 displayed maximum), never by comparing
+different page indices or reconstructed streams. Both DB/UI tests passed in
+16.20 seconds before an additional nonempty-result assertion; affected lint and
+format checks passed. See `docs/exact-source-observations.md`.
+Combined review/verification of this residual batch remains pending.
+
+## Exact dismissal PR integrated; Main verification running — 2026-12-04
+
+PR #119 candidate `a07f6c17ea649ba5727f3492a1fa44de1911638c` passed
+Foundation, Container security/native synthetic smoke, Windows shared runtime and
+changes on the exact head (20 deterministic attempts, no rate waits). Independent
+cumulative and correction reviews are clear. It merged as Main
+`d17f474b4132a2b79957e5a651840ebd64222667`; the exact post-merge wait is
+running. PR success is not substituted for Main verification. A bounded remaining
+core-software acceptance assessment continues independently; no complete phase,
+private music quality, NAS or native Windows writable acceptance is claimed.
+
 ## Dismissal combined regression evidence — 2026-12-04
 
 The unchanged dismissal implementation baseline completed 2098 passing tests,

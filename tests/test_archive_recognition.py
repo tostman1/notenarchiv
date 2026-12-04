@@ -50,7 +50,7 @@ def test_rule_set_version_is_stable_and_bounded(catalog):
     rules_a = rec.build_rule_set()
     rules_b = rec.build_rule_set()
     assert rules_a.version == rules_b.version
-    assert rules_a.version.startswith("wp19-")
+    assert rules_a.version.startswith("wp19-v2-")
     # Inactive rows never enter the rule set.
     catalog["posaune"].active = False
     catalog["posaune"].save()
@@ -99,6 +99,95 @@ def test_match_instrument_uses_instrument_aliases(catalog):
     rules = rec.build_rule_set()
     variants, part_ids, exact = rec.match_instrument("Clarinet A", rules)
     assert [variant for variant in variants] == [catalog["clar_a"].pk] and part_ids == [] and exact is True
+
+
+def test_match_instrument_configured_alias_matches_parsed_name_words(catalog):
+    # AR-10: a configured instrument alias resolves a parsed label whose name
+    # words equal the alias; part and pitch stay separate inputs.
+    p1, p2 = parts(catalog, catalog["posaune"], ["1", "2"])
+    bass2 = parts(catalog, catalog["tuba"], ["2"])[0]
+    InstrumentAlias.objects.create(alias="Pos.", instrument=catalog["posaune"])
+    InstrumentAlias.objects.create(alias="B. Bass", instrument=catalog["tuba"])
+    rules = rec.build_rule_set()
+    # Numeric part token is separate from the alias name.
+    variants, part_ids, exact = rec.match_instrument("Pos. 1", rules)
+    assert variants == [catalog["posaune"].pk] and part_ids == [p1.pk] and exact is False
+    # Roman part token resolves to the digit-coded part.
+    variants, part_ids, _ = rec.match_instrument("Pos. II", rules)
+    assert variants == [catalog["posaune"].pk] and part_ids == [p2.pk]
+    # Multi-word alias matches as full word sequence.
+    variants, part_ids, _ = rec.match_instrument("B. Bass 2", rules)
+    assert variants == [catalog["tuba"].pk] and part_ids == [bass2.pk]
+
+
+def test_match_instrument_abbreviation_without_configured_rules_yields_no_instrument(catalog):
+    # Pos. 2 / Trb. 2 / B. Bass without rules are uncertain observations, never
+    # an automatic instrument guess (AR-10).
+    rules = rec.build_rule_set()
+    for label in ("Pos. 2", "Trb. 2", "B. Bass"):
+        assert rec.match_instrument(label, rules) == ([], [], False), label
+
+
+def test_match_instrument_alias_pitch_cannot_contradict_variant_transposition(catalog):
+    # A configured alias identifies exactly one variant; an explicit label
+    # pitch contradicting its transposition must not silently resolve.
+    InstrumentAlias.objects.create(alias="Clar.", instrument=catalog["clar_b"])
+    rules = rec.build_rule_set()
+    # Matching explicit pitch still resolves (compatible, exact).
+    variants, _, exact = rec.match_instrument("Clar. Bb", rules)
+    assert variants == [catalog["clar_b"].pk] and exact is True
+    # Contradicting pitch excludes the configured target, never substitutes A.
+    variants, _, exact = rec.match_instrument("Clar. A", rules)
+    assert variants == [] and exact is False
+    # A pitch with no variant at all narrows to nothing: ambiguous, not guessed.
+    variants, _, exact = rec.match_instrument("Clar. Es", rules)
+    assert variants == [] and exact is False
+
+
+def test_match_instrument_preserves_precedence_and_old_semantics(catalog):
+    # Whole-label part alias and instrument alias keep precedence over parsed
+    # names; old name/pitch/combined semantics are unchanged.
+    p2 = parts(catalog, catalog["posaune"], ["2"])[0]
+    InstrumentAlias.objects.create(alias="Posaune 3", part=p2)
+    InstrumentAlias.objects.create(alias="Pos 2", instrument=catalog["posaune"])
+    rules = rec.build_rule_set()
+    # Whole-label part alias wins over the parsed part token.
+    variants, part_ids, exact = rec.match_instrument("Posaune 3", rules)
+    assert variants == [catalog["posaune"].pk] and part_ids == [p2.pk] and exact is True
+    # Whole-label instrument alias still resolves its parsed part token.
+    variants, part_ids, exact = rec.match_instrument("Pos 2", rules)
+    assert variants == [catalog["posaune"].pk] and part_ids == [p2.pk] and exact is True
+    # Parsed-name matching via a configured alias, with a separate part token.
+    p_a = parts(catalog, catalog["clar_a"], ["1"])
+    InstrumentAlias.objects.create(alias="Clar.", instrument=catalog["clar_a"])
+    rules = rec.build_rule_set()
+    variants, part_ids, exact = rec.match_instrument("Clar. 1", rules)
+    assert variants == [catalog["clar_a"].pk] and part_ids == [p_a[0].pk] and exact is False
+    # Unrelated label stays empty; ambiguous names stay ambiguous.
+    assert rec.match_instrument("Xylophon 1", rules) == ([], [], False)
+    variants, _, exact = rec.match_instrument("Klarinette", rules)
+    assert len(variants) == 2 and exact is False
+
+
+def test_match_instrument_combined_roman_alias_stays_one_label(catalog):
+    # A combined code after a configured alias keeps both parts (AR-10).
+    p2, p3 = parts(catalog, catalog["posaune"], ["2", "3"])
+    InstrumentAlias.objects.create(alias="Pos.", instrument=catalog["posaune"])
+    rules = rec.build_rule_set()
+    variants, part_ids, exact = rec.match_instrument("Pos. II/III", rules)
+    assert variants == [catalog["posaune"].pk] and part_ids == [p2.pk, p3.pk] and exact is False
+
+
+def test_whole_instrument_alias_cannot_override_opposing_explicit_pitch(catalog):
+    InstrumentAlias.objects.create(alias="Clar. A", instrument=catalog["clar_b"])
+    assert rec.match_instrument("Clar. A", rec.build_rule_set()) == ([], [], False)
+
+
+def test_configured_alias_does_not_match_sentence_or_partial_name(catalog):
+    InstrumentAlias.objects.create(alias="Pos.", instrument=catalog["posaune"])
+    rules = rec.build_rule_set()
+    for label in ("Play Pos. 2", "Pos. 2 please", "Pos.extra 2", "Pos. 2/", "Pos. 2/3/4 extra"):
+        assert rec.match_instrument(label, rules) == ([], [], False)
 
 
 def test_match_work_exact_alias_and_unknown(catalog):
