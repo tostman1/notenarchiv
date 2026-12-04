@@ -1,5 +1,57 @@
 # Progress record
 
+## Explicit review-closure combined verification — 2026-12-04
+
+At `8bbd4dc`, combined closure/ingestion/classification/whole-page/traceability
+tests passed 100 cases in 81.50 seconds with repository-local fixtures. Full Ruff
+lint and format checks passed (467 files). Independent review and correction
+review are clear. This test/documentation-only batch leaves production code
+unchanged; the prior full local baseline (2064 passed, 163 skipped, two Windows
+symlink setup privilege failures) is reused, not rerun without cause. Exact
+candidate Foundation/Container/Windows CI remains required before integration.
+
+## Explicit output/restoration acceptance strengthened — 2026-12-04
+
+Preserved Qwen's four-test draft and corrected fixture/stale-inspection
+expectations without production changes. Independent review identified missing
+vertical geometry and existing-sequence preservation assertions. Added exact
+original CropBox bounds, native A3 output heights and widths, plus content
+revision/manifest/fingerprint and ordered reference snapshots around manual BLANK
+POST. Four strengthened tests passed in 30.70 seconds with repository-local
+fixtures; affected Ruff passed. Requirements structural checker has zero errors;
+traceability passed five tests. Independent correction review confirms both
+findings resolved with no remaining substantive issue; integration remains pending.
+These tests verify explicit interpretation/restoration, not persisted dismissal
+of every automatic proposal or complete duplicate/human-quality acceptance.
+
+## Exact manual-classification Main verification succeeded — 2026-12-04
+
+Main `8d03c376780257334da659dddef17b3fe58cc4e2` passed exact run
+`47285797072`: Foundation, Container security/native synthetic smoke, Windows
+shared runtime and changes all succeeded. The existing deterministic waiter
+returned success after 21 attempts with no rate waits; evidence is in
+`.dev/ci-wait/run-47285797072.json`. PR #117 integration gates are satisfied.
+This verifies the manual-classification software increment, not representative
+real-music quality, NAS resources or native Windows writable acceptance. The
+independent selective-output/original-restoration acceptance assignment continues
+unchanged on this feature branch; no new test success is inferred.
+
+## Manual classification PR integrated; exact Main verification pending — 2026-12-04
+
+PR #117 exact candidate `71e631097ffde34cab6fbf2f8018f14d1e70d76c`
+passed Foundation, Container security/native synthetic smoke, Windows shared
+runtime and changes. The deterministic waiter reported success after 19 attempts
+with no rate waits. Independent cumulative review is clear. It merged as Main
+`8d03c376780257334da659dddef17b3fe58cc4e2`; the existing exact post-merge
+Main discovery/wait is running. PR success is not post-merge success.
+
+Safe independent acceptance work continues on `feat/compound-review-closure`:
+verify explicit selective output and whole-original restoration using existing
+sequence services, separate from manual BLANK notes or automatic proposals.
+No new exclusion schema, automatic approval or source mutation is authorized or
+implied. Tests and artifacts remain repository-local. Comprehensive software
+closure and private NAS/real-quality/native-Windows acceptance are not claimed.
+
 ## Classification combined local regression completed — 2026-12-04
 
 At unchanged implementation `9e0494c`, the repository-local full `tests/` run

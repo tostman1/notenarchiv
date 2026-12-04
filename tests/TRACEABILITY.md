@@ -1,5 +1,21 @@
 # Implemented acceptance traceability
 
+## Explicit selection and intact restoration — AR-22 / SC-05
+
+`test_compound_review_closure.py` exercises manual BLANK notes without output
+effects, explicit selective `[0,2]` A3 output after separate inspection/confirmation,
+restoring all originals as a new unconfirmed revision, rejecting stale inspection
+and retaining older confirmed references. Existing form actions are exercised;
+no production model/service/UI was added. All source bytes and musical assignment
+states remain unchanged. Four focused tests passed in 28.29 seconds with fixtures
+under ignored `.dev/pytest-compound-review-closure-final`; affected Ruff passed.
+Independent review prompted original CropBox/output-height checks and exact
+existing content revision/fingerprint/reference preservation around manual notes;
+the strengthened four tests passed in 30.70 seconds. Independent correction review
+is clear; the preceding 28.29-second run is historical evidence.
+This does not establish persisted dismissal of all automatic proposals, real
+music quality, full WP-56 acceptance or new integration CI.
+
 ## Conservative composite-page evidence — partial AR-19/20, SC-06
 
 `test_region_proposal_services.py` covers explicit application of CURRENT two/four
