@@ -1,5 +1,15 @@
 # Progress record
 
+## Explicit review-closure combined verification — 2026-12-04
+
+At `8bbd4dc`, combined closure/ingestion/classification/whole-page/traceability
+tests passed 100 cases in 81.50 seconds with repository-local fixtures. Full Ruff
+lint and format checks passed (467 files). Independent review and correction
+review are clear. This test/documentation-only batch leaves production code
+unchanged; the prior full local baseline (2064 passed, 163 skipped, two Windows
+symlink setup privilege failures) is reused, not rerun without cause. Exact
+candidate Foundation/Container/Windows CI remains required before integration.
+
 ## Explicit output/restoration acceptance strengthened — 2026-12-04
 
 Preserved Qwen's four-test draft and corrected fixture/stale-inspection
