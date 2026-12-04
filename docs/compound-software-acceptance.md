@@ -1,10 +1,11 @@
 # Bounded compound software acceptance
 
-This records synthetic evidence for the WP-56 acceptance references, not complete
-WP-56 delivery. Requirements remain binding. No private scans, OCR text or member
-data are used. The new tests exercise existing services without a region detector
-or a new ingestion architecture. Their visual attestations are explicit simulated
-service actions, not a human quality pass.
+This records synthetic evidence for the WP-56 acceptance references and the
+subsequently integrated software increments. Requirements remain binding. No
+private scans, OCR text or member data are used. The original acceptance oracles
+exercise explicit services; separate producer/application tests and native smoke
+cover the conservative region detector. Visual attestations in tests are explicit
+simulated service actions, not a human quality pass.
 
 ## Reference and requirement mapping
 
@@ -72,7 +73,8 @@ writer rechecks, server-side group/region application rejection and revival on
 changed evidence. PR #119 exact candidate
 `a07f6c17ea649ba5727f3492a1fa44de1911638c` passed all required checks and
 merged as `d17f474b4132a2b79957e5a651840ebd64222667`. Its exact Main
-verification remains running. Dismissal changes no source, existing interpretation
+run `47310405904` passed all required checks on that exact SHA. Dismissal changes
+no source, existing interpretation
 or approval and does not automatically restore or omit output pages.
 
 ## Safety and history
@@ -89,11 +91,13 @@ inspect and confirm before rendering. Source file/page state and bytes stay inta
 
 ## Remaining acceptance categories
 
-- **Functional implementation:** conservative explicit-heading/white-gutter
-  proposals and explicit unconfirmed partition application now have separate
-  producer/service tests. The manual rectangles here do not establish general
-  segmentation accuracy. Comprehensive WP-56 blank/duplicate/editor workflow
-  coverage is not closed by this bounded suite.
+- **Functional implementation evidence:** conservative explicit-heading/white-gutter
+  proposals, explicit unconfirmed partition application, durable manual page
+  classification, exact-set dismissal and intact restoration have separate
+  producer/service tests. Exact-source observations distinguish byte-identical
+  whole sources and their corresponding physical indices from equal-raster
+  warnings; they do not fingerprint independent PDF page streams. No single
+  bounded suite establishes general segmentation accuracy or exhaustive UI breadth.
 - **Synthetic acceptance gaps:** complete search/browser oracles above remain
   distinct from confirmed service defects. The five-work and rendered cross-page
   region cases now have separate exact synthetic service oracles.

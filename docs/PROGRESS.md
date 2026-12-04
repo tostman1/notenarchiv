@@ -1,5 +1,20 @@
 # Progress record
 
+## Residual software batch integrated; exact Main verification pending — 2026-12-04
+
+PR #120 passed Foundation, Container (security and native synthetic OCR) and
+Windows shared-runtime checks on exact candidate
+`f6e8faf6aee43adb60f85420ac01c70d14ba00c3`, with independent review findings
+resolved. It merged as Main `e49338bcefa6ebe5323e7dbb87dfc75b953a924d`.
+One bounded SHA-bound post-merge wait is running; no Main success is inferred.
+The candidate includes configured abbreviation boundaries, identity-free
+uncertainty retention, bounded exact-source/corresponding-index observations and
+stronger review-test preparation diagnostics. Its local baseline remains 2212
+passes, 163 platform skips and two unchanged Windows symlink-creation failures,
+not a full local pass. Final acceptance reconciliation is documentation-only and
+reuses verified evidence; private OCR quality, DS224+ resource measurements,
+physical acceptance and native Windows writable acceptance remain separate.
+
 ## Corrected residual batch combined verification — 2026-12-04
 
 The corrected implementation and strengthened batch preparation completed 2212
