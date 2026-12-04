@@ -1,5 +1,21 @@
 # Progress record
 
+## Manual classification PR integrated; exact Main verification pending — 2026-12-04
+
+PR #117 exact candidate `71e631097ffde34cab6fbf2f8018f14d1e70d76c`
+passed Foundation, Container security/native synthetic smoke, Windows shared
+runtime and changes. The deterministic waiter reported success after 19 attempts
+with no rate waits. Independent cumulative review is clear. It merged as Main
+`8d03c376780257334da659dddef17b3fe58cc4e2`; the existing exact post-merge
+Main discovery/wait is running. PR success is not post-merge success.
+
+Safe independent acceptance work continues on `feat/compound-review-closure`:
+verify explicit selective output and whole-original restoration using existing
+sequence services, separate from manual BLANK notes or automatic proposals.
+No new exclusion schema, automatic approval or source mutation is authorized or
+implied. Tests and artifacts remain repository-local. Comprehensive software
+closure and private NAS/real-quality/native-Windows acceptance are not claimed.
+
 ## Classification combined local regression completed — 2026-12-04
 
 At unchanged implementation `9e0494c`, the repository-local full `tests/` run
