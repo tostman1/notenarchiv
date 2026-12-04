@@ -19,6 +19,8 @@ def another(file, path, *, sha256=None, size=None):
         sha256=sha256 or file.sha256,
         byte_size=file.byte_size if size is None else size,
         mtime_ns=1,
+        pdf_state="VALID",
+        page_info=file.source_version.page_info,
     )[0]
 
 
@@ -31,6 +33,11 @@ def test_exact_source_matches_require_hash_and_size_and_preserve_identities(prev
     result = observations.exact_source_matches(file)
     assert [value.pk for value in result.versions] == [exact.pk]
     assert not result.truncated
+    assert result.corresponding_pages
+    assert result.corresponding_pages == tuple(
+        (exact.pk, index)
+        for index in m.SourcePage.objects.filter(source_version=exact).values_list("page_index", flat=True)
+    )
     assert list(m.SourceVersion.objects.order_by("pk").values()) == before
     file.kind = "DERIVATIVE"
     assert observations.exact_source_matches(file).versions == ()
@@ -48,5 +55,6 @@ def test_exact_source_warning_is_escaped_bounded_and_never_approves(preview, cli
     assert b"Byte-identische Quellen" in response.content
     assert b"&lt;b&gt;" in response.content
     assert b"Mehr als 20 Treffer" in response.content
+    assert b"Identische Quellseiten" in response.content
     file.refresh_from_db()
     assert (m.ReviewInspection.objects.count(), m.ContentConfirmation.objects.count(), file.review_state) == before

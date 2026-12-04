@@ -11,6 +11,7 @@ MAX_MATCHES = 20
 class ExactSourceMatches:
     versions: tuple
     truncated: bool
+    corresponding_pages: tuple = ()
 
 
 def exact_source_matches(file, *, using="default"):
@@ -32,4 +33,20 @@ def exact_source_matches(file, *, using="default"):
         .select_related("source_file")
         .order_by("source_file__relative_path", "pk")[: MAX_MATCHES + 1]
     )
-    return ExactSourceMatches(tuple(matches[:MAX_MATCHES]), len(matches) > MAX_MATCHES)
+    versions = tuple(matches[:MAX_MATCHES])
+    # An equal entire source byte stream at the same physical page index is a
+    # deterministic page identity observation. This does NOT compare different
+    # indices, reconstructed page objects, decoded streams or rendered pixels.
+    indices = tuple(
+        m.SourcePage.objects.using(using)
+        .filter(source_version_id=source.pk)
+        .order_by("page_index")
+        .values_list("page_index", flat=True)[:500]
+    )
+    pages = tuple(
+        m.SourcePage.objects.using(using)
+        .filter(source_version_id__in=[value.pk for value in versions], page_index__in=indices)
+        .order_by("page_index", "source_version_id")
+        .values_list("source_version_id", "page_index")[:20]
+    )
+    return ExactSourceMatches(versions, len(matches) > MAX_MATCHES, pages)

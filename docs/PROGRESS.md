@@ -8,13 +8,19 @@ shared runtime and changes all succeeded (20 deterministic attempts, no rate
 waits). PR #119 integration gates are closed.
 
 A bounded assessment identified residual name-level configured instrument-alias
-handling and reviewable exact-source byte identity. Qwen is implementing the
-recognition increment without identity guessing. A read-only source match query
+handling and reviewable exact-source byte identity. Qwen's partial recognition
+increment is preserved; Sol is completing its final correctness and coverage gaps
+without identity guessing. A read-only source match query
 and German review warning compare authoritative full hashes and sizes, retain
 distinct historical identities and cap displayed matches with an explicit
 truncation notice. Two actual-DB/UI tests passed in 17.57 seconds; affected lint
 passed and formatting was corrected. This is not page-stream fingerprinting,
 musical/edition identity, approval reuse, source reread, deletion or merging.
+Corresponding original pages are now identified only for equal complete source
+bytes at the same physical page index (20 displayed maximum), never by comparing
+different page indices or reconstructed streams. Both DB/UI tests passed in
+16.20 seconds before an additional nonempty-result assertion; affected lint and
+format checks passed. See `docs/exact-source-observations.md`.
 Combined review/verification of this residual batch remains pending.
 
 ## Exact dismissal PR integrated; Main verification running — 2026-12-04
