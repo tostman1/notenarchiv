@@ -1,5 +1,18 @@
 # Progress record
 
+## Corrected residual batch combined verification — 2026-12-04
+
+The corrected implementation and strengthened batch preparation completed 2212
+passing tests, 163 platform skips and two failures in 2244.21 seconds. Only the
+unchanged Windows directory-symlink fixture creation errors (WinError 1314) in
+`test_source_reader.py` remain; they occur before the source-reader assertions.
+The previous batch-review preparation failure did not recur. Its intermittent
+root cause is not claimed fixed. All recognition correction and assertion reviews
+are clear; full Ruff lint/format, Django system/migration and structural
+requirements checks passed. Browser/Node and native Container execution are not
+available locally; exact Foundation, Container and Windows CI remain mandatory.
+This is local regression evidence, not full local success or candidate CI success.
+
 ## Residual batch full regression result — 2026-12-04
 
 The pre-correction baseline completed 2174 passing tests, 163 platform skips
