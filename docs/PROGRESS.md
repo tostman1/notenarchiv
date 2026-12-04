@@ -1,5 +1,22 @@
 # Progress record
 
+## Exact dismissal Main verified; residual recognition/duplicate work — 2026-12-04
+
+Main `d17f474b4132a2b79957e5a651840ebd64222667` passed exact run
+`47310405904`: Foundation, Container security/native synthetic smoke, Windows
+shared runtime and changes all succeeded (20 deterministic attempts, no rate
+waits). PR #119 integration gates are closed.
+
+A bounded assessment identified residual name-level configured instrument-alias
+handling and reviewable exact-source byte identity. Qwen is implementing the
+recognition increment without identity guessing. A read-only source match query
+and German review warning compare authoritative full hashes and sizes, retain
+distinct historical identities and cap displayed matches with an explicit
+truncation notice. Two actual-DB/UI tests passed in 17.57 seconds; affected lint
+passed and formatting was corrected. This is not page-stream fingerprinting,
+musical/edition identity, approval reuse, source reread, deletion or merging.
+Combined review/verification of this residual batch remains pending.
+
 ## Exact dismissal PR integrated; Main verification running — 2026-12-04
 
 PR #119 candidate `a07f6c17ea649ba5727f3492a1fa44de1911638c` passed
