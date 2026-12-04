@@ -1,5 +1,17 @@
 # Progress record
 
+## Dismissal combined regression evidence — 2026-12-04
+
+The unchanged dismissal implementation baseline completed 2098 passing tests,
+163 platform skips and two failures in 2082.32 seconds. Both failures are the
+existing Windows directory-symlink fixture creation errors (WinError 1314) in
+`tests/test_source_reader.py`, before security assertions. No safeguards or tests
+were weakened. The subsequently added transactional cleanup correction is covered
+by 32 focused dismissal passes and clear independent delta review; this baseline
+does not itself cover those two new cases. Full Ruff checks passed (469 files),
+system/migration/requirements checks passed. Local Node/Docker/Tesseract execution
+is unavailable; exact Foundation/Container/Windows candidate CI remains required.
+
 ## Exact restoration Main verification succeeded — 2026-12-04
 
 Main `df4f260c8e57b0c0102a42781eb1183083bee24a` passed exact run
