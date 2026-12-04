@@ -1,5 +1,15 @@
 # Progress record
 
+## Repository-local integration continuation — 2026-12-04
+
+Owner instruction: continue integration using repository-local files, Git and
+existing GitHub authentication. No wildcard external-directory permissions or
+unrestricted filesystem access are requested. Any genuinely required external
+operation must first identify its exact path, operation and technical reason.
+The existing manual-classification completion assignment continues from preserved
+changes; focused pytest fixture output is directed to ignored
+`.dev/pytest-page-classification`. No new test or CI success is inferred.
+
 ## Exact composite partition Main verification succeeded — 2026-12-03
 
 Main `8cc5bbaa9391d0828c2ed39ea0991ca565604b1d` passed exact run
