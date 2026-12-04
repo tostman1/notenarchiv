@@ -19,10 +19,25 @@ review_ui = review_fixture
 
 def prepared(ui):
     client, file, actor, *_ = ui
-    save(ui)
-    client.post(reverse("archive_review_detail", args=[file.pk]), values(file, "inspect", explicit="on"))
+    response = save(ui)
+    assert response.status_code == 302, ("batch preparation: save", response.context["failed_form"].errors)
     file.refresh_from_db()
-    return selection(file, actor)
+    assert file.current_proposal_id, "batch preparation: save did not persist a proposal"
+    response = client.post(reverse("archive_review_detail", args=[file.pk]), values(file, "inspect", explicit="on"))
+    assert response.status_code == 302, ("batch preparation: inspect", response.context["failed_form"].errors)
+    file.refresh_from_db()
+    assert file.current_proposal.inspections.filter(
+        reviewer=actor, explicit_attestation=True, inspected_sha256=file.sha256
+    ).exists(), "batch preparation: exact reviewer/version inspection was not persisted"
+    token = selection(file, actor)
+    assert token, (
+        "batch preparation: no selection token",
+        file.publication_state,
+        file.current_proposal.state,
+        file.source_version.source_file.current_version_id,
+        file.source_version_id,
+    )
+    return token
 
 
 def test_only_individually_inspected_current_reviewer_can_select_and_approve(review_ui):
@@ -132,10 +147,7 @@ def test_second_enqueue_failure_rolls_back_every_batch_request(review_ui, monkey
     )
     second, _ = receipt(s.register_base(version.pk, "_Ungeprueft/second.pdf"))
     (path.parent / "second.pdf").write_bytes(data)
-    save((client, second, actor, arrangement, variant, parts, path.parent / "second.pdf"))
-    client.post(reverse("archive_review_detail", args=[second.pk]), values(second, "inspect", explicit="on"))
-    second.refresh_from_db()
-    token = selection(second, actor)
+    token = prepared((client, second, actor, arrangement, variant, parts, path.parent / "second.pdf"))
     original, calls = publication._enqueue, []
 
     def fail_second(*args, **kwargs):

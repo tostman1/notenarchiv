@@ -1,5 +1,29 @@
 # Progress record
 
+## Residual batch full regression result — 2026-12-04
+
+The pre-correction baseline completed 2174 passing tests, 163 platform skips
+and three failures in 2211.43 seconds. Two are the unchanged Windows directory
+symlink fixture creation errors (WinError 1314) before source-reader assertions.
+The additional batch-review security test received a redirect but queued no job;
+captured output includes a 409 during its preparation. The entire unchanged
+`test_batch_review.py` subsequently passed all 15 tests in 28.58 seconds. That
+does not establish a cause or clear the full regression failure. A bounded
+diagnosis is investigating preparation/state integrity without relaxing review,
+CSRF, hash verification or source-reader safeguards. Diagnosis confirms the old
+test helper ignored failed save/inspection preparation and could produce an empty
+token; redirects occur on both batch rejection and success. The helper now
+requires successful preparation, a persisted exact reviewer/hash inspection and
+a nonempty token. Adjacent batch/review/preview tests passed 51 cases with one
+POSIX skip in 57.76 seconds. No production defect or metadata root cause is
+established. Independent assertion-delta review is clear: the known rendered 409
+path exposes the bound failed form, rollback assertions remain intact, and no
+security check or retry was introduced. A fresh combined regression with these
+stronger diagnostics is running; no successful result is inferred.
+Later abbreviation fixes
+have 183 focused passes and independent correction-review clearance; the earlier
+full baseline does not itself cover those edits. No candidate CI is claimed.
+
 ## Exact dismissal Main verified; residual recognition/duplicate work — 2026-12-04
 
 The two P2 corrections and P3 clarification are implemented. Complete unresolved
