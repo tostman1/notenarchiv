@@ -11,6 +11,12 @@
 <section aria-label="{% translate 'PDF-Inhalt' %}">{% include "archive/_pdf_viewer.html" %}</section>
 <section aria-label="{% translate 'Zuordnung und Erkennung' %}">
 <h2>{% translate "Erkennungsevidenz – keine Freigabe" %}</h2>
+<section aria-label="{% translate 'Automatische Vorschläge verwerfen' %}">
+{% if proposal_dismissal %}<p><strong>{% translate "Alle aktuellen automatischen Gruppen- und Regionsvorschläge wurden ausdrücklich verworfen." %}</strong> {{ proposal_dismissal.created_at }} · {{ proposal_dismissal.actor }}</p>{% endif %}
+{% if proposal_dismissal_form %}<form method="post">{% csrf_token %}<input type="hidden" name="action" value="dismiss_automatic_proposals">{{ proposal_dismissal_form.as_p }}<button>{% translate "Alle aktuellen automatischen Vorschläge verwerfen" %}</button></form>{% endif %}
+<p>{% translate "Verwerfen erzeugt nur einen historischen Ablehnungsvermerk für diesen exakten Vorschlagsstand. Keine Regionen, Inhaltsfolgen, Zuordnungen, Inspektionen oder Freigaben werden geändert. Neue OCR-, Quell- oder Regelstände sind nicht mitverworfen. Manuelle Regionen und vollständige Originalseiten bleiben verwendbar." %}</p>
+<details><summary>{% translate "Ablehnungsgeschichte (höchstens 10)" %}</summary><ul>{% for entry in proposal_dismissal_history %}<li>{{ entry.created_at }} · {{ entry.actor }} · {% translate "Dateirevision" %} {{ entry.file_revision }} · <code>{{ entry.fingerprint }}</code></li>{% empty %}<li>{% translate "Noch keine automatischen Vorschläge verworfen." %}</li>{% endfor %}</ul></details>
+</section>
 <form method="post">{% csrf_token %}<input type="hidden" name="action" value="ocr"><button>{% translate "Alle Seiten lokal mit OCR analysieren" %}</button></form>
 <p>{% translate "OCR verändert keine Zuordnung oder Freigabe. Fortschritt und Abbruch sind im Auftrag verfügbar." %}</p>
 <form method="post" id="ocr-selection" class="record-form">{% csrf_token %}<input type="hidden" name="action" value="ocr_selection">

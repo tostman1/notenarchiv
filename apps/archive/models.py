@@ -961,6 +961,36 @@ class OcrPageEvidence(Record):
             raise ValidationError("OCR evidence is immutable.")
 
 
+class AutomaticProposalDismissal(Record):
+    """Append-only rejection of one exact automatic materialization choice set."""
+
+    archive_file = models.ForeignKey(ArchiveFile, on_delete=models.PROTECT, related_name="proposal_dismissals")
+    source_version = models.ForeignKey(SourceVersion, on_delete=models.PROTECT)
+    actor = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT)
+    file_revision = models.PositiveBigIntegerField()
+    source_sha256 = models.CharField(max_length=64, validators=[HASH])
+    fingerprint = models.CharField(max_length=75, validators=[RegexValidator(r"\Adismissal1-[0-9a-f]{64}\Z")])
+
+    def clean(self):
+        if not self._state.adding:
+            raise ValidationError("Automatic proposal dismissal history is append-only.")
+        if self.archive_file_id:
+            file = reference(self, "archive_file")
+            if (
+                file.source_version_id != self.source_version_id
+                or file.sha256 != self.source_sha256
+                or file.revision != self.file_revision
+            ):
+                raise ValidationError("Dismissal must identify the exact current file and source version.")
+
+    class Meta:
+        ordering = ["created_at", "id"]
+        constraints = [
+            models.UniqueConstraint(fields=["archive_file", "fingerprint"], name="archive_dismissal_exact_set"),
+            models.CheckConstraint(condition=Q(file_revision__gt=0), name="archive_dismissal_positive_revision"),
+        ]
+
+
 class RecognitionCandidate(Record):
     class Method(models.TextChoices):
         FILENAME = "FILENAME"

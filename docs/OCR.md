@@ -1,5 +1,36 @@
 # Local OCR: initial WP-24/25 increment
 
+## Explicit dismissal of current automatic proposals (partial SC-05 / WP-56)
+
+The review page offers an unchecked, authenticated, CSRF-protected **reject all
+current automatic group and region proposals** action, separate from rejecting a
+saved assignment and from manually restoring an intact original-page sequence.
+It appends an `AutomaticProposalDismissal` identifying the actor, exact archive
+file/source version, file revision, source hash, timestamp and opaque set digest.
+The digest is recomputed through the existing `group_choices`/`region_choices`
+adapters and includes eligible choices, selected immutable OCR row IDs and full
+evidence digests (runtime/profile/rules included), and the current publication,
+receipt, source and page-geometry closure. No OCR text is stored in the rejection.
+
+Hash-verified source reads run before the SQLite transaction. A no-op revision
+update takes the writer lock; the authorized closure and exact set are recomputed
+before inserting. Stale evidence or publication changes reject atomically.
+Repeated rejection of the same set is idempotent; new sets retain separate history.
+Model guards and SQLite UPDATE/DELETE triggers enforce append-only history.
+GET presents the exact current rejection and up to ten retained history entries;
+automatic materialization controls are hidden for that set. Both automatic apply
+services enforce the rejection before application **and under their writer lock**.
+New selected OCR evidence or changed source/profile/runtime/rules does not inherit
+the old rejection. Evidence without eligible materialization choices has no action.
+
+Rejection does not remove or alter already saved regions, logical pages, content
+sequences, assignments, blank/content notes, inspections, approvals, sources,
+publication state, bytes or historical references. Manual editor actions and
+intact original-page authoring remain independent and available. Focused synthetic
+database/security/race evidence is in `tests/test_proposal_dismissal.py`. This is
+not complete SC-05/WP-56, full regression/CI integration, private recognition-quality
+or hardware/NAS acceptance.
+
 ## Explicit manual source-page classification (partial AR-22 / SC-05)
 
 The authenticated version-review page now offers a separate manual decision for

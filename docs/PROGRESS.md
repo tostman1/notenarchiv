@@ -1,5 +1,68 @@
 # Progress record
 
+## Dismissal combined regression evidence — 2026-12-04
+
+The unchanged dismissal implementation baseline completed 2098 passing tests,
+163 platform skips and two failures in 2082.32 seconds. Both failures are the
+existing Windows directory-symlink fixture creation errors (WinError 1314) in
+`tests/test_source_reader.py`, before security assertions. No safeguards or tests
+were weakened. The subsequently added transactional cleanup correction is covered
+by 32 focused dismissal passes and clear independent delta review; this baseline
+does not itself cover those two new cases. Full Ruff checks passed (469 files),
+system/migration/requirements checks passed. Local Node/Docker/Tesseract execution
+is unavailable; exact Foundation/Container/Windows candidate CI remains required.
+
+## Exact restoration Main verification succeeded — 2026-12-04
+
+Main `df4f260c8e57b0c0102a42781eb1183083bee24a` passed exact run
+`47298570043`: Foundation, Container security/native synthetic smoke, Windows
+shared runtime and changes all succeeded. The deterministic waiter returned
+success after 22 attempts with no rate waits. PR #118 integration gates are
+closed; this does not establish private NAS or representative music quality.
+The independent proposal-dismissal feature remains at remote checkpoint
+`d70d323`, with full regression running and candidate CI still outstanding.
+
+## Exact proposal dismissal implemented; verification running — 2026-12-04
+
+Independent cumulative review identified missing disposable transactional-test
+cleanup registration for the new DELETE guard. Added the table to the existing
+cleanup mechanism and two real transactional dismissal cases proving protection
+during each test and successful flush between cases. All 32 dismissal tests
+passed in 45.36 seconds; affected lint passed and formatting was corrected.
+Independent correction review confirms the finding resolved with no further
+concrete delta findings. Production append-only guards remain unchanged.
+The full baseline started before these two new cases; its results must be
+supplemented by this focused coverage, not represented as covering the delta.
+
+The scoped implementation records append-only rejection of the exact current
+group/region proposal set, with actor and pinned source/evidence closure.
+Authenticated CSRF-protected acknowledgement, writer-bound stale checks and
+server-side application enforcement preserve original bytes, interpretations,
+manual blank notes and approvals. Changed evidence does not inherit rejection.
+
+The implementer reports 153 focused passes. Coordinator full Ruff lint/format
+checks passed (469 files), Django system checks passed, migration consistency
+reported no changes, and requirements checking reported zero errors. Independent
+cumulative review is clear after correction; the repository-local full regression
+is running. No full
+suite, candidate CI, Main CI or complete OCR/WP-56 acceptance is inferred.
+
+## Explicit restoration PR integrated; exact Main wait running — 2026-12-04
+
+PR #118 exact candidate `05c4bb3265eb65b3d67dbf3c2e14fb21d49dfc5f`
+passed Foundation, Container and Windows shared-runtime CI (21 deterministic
+attempts, no rate waits). Independent review findings were corrected and reviewed;
+100 combined focused cases passed. It merged as Main
+`df4f260c8e57b0c0102a42781eb1183083bee24a`. The exact post-merge Main
+wait is running; no Main success is inferred from PR checks.
+
+Safe independent work on `feat/proposal-dismissal` addresses the distinct SC-05
+gap of durable rejection of the exact current automatic proposal set. Existing
+intact restoration does not record that decision. Rejection must preserve source,
+regions, sequences, history and approval, reject stale requests under the writer,
+and never suppress newly changed evidence. Repository-local implementation and
+tests continue; no new feature verification or full phase completion is claimed.
+
 ## Explicit review-closure combined verification — 2026-12-04
 
 At `8bbd4dc`, combined closure/ingestion/classification/whole-page/traceability

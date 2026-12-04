@@ -110,6 +110,9 @@ def region_choices(file, rows, *, using="default"):
 
 
 def _resolve(file, page, fingerprint, using):
+    from apps.archive.proposal_dismissal_services import ensure_not_dismissed
+
+    ensure_not_dismissed(file, using=using)
     for index, boxes, value in region_choices(file, selected_rows(file, using=using), using=using):
         if index == page and value == fingerprint:
             return boxes
