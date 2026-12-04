@@ -1,5 +1,15 @@
 # Progress record
 
+## Exact restoration Main verification succeeded — 2026-12-04
+
+Main `df4f260c8e57b0c0102a42781eb1183083bee24a` passed exact run
+`47298570043`: Foundation, Container security/native synthetic smoke, Windows
+shared runtime and changes all succeeded. The deterministic waiter returned
+success after 22 attempts with no rate waits. PR #118 integration gates are
+closed; this does not establish private NAS or representative music quality.
+The independent proposal-dismissal feature remains at remote checkpoint
+`d70d323`, with full regression running and candidate CI still outstanding.
+
 ## Exact proposal dismissal implemented; verification running — 2026-12-04
 
 Independent cumulative review identified missing disposable transactional-test
