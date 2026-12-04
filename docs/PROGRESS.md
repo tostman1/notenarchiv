@@ -1,5 +1,16 @@
 # Progress record
 
+## Classification combined local regression completed — 2026-12-04
+
+At unchanged implementation `9e0494c`, the repository-local full `tests/` run
+completed: 2064 passed, 163 skipped, two failed in 2027.90 seconds. Both failures
+are the existing Windows synthetic directory-symlink setup errors (`WinError
+1314`) in `test_source_reader.py`, before security assertions. No classification
+or other application test failed. This is not a fully green local suite; no
+security checks were disabled. Browser/native container verification remains an
+exact-candidate CI requirement. Independent cumulative review is clear and the
+158 focused passes plus lint/system/migration/requirements checks remain valid.
+
 ## Manual page classification implemented; verification in progress — 2026-12-04
 
 Completed the preserved model/migration/service/form/view increment with German
