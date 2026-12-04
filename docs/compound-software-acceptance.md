@@ -17,7 +17,7 @@ Paths below are relative to `tests/`. New evidence is in
 | REF-02 | AR-19/20 | **ingestion** group application retains exactly three ordered original-page references for the first part. | No inferred musical assignment or approval. |
 | REF-03 | AR-19, SC-06 | **ingestion** canonical grouping retains heading-free continuations at 1–2, 4, 6–7 and 10. | Explicit heading/part changes and blank break the run. |
 | REF-04 | GR-11, AR-20 | **ingestion** application pins upright whole original A3 CropBoxes, including the actual shorter CropBox on page 1, without regions. `test_explicit_a3_group_inspection_confirmation_and_rendering` verifies three native-width derivative pages after separate inspection/confirmation. Existing `test_pdf_logical.py::test_native_a3_is_not_automatically_split` retains core geometry evidence. | No dimension-only split; original bytes unchanged. |
-| REF-05 | AR-20, SC-05 | **ingestion** `test_manual_regions_round_trip_configured_reading_order_without_original_changes[two-a4-on-a3-right-first]`: two explicit rectangles on one landscape A3 scan, confirmed separately from saving, rendered to two A4-sized pages with exact visible labels and right-first order. | Manual interpretation only; automatic region proposals remain open. |
+| REF-05 | AR-20, SC-05 | **ingestion** `test_manual_regions_round_trip_configured_reading_order_without_original_changes[two-a4-on-a3-right-first]`: two explicit rectangles on one landscape A3 scan, confirmed separately from saving, rendered to two A4-sized pages with exact visible labels and right-first order. | This oracle is manual. Separate native smoke and partition-service tests establish conservative automatic proposals and explicit unconfirmed application, not general segmentation accuracy. |
 | REF-06 | AR-20, SC-05 | Same test `[four-cards-explicit-order]`: four explicit rectangles on one A4 sheet, sequence `(3,0,2,1)`, exact bounds/dimensions and isolated visible-label order. | Synthetic image plus authored vector labels; no real scanner-quality claim. |
 | REF-07 | AR-19/20, SC-05 | Two-region case preserves explicitly configured right/left order; four-region case also rejects implicit coordinate sorting by its non-spatial sequence. | Manual facing-page definitions, not automatic open-booklet detection. |
 | REF-08 | AR-22, SC-05 | **ingestion** canonical blank has no PDF content stream; stored white-raster hint is uncertain, nonpresentable, has no application fingerprint and remains page 8 of the unchanged 11-page source. | Blank hint is seeded, not produced by native OCR/render analysis in this test; no automatic source omission. |
@@ -61,8 +61,19 @@ original CropBox checks, and manual-note preservation needed the existing conten
 manifest/fingerprint and ordered pins snapshot. Both assertions are now included;
 four strengthened tests passed in 30.70 seconds with repository-local fixtures.
 Independent correction review confirms both findings resolved with no remaining
-substantive issue. Exact-candidate integration remains pending. The 28.29-second
+substantive issue. PR #118 and exact Main run `47298570043` on
+`df4f260c8e57b0c0102a42781eb1183083bee24a` passed all required checks.
+The 28.29-second
 run above is historical; the strengthened 30.70-second run is current evidence.
+
+Separate exact-set dismissal is implemented by `proposal_dismissal_services` and
+`test_proposal_dismissal.py`: append-only actor/source/evidence records, stale
+writer rechecks, server-side group/region application rejection and revival on
+changed evidence. PR #119 exact candidate
+`a07f6c17ea649ba5727f3492a1fa44de1911638c` passed all required checks and
+merged as `d17f474b4132a2b79957e5a651840ebd64222667`. Its exact Main
+verification remains running. Dismissal changes no source, existing interpretation
+or approval and does not automatically restore or omit output pages.
 
 ## Safety and history
 

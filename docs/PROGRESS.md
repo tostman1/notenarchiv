@@ -1,5 +1,16 @@
 # Progress record
 
+## Exact dismissal PR integrated; Main verification running — 2026-12-04
+
+PR #119 candidate `a07f6c17ea649ba5727f3492a1fa44de1911638c` passed
+Foundation, Container security/native synthetic smoke, Windows shared runtime and
+changes on the exact head (20 deterministic attempts, no rate waits). Independent
+cumulative and correction reviews are clear. It merged as Main
+`d17f474b4132a2b79957e5a651840ebd64222667`; the exact post-merge wait is
+running. PR success is not substituted for Main verification. A bounded remaining
+core-software acceptance assessment continues independently; no complete phase,
+private music quality, NAS or native Windows writable acceptance is claimed.
+
 ## Dismissal combined regression evidence — 2026-12-04
 
 The unchanged dismissal implementation baseline completed 2098 passing tests,
