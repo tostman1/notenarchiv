@@ -1,5 +1,21 @@
 # Progress record
 
+## Explicit restoration PR integrated; exact Main wait running — 2026-12-04
+
+PR #118 exact candidate `05c4bb3265eb65b3d67dbf3c2e14fb21d49dfc5f`
+passed Foundation, Container and Windows shared-runtime CI (21 deterministic
+attempts, no rate waits). Independent review findings were corrected and reviewed;
+100 combined focused cases passed. It merged as Main
+`df4f260c8e57b0c0102a42781eb1183083bee24a`. The exact post-merge Main
+wait is running; no Main success is inferred from PR checks.
+
+Safe independent work on `feat/proposal-dismissal` addresses the distinct SC-05
+gap of durable rejection of the exact current automatic proposal set. Existing
+intact restoration does not record that decision. Rejection must preserve source,
+regions, sequences, history and approval, reject stale requests under the writer,
+and never suppress newly changed evidence. Repository-local implementation and
+tests continue; no new feature verification or full phase completion is claimed.
+
 ## Explicit review-closure combined verification — 2026-12-04
 
 At `8bbd4dc`, combined closure/ingestion/classification/whole-page/traceability
