@@ -1,5 +1,17 @@
 # Progress record
 
+## Exact manual-classification Main verification succeeded — 2026-12-04
+
+Main `8d03c376780257334da659dddef17b3fe58cc4e2` passed exact run
+`47285797072`: Foundation, Container security/native synthetic smoke, Windows
+shared runtime and changes all succeeded. The existing deterministic waiter
+returned success after 21 attempts with no rate waits; evidence is in
+`.dev/ci-wait/run-47285797072.json`. PR #117 integration gates are satisfied.
+This verifies the manual-classification software increment, not representative
+real-music quality, NAS resources or native Windows writable acceptance. The
+independent selective-output/original-restoration acceptance assignment continues
+unchanged on this feature branch; no new test success is inferred.
+
 ## Manual classification PR integrated; exact Main verification pending — 2026-12-04
 
 PR #117 exact candidate `71e631097ffde34cab6fbf2f8018f14d1e70d76c`
