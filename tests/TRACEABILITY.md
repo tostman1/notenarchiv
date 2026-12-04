@@ -145,6 +145,21 @@ exact-head CI run is claimed; comprehensive recognition and WP-56 remain open.
 
 ## Explicit printed musical metadata — partial AR-10/11
 
+Partial AR-10 abbreviation follow-up: `tests/test_recognition_core.py`,
+`tests/test_archive_recognition.py`, `tests/test_part_context.py` and
+`tests/test_abbreviation_acceptance.py` cover normalized configured-alias lookup,
+numeric/Roman/combined parts, whole-label precedence, explicit opposing pitch,
+bounded malformed/ordinary-text rejection and identity-free dotted-label
+retention from native OCR/PDF text. Synthetic DB/authenticated UI assertions
+cover complete ambiguous filename boundaries despite a known shorter `Bass`
+suffix and punctuated opposing pitches (`F#`, `H#`). Rejected OCR/PDF labels
+cannot infer additional parts from filename context; independently resolved
+filename candidate parts remain proposals, without assignment or approval.
+These assertions also
+verify visible unconfigured labels and no assignment/approval/source/history
+changes. Grammar `v2` distinguishes changed recognition evidence from retained
+older candidates. No representative OCR-quality, full AR-10 or NAS claim.
+
 `tests/test_printed_metadata.py` exercises bounded explicit composer/arranger/
 publisher and musical-context labels, OCR/text-layer provenance, opposing values,
 malformed geometry and line identities, and absence of unlabeled-name inference. Thirteen pure tests

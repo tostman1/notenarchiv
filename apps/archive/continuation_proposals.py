@@ -13,6 +13,7 @@ from uuid import UUID
 
 from apps.archive.compound_recognition import Heading
 from apps.archive.recognition import MAX_TEXT_LINES, match_instrument, ocr_lines
+from core.recognition import is_uncertain_instrument_label
 
 MAX_PAGES = 500
 MAX_HEADINGS_PER_PAGE = 128
@@ -179,7 +180,7 @@ def instrument_context(
         if not line.strip() or len(line) > 256:
             continue
         variant_candidates, part_candidates, _exact = match_instrument(line, rules)
-        if not variant_candidates and not part_candidates:
+        if not variant_candidates and not part_candidates and not is_uncertain_instrument_label(line):
             continue
         if len(variant_candidates) == 1:
             candidate = variant_candidates[0]
@@ -201,7 +202,11 @@ def instrument_context(
             else:
                 resolved = current
         else:
-            ambiguous = InstrumentContext(line.strip(), None, provenance=hint_provenance(source), page=page)
+            # Unresolved label (ambiguous catalog name or a configured-less
+            # abbreviation such as "Pos. 2"): visible uncertain observation,
+            # never an automatic instrument guess (AR-10).
+            label = f"{ambiguous.label} / {line.strip()}"[:256] if ambiguous else line.strip()
+            ambiguous = InstrumentContext(label, None, provenance=hint_provenance(source), page=page)
     if ambiguous is not None and resolved is not None:
         return InstrumentContext(
             f"{resolved.label} / {ambiguous.label}"[:256],

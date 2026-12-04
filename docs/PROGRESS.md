@@ -2,6 +2,17 @@
 
 ## Exact dismissal Main verified; residual recognition/duplicate work — 2026-12-04
 
+The two P2 corrections and P3 clarification are implemented. Complete unresolved
+filename labels now block shorter suffix matches; supported opposing `F#`/`H#`
+pitch labels remain visible without text-derived parts. Real filename-part tests
+distinguish independent filename candidate parts from unresolved text evidence.
+The corrected focused batch passed 183 tests in 47.72 seconds. Full Ruff lint/
+format (472 files), Django system check and migration consistency passed after
+these corrections. Independent correction review confirms all three findings
+resolved, with no remaining concrete correction-delta finding. The running full
+baseline started before the corrections; it will require the focused delta as
+supplementary evidence, not be represented as verification of later edits.
+
 The preserved abbreviation increment now has a completed implementation: direct
 configured parsed-name lookup, bounded identity-free uncertain labels, grammar
 `v2`, and actual DB/UI coverage. Implementer evidence: 20 bounded core tests;

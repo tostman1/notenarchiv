@@ -15,7 +15,11 @@ from dataclasses import dataclass
 
 # Built-in grammar version. Editable alias/rule provenance (catalog rows) is
 # combined with this on the Django side to form the candidate rule_version.
-RULE_VERSION = "v1"
+# v2 (AR-10): parsed instrument names are matched against configured
+# instrument aliases by normalized name, and labels carrying abbreviations
+# (trailing dot tokens such as "Pos.", "Trb.") are flagged so callers can keep
+# them visible as uncertain observations instead of guessing an instrument.
+RULE_VERSION = "v2"
 
 _WHITESPACE = re.compile(r"\s+")
 
@@ -174,6 +178,36 @@ def is_part_code(token: str) -> bool:
         return True
     except ValueError:
         return False
+
+
+def is_uncertain_instrument_label(label: str) -> bool:
+    """Bounded orthographic filter for visible uncertain instrument observations.
+
+    AR-10: abbreviations such as ``Pos. 2``, ``Trb. 2`` or ``B. Bass`` must
+    stay visible as uncertain observations even when no catalog rule
+    configures them. Only short labels beginning with a short alphabetic
+    abbreviation qualify; compact spellings (``Pos.2``, ``B.Bass``) also stay
+    visible. This is not an instrument table or identity inference. Bounds
+    apply before tokenization, including for malformed/untrusted inputs.
+    """
+    if not isinstance(label, str) or not 0 < len(label) <= 256:
+        return False
+    tokens = re.sub(r"(?<=\.)(?=\w)", " ", normalize(label)).split()
+    if not 2 <= len(tokens) <= 4:
+        return False
+    first = tokens[0]
+    if not first.endswith(".") or not 1 <= len(first[:-1]) <= 6 or not first[:-1].isalpha():
+        return False
+    return all(
+        len(token) <= 24
+        and (
+            token.isalpha()
+            or is_part_code(token)
+            or _is_pitch(token)
+            or re.fullmatch(r"[^\W\d_]+[0-9]+", token) is not None
+        )
+        for token in tokens[1:]
+    )
 
 
 def _is_pitch(token: str) -> bool:

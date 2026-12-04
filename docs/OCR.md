@@ -1,5 +1,34 @@
 # Local OCR: initial WP-24/25 increment
 
+## Configured abbreviations and uncertain label retention (partial AR-10)
+
+Recognition grammar `v2` matches the parsed instrument name directly against
+the existing normalized instrument-alias map after whole-label part/instrument
+aliases and catalog names. Numeric, Roman and combined part codes remain separate
+inputs. An explicit opposing pitch cannot resolve the alias target or substitute
+another variant; whole-label instrument aliases obey this guard as well.
+No additional alias index or alias-by-variant construction is required.
+
+Short dotted labels such as `Pos. 2`, `Trb. 2`, `B. Bass` and their compact
+spellings remain visible without configured rules. A bounded orthographic filter
+(256 characters, two to four tokens, short leading abbreviation) retains text,
+not an inferred identity. Native OCR and PDF text observations carry their
+existing provenance and no instrument/part IDs; opposing resolved observations
+remain conservatively conflicted. Unknown or pitch-rejected abbreviation text
+does not infer new part IDs using a filename's known instrument. Independently
+resolved filename parts may remain candidate proposals, never assignments.
+Unresolved whole filename labels block shorter suffix matches (for example,
+`B. Bass 2` cannot fall through to a configured `Bass 2`); configured whole-label
+rules retain precedence. Supported pitch tokens such as `F#` and `H#` remain
+visible when rejected. Filename/PDF candidate excerpts and the
+authenticated group-review UI retain these uncertain labels without approval,
+assignment, source or history changes.
+
+Focused evidence: `tests/test_recognition_core.py`,
+`tests/test_archive_recognition.py`, `tests/test_part_context.py` and
+`tests/test_abbreviation_acceptance.py`. These synthetic tests do not establish
+private OCR accuracy, complete AR-10/WP-56 acceptance, NAS or physical acceptance.
+
 ## Explicit dismissal of current automatic proposals (partial SC-05 / WP-56)
 
 The review page offers an unchecked, authenticated, CSRF-protected **reject all

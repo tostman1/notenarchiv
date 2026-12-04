@@ -3,6 +3,8 @@
 Synthetic string inputs only; no catalog rows, PDFs or files are involved.
 """
 
+import pytest
+
 from core import recognition as rec
 
 
@@ -85,6 +87,10 @@ def test_parse_label_empty_and_odd():
     assert not rec.parse_label("   ").has_part
     # Unrecognized single letters become pitch candidates, never part codes.
     assert rec.parse_label("X Y").part_tokens == ()
+    # Abbreviated instrument tokens keep their dot and are separate from part.
+    assert rec.parse_label("Pos. 2") == rec.ParsedLabel(name="pos.", pitch="", part_tokens=("2",), raw="Pos. 2")
+    assert rec.parse_label("Trb. II") == rec.ParsedLabel(name="trb.", pitch="", part_tokens=("ii",), raw="Trb. II")
+    assert rec.parse_label("B. Bass") == rec.ParsedLabel(name="b. bass", pitch="", part_tokens=(), raw="B. Bass")
 
 
 def test_parts_agree_semantics():
@@ -97,3 +103,49 @@ def test_parts_agree_semantics():
     # Missing evidence on either side is insufficient, not agreement.
     assert rec.parts_agree((), ("1",)) == "insufficient"
     assert rec.parts_agree((), ()) == "insufficient"
+
+
+def test_uncertain_instrument_label_is_orthographic_only():
+    # Trailing-dot tokens flag abbreviations without any built-in mapping.
+    assert rec.is_uncertain_instrument_label("Pos. 2")
+    assert rec.is_uncertain_instrument_label("Trb. 2")
+    assert rec.is_uncertain_instrument_label("B. Bass")
+    assert rec.is_uncertain_instrument_label("Pos. II/III")
+    assert rec.is_uncertain_instrument_label("Pos.2")
+    assert rec.is_uncertain_instrument_label("Trb.2")
+    assert rec.is_uncertain_instrument_label("B.Bass")
+    assert rec.is_uncertain_instrument_label("B. Bass 2")
+    assert rec.is_uncertain_instrument_label("B.Bass2")
+    assert rec.is_uncertain_instrument_label("Sax. F# 2")
+    assert rec.is_uncertain_instrument_label("Sax. H# 2")
+    assert not rec.is_uncertain_instrument_label("Posaune 2")
+    assert not rec.is_uncertain_instrument_label("Trombone II/III")
+    assert not rec.is_uncertain_instrument_label("")
+    assert not rec.is_uncertain_instrument_label(None)
+    # A single dotted token (e.g. a sentence-ending word) is not instrument
+    # evidence; a dot inside a token is not a sentence-style marker either.
+    assert not rec.is_uncertain_instrument_label("Div.")
+    assert not rec.is_uncertain_instrument_label("Ende.")
+    assert not rec.is_uncertain_instrument_label("2.5 Trombone")
+
+
+@pytest.mark.parametrize(
+    "label",
+    [
+        123,
+        [],
+        {},
+        "Pos. " + "2" * 257,
+        "Pos. " + "2" * 25,
+        "This is a sentence.",
+        "Some ordinary line. And more text follows",
+        "Pos. one two three four",
+        "Pos. 2!",
+        "Pos. 2/",
+        "Pos. -2",
+        "Sax. Q# 2",
+        "Sax. F## 2",
+    ],
+)
+def test_uncertain_instrument_label_rejects_malformed_or_unbounded_inputs(label):
+    assert not rec.is_uncertain_instrument_label(label)
