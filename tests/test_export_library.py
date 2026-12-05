@@ -40,12 +40,16 @@ def synthetic_outputs(inputs, settings, tmp_path):
         acknowledgements=sorted(report.missing_keys),
         actor=actor,
     )
+    return publish_synthetic_outputs(run, settings, tmp_path)
+
+
+def publish_synthetic_outputs(run, settings, tmp_path):
     settings.EXPORT_DIR = tmp_path / "export"
     data_root = tmp_path / "data"
     data_root.mkdir(mode=0o700)
     settings.DIAGNOSTIC_LOG_DIR = data_root / "logs"
     artifacts = []
-    for person in run.snapshot.payload["participants"]:
+    for person in generation.targets(run.snapshot):
         path = generation.output_path(run.snapshot, person)
         publication = ExportPublication.objects.create(run=run, participant_id=person["id"], relative_path=path)
         data = pdf()
@@ -263,6 +267,63 @@ def test_classification_budget_never_labels_unchecked_bytes_verified(resolver_in
     run, artifacts = synthetic_outputs(resolver_inputs, settings, tmp_path)
     state = library.classify(artifacts[0], cache={"deadline": time.monotonic() - 1, "bytes": 0})
     assert state.output == "UNCHECKED" and state.stale_reasons == ("CLASSIFICATION_LIMIT",)
+
+
+def test_shared_output_verification_counts_each_file_once(resolver_inputs, settings, tmp_path, monkeypatch):
+    import time
+
+    _, artifacts = synthetic_outputs(resolver_inputs, settings, tmp_path)
+    original = library.preview.snapshot
+    seen = []
+
+    def counted(root, path, **kwargs):
+        if root == settings.EXPORT_DIR:
+            seen.append(path)
+        return original(root, path, **kwargs)
+
+    monkeypatch.setattr(library.preview, "snapshot", counted)
+    initial = 512 * 1024**2 - sum(a.byte_size for a in artifacts)
+    cache = {"deadline": time.monotonic() + 60, "bytes": initial}
+    states = [library.classify(artifact, cache=cache) for artifact in artifacts]
+    assert [state.output for state in states] == ["VERIFIED", "VERIFIED"]
+    assert all(state.input_reasons == ("CLASSIFICATION_LIMIT",) for state in states)
+    assert all(str(state.reproducibility_label) == "Historische Eingaben nicht vollständig geprüft" for state in states)
+    assert sorted(seen) == sorted(a.relative_path for a in artifacts)
+    assert cache["bytes"] == 512 * 1024**2
+    cache = {"deadline": time.monotonic() + 60, "bytes": initial + 1}
+    assert library.classify(artifacts[0], cache=cache).output == "UNCHECKED"
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize("damage", ["missing", "corrupt", "unavailable"])
+def test_direct_logical_history_keeps_valid_download_when_input_is_unavailable(
+    edition_inputs, settings, tmp_path, client, damage
+):
+    from apps.exports import content_export_services
+    from tests.test_content_export import confirmed
+
+    edition, _, _, file = confirmed(edition_inputs)
+    actor = edition_inputs[0]
+    entries = content_export_services.report([edition.pk])
+    token = content_export_services.token(entries, actor)
+    run = content_export_services.authorize([edition.pk], token, actor)
+    _, [artifact] = publish_synthetic_outputs(run, settings, tmp_path)
+    assert library.classify(artifact).reproducible
+    root = settings.CURATED_DIR if file.root_kind == "CLEAN" else settings.PROCESSED_DIR
+    path = root / file.relative_path
+    if damage == "missing":
+        path.unlink()
+    elif damage == "corrupt":
+        path.write_bytes(b"corrupt synthetic content input")
+    else:
+        type(file).objects.filter(pk=file.pk).update(publication_state="MISSING")
+        assert path.is_file()
+    state = library.classify(artifact)
+    assert state.output == "VERIFIED" and not state.reproducible and state.input_reasons == ("INPUT_UNAVAILABLE",)
+    client.force_login(actor)
+    response = client.get(reverse("generation_download", args=[artifact.pk]))
+    assert response.status_code == 200
+    assert hashlib.sha256(b"".join(response.streaming_content)).hexdigest() == artifact.sha256
 
 
 def test_source_presence_change_is_specific_but_clean_copy_remains_reproducible(resolver_inputs, settings, tmp_path):
