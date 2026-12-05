@@ -259,30 +259,30 @@ Empfohlene Reihung: A → K. Hardware-Fälle (Abschnitt K) nur mit genehmigtem Z
 ## F — Metadaten, Klassifikationen, Dauer und Facettensuche
 
 #### MA-025 — Klassifikationen: Kategorien, Genres, Tags und Dauer
-- **Zweck:** Kategorien/Genres/Tags sind getrennte, optionale, mehrfach zuordenbare Klassifikationen; sie verschieben/rennen/duplizieren keine PDFs und implizieren keine Sammlungs-/Projektmitgliedschaft; Dauer ist optionale Sekunden (MM:SS), unbekannt ≠ 0.
-- **Anforderungen / WP:** CAT-08; WP-60a (Kern gemäß DEC-16; aktuell noch nicht implementiert).
+- **Zweck:** Kategorien, Genres und Schlagwörter sind getrennte, optionale, mehrfach zuordenbare Klassifikationen. Die Zuordnung verändert keine PDFs, Sammlungen oder Projekte. Dauer ist optional und wird als MM:SS angezeigt.
+- **Anforderungen / WP:** CAT-08; WP-60a (Kern gemäß DEC-16).
 - **Voraussetzungen / Daten:** Werke mit: Kategorie „Marsch", Genre „Unterhaltung", Tags `2026`, `A-dur`, `schwer`; ein Werk mit Dauer 150 s, eines mit 905 s, eines unbekannt; ein Arrangement mit Override-Dauer.
-- **Handlung:** 1) Klassifikationen anlegen (Autocomplete, Normalisierung: gleiche Schreibweise/Leerzeichen ⇒ eindeutig, „Marsch" ≠ „marsch " nicht dupliziert). 2) Mehrfachzuordnung je Werk; Bulk-Zuordnung/-Entfernung. 3) Ähnlich geschriebene, aber verschiedene Bedeutungen nicht zusammenführen lassen. 4) Klassifikation umbenennen/löschen: Musik/Quellen bleiben. 5) Dauer in MM:SS eingeben (02:30, 15:05), Anzeige prüfen, Override je Arrangement setzen.
+- **Handlung:** 1) Klassifikationen anlegen. „Marsch“ und „marsch “ sollen dieselbe Bezeichnung ergeben. 2) In der Zuordnung nach Einträgen tippen und mehrere Werte für ein oder mehrere Werke zuordnen und entfernen. 3) Ähnlich geschriebene, verschiedene Bedeutungen getrennt speichern. 4) Klassifikation umbenennen und löschen. 5) Dauer in MM:SS eingeben (02:30, 15:05), Anzeige prüfen und je Arrangement überschreiben.
 - **Erwartet / Kriterien:** Alle Metadaten optional — normale Archivierung/Freigabe bleibt ohne sie möglich. Umbenennung/Entfernung ist sicher (keine Datenverlust). Dauer: Ganzzahl ≥ 0 Sekunden, unbekannt getrennt von 0; längere Werke korrekt; Arrangement-Override schlägt Werdauer. Vererbung aus Sammlungen mit expliziten lokalen Overrides (CAT-06).
-- **Verfügbarkeit:** Nicht implementiert (WP-60a, Kern-Promotion durch DEC-16); Vererbungsmodell (WP-55) synthetisch verifiziert.
+- **Verfügbarkeit:** In WP-60a implementiert und mit synthetischen Stammdaten lokal prüfbar. Die Sammlungsvererbung bleibt ein eigener WP-55-Ablauf.
 - **Manueller Status:** nicht ausgeführt · **Tatsächliches Ergebnis:** — · **Defekt:** —
 
 #### MA-026 — Facettensuche: UND/OR, alle-Tag-Modus, Bereiche
 - **Zweck:** Implementierte Facetten kombinieren: UND über Dimensionen, OR innerhalb einer Dimension; optionale „alle gewählten Tags"; Bereiche inkludierend mit einseitigen Grenzen und explizit unbekannt.
-- **Anforderungen / WP:** AR-15, CAT-08; WP-21 (Basis-Suche verfügbar), WP-60a (Facetten, offen).
+- **Anforderungen / WP:** AR-15, CAT-08; WP-21 und WP-60a.
 - **Voraussetzungen / Daten:** Katalog mit kombinierbaren Werten, z. B.: Kategorie {Marsch, Polka}, Genre {Unterhaltung, Feiertag}, Tag {2026, A-dur, schwer}, Dauer {150, 905, unbekannt}; Titel `Fuchsgraben Polka`.
-- **Handlung:** 1) Suche `ab` + Kategorie {Marsch, Polka} + Genre {Unterhaltung, Feiertag}: OR innerhalb, UND über Dimensionen erwarten. 2) Alle-Tag-Modus: {2026, A-dur} — Treffer nur bei beiden Tags. 3) Dauerbereich 100–200 s (einschließend), dann nur Untergrenze, dann nur Obergrenze; 4) „Dauer unbekannt" als eigenen Wert filtern; 5) Leeres Ergebnis (z. B. unmögliche Kombination) anzeigen.
+- **Handlung:** 1) `ab`, Kategorien {Marsch, Polka} und Genres {Unterhaltung, Feiertag} kombinieren. 2) Im Alle-Schlagwörter-Modus {2026, A-dur} wählen. 3) Den inklusiven Dauerbereich 01:40–03:20 und anschließend jede Grenze einzeln prüfen. 4) Ohne Grenzen nur unbekannte Dauern wählen. 5) Eine Kombination mit leerem Ergebnis prüfen.
 - **Erwartet / Kriterien:** Zähler, Paginierung und Sortierung korrekt; leeres Ergebnis vorhersehbar (keine Fehler). Arrangement-/Ausgabeattribute passen nur zum selben zutreffenden Arrangement/Ausgabe, nicht zu fremden Geschwistern. Ergebnisliste und Detailansicht behalten Such- und Filterzustand über Navigation.
-- **Verfügbarkeit:** Basis-Suche Verfügbar — lokal prüfbar; Facetten/Kategorien/Tag-/Dauerräume nicht implementiert (WP-60a).
+- **Verfügbarkeit:** In WP-60a implementiert und lokal mit synthetischen Daten prüfbar.
 - **Manueller Status:** nicht ausgeführt · **Tatsächliches Ergebnis:** — · **Defekt:** —
 
 #### MA-027 — Suchzustand: Chips, gespeicherte Facetten, „Alle Filter anzeigen"
 - **Zweck:** Entfernbare aktive Chips, Zurücksetzen, Zustandsbeibehaltung; benutzerindividuell gespeicherte bevorzugte Facetten; temporärer Vollzugang überschreibt keine Einstellungen; Ein-/Ausklappen deaktiviert keine Werte.
-- **Anforderungen / WP:** AR-15; WP-60a (offen).
+- **Anforderungen / WP:** AR-15; WP-60a.
 - **Voraussetzungen / Daten:** Zwei Archivar-Konten mit unterschiedlichen Facetten-Einstellungen.
 - **Handlung:** 1) Mehrere Filter setzen, Chips anzeigen, einzeln entfernen, **Zurücksetzen**. 2) Ergebnisseite öffnen und zurückkehren: Zustand erhalten. 3) `Weitere Filter` aufklappen: bevorzugte Facetten des Kontos anzeigen; Einstellungen ändern (z. B. Dauer-Facette einblenden), Standard wiederherstellen. 4) `Alle Filter anzeigen` temporär öffnen; 5) Kontrollen einklappen, bei denen Werte gesetzt sind; 6) Mit zweitem Konto dasselbe anzeigen: andere bevorzugte Facetten.
 - **Erwartet / Kriterien:** Chips entsprechen den aktiven Werten; Entfernen/Reset nur die jeweiligen Werte. Ein-/Ausklappen ändert nie den Wert der Filter. Temporärer „Alle Filter" überschreibt die gespeicherten Einstellungen nicht; Zurückstellen funktioniert. Einstellungen sind pro Konto persistent. Responsive Layout (Schmal/Weite), keine neuen Such-Subsysteme.
-- **Verfügbarkeit:** Nicht implementiert (WP-60a).
+- **Verfügbarkeit:** In WP-60a implementiert und lokal mit zwei synthetischen Archivar-Konten prüfbar.
 - **Manueller Status:** nicht ausgeführt · **Tatsächliches Ergebnis:** — · **Defekt:** —
 
 ## G — Mehrbewegungs-Hierarchien und Teilfreigabe
@@ -419,11 +419,11 @@ Empfohlene Reihung: A → K. Hardware-Fälle (Abschnitt K) nur mit genehmigtem Z
 
 #### MA-042 — Projekt-Dauer und Geschätzte Gesamtdauer
 - **Zweck:** Geschätzte Dauer aus wirksamen Arrangement-/Werk-Metadaten; wiederholte Positionen zählen, Reserven nicht; vollständige/bekannte/unbekannte Summen getrennt; keine erfundenen Werte.
-- **Anforderungen / WP:** PR-07 (erweitert), CAT-08; WP-60a/b (Dauermetadaten offen); Grunddaten aktuell nicht implementiert.
+- **Anforderungen / WP:** PR-07, CAT-08; WP-60a.
 - **Voraussetzungen / Daten:** Projekt mit bekannten Dauern (150 s, 905 s), einem Werk mit unbekannter Dauer, einem wiederholten Arrangement und einer Reserve.
 - **Handlung:** 1) Dauer je Werk/Arrangement pflegen (siehe MA-025); 2) Projektansicht: geschätzte Gesamtdauer anzeigen lassen; 3) Wiederholtes Arrangement: zählt doppelt; Reserve: zählt nicht; 4) Einsetzen einer unbekannten Dauer: Kennzeichnung „mit unbekannter Dauer" statt 0; 5) MM:SS-Darstellung inkl. langer Werke prüfen.
 - **Erwartet / Kriterien:** Drei Zustände unterscheidbar: vollständig bekannte Summe, teilweise bekannte Summe, Zählung mit unbekannten Dauern. Keine impliziten Ankündigungen/Pausen/Übergänge. Werte werden nie erfunden; unbekannt ≠ 0.
-- **Verfügbarkeit:** Nicht implementiert (WP-60a, Kern gemäß DEC-16).
+- **Verfügbarkeit:** In WP-60a implementiert und lokal mit synthetischen Projekten prüfbar.
 - **Manueller Status:** nicht ausgeführt · **Tatsächliches Ergebnis:** — · **Defekt:** —
 
 ## J — Snapshots, Abbruch/Wiederherstellung, fehlende CLEAN-Kopien, Sicherung
@@ -573,9 +573,9 @@ Empfohlene Reihung: A → K. Hardware-Fälle (Abschnitt K) nur mit genehmigtem Z
 - **Zweck:** Sonderzeichen, alternative Titel und fehlende Angaben verhindern keine normale Nutzung; die Rückkehr aus einem Detail erhält den Suchzustand.
 - **Anforderungen / WP:** AR-15, CAT-08, UI-03; WP-21, WP-60a.
 - **Voraussetzungen / Daten:** Titel mit Umlauten, Akzenten und Unicode-Zusammensetzungsvarianten; Alias; Komponist und Arrangeur; zwei gleichnamige Werke; ein Werk ohne optionale Metadaten.
-- **Handlung:** 1) Titel, Alias und Komponist suchen; später auch Arrangeur, Verlag und Kennung. 2) Detail öffnen und zur gefilterten Liste zurückkehren. 3) Nach Titel, Komponist und später Dauer sortieren, Seiten wechseln und Trefferzahl prüfen. 4) Werk ohne optionale Angaben archivieren und bestätigen. 5) Vollständigkeit sowie tatsächlich verfügbare Instrument-/Notations-/Transpositionsfilter kombinieren; nicht implementierte Filter dürfen nicht vorgetäuscht werden.
+- **Handlung:** 1) Titel, Alias, Komponist, Arrangeur, Verlag und Kennung suchen. 2) Detail öffnen und zur gefilterten Liste zurückkehren. 3) Nach Titel, Komponist und Dauer sortieren, Seiten wechseln und Trefferzahl prüfen. 4) Werk ohne optionale Angaben archivieren und bestätigen. 5) Vollständigkeit mit Instrument, Notation und Transposition kombinieren.
 - **Erwartet / Kriterien:** Normalisierte Suchvarianten finden das richtige Werk ohne Identitäten zu verschmelzen; aktive Filter und Pagination bleiben nachvollziehbar. Unbekannte Angaben bleiben unbekannt. Ein Arrangement mit Instrument A und ein anderes mit Notation B darf nicht fälschlich als gemeinsamer Treffer A+B gelten. Fehlende optionale Metadaten blockieren keine Freigabe.
-- **Verfügbarkeit:** Teilweise implementiert: Basis-Titel-/Aliassuche und Archivierung verfügbar; zusätzliche Metadaten, Facetten und konfigurierbarer Suchzustand WP-60a offen.
+- **Verfügbarkeit:** Metadaten, Facetten und Navigation lokal prüfbar. Der Schritt für Archivierung und Freigabe erfordert einen unterstützten Schreib-Backend-Teststand.
 - **Manueller Status:** nicht ausgeführt · **Tatsächliches Ergebnis:** — · **Defekt:** — · **Notizen:** —
 
 #### MA-059 — OCR-Qualitätsreihe mit unterschiedlichen Druckbildern

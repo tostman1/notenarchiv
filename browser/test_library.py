@@ -25,6 +25,10 @@ def test_library_live_search_and_completeness_in_browser(settings, tmp_path, req
     arrangements = []
     for title in ("ABBA Medley", "Abel Tasman", "Fuchsgraben Polka", "Other"):
         arrangements.append(c.Arrangement.objects.create(work=c.Work.objects.create(title=title)))
+    tag = c.Classification.objects.create(kind="TAG", name="Festmusik")
+    c.Classification.objects.create(kind="TAG", name="Probe")
+    arrangements[2].work.classifications.add(tag)
+    c.Work.objects.filter(pk=arrangements[2].work_id).update(duration_seconds=150)
     c.WorkAlias.objects.create(work=arrangements[-1].work, alias="Ab alias")
     variant = c.InstrumentVariant.objects.create(name="Synthetic library", clef="BASS")
     parts = [c.Part.objects.create(instrument=variant, code=str(n)) for n in (1, 2)]
@@ -49,7 +53,14 @@ def test_library_live_search_and_completeness_in_browser(settings, tmp_path, req
     before = path.read_bytes()
     server = request.getfixturevalue("live_server")
     subprocess.run(
-        ["node", str(Path(__file__).with_name("library.cjs")), server.url, str(arrangements[0].pk), str(template.pk)],
+        [
+            "node",
+            str(Path(__file__).with_name("library.cjs")),
+            server.url,
+            str(arrangements[0].pk),
+            str(template.pk),
+            str(tag.pk),
+        ],
         check=True,
         timeout=90,
     )

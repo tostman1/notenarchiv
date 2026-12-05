@@ -1,5 +1,19 @@
 # Implemented acceptance traceability
 
+## WP-60a — CAT-08, AR-15 and PR-07
+
+`test_wp60a.py` covers normalized typed names and duplicate prevention, authenticated
+bulk assignment/removal and CSRF, safe renaming/deletion, effective duration and zero,
+inclusive ranges, grouped facets and all-tags, current hierarchy, same-arrangement
+matching, independent user preferences, hidden active chips, pagination and return links.
+`test_library.py` checks that folder, document, instrument and notation filters use the
+same applicable material. `test_export_library.py` protects historical output and
+snapshot hashes from search-only metadata. `test_catalog_persistence.py` starts at the
+prior catalog and account migrations, upgrades, checks foreign keys and reopens the
+database. `browser/test_library.py` covers live search, autocomplete, per-user visibility,
+temporary disclosure of every facet, hidden chips and stateful detail navigation.
+MA-025–027, MA-042 and MA-058 are available for separate manual acceptance.
+
 ## Repository review corrections — EX-06, EX-10, EX-13, AR-05, OP-02/05
 
 `test_mixed_project_content_inputs.py` covers signed exact historical excerpts

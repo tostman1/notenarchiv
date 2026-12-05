@@ -335,6 +335,26 @@ def test_source_presence_change_is_specific_but_clean_copy_remains_reproducible(
     assert "SOURCE_PRESENCE_CHANGED" in state.stale_reasons and state.reproducible
 
 
+def test_search_metadata_does_not_change_the_historical_export(resolver_inputs, settings, tmp_path):
+    from apps.catalog.services import save_record
+
+    run, artifacts = synthetic_outputs(resolver_inputs, settings, tmp_path)
+    snapshot_digest = run.snapshot.sha256
+    arrangement = resolver_inputs[2]
+    work = arrangement.work
+    work.refresh_from_db()
+    work.duration_seconds = 190
+    save_record(work, expected_revision=work.revision)
+    arrangement.refresh_from_db()
+    arrangement.publisher = "Synthetic publisher"
+    arrangement.duration_seconds = 0
+    save_record(arrangement, expected_revision=arrangement.revision)
+    assert all(not library.classify(artifact).stale for artifact in artifacts)
+    run.snapshot.refresh_from_db()
+    assert run.snapshot.sha256 == snapshot_digest
+    assert "duration_seconds" not in run.snapshot.payload["dependencies"]["works"][0]
+
+
 def test_other_corrupted_batch_member_is_not_advertised_as_downloadable(resolver_inputs, settings, tmp_path):
     run, artifacts = synthetic_outputs(resolver_inputs, settings, tmp_path)
     (settings.EXPORT_DIR / artifacts[0].relative_path).write_bytes(b"Corrupt batch member")

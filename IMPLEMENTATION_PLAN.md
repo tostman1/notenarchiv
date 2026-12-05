@@ -978,6 +978,9 @@ ingestion works with watching disabled. No direct scanner integration.
 ### WP-60a — Extended musical metadata and search
 
 **Requirements:** CAT-08, AR-15, PR-07. **Priority:** Required core.
+**Implementation:** Work classifications, effective duration and arrangement metadata,
+shared catalog-library filters and per-account visibility implemented. Software
+evidence is in `tests/TRACEABILITY.md`. The manual scenarios retain their own status.
 Extend catalog/library/settings services with optional categories, genres, tags,
 effective work/arrangement duration and other metadata without duplication. Test
 safe classification CRUD/bulk operations, normalization, inclusive ranges/unknowns,
