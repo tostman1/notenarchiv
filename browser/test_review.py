@@ -25,6 +25,8 @@ from tests.test_archive_workflow import receipt
 @pytest.mark.django_db(transaction=True)
 def test_explicit_review_and_canonical_publication_in_browser(settings, tmp_path, request, monkeypatch):
     settings.STATIC_ROOT = tmp_path / "static"
+    # Keep this browser's preview lock and scratch separate from other test runs.
+    settings.DIAGNOSTIC_LOG_DIR = tmp_path / "logs"
     settings.DEBUG_MODE = False
     for setting, name in (
         ("SOURCE_DIR", "raw"),
