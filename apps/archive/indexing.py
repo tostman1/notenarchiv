@@ -10,7 +10,7 @@ from uuid import UUID
 from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.db import transaction
-from django.db.models import F
+from django.db.models import Exists, F, OuterRef
 from django.utils import timezone
 
 from apps.archive import models as m
@@ -288,8 +288,13 @@ def _entry(context, entry, roots, processor):
 
 def _summarize(context, scan):
     using = context.using
+    duplicate = (
+        m.SourceVersion.objects.using(using)
+        .filter(sha256=OuterRef("sha256"))
+        .exclude(source_file__relative_path=OuterRef("relative_path"))
+    )
     for record in scan.folders.using(using).select_related("folder"):
-        entries = list(scan.entries.using(using).filter(folder=record.folder))
+        entries = list(scan.entries.using(using).filter(folder=record.folder).annotate(duplicate=Exists(duplicate)))
         paths = {entry.relative_path for entry in entries}
         for source in record.folder.files.using(using).exclude(relative_path__in=paths):
             s.mark_source_missing(source.pk, expected_revision=source.revision, using=using)
@@ -321,16 +326,7 @@ def _summarize(context, scan):
             "fingerprint": fingerprint,
             "timestamp": timezone.now().isoformat(),
         }
-        record.snapshot["duplicate_content"] = sum(
-            bool(
-                entry.sha256
-                and m.SourceVersion.objects.using(using)
-                .filter(sha256=entry.sha256)
-                .exclude(source_file__relative_path=entry.relative_path)
-                .exists()
-            )
-            for entry in entries
-        )
+        record.snapshot["duplicate_content"] = sum(bool(entry.sha256 and entry.duplicate) for entry in entries)
         record.save(using=using)
 
 

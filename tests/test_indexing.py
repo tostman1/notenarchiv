@@ -54,6 +54,55 @@ def test_unknown_payloads_are_rejected_and_uncertain_scans_block_replacement():
     assert queue_index("selected").pk == job.pk
 
 
+@pytest.mark.django_db
+def test_summary_counts_duplicate_content_without_per_entry_queries():
+    from types import SimpleNamespace
+
+    from django.db import connection, transaction
+    from django.test.utils import CaptureQueriesContext
+
+    from apps.archive.indexing import _summarize
+    from apps.archive.services import observe_version
+
+    scan = queue_index("selected").index_scan
+    selected = m.SourceFolder.objects.create(relative_path="selected")
+    other = m.SourceFolder.objects.create(relative_path="other")
+    record = m.IndexFolder.objects.create(scan=scan, folder=selected)
+    same, shared, unknown = "a" * 64, "b" * 64, "c" * 64
+    for folder, path, digest in (
+        (selected, "selected/same.pdf", same),
+        (selected, "selected/shared.pdf", shared),
+        (other, "other/shared.pdf", shared),
+    ):
+        observe_version(folder.pk, path, sha256=digest, byte_size=1)
+
+    def entries(rows):
+        m.IndexEntry.objects.bulk_create(
+            m.IndexEntry(
+                scan=scan,
+                folder=selected,
+                relative_path=f"selected/{name}.pdf",
+                fingerprint=[1, 2, 3, 4, 5],
+                kind="FILE",
+                state="COPIED",
+                sha256=digest,
+            )
+            for name, digest in rows
+        )
+
+    def summarize():
+        with transaction.atomic(), CaptureQueriesContext(connection) as queries:
+            _summarize(SimpleNamespace(using="default"), scan)
+        record.refresh_from_db()
+        return len(queries), record.snapshot["duplicate_content"]
+
+    entries([("same", same), ("shared", shared), ("unknown", unknown), ("blank", "")])
+    initial_queries, count = summarize()
+    assert count == 1
+    entries((f"repeat-{index}", shared) for index in range(196))
+    assert summarize() == (initial_queries, 197)
+
+
 def raw_snapshot(root):
     result = {}
     for path in sorted(root.rglob("*")):
