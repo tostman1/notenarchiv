@@ -9,6 +9,8 @@ from django.core.management import call_command
 from apps.archive.content_preferences import set_content_preference
 from apps.archive.content_services import confirm_content, inspect_content, propose_content
 from apps.archive.models import ContentEdition, LogicalPage, LogicalPageRevision
+from apps.catalog.collection_services import add_membership
+from apps.catalog.models import Collection
 from apps.exports.models import GenerationRun
 from tests.test_editions import edition_inputs as legacy_inputs
 from tests.test_resolution import resolver_inputs as project_inputs
@@ -30,11 +32,14 @@ def test_project_content_browser_authorizes_exact_cell(resolver_inputs, settings
         revision.pk, actor=actor, expected_fingerprint=revision.fingerprint, visually_reviewed=True
     )
     confirm_content(inspection.pk, actor=actor)
+    collection = Collection.objects.create(title="Synthetische Sammlung")
+    add_membership(collection.pk, arrangement.work_id, position=87, original_song_number="87")
     arrangement.refresh_from_db()
     set_content_preference(arrangement.pk, parts[1].pk, edition.pk, actor=actor, expected_revision=arrangement.revision)
     actor.set_password("Synthetic-project-content-135")
     actor.save()
     settings.STATIC_ROOT = tmp_path / "static"
+    settings.DIAGNOSTIC_LOG_DIR = tmp_path / "logs"
     call_command("collectstatic", interactive=False, verbosity=0)
     server = request.getfixturevalue("live_server")
     subprocess.run(
@@ -46,6 +51,7 @@ def test_project_content_browser_authorizes_exact_cell(resolver_inputs, settings
             str(people[1].pk),
             str(positions[0].pk),
             str(edition.pk),
+            str(collection.pk),
         ],
         check=True,
         timeout=90,

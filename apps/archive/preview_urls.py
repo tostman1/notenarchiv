@@ -1,11 +1,20 @@
-"""WP-18-only URL namespace for future library/review integrations."""
+"""Authenticated source, review and musical content preview routes."""
 
 from django.urls import path
 
+from apps.archive import music_viewer
 from apps.archive import preview_views as views
 
 app_name = "archive_preview"
 urlpatterns = [
+    path("collection/<uuid:collection_id>/", music_viewer.collection, name="collection"),
+    path("confirmed/<uuid:edition_id>/", music_viewer.confirmed, name="confirmed"),
+    path("confirmed/<uuid:edition_id>/<uuid:revision_id>/", music_viewer.confirmed, name="confirmed_revision"),
+    path(
+        "confirmed/<uuid:edition_id>/<uuid:revision_id>/document/",
+        music_viewer.confirmed_document,
+        name="confirmed_document",
+    ),
     path(
         "<uuid:file_id>/content/<uuid:revision_id>/confirm/",
         views.content_proposal_confirm,

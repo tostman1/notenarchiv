@@ -11,8 +11,8 @@
 <ul>{% for item in classifications %}<li>{{ item }}</li>{% empty %}<li>{% translate "Keine Klassifikationen zugeordnet." %}</li>{% endfor %}</ul>
 {% if record.active %}<p><a href="{% url 'catalog_classification_batch' %}?work={{ record.pk }}">{% translate "Klassifikationen für dieses Werk zuordnen oder entfernen" %}</a></p>{% endif %}
 <h2>{% translate "Sammlungszuordnungen und historische Korrekturen" %}</h2>
-<ul>{% for item in collection_memberships %}<li>{{ item.collection.title }} · {{ item.original_song_number }} · {% if item.withdrawal %}{% translate "Zurückgenommen" %}{% else %}{% translate "Aktuell" %}{% endif %} · <a href="{% url 'catalog_correction' 'membership' item.pk %}">{% translate "Prüfen / korrigieren" %}</a></li>{% endfor %}</ul>
-<ul>{% for item in component_relationships %}<li>{{ item.get_kind_display }} · {{ item.component.title }} · {% if item.withdrawal %}{% translate "Zurückgenommen" %}{% else %}{% translate "Aktuell" %}{% endif %} · <a href="{% url 'catalog_correction' 'relationship' item.pk %}">{% translate "Prüfen / zurücknehmen" %}</a></li>{% endfor %}</ul>
+<ul>{% for item in collection_memberships %}<li>{% if item.withdrawal %}{{ item.collection.title }} · {% translate "Zurückgenommen" %}{% else %}<a href="{% url 'archive_preview:collection' item.collection_id %}">{{ item.collection.title }}</a>{% endif %} · {{ item.original_song_number }} · <a href="{% url 'catalog_correction' 'membership' item.pk %}">{% translate "Prüfen / korrigieren" %}</a></li>{% endfor %}</ul>
+<ul>{% for item in component_relationships %}<li>{{ item.get_kind_display }} · {% if item.withdrawal %}{{ item.component.title }} · {% translate "Zurückgenommen" %}{% elif item.component_arrangement_id %}<a href="{% url 'archive_library_arrangement' item.component_arrangement_id %}">{{ item.component.title }}</a>{% else %}<a href="{% url 'catalog_detail' 'works' item.component_id %}">{{ item.component.title }}</a>{% endif %} · <a href="{% url 'catalog_correction' 'relationship' item.pk %}">{% translate "Prüfen / zurücknehmen" %}</a></li>{% endfor %}</ul>
 <ul>{% for item in alternative_titles %}<li>{{ item.title }} · {% if item.withdrawal %}{% translate "Zurückgenommen" %}{% else %}{% translate "Aktuell" %}{% endif %} · <a href="{% url 'catalog_correction' 'alternative_title' item.pk %}">{% translate "Prüfen / zurücknehmen" %}</a></li>{% endfor %}</ul>
 <p>{% translate "Je Gruppe werden höchstens 200 aktuelle und historische Einträge angezeigt." %}</p>
 <h2>{% translate "Arrangements dieses Werks" %}</h2>
@@ -24,6 +24,7 @@
 <p><a href="{% url 'catalog_create' 'parts' %}?instrument={{ record.pk }}">{% translate "Stimme hinzufügen" %}</a> · <a href="{% url 'catalog_list' 'parts' %}?instrument={{ record.pk }}">{% translate "Alle Stimmen anzeigen" %}</a></p>
 {% endif %}
 {% if entity == 'arrangements' %}
+<p><a href="{% url 'archive_library_arrangement' record.pk %}">{% translate "Noten und Vorschauen für dieses Arrangement" %}</a></p>
 <p>{% translate "Spieldauer" %} · {% if record.duration_unknown %}{% translate "Ausdrücklich unbekannt" %}{% elif record.duration_seconds != None %}{{ record.duration_seconds|minutes_seconds }} ({% translate "Arrangement" %}){% else %}{{ record.work.duration_seconds|minutes_seconds|default:_('Unbekannt') }} ({% translate "Vom Werk übernommen" %}){% endif %}</p>
 <dl>
 {% if record.publisher %}<dt>{% translate "Verlag" %}</dt><dd>{{ record.publisher }}</dd>{% endif %}

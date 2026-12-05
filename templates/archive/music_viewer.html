@@ -1,0 +1,15 @@
+{% extends "base.html" %}{% load static i18n l10n %}
+{% block content %}
+<h1>{{ edition.arrangement.work.title }}</h1>
+<p>{% translate "Bestätigte logische Inhaltsausgabe" %} · {{ edition.part }}</p>
+{% include "archive/_pdf_viewer.html" %}
+<p><a href="{{ export_document_url }}">{% translate "Bestätigte Inhaltsausgabe als PDF herunterladen" %}</a> ·
+<a href="{% url 'archive_library_arrangement' edition.arrangement_id %}">{% translate "Arrangement und weitere Stimmen" %}</a></p>
+<details>
+    <summary>{% translate "Vollständige Quelldokumente im Originalkontext" %}</summary>
+    <ul>{% for file_id, page in sources %}
+        <li><a href="{% url 'archive_preview:viewer' file_id %}#page={{ page|unlocalize }}">{% blocktranslate %}Originalseite {{ page }} ansehen{% endblocktranslate %}</a></li>
+    {% endfor %}</ul>
+</details>
+{% endblock %}
+{% block scripts %}<script type="module" src="{% static 'archive/preview.mjs' %}"></script>{% endblock %}

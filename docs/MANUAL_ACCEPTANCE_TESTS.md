@@ -605,6 +605,15 @@ Empfohlene Reihung: A → K. Hardware-Fälle (Abschnitt K) nur mit genehmigtem Z
 - **Verfügbarkeit:** Teilweise implementiert: PR #98–106 integrieren Revisions-/Konfliktschutz, Rechtecke und Grenzänderungen, exakte Regionsbilder, geordnete Vorschauen mit Wiederholungen und Drehungen, Ausgabeidentitäten, Inhaltsvorschläge und intakte Originalseitenfolgen sowie ausdrückliche Sichtprüfung und separate Freigabe durch denselben Prüfer. Explizites Teilen und Vereinigung exakt angrenzender Rechtecke erzeugen neue Identitäten und bewahren historische Pins. Exakte Main-CI ist bis PR #106 erfolgreich; dies bleibt synthetische, nicht manuelle Abnahme. PR #107 prüft gemischte gespeicherte Vorschauen. Das unabhängige lokale Paket ergänzt ausdrückliche gemischte Seiten-/Regionspositionen mit Drehungen; native Integrationsprüfung steht aus. Vorschläge und Vorschauöffnung sind keine Sichtprüfung oder Freigabe; keine synthetische Prüfung ersetzt manuelle Abnahme.
 - **Manueller Status:** nicht ausgeführt · **Tatsächliches Ergebnis:** — · **Defekt:** — · **Notizen:** —
 
+#### MA-062 — Integrierter Notenbetrachter und direkter Einstieg in Lied 87
+
+- **Anforderungen / WP:** UI-05, GR-14, EX-13; WP-60c.
+- **Voraussetzungen / Daten:** Unterstützte Testinstallation mit synthetisch veröffentlichten Quellen, einer Sammlung mit 125 Einträgen, einer bestätigten Region, mehreren Sätzen und mindestens einer generierten Lese- und Druck-PDF.
+- **Handlung:** 1) Sammlung aus dem Werk öffnen, bei „Liednummer oder Position“ 87 suchen und die passende Stimme öffnen. 2) Den zugehörigen Originalkontext öffnen. 3) Von der Matrix und aus einem Satz zum passenden Inhalt wechseln. 4) Miniaturen, Seitenbreite, ganze Seite, Drehung, vergrößerten Lesebereich und Tasten prüfen. 5) In Lese- und Druck-PDF aus dem Stückmenü direkt zur betreffenden Position wechseln. 6) Eine neue Regionsrevision anlegen und den vorher geöffneten Bestätigungslink erneut prüfen.
+- **Erwartet / Kriterien:** Songnummer, Satz, Stimme und Quelle sind eindeutig. Bestätigte Regionen respektieren gespeicherte Grenzen und Drehung. Ansichtsänderungen verändern weder Dateien noch gespeicherte Revisionen. Historische PDFs springen anhand ihres eigenen Manifests zur richtigen Seite. Veraltete oder fehlende Vorschauen melden den Zustand nachvollziehbar.
+- **Verfügbarkeit:** In Browser- und Datenbanktests mit isolierten synthetischen Dateien prüfbar. Die native Windows-Entwicklervorschau kann vorhandene verifizierte Kopien anzeigen. Das Anlegen verwalteter Kopien und neuer exportierter PDFs erfordert den unterstützten Archiv-Worker.
+- **Manueller Status:** nicht ausgeführt · **Tatsächliches Ergebnis:** — · **Defekt:** —
+
 ## M — Abdeckungsübersicht
 
 | Abschnitt | Szenario-Gruppe | Fälle |
@@ -620,7 +629,7 @@ Empfohlene Reihung: A → K. Hardware-Fälle (Abschnitt K) nur mit genehmigtem Z
 | I | Projekte: gemeinsame Liste/Reserven, Matrix, Vorprüfung, Vollmappen, Auszüge/Nachdruck, Exportbibliothek, Dauer | MA-035 – MA-042 |
 | J | Snapshots, Abbruch/Wiederherstellung, fehlende CLEAN, Sicherung | MA-043 – MA-046 |
 | K | Physisch: DS224+, Drucker, Marschbuch, Scanaufbereitung, OCR-Real, Windows, Reale Migration, Lagerorte, Endabnahme | MA-047 – MA-057 |
-| L | Unicode/Navigation, OCR-Druckbilder, unvollständige Bücher, gleichzeitige Korrekturen | MA-058 – MA-061 |
+| L | Unicode/Navigation, OCR-Druckbilder, unvollständige Bücher, gleichzeitige Korrekturen, Notenbetrachter | MA-058 – MA-062 |
 
 **Traceability:** Die konkreten Anforderungs-/WP-Verweise stehen je Fall; die Übersicht gruppiert Szenarien, behauptet keine vollständige Abdeckung aller IDs. Zurückgestellte Erweiterungen (z. B. Leihe, QR, Lizenzunterlagen, externe Metadaten und forScore) behalten ihre Roadmap-Priorität und benötigen bei späterer Umsetzung eigene Fälle.
 

@@ -125,7 +125,7 @@ def legacy_content_edition(assignment_id, *, using="default", verify=True):
     )
 
 
-def confirmed_content_edition(edition_id, *, using="default", verify=True):
+def confirmed_content_edition(edition_id, *, using="default", verify=True, expected_revision_id=None):
     """Uniform ordered inputs, pinned to a currently eligible inspected revision."""
     from apps.archive.content_services import _latest, _verify_publications
 
@@ -144,6 +144,7 @@ def confirmed_content_edition(edition_id, *, using="default", verify=True):
     revision = edition.revisions.using(using).order_by("-number").first()
     if (
         revision is None
+        or (expected_revision_id is not None and revision.pk != expected_revision_id)
         or not m.ContentConfirmation.objects.using(using).filter(inspection__revision=revision).exists()
     ):
         raise ValidationError("The current content revision requires explicit confirmation.")

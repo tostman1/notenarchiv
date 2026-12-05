@@ -22,6 +22,7 @@ from apps.archive.library_forms import (
     LibraryVisibilityForm,
     library_query,
 )
+from apps.archive.music_viewer import published_editions
 from apps.catalog.forms import TemplateApplyForm
 
 
@@ -175,6 +176,12 @@ def arrangement_detail(request, arrangement_id):
             "classifications": arrangement.work.classifications.order_by("kind", "name_key", "pk"),
             "rows": rows,
             "editions": editions,
+            "logical_editions": published_editions().filter(arrangement=arrangement)[:25],
+            "memberships": arrangement.work.collection_memberships.filter(
+                collection__active=True, withdrawal__isnull=True
+            )
+            .select_related("collection")
+            .order_by("position", "pk")[:25],
             "completeness_label": service.LABELS[service.completeness(arrangement)],
             "pending_count": service.pending_files().filter(current_proposal__arrangement=arrangement).count(),
             "apply_form": TemplateApplyForm(initial={"expected_revision": arrangement.revision}),

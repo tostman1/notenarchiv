@@ -1,5 +1,12 @@
-{% extends "base.html" %}{% load static i18n %}
+{% extends "base.html" %}{% load static i18n l10n %}
 {% block content %}<h1>{% if artifact.variant == "PRINT" %}{% translate "Druck-PDF-Vorschau" %}{% else %}{% translate "Lese-PDF-Vorschau" %}{% endif %}</h1><p>{% translate "Seiten" %}: {{ artifact.manifest.page_count }}</p>
+{% if position_links %}
+<details><summary>{% translate "Zu einem Stück springen" %}</summary>
+    <ol>{% for position in position_links %}<li value="{{ position.number|unlocalize }}">
+        <button type="button" class="link-button" data-preview-page="{{ position.page|unlocalize }}">{{ position.title }}</button>
+    </li>{% endfor %}</ol>
+</details>
+{% endif %}
 {% include "archive/_pdf_viewer.html" %}
 <a href="{% url 'generation_download' artifact.pk %}">{% if artifact.variant == "PRINT" %}{% translate "Druck-PDF herunterladen" %}{% else %}{% translate "Lese-PDF herunterladen" %}{% endif %}</a>{% endblock %}
 {% block scripts %}<script type="module" src="{% static 'archive/preview.mjs' %}"></script>{% endblock %}

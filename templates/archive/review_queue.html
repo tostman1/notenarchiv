@@ -7,7 +7,7 @@
 <p>{% translate "Nur einzeln von Ihnen visuell geprüfte Versionen sind auswählbar. Öffnen oder Erkennung allein genügt nicht." %}</p>
 <ul>{% for file in page %}<li>{% if file.batch_token %}<label><input type="checkbox" name="versions" value="{{ file.batch_token }}">{% translate "Geprüfte Version auswählen" %}: {{ file.source_version.source_file.relative_path }}</label>{% else %}{{ file.source_version.source_file.relative_path }}{% endif %} · {{ file.candidate_label }} · {{ file.review_label }}
 <a href="{% url 'archive_review_detail' file.pk %}">{% translate "Version prüfen und zuordnen" %}</a>
-{% if file.publication_state == 'AVAILABLE' %}<a href="{% url 'archive_preview:viewer' file.pk %}">{% translate "PDF-Vorschau" %}</a>{% else %}{% translate "Kopie noch nicht verfügbar" %}{% endif %}</li>{% empty %}<li>{% translate "Keine Versionen in der Prüfwarteschlange." %}</li>{% endfor %}</ul>
+{% if file.publication_state == 'AVAILABLE' %}<a href="{% url 'archive_preview:viewer' file.pk %}">{% translate "PDF-Vorschau" %}</a>{% else %}{% translate "Kopie noch nicht verfügbar" %}{% endif %}</li>{% empty %}<li>{% translate "Keine Versionen in der Prüfwarteschlange. Neue Quellen erscheinen nach der Indizierung und Bereitstellung durch den Archiv-Worker." %}</li>{% endfor %}</ul>
 <label><input type="checkbox" name="confirm">{% translate "Ausgewählte einzeln geprüfte Versionen ausdrücklich freigeben" %}</label>
 <button>{% translate "Stapel-Freigabe beauftragen" %}</button></form>
 <details><summary>{% translate "Ausgewählte Versionen unabhängig mit OCR analysieren" %}</summary>

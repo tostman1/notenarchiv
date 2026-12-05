@@ -1,5 +1,25 @@
 # Progress record
 
+## WP-60c — Integrated music viewer
+
+The original Windows preview's SQLite test database had three synthetic
+arrangements and no indexed source, publication, logical or export records.
+Six synthetic PDFs were present in RAW. The ordinary PDF.js endpoints require
+verified archive evidence or a complete verified export. Native read-only
+Windows support can display eligible existing material. The local launcher
+does not perform archive-worker publication or prepare confirmed editions.
+
+The shared PDF.js reader now supports width/page fit, temporary rotation,
+expanded reading, keyboard navigation, direct page fragments and lazy nearby
+thumbnails. Region editing retains its unrotated coordinate controls.
+Catalog and archive links connect current collection entry and movement records
+to available arrangements and confirmed content. The project matrix and
+preflight link to verified logical material. Generated outputs offer navigation
+from the immutable manifest, including maps from piece occurrences to imposed
+sheet faces. Normal preview and download reuse existing integrity gates.
+MA-062 describes the archivist checks. General usability redesign, performance
+mode and native Windows managed archive writes remain separate.
+
 ## WP-57 — Reusable print templates
 
 Started from verified Main `6f65e6530ccd89008937e7b6ed00e3880a82d71f`

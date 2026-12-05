@@ -1,0 +1,6 @@
+{% extends "base.html" %}{% load i18n %}
+{% block content %}
+<h1>{% translate "Notenvorschau nicht verfügbar" %}</h1>
+<p>{% translate "Für diese Inhaltsausgabe fehlt eine aktuelle Freigabe oder eine geprüfte Archivkopie. Öffnen Sie das Arrangement erneut oder prüfen Sie die Quelle in der Prüfwarteschlange." %}</p>
+<p><a href="{% url 'archive_library' %}">{% translate "Zur Notenbibliothek" %}</a></p>
+{% endblock %}
