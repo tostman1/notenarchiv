@@ -34,3 +34,20 @@ Stammstimme oder deaktivieren Sie das betreffende Mitglied.
 
 Wurde ein Datensatz zwischenzeitlich geändert, laden Sie die Seite neu, prüfen
 Sie den aktuellen Stand und wiederholen Sie Ihre Änderung bewusst.
+
+## Klassifikationen und Dauer
+
+Unter **Kategorien, Genres und Schlagwörter** verwalten Sie die Bezeichnungen
+zentral. Die Art bleibt beim Umbenennen erhalten. Wie beim Anlegen werden
+Leerraum und Unicode für die Duplikatprüfung vereinheitlicht. Ein Werk kann
+mehrere Einträge jeder Art tragen. Über **Klassifikationen zuordnen** grenzen Sie
+die Werke ein und wählen die Einträge mit der Auswahlsuche. Die Aktion wirkt nur
+auf Ihre Auswahl. Das Löschen einer Klassifikation entfernt ihre Zuordnungen.
+Die Werke, Arrangements und Notendateien bleiben erhalten.
+
+Geben Sie die Spieldauer am Werk als `MM:SS` ein, etwa `02:30` oder `125:00`.
+`00:00` ist ein bekannter Wert. Ein leeres Werkfeld bedeutet unbekannt. Ein
+leeres Arrangementfeld übernimmt den Werk-Wert. Mit **Spieldauer ausdrücklich
+unbekannt** unterdrücken Sie diese Übernahme für das Arrangement. Die Projektansicht
+addiert die bekannten Musikpositionen, zählt Wiederholungen und zeigt an, wie viele
+Dauern für die Gesamtschätzung fehlen. Reserven zählen nicht zur Spielzeit.

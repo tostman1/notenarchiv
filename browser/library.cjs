@@ -1,6 +1,6 @@
 const assert = require("node:assert/strict");
 const { chromium } = require("playwright-core");
-async function check(origin, id, template) {
+async function check(origin, id, template, tag) {
     const browser = await chromium.launch({ channel: process.env.BROWSER_CHANNEL || "chrome" });
     try {
         const context = await browser.newContext({ serviceWorkers: "block" });
@@ -16,7 +16,7 @@ async function check(origin, id, template) {
         await page.getByLabel('Passwort').fill('Synthetic-library-135');
         await page.getByRole('button', { name: 'Anmelden' }).click();
         await page.waitForLoadState('load');
-        const search = page.getByLabel('Titel oder Alias', { exact: false });
+        const search = page.getByRole('textbox', { name: /^Titel oder Alias/ });
         await search.fill('ａｂ');
         await page.waitForFunction(() => document.querySelector('#library-results').dataset.query === 'ａｂ'
             && document.querySelectorAll('#library-results tbody tr').length === 4);
@@ -25,6 +25,30 @@ async function check(origin, id, template) {
         await page.waitForFunction(() => document.querySelector('#library-results').dataset.query === 'graben'
             && document.querySelectorAll('#library-results tbody tr').length === 1);
         assert.match(await page.locator('#library-results').innerText(), /Fuchsgraben Polka/);
+        await page.getByText('Weitere Filter', { exact: true }).click();
+        const tagSelect = page.locator('select[name="tag"]');
+        const tagGroup = tagSelect.locator('..');
+        await tagGroup.getByRole('searchbox').fill('ＦＥＳＴ');
+        assert.ok(await tagSelect.locator('option').filter({ hasText: 'Probe' }).evaluate(option => option.hidden));
+        await tagSelect.selectOption(tag);
+        await page.waitForURL(url => url.searchParams.get('tag') === tag);
+        await page.getByText('Filteranzeige einstellen', { exact: true }).click();
+        await page.getByRole('checkbox', { name: 'Schlagwörter', exact: true }).uncheck();
+        await page.getByRole('button', { name: 'Filteranzeige speichern' }).click();
+        assert.equal(await tagSelect.count(), 0);
+        await page.getByRole('link', { name: /Filter entfernen.*Festmusik/ }).waitFor();
+        await page.locator('#library-results tbody a').click();
+        assert.match(await page.locator('main').innerText(), /02:30/);
+        await page.getByRole('link', { name: 'Notenbibliothek', exact: true }).last().click();
+        assert.equal(new URL(page.url()).searchParams.get('tag'), tag);
+        await page.getByText('Weitere Filter', { exact: true }).click();
+        await page.getByRole('link', { name: 'Alle Filter anzeigen' }).click();
+        assert.deepEqual(await tagSelect.evaluate(select => Array.from(select.selectedOptions, row => row.value)), [tag]);
+        await page.getByRole('link', { name: 'Bevorzugte Filter anzeigen' }).click();
+        assert.equal(await tagSelect.count(), 0);
+        await page.getByRole('link', { name: /Filter entfernen.*Festmusik/ }).click();
+        assert.equal(new URL(page.url()).searchParams.has('tag'), false);
+        assert.equal(new URL(page.url()).searchParams.get('q'), 'graben');
         await page.goto(`${origin}/archive/library/${id}/`);
         assert.match(await page.locator('body').innerText(), /Erwartung unbekannt/);
         assert.match(await page.locator('body').innerText(), /Bestätigt und hash-geprüft/);
@@ -39,6 +63,6 @@ async function check(origin, id, template) {
         assert.deepEqual(external, []); assert.deepEqual(errors, []);
     } finally { await browser.close(); }
 }
-check(new URL(process.argv[2]).origin, process.argv[3], process.argv[4]).catch(error => {
+check(new URL(process.argv[2]).origin, process.argv[3], process.argv[4], process.argv[5]).catch(error => {
     console.error(error); process.exitCode = 1;
 });

@@ -51,11 +51,42 @@ class ActiveIdentity(Identity):
         abstract = True
 
 
+class Classification(Identity):
+    class Kind(models.TextChoices):
+        CATEGORY = "CATEGORY", _("Kategorie")
+        GENRE = "GENRE", _("Genre")
+        TAG = "TAG", _("Schlagwort")
+
+    kind = models.CharField(max_length=8, choices=Kind.choices, verbose_name=_("Art"))
+    name = models.CharField(max_length=100, verbose_name=_("Bezeichnung"))
+    name_key = models.CharField(max_length=200, editable=False)
+    normalized_fields = {"name_key": "name"}
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=["kind", "name_key"], name="catalog_unique_classification"),
+            models.CheckConstraint(
+                condition=Q(kind__in=["CATEGORY", "GENRE", "TAG"]), name="catalog_valid_classification"
+            ),
+            models.CheckConstraint(condition=~Q(name_key=""), name="catalog_nonempty_classification"),
+        ]
+
+    def __str__(self):
+        return f"{self.get_kind_display()} · {self.name}"
+
+    def normalize(self):
+        self.name = re.sub(r"\s+", " ", unicodedata.normalize("NFKC", self.name or "").strip())
+        super().normalize()
+
+
 class Work(ActiveIdentity):
+    search_only_fields = {"duration_seconds"}
     title = models.CharField(max_length=200, verbose_name=_("Titel"))
     composer = models.CharField(max_length=160, blank=True, verbose_name=_("Komponist/in"))
     title_key = models.CharField(max_length=400, editable=False, db_index=True)
     composer_key = models.CharField(max_length=320, editable=False, blank=True)
+    duration_seconds = models.PositiveIntegerField(null=True, blank=True, verbose_name=_("Spieldauer"))
+    classifications = models.ManyToManyField(Classification, related_name="works", blank=True)
     normalized_fields = {"title_key": "title", "composer_key": "composer"}
 
     def __str__(self):
@@ -64,13 +95,48 @@ class Work(ActiveIdentity):
 
 
 class Arrangement(ActiveIdentity):
+    search_only_fields = {
+        "duration_seconds",
+        "duration_unknown",
+        "publisher",
+        "publisher_key",
+        "publication_year",
+        "difficulty",
+        "identifier",
+        "identifier_key",
+        "reference_recording",
+        "notes",
+    }
     work = models.ForeignKey(Work, on_delete=models.PROTECT, related_name="arrangements", verbose_name=_("Werk"))
     arranger = models.CharField(max_length=160, blank=True, verbose_name=_("Arrangeur/in"))
     edition = models.CharField(max_length=160, blank=True, verbose_name=_("Ausgabe / Bezeichnung"))
     expectations_defined = models.BooleanField(default=False, verbose_name=_("Erwartete Besetzung ist festgelegt"))
     arranger_key = models.CharField(max_length=320, blank=True, editable=False)
     edition_key = models.CharField(max_length=320, blank=True, editable=False)
-    normalized_fields = {"arranger_key": "arranger", "edition_key": "edition"}
+    duration_seconds = models.PositiveIntegerField(null=True, blank=True, verbose_name=_("Eigene Spieldauer"))
+    duration_unknown = models.BooleanField(default=False, verbose_name=_("Spieldauer ausdrücklich unbekannt"))
+    publisher = models.CharField(max_length=160, blank=True, verbose_name=_("Verlag"))
+    publication_year = models.PositiveSmallIntegerField(null=True, blank=True, verbose_name=_("Erscheinungsjahr"))
+    difficulty = models.CharField(max_length=80, blank=True, verbose_name=_("Schwierigkeit"))
+    identifier = models.CharField(max_length=100, blank=True, verbose_name=_("Artikelnummer / externe Kennung"))
+    reference_recording = models.URLField(blank=True, verbose_name=_("Adresse einer Referenzaufnahme"))
+    notes = models.TextField(max_length=2000, blank=True, verbose_name=_("Notizen"))
+    publisher_key = models.CharField(max_length=320, blank=True, editable=False)
+    identifier_key = models.CharField(max_length=200, blank=True, editable=False)
+    normalized_fields = {
+        "arranger_key": "arranger",
+        "edition_key": "edition",
+        "publisher_key": "publisher",
+        "identifier_key": "identifier",
+    }
+
+    class Meta:
+        constraints = [
+            models.CheckConstraint(
+                condition=Q(duration_unknown=False) | Q(duration_seconds__isnull=True),
+                name="catalog_unknown_duration_has_no_value",
+            ),
+        ]
 
     def __str__(self):
         label = f"{self.work.title} · {self.arranger or '—'} · {self.edition or '—'} · {str(self.pk)[:8]}"

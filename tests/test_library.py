@@ -100,6 +100,37 @@ def test_defined_empty_and_complete_filter_are_not_unknown(library_inputs):
     assert service.search({"instrument": parts[0].instrument}).get().pk == arrangements[0].pk
 
 
+def test_document_facets_and_notation_match_the_same_source_assignment(library_inputs):
+    import hashlib
+
+    from tests.archive_fixtures import PAGE
+
+    client, file, actor, arrangements, _variant, parts, path = library_inputs
+    first_folder = file.source_version.source_file.folder
+    second_folder = m.SourceFolder.objects.create(relative_path="Second synthetic source")
+    trumpet = c.InstrumentVariant.objects.create(name="Trompete", transposition="Bb", clef="TREBLE")
+    part = c.Part.objects.create(instrument=trumpet, code="1")
+    data = path.read_bytes()
+    version, _ = s.observe_version(
+        second_folder.pk,
+        "Second synthetic source/score.pdf",
+        sha256=hashlib.sha256(data).hexdigest(),
+        byte_size=len(data),
+        pdf_state="VALID",
+        page_info=[PAGE],
+    )
+    other, _ = receipt(s.register_base(version.pk, "_Ungeprueft/second.pdf"))
+    confirm(other, draft(other, actor, arrangements[0], [part]), actor, path="Synthetic work/second-confirmed.pdf")
+    assert (
+        service.search({"folder": [first_folder], "part": [parts[0]], "document": ["CLEAN"]}).get().pk
+        == arrangements[0].pk
+    )
+    assert not service.search({"folder": [first_folder], "part": [part], "review": ["CONFIRMED"]}).exists()
+    library = reverse("archive_library")
+    assert client.get(library, {"clef": "TREBLE", "transposition": "bb"}).context["page"].paginator.count == 1
+    assert client.get(library, {"clef": "BASS", "transposition": "bb"}).context["page"].paginator.count == 0
+
+
 def test_pending_candidate_and_manual_correction_show_unreviewed_not_available(library_inputs):
     import hashlib
 

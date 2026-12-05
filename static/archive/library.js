@@ -22,11 +22,15 @@
             const results = document.querySelector('#library-results');
             if (current !== sequence || !results) return;
             window.document.querySelector('#library-results').replaceWith(results);
+            const toggle = window.document.querySelector('#library-filter-toggle');
+            const state = window.document.querySelector('#id_state');
+            if (toggle) toggle.href = document.querySelector('#library-filter-toggle').getAttribute('href');
+            if (state) state.value = document.querySelector('#id_state').value;
             window.document.querySelector('#library-search-status').textContent = '';
             history.replaceState(null, '', url);
         } catch (error) { if (error.name !== 'AbortError') return; }
     }
-    form.addEventListener('input', () => { clearTimeout(timer); timer = setTimeout(update, 250); });
-    form.addEventListener('change', () => { clearTimeout(timer); update(); });
+    form.addEventListener('input', event => { if (event.target.name) { clearTimeout(timer); timer = setTimeout(update, 250); } });
+    form.addEventListener('change', event => { if (event.target.name) { clearTimeout(timer); update(); } });
     form.dataset.enhanced = 'ready';
 })();

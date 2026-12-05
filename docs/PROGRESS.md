@@ -1,5 +1,29 @@
 # Progress record
 
+## WP-60a — Classification metadata, duration and library search — 2026-12-05
+
+Started from verified Main `6293011f2dfd0026dd10a2563cdba3431af07c7e`
+after PR #123 and run `47530250332`. Catalog and settings changes add typed
+work classifications, an arrangement's optional descriptive metadata, and the
+account's preferred facet controls. Duration is nullable integer seconds with a
+shared effective expression for archive and project totals. The existing
+arrangement search evaluates normalized text, typed facets and correlated
+material/hierarchy conditions in SQLite. URLs retain active filters separately
+from visibility settings. Historical snapshot payloads and download eligibility
+retain their existing export contracts.
+
+Local verification: Ruff lint and format, Django and migration drift checks,
+and the structural traceability checker passed. The full Windows Python recheck
+passed 2,230 tests with 161 platform skips. Chrome passed 28 with four POSIX
+skips. The first Python run reported one transient access-denied error during a
+synthetic junction fixture rename, before its security assertion. All 191
+unchanged native source/security tests passed in isolation and the full recheck
+passed. The cause remains unconfirmed and no security checks were changed.
+
+Manual scenarios MA-025–027, MA-042 and MA-058 are available for the archivist.
+Native Windows managed writes, packaging, private resource measurements and
+deployment retain their separate gates. The batch stops before WP-57.
+
 ## Owner-approved repository review corrections — 2026-12-05
 
 The Product Owner accepted the controlled Windows verification and repository

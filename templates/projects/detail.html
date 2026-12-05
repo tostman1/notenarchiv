@@ -1,4 +1,4 @@
-{% extends "base.html" %}{% load i18n %}
+{% extends "base.html" %}{% load i18n music_duration %}
 {% block title %}{{ project.name }} — Notenarchiv{% endblock %}
 {% block content %}<a href="{% url 'project_list' %}">{% translate "Projekte" %}</a><h1>{{ project.name }}</h1>
 <p>{{ project.pk }} · {{ project.get_status_display }} · {% translate "Revision" %} {{ project.revision }}</p>
@@ -9,6 +9,7 @@
 <p><a href="{% url 'project_ensemble' project.pk %}">{% translate "Ensemble-Rollen und Zuordnungen" %}</a></p>
 <p><a href="{% url 'project_rules' project.pk %}">{% translate "Ersatz- und Ausgabenregeln" %}</a></p>
 <p>{% translate "Gemeinsame Positionen" %}: {{ positions }} · {% translate "Teilnehmende" %}: {{ participants }}</p>
+<p>{% translate "Geschätzte Gesamtdauer" %} · {% if not durations.music %}{% translate "Keine Musikpositionen" %}{% elif not durations.known %}{% translate "Unbekannt" %}{% elif unknown_durations %}{% translate "Bekannte Teilsumme" %} {{ durations.seconds|minutes_seconds }}{% else %}{{ durations.seconds|minutes_seconds }}{% endif %}{% if unknown_durations %} · {% blocktranslate count count=unknown_durations %}{{ count }} Position mit unbekannter Dauer{% plural %}{{ count }} Positionen mit unbekannter Dauer{% endblocktranslate %}{% endif %}</p>
 <p><a href="{% url 'project_piece_list' project.pk %}">{% translate "Gemeinsame Stückliste öffnen" %}</a> · <a href="{% url 'project_participants' project.pk %}">{% translate "Teilnehmende und Projektdefaults" %}</a> · {% translate "Kein individueller Stückbestand." %}</p>
 {% if project.status == 'ACTIVE' %}<a href="{% url 'project_edit' project.pk %}">{% translate "Projekt bearbeiten" %}</a>{% endif %}
 <form method="post" action="{% url 'project_duplicate' project.pk %}" class="record-form">{% csrf_token %}{{ duplicate_form.as_p }}<button>{% translate "Projekt duplizieren" %}</button></form>

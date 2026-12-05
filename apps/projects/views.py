@@ -5,11 +5,13 @@ from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import ValidationError
 from django.core.paginator import Paginator
+from django.db.models import Count, Sum
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils.translation import gettext as _
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_GET, require_http_methods, require_POST
 
+from apps.catalog.duration import effective_duration
 from apps.catalog.models import normalized
 from apps.projects import services
 from apps.projects.forms import DuplicateForm, ProjectForm, RevisionForm
@@ -52,6 +54,11 @@ def project_list(request):
 @require_GET
 def project_detail(request, project_id):
     project = get_object_or_404(Project, pk=project_id)
+    durations = (
+        project.positions.filter(active=True, arrangement__isnull=False)
+        .annotate(effective_seconds=effective_duration("arrangement__"))
+        .aggregate(music=Count("pk"), known=Count("effective_seconds"), seconds=Sum("effective_seconds"))
+    )
     return render(
         request,
         "projects/detail.html",
@@ -62,6 +69,8 @@ def project_detail(request, project_id):
                 initial={"expected_revision": project.revision, "name": project.name + str(_(" (Kopie)"))}
             ),
             "positions": project.positions.filter(active=True).count(),
+            "durations": durations,
+            "unknown_durations": durations["music"] - durations["known"],
             "participants": project.participants.filter(active=True).count(),
             "history": project.history.order_by("-revision")[:20],
         },

@@ -29,6 +29,7 @@ def url(action, entity, record=None):
 def data_for(entity, catalog):
     work, arrangement, instrument, part = catalog
     values = {
+        "classifications": {"name": "Synthetic classification", "kind": "CATEGORY"},
         "works": {"title": "Synthetic new work", "composer": "Synthetic composer"},
         "arrangements": {"work": work.pk, "arranger": "Synthetic arranger", "edition": "Synthetic edition"},
         "instruments": {

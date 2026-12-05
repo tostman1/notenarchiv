@@ -1,0 +1,10 @@
+{% extends "base.html" %}{% load i18n static %}
+{% block title %}{% translate "Klassifikationen zuordnen" %} — Notenarchiv{% endblock %}
+{% block content %}
+<h1>{% translate "Klassifikationen zuordnen" %}</h1>{% include "catalog/_navigation.html" %}
+<form method="get" class="filters">{{ search.q.label_tag }} {{ search.q }} {{ search.q.errors }}
+<button>{% translate "Werke eingrenzen" %}</button></form>
+{% if truncated %}<p>{% translate "Die ersten 100 Werke werden angezeigt. Grenzen Sie größere Listen mit der Suche ein." %}</p>{% endif %}
+<form method="post" class="record-form">{% csrf_token %}{{ form.as_p }}<button>{% translate "Zuordnungen anwenden" %}</button></form>
+{% endblock %}
+{% block scripts %}<script src="{% static 'catalog/options.js' %}" defer></script>{% endblock %}

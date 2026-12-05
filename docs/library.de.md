@@ -1,13 +1,29 @@
 # Notenbibliothek und Vollständigkeit
 
 **Notenbibliothek** zeigt aktive Werke mit ihren getrennten Arrangements/Ausgaben.
-Die Live-Suche findet Titel und Aliasse ohne Beachtung der Großschreibung auch
-mitten im Wort: `ab` findet z. B. ABBA, Abel Tasman und Fuchsgraben. Unicode-
-Schreibweisen werden normalisiert. Ohne JavaScript bleibt **Suchen** verfügbar.
+Die Live-Suche normalisiert Unicode, Groß-/Kleinschreibung und Leerraum. `ab`
+findet auch mitten im Titel, etwa in Fuchsgraben. Durchsucht werden Titel,
+Aliasse, aktuelle Alternativtitel, Komponist, Arrangeur, Ausgabe, Verlag,
+Kennung, Klassifikationen sowie Sammlungs- und Werkbezüge. Ohne JavaScript
+bleibt **Suchen** verfügbar.
 
-Mit Arrangement, Instrumentenvariante, Stimme, Archivmaterial und Vollständigkeit
-filtern. Eine Stimme muss zur gewählten Instrumentenvariante passen. Gleichnamige
-Werke/Ausgaben werden nicht zusammengelegt.
+Unter **Weitere Filter** lassen sich mehrere Werte einer Gruppe kombinieren.
+Bei Kategorien reicht beispielsweise Marsch *oder* Polka. Wählen Sie zusätzlich
+ein Genre, muss auch dieses zutreffen. **Alle gewählten Schlagwörter erforderlich**
+verlangt jedes der ausgewählten Schlagwörter. Ausgabe- und Materialfilter beziehen
+sich auf dasselbe zutreffende Arrangement beziehungsweise dieselbe Quelle.
+Gleichnamige Werke und Ausgaben behalten ihre eigenen Kennungen.
+
+Dauer- und Jahresgrenzen schließen den eingegebenen Wert mit ein. Grenzen dürfen
+einzeln stehen. Bei **Unbekannte Spieldauer einschließen** kommen unbekannte Werte
+zum Bereich hinzu. Ohne Grenzen zeigt die Auswahl ausschließlich unbekannte Werte.
+Bei Sortierung nach Dauer stehen unbekannte Angaben am Ende.
+
+**Filteranzeige einstellen** speichert nur, welche Bedienelemente Ihr Konto sieht.
+**Alle Filter anzeigen** blendet sie vorübergehend ein. Aktive Werte bleiben auch
+bei ausgeblendeten oder eingeklappten Bedienelementen wirksam. Entfernen Sie einen
+Wert über das × seines Chips. **Suche und Filter zurücksetzen** beginnt eine neue
+Suche. Der Rücklink vom Arrangement bewahrt Filter und Ergebnisseite.
 
 Auf der Arrangementseite werden **Erwartung** und **Material** getrennt gezeigt:
 

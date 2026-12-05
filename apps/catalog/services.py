@@ -6,7 +6,7 @@ from django.db.models import F
 from django.db.models.deletion import PROTECT, ProtectedError
 from django.utils.translation import gettext as _
 
-from apps.catalog.models import Arrangement, ExpectedPart, InstrumentVariant, Part, TemplatePart
+from apps.catalog.models import Arrangement, Classification, ExpectedPart, InstrumentVariant, Part, TemplatePart, Work
 
 
 class EditConflict(ValidationError):
@@ -23,6 +23,8 @@ def _has_protected_references(instance):
 
 
 def _validate_references(instance, previous):
+    if isinstance(instance, Classification) and previous is not None and instance.kind != previous.kind:
+        raise ValidationError({"kind": _("Die Art einer vorhandenen Klassifikation bleibt festgelegt.")})
     if previous is not None and isinstance(instance, (Part, InstrumentVariant)):
         identity_fields = (
             ("instrument_id", "code_key")
@@ -137,6 +139,34 @@ def delete_record(instance, *, expected_revision):
         raise ValidationError(
             _("Dieser Datensatz wird verwendet. Deaktivieren Sie ihn, statt ihn zu löschen.")
         ) from None
+
+
+def change_classifications(work_ids, classification_ids, *, add):
+    works, selected = set(work_ids), set(classification_ids)
+    if not 1 <= len(works) <= 100 or not 1 <= len(selected) <= 25:
+        raise ValidationError(_("Wählen Sie bis zu 100 Werke und bis zu 25 Klassifikationen."))
+    with transaction.atomic():
+        if Work.objects.filter(pk__in=works, active=True).update(revision=F("revision")) != len(works):
+            raise EditConflict()
+        if Classification.objects.filter(pk__in=selected).count() != len(selected):
+            raise EditConflict()
+        links = Work.classifications.through
+        if add:
+            existing = set(
+                links.objects.filter(work_id__in=works, classification_id__in=selected).values_list(
+                    "work_id", "classification_id"
+                )
+            )
+            links.objects.bulk_create(
+                [
+                    links(work_id=work, classification_id=item)
+                    for work in works
+                    for item in selected
+                    if (work, item) not in existing
+                ],
+            )
+        else:
+            links.objects.filter(work_id__in=works, classification_id__in=selected).delete()
 
 
 def apply_template(arrangement_id, template, *, expected_revision, replace=False):

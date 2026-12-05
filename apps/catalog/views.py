@@ -15,10 +15,10 @@ from django.utils.translation import gettext as _
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_GET, require_http_methods, require_POST
 
-from apps.catalog.forms import DeleteForm, SearchForm, TemplateApplyForm
+from apps.catalog.forms import ClassificationBatchForm, DeleteForm, SearchForm, TemplateApplyForm
 from apps.catalog.models import Arrangement, InstrumentationTemplate, InstrumentVariant, Work, normalized
 from apps.catalog.registry import SCREENS
-from apps.catalog.services import apply_template, delete_record, save_record
+from apps.catalog.services import apply_template, change_classifications, delete_record, save_record
 
 
 def screen_for(entity):
@@ -100,6 +100,7 @@ def record_detail(request, entity, record_id):
     record = get_object_or_404(screen.model.objects.select_related(*screen.related), pk=record_id)
     extra = {}
     if isinstance(record, Work):
+        extra["classifications"] = record.classifications.order_by("kind", "name_key", "id")
         extra["collection_memberships"] = record.collection_memberships.select_related("collection").order_by(
             "position", "pk"
         )[:200]
@@ -159,15 +160,67 @@ def record_delete(request, entity, record_id):
     form = DeleteForm(
         request.POST if request.method == "POST" else None, initial={"expected_revision": record.revision}
     )
+    if entity == "classifications":
+        form.fields["confirm"].label = _("Klassifikation und ihre Zuordnungen entfernen")
     if request.method == "POST" and form.is_valid():
         try:
             delete_record(record, expected_revision=form.cleaned_data["expected_revision"])
         except ValidationError as error:
             add_errors(form, error)
         else:
-            messages.success(request, _("Der unbenutzte Datensatz wurde gelöscht."))
+            messages.success(request, _("Der Datensatz wurde gelöscht."))
             return redirect("catalog_list", entity=entity)
     return render(request, "catalog/delete.html", context(entity, form=form, record=record))
+
+
+@never_cache
+@login_required
+@require_http_methods(["GET", "POST"])
+def classification_batch(request):
+    search = SearchForm({"q": request.GET.get("q", "")})
+    form = ClassificationBatchForm(
+        request.POST if request.method == "POST" else None, initial={"works": [request.GET.get("work")]}
+    )
+    works = form.fields["works"].queryset
+    if search.is_valid() and search.cleaned_data["q"]:
+        name = normalized(search.cleaned_data["q"])
+        works = works.filter(Q(title_key__contains=name) | Q(composer_key__contains=name))
+    if request.GET.get("work"):
+        try:
+            identifier = UUID(request.GET["work"])
+        except ValueError:
+            raise Http404 from None
+        work = get_object_or_404(Work, pk=identifier, active=True)
+        works = Work.objects.filter(pk=work.pk)
+    work_ids = list(works.values_list("pk", flat=True)[:101])
+    form.fields["works"].queryset = form.fields["works"].queryset.filter(pk__in=work_ids[:100])
+    status = 200
+    if request.method == "POST":
+        status = 400
+        if search.is_valid() and form.is_valid():
+            values = form.cleaned_data
+            try:
+                change_classifications(
+                    [work.pk for work in values["works"]],
+                    [item.pk for item in values["classifications"]],
+                    add=values["operation"] == "add",
+                )
+            except ValidationError as error:
+                add_errors(form, error)
+            else:
+                messages.success(request, _("Klassifikationszuordnungen aktualisiert."))
+                return redirect("catalog_list", entity="works")
+    return render(
+        request,
+        "catalog/classifications.html",
+        context(
+            "classifications",
+            form=form,
+            search=search,
+            truncated=len(work_ids) > 100,
+        ),
+        status=status,
+    )
 
 
 @never_cache
