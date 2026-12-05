@@ -5,32 +5,57 @@ from io import BytesIO
 from pypdf import PageObject, PdfReader, PdfWriter
 from pypdf.generic import ArrayObject, DecodedStreamObject, DictionaryObject, FloatObject, NameObject, NumberObject
 
+from core.pdf.imposition import impose
 from core.pdf.layout import EPSILON, LayoutError, LogicalPage, LogicalPiece, plan
 from core.pdf.merging import merge
 from core.pdf.structure import page_info
 from core.pdf.types import PdfError
 
 
-def render(reader, origins, mode, limits, output):
+def _unchanged(sheet):
+    if len(sheet.placements) != 1 or sheet.marks:
+        return False
+    placement = sheet.placements[0]
+    source = placement.source
+    return (
+        source.rotation == 0
+        and source.user_unit == 1
+        and source.media_box == source.crop_box
+        and all(abs(a - b) <= 1e-5 for a, b in zip(source.media_box, sheet.media_box, strict=True))
+        and all(abs(a - b) <= 1e-5 for a, b in zip(placement.matrix, (1, 0, 0, 1, 0, 0), strict=True))
+    )
+
+
+def logical_pieces(geometry, origins):
     if not isinstance(origins, list) or not 1 <= len(origins) <= 1000:
         raise PdfError("INVALID_PDF")
     indices, pieces = [], []
     for entry in origins:
-        if set(entry) != {"identity", "kind", "pages"} or not isinstance(entry["pages"], list):
+        if (
+            not isinstance(entry, dict)
+            or set(entry) != {"identity", "kind", "pages"}
+            or not isinstance(entry["pages"], list)
+        ):
             raise PdfError("INVALID_PDF")
         pages = []
         for index in entry["pages"]:
-            if type(index) is not int or not 0 <= index < len(reader.pages):
+            if type(index) is not int or not 0 <= index < len(geometry):
                 raise PdfError("INVALID_PAGE")
             indices.append(index)
-            pages.append(LogicalPage("reading", index, page_info(reader.pages[index])))
+            pages.append(LogicalPage("reading", index, geometry[index]))
         pieces.append(LogicalPiece(entry["identity"], entry["kind"], tuple(pages)))
-    if indices != list(range(len(reader.pages))):
+    if indices != list(range(len(geometry))):
         raise PdfError("INVALID_PDF")
+    return tuple(pieces)
+
+
+def render(reader, origins, mode, limits, output, template=None):
+    pieces = logical_pieces([page_info(page) for page in reader.pages], origins)
     try:
-        layout = plan(tuple(pieces), mode=mode, maximum_pages=limits.max_pages)
-    except LayoutError:
-        raise PdfError("INVALID_PDF") from None
+        options = {"mode": mode, "maximum_pages": limits.max_pages}
+        layout = plan(pieces, **options) if template is None else impose(pieces, template, **options)
+    except LayoutError as exc:
+        raise PdfError("PRINT_GEOMETRY" if template is not None else "INVALID_PDF") from exc
     # Reuse the established annotation/action safe-copy primitive before transforms.
     safe = BytesIO()
     merge([reader], [None], limits, safe)
@@ -39,21 +64,21 @@ def render(reader, origins, mode, limits, output):
     writer.pdf_header = "%PDF-1.7"
     try:
         for sheet in layout.sheets:
-            if len(sheet.placements) == 1:
+            if (template is None and len(sheet.placements) == 1) or (template is not None and _unchanged(sheet)):
                 writer.add_page(clean.pages[sheet.placements[0].page])
                 continue
             target = PageObject.create_blank_page(width=sheet.width_points, height=sheet.height_points)
             resources, commands = DictionaryObject(), []
+            areas = (
+                [slot["fit_area"] for slot in sheet.slots if slot["page"] is not None] if template is not None else []
+            )
             for number, placement in enumerate(sheet.placements):
                 a, b, c, d, e, f = placement.matrix
-                box = placement.source.media_box
+                box = placement.source.media_box if template is None else placement.source.crop_box
                 corners = [(a * x + c * y + e, b * x + d * y + f) for x in (box[0], box[2]) for y in (box[1], box[3])]
+                x0, y0, x1, y1 = areas[number] if areas else sheet.media_box
                 if any(
-                    x < -EPSILON
-                    or y < -EPSILON
-                    or x > sheet.width_points + EPSILON
-                    or y > sheet.height_points + EPSILON
-                    for x, y in corners
+                    not (x0 - EPSILON <= x <= x1 + EPSILON and y0 - EPSILON <= y <= y1 + EPSILON) for x, y in corners
                 ):
                     raise PdfError("INVALID_PDF")
                 page = clean.pages[placement.page]
@@ -65,7 +90,7 @@ def render(reader, origins, mode, limits, output):
                         NameObject("/Type"): NameObject("/XObject"),
                         NameObject("/Subtype"): NameObject("/Form"),
                         NameObject("/FormType"): NumberObject(1),
-                        NameObject("/BBox"): ArrayObject([FloatObject(v) for v in placement.source.media_box]),
+                        NameObject("/BBox"): ArrayObject([FloatObject(v) for v in box]),
                         NameObject("/Resources"): page.get("/Resources", DictionaryObject()).clone(writer),
                     }
                 )
@@ -75,6 +100,11 @@ def render(reader, origins, mode, limits, output):
                 resources[name] = writer._add_object(form)
                 matrix = " ".join(format(v, ".12g") for v in placement.matrix)
                 commands.append(f"q {matrix} cm {name} Do Q\n".encode("ascii"))
+            if template is not None and sheet.marks:
+                commands.append(b"q 0 G .2 w\n")
+                for x0, y0, x1, y1, x2, y2 in sheet.marks:
+                    commands.append(f"{x0:.8f} {y0:.8f} m {x1:.8f} {y1:.8f} l {x2:.8f} {y2:.8f} l S\n".encode())
+                commands.append(b"Q\n")
             target[NameObject("/Resources")] = DictionaryObject({NameObject("/XObject"): resources})
             content = DecodedStreamObject()
             content.set_data(b"".join(commands))
@@ -91,8 +121,8 @@ def render(reader, origins, mode, limits, output):
             if info.rotation in (90, 270):
                 physical = physical[::-1]
             if (
-                info.media_box != sheet.media_box
-                or info.crop_box != sheet.crop_box
+                any(abs(a - b) > EPSILON for a, b in zip(info.media_box, sheet.media_box, strict=True))
+                or any(abs(a - b) > EPSILON for a, b in zip(info.crop_box, sheet.crop_box, strict=True))
                 or abs(physical[0] - sheet.width_points) > EPSILON
                 or abs(physical[1] - sheet.height_points) > EPSILON
             ):
