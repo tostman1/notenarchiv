@@ -1,10 +1,6 @@
-"""Accounts app: authentication baseline (WP-03).
+"""Authentication and per-archivist interface settings."""
 
-Only archivists use the application (UI-01): individual authenticated
-accounts with identical functional rights. There is no differentiated
-business role model and no musician self-service.
-"""
-
+from django.conf import settings
 from django.db import models
 
 
@@ -31,3 +27,8 @@ class LoginAttempt(models.Model):
 
     def __str__(self) -> str:
         return f"{self.username}@{self.ip} ({'ok' if self.success else 'fail'})"
+
+
+class LibraryFilterPreference(models.Model):
+    user = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
+    visible_facets = models.JSONField(default=list)

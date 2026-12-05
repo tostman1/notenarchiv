@@ -44,6 +44,7 @@ urlpatterns = [
     path("jobs/", job_management.job_list, name="job_list"),
     path("jobs/<uuid:job_id>/", job_management.job_detail, name="job_detail"),
     path("jobs/<uuid:job_id>/cancel/", job_management.job_cancel, name="job_cancel"),
+    path("catalog/classifications/assign/", catalog_views.classification_batch, name="catalog_classification_batch"),
     path("catalog/<slug:entity>/", catalog_views.record_list, name="catalog_list"),
     path("catalog/<slug:entity>/new/", catalog_views.record_edit, name="catalog_create"),
     path("catalog/<slug:entity>/<uuid:record_id>/", catalog_views.record_detail, name="catalog_detail"),

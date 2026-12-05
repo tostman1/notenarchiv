@@ -1,11 +1,15 @@
-{% extends "base.html" %}{% load i18n %}
+{% extends "base.html" %}{% load i18n music_duration %}
 {% block title %}{{ screen.title }} — Notenarchiv{% endblock %}
 {% block content %}
 <h1>{{ screen.title }}</h1>{% include "catalog/_navigation.html" %}
 <dl>{% for label, value in fields %}<dt>{{ label }}</dt><dd>{{ value }}</dd>{% endfor %}</dl>
 <p>{% translate "Kennung" %}: {{ record.pk }}</p>
-<p><a href="{% url 'catalog_edit' entity record.pk %}">{% translate "Bearbeiten" %}</a> · <a href="{% url 'catalog_delete' entity record.pk %}">{% translate "Unbenutzten Datensatz löschen" %}</a></p>
+<p><a href="{% url 'catalog_edit' entity record.pk %}">{% translate "Bearbeiten" %}</a> · <a href="{% url 'catalog_delete' entity record.pk %}">{% if entity == 'classifications' %}{% translate "Klassifikation löschen" %}{% else %}{% translate "Unbenutzten Datensatz löschen" %}{% endif %}</a></p>
 {% if entity == 'works' %}
+<p>{% translate "Spieldauer" %} · {{ record.duration_seconds|minutes_seconds|default:_('Unbekannt') }}</p>
+<h2>{% translate "Klassifikationen" %}</h2>
+<ul>{% for item in classifications %}<li>{{ item }}</li>{% empty %}<li>{% translate "Keine Klassifikationen zugeordnet." %}</li>{% endfor %}</ul>
+{% if record.active %}<p><a href="{% url 'catalog_classification_batch' %}?work={{ record.pk }}">{% translate "Klassifikationen für dieses Werk zuordnen oder entfernen" %}</a></p>{% endif %}
 <h2>{% translate "Sammlungszuordnungen und historische Korrekturen" %}</h2>
 <ul>{% for item in collection_memberships %}<li>{{ item.collection.title }} · {{ item.original_song_number }} · {% if item.withdrawal %}{% translate "Zurückgenommen" %}{% else %}{% translate "Aktuell" %}{% endif %} · <a href="{% url 'catalog_correction' 'membership' item.pk %}">{% translate "Prüfen / korrigieren" %}</a></li>{% endfor %}</ul>
 <ul>{% for item in component_relationships %}<li>{{ item.get_kind_display }} · {{ item.component.title }} · {% if item.withdrawal %}{% translate "Zurückgenommen" %}{% else %}{% translate "Aktuell" %}{% endif %} · <a href="{% url 'catalog_correction' 'relationship' item.pk %}">{% translate "Prüfen / zurücknehmen" %}</a></li>{% endfor %}</ul>
@@ -20,6 +24,15 @@
 <p><a href="{% url 'catalog_create' 'parts' %}?instrument={{ record.pk }}">{% translate "Stimme hinzufügen" %}</a> · <a href="{% url 'catalog_list' 'parts' %}?instrument={{ record.pk }}">{% translate "Alle Stimmen anzeigen" %}</a></p>
 {% endif %}
 {% if entity == 'arrangements' %}
+<p>{% translate "Spieldauer" %} · {% if record.duration_unknown %}{% translate "Ausdrücklich unbekannt" %}{% elif record.duration_seconds != None %}{{ record.duration_seconds|minutes_seconds }} ({% translate "Arrangement" %}){% else %}{{ record.work.duration_seconds|minutes_seconds|default:_('Unbekannt') }} ({% translate "Vom Werk übernommen" %}){% endif %}</p>
+<dl>
+{% if record.publisher %}<dt>{% translate "Verlag" %}</dt><dd>{{ record.publisher }}</dd>{% endif %}
+{% if record.publication_year != None %}<dt>{% translate "Erscheinungsjahr" %}</dt><dd>{{ record.publication_year|stringformat:'d' }}</dd>{% endif %}
+{% if record.difficulty %}<dt>{% translate "Schwierigkeit" %}</dt><dd>{{ record.difficulty }}</dd>{% endif %}
+{% if record.identifier %}<dt>{% translate "Artikelnummer / externe Kennung" %}</dt><dd>{{ record.identifier }}</dd>{% endif %}
+{% if record.reference_recording %}<dt>{% translate "Adresse einer Referenzaufnahme" %}</dt><dd>{{ record.reference_recording }}</dd>{% endif %}
+{% if record.notes %}<dt>{% translate "Notizen" %}</dt><dd>{{ record.notes|linebreaksbr }}</dd>{% endif %}
+</dl>
 <h2>{% translate "Erwartete Besetzung" %}</h2>
 {% if not record.expectations_defined %}<p>{% translate "Unbekannt: Es wurde noch keine Erwartungsliste festgelegt." %}</p>{% else %}<p>{% translate "Festgelegt. Diese Liste beschreibt die erwarteten Stimmen, nicht die Verfügbarkeit von Notendateien." %}</p>{% endif %}
 <ul>{% for entry in expectations %}<li>{{ entry.part }} — {% if entry.required %}{% translate "Erforderlich" %}{% else %}{% translate "Optional" %}{% endif %} · <a href="{% url 'catalog_edit' 'expectations' entry.pk %}">{% translate "Bearbeiten" %}</a> · <a href="{% url 'catalog_delete' 'expectations' entry.pk %}">{% translate "Entfernen" %}</a></li>{% empty %}<li>{% translate "Keine erwarteten Stimmen eingetragen." %}</li>{% endfor %}</ul>

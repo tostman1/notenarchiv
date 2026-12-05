@@ -1,16 +1,40 @@
-{% extends "base.html" %}{% load static i18n %}
+{% extends "base.html" %}{% load static i18n music_duration %}
 {% block title %}{% translate "Notenbibliothek" %} — Notenarchiv{% endblock %}
 {% block content %}
 <h1>{% translate "Notenbibliothek" %}</h1>
 <p><a href="{% url 'archive_print_export' %}">{% translate "Druck-PDF aus bestätigten Archivnoten" %}</a></p>
-<form method="get" class="filters" id="library-search">{{ form.as_p }}<button>{% translate "Suchen" %}</button></form>
-<p>{% translate "Titel und Aliasse werden auch mitten im Wort gefunden. Erkennung und Prüfstand sind keine Freigabe. Vollständigkeit gilt nur für die festgelegte Besetzung, nicht für ein Projekt." %}</p>
+<form method="get" action="{% url 'archive_library' %}" class="filters library-search" id="library-search">
+  {{ form.non_field_errors }}
+  <div class="library-primary"><label for="{{ form.q.id_for_label }}">{{ form.q.label }} {{ form.q }}</label>{{ form.q.errors }}
+  <label for="{{ form.sort.id_for_label }}">{{ form.sort.label }} {{ form.sort }}</label>{{ form.sort.errors }}
+  <button>{% translate "Suchen" %}</button></div>
+  {% if show_all %}<input type="hidden" name="all_filters" value="1">{% endif %}
+  {% for field, value in hidden_facets %}<input type="hidden" name="{{ field }}" value="{{ value }}">{% endfor %}
+  <details {% if show_all or form.errors %}open{% endif %}>
+    <summary>{% translate "Weitere Filter" %}</summary>
+    <p><a id="library-filter-toggle" href="{{ toggle_url }}">{% if show_all %}{% translate "Bevorzugte Filter anzeigen" %}{% else %}{% translate "Alle Filter anzeigen" %}{% endif %}</a></p>
+    <div class="library-facets">{% for title, fields in groups %}{% if fields %}
+      <fieldset><legend>{{ title }}</legend>{% for field in fields %}<div>{{ field.label_tag }} {{ field }} {{ field.errors }}{% if field.help_text %}<small>{{ field.help_text }}</small>{% endif %}</div>{% endfor %}</fieldset>
+    {% endif %}{% endfor %}</div>
+  </details>
+</form>
 <div id="library-results" aria-live="polite" data-query="{{ form.q.value|default:'' }}">
+{% if chips %}<ul class="filter-chips" aria-label="{% translate 'Aktive Filter' %}">{% for label, url in chips %}<li><a href="{{ url }}" aria-label="{% blocktranslate %}Filter entfernen · {{ label }}{% endblocktranslate %}">{{ label }} <span aria-hidden="true">×</span></a></li>{% endfor %}</ul>{% endif %}
 <p>{{ page.paginator.count|default:0 }} {% translate "Arrangements" %} · <a href="{% url 'archive_review_queue' %}">{{ unresolved|default:0 }} {% translate "noch nicht sicher zugeordnete Versionen" %}</a></p>
-<div class="log-table"><table><thead><tr><th>{% translate "Werk / Arrangement" %}</th><th>{% translate "Vollständigkeit laut Archivstatus" %}</th><th>{% translate "Archivmaterial" %}</th></tr></thead><tbody>
-{% for arrangement in page %}<tr><td><a href="{% url 'archive_library_arrangement' arrangement.pk %}">{{ arrangement.work.title }} · {{ arrangement.arranger|default:"—" }} · {{ arrangement.edition|default:"—" }}</a></td><td>{{ arrangement.completeness_label }}</td><td>{% if arrangement.has_confirmed %}{% translate "Bestätigte verfügbare Versionen laut Archivstatus" %}{% endif %} {% if arrangement.has_pending %}{% translate "Ungeprüfte Versionen" %}{% endif %} {% if arrangement.has_uncertain %}{% translate "Unklare Erkennung" %}{% endif %}</td></tr>{% empty %}<tr><td colspan="3">{% translate "Keine passenden Arrangements." %}</td></tr>{% endfor %}
+<p><a href="{% url 'archive_library' %}">{% translate "Suche und Filter zurücksetzen" %}</a></p>
+<div class="log-table"><table><thead><tr><th>{% translate "Werk / Arrangement" %}</th><th>{% translate "Spieldauer" %}</th><th>{% translate "Vollständigkeit laut Archivstatus" %}</th><th>{% translate "Archivmaterial" %}</th></tr></thead><tbody>
+{% for arrangement in page %}<tr><td><a href="{% url 'archive_library_arrangement' arrangement.pk %}{% if library_state %}?library={{ library_state|urlencode:'' }}{% endif %}">{{ arrangement.work.title }} · {{ arrangement.arranger|default:"—" }} · {{ arrangement.edition|default:"—" }}</a></td><td>{{ arrangement.effective_seconds|minutes_seconds|default:_('Unbekannt') }}</td><td>{{ arrangement.completeness_label }}</td><td>{% if arrangement.has_confirmed %}{% translate "Bestätigte verfügbare Versionen laut Archivstatus" %}{% endif %} {% if arrangement.has_pending %}{% translate "Ungeprüfte Versionen" %}{% endif %} {% if arrangement.has_uncertain %}{% translate "Unklare Erkennung" %}{% endif %}</td></tr>{% empty %}<tr><td colspan="4">{% translate "Keine passenden Arrangements." %}</td></tr>{% endfor %}
 </tbody></table></div>
 {% if page.has_previous %}<a href="?{{ filters }}&amp;page={{ page.previous_page_number }}">{% translate "Vorherige Seite" %}</a>{% endif %} {% if page.has_next %}<a href="?{{ filters }}&amp;page={{ page.next_page_number }}">{% translate "Nächste Seite" %}</a>{% endif %}
 </div><p id="library-search-status" role="status" data-invalid="{% translate 'Ungültige Filter. Bitte Auswahl korrigieren und Suchen wählen.' %}"></p>
+<details>
+  <summary>{% translate "Filteranzeige einstellen" %}</summary>
+  <form method="post" action="{% url 'archive_library_filter_visibility' %}" class="record-form">
+    {% csrf_token %}{{ visibility.state }}
+    <fieldset><legend>{{ visibility.visible.label }}</legend>{{ visibility.visible }}</fieldset>
+    <button name="action" value="save">{% translate "Filteranzeige speichern" %}</button>
+    <button name="action" value="reset">{% translate "Standardanzeige wiederherstellen" %}</button>
+  </form>
+</details>
 {% endblock %}
-{% block scripts %}<script src="{% static 'archive/library.js' %}" defer></script>{% endblock %}
+{% block scripts %}<script src="{% static 'archive/library.js' %}" defer></script><script src="{% static 'catalog/options.js' %}" defer></script>{% endblock %}

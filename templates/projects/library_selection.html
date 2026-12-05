@@ -6,4 +6,4 @@
 </li>{% empty %}<li>{% translate "Keine passenden Arrangements." %}</li>{% endfor %}</ul>
 {% if page.has_previous %}<a href="?{{ filters }}&amp;page={{ page.previous_page_number }}">{% translate "Vorherige Seite" %}</a>{% endif %}{% if page.has_next %}<a href="?{{ filters }}&amp;page={{ page.next_page_number }}">{% translate "Nächste Seite" %}</a>{% endif %}
 </div><p id="library-search-status" role="status" data-invalid="{% translate 'Ungültige Auswahl. Bitte neu laden.' %}"></p>{% endblock %}
-{% block scripts %}<script src="{% static 'archive/library.js' %}" defer></script>{% endblock %}
+{% block scripts %}<script src="{% static 'archive/library.js' %}" defer></script><script src="{% static 'catalog/options.js' %}" defer></script>{% endblock %}

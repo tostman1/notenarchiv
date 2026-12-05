@@ -10,9 +10,18 @@ from apps.archive import models as archive
 from apps.projects.resolution_services import bounded
 
 
+def dependency_row(row):
+    search_only = getattr(row, "search_only_fields", ())
+    return {
+        field.attname: getattr(row, field.attname)
+        for field in row._meta.concrete_fields
+        if field.name not in search_only
+    }
+
+
 def rows(values):
     return sorted(
-        ({field.attname: getattr(row, field.attname) for field in row._meta.concrete_fields} for row in values),
+        (dependency_row(row) for row in values),
         key=lambda row: str(row.get("id")),
     )
 

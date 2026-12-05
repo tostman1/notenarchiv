@@ -10,6 +10,7 @@ from django.db import transaction
 from django.utils.translation import gettext_lazy as _
 
 from apps.archive.library_services import verify_file, verify_publication
+from apps.exports.dependencies import dependency_row
 from apps.exports.generation import is_complete
 from apps.exports.project_content_inputs import load_project_content_pins
 from apps.projects.resolution_services import ResolutionSession
@@ -89,7 +90,7 @@ def _catalog(snapshot, session, person, current_cells):
     for key, objects in current.items():
         previous = {r["id"]: r for r in old.get(key, [])}
         for obj in objects:
-            row = {f.attname: getattr(obj, f.attname) for f in obj._meta.fields}
+            row = dependency_row(obj)
             if str(obj.pk) in previous and _stable(row) != _stable(previous[str(obj.pk)]):
                 return True
     return False

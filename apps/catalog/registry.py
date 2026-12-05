@@ -22,6 +22,12 @@ class Screen:
 
 
 SCREENS = {
+    "classifications": Screen(
+        _("Kategorien, Genres und Schlagwörter"),
+        forms.ClassificationForm,
+        (("name", _("Bezeichnung")), ("get_kind_display", _("Art"))),
+        ("name_key",),
+    ),
     "works": Screen(
         _("Werke"),
         forms.WorkForm,
