@@ -873,6 +873,10 @@ Windows tests passed; subsequent source/security/geometry increments passed exac
 PR #62 CI at `d5460588c999251e5f98a4184538528029ddbaeb`. This is not a merged
 or complete Windows edition. Writable publication,
 network storage and independent RAW ACL enforcement remain separate open work.
+The [controlled Windows verification](docs/windows-verification.md) adds native
+NTFS, normal-token and browser evidence. The next Windows milestone is the
+dedicated synthetic non-owner identity and DEC-15 publication/reconciliation
+proof. Installer and production security acceptance remain separate.
 Implement and verify the remaining native Windows safe-storage boundary and
 trusted configured runtime paths, locking, initialization and managed loopback
 lifecycle proof without weakening NAS mounts/auth/CSRF. Separate writable data

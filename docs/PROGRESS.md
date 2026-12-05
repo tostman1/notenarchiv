@@ -1,5 +1,23 @@
 # Progress record
 
+## Controlled Windows verification and repository review — 2026-12-05
+
+Verified the exact remote handoff and Main CI. The normal non-admin Windows token
+passed 191 native source/security tests, including the two previously failing
+symlink fixtures. Unicode and long-path inventory/hash probes passed. Native
+RAW ACL enforcement with a dedicated identity, writable publication under DEC-15,
+native Tesseract and installed desktop acceptance remain open. The targeted
+browser fixture change isolates the review preview lock and scratch from other
+test runs. The final sequential verification passed 2,217 Python tests with
+160 platform skips and 28 Chrome tests with four POSIX publication skips.
+See the [Windows verification](windows-verification.md) for the initial
+overlapping-run failures, targeted diagnostics and remaining observations.
+
+The independent [repository review](repository-review.md) reproduced two P1
+historical export gaps and measured two P2 efficiency issues. General corrections
+remain subject to Product Owner disposition. No native writes, production ACL
+change, deployment, release or access to the actual association archive occurred.
+
 ## Verified integration and controlled Codex handoff — 2026-12-05
 
 PR #121 exact candidate `5413b45ca1bc0bc857869fcada2c9fcdb005fa89` passed
