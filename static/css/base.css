@@ -216,3 +216,13 @@ dd { margin-left: 0; overflow-wrap: anywhere; }
 .layout nav > a { display: block; padding: .5rem; }
 @media (min-width: 60rem) { .dashboard { grid-template-columns: repeat(3, minmax(0, 1fr)); } .dashboard .card { padding: 1.2rem; } }
 @media (max-width: 46rem) { .site-header { flex-wrap: wrap; padding: .75rem 1rem; } .layout { margin-top: 1rem; padding: 0 1rem; gap: 1rem; } .preview-intro { padding: 1rem; } }
+.print-faces { display: flex; flex-wrap: wrap; gap: 1rem; }
+.print-faces figure { margin: 0; width: min(100%, 20rem); }
+.print-faces figure > svg { display: block; width: 100%; max-height: 18rem; background: white; border: 1px solid #536478; }
+.print-faces rect { vector-effect: non-scaling-stroke; }
+.print-slot { fill: none; stroke: #536478; }
+.printable-area { fill: none; stroke: #293e59; stroke-dasharray: 4 3; }
+.print-fit-area { fill: #dceaf5; stroke: #376181; }
+.print-content-area { fill: #abcce5; stroke: #376181; }
+.print-mark { fill: none; stroke: #172b45; vector-effect: non-scaling-stroke; }
+.print-faces text { fill: #172b45; font-size: 32px; }

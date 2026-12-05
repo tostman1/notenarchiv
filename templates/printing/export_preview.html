@@ -1,0 +1,26 @@
+{% extends "base.html" %}{% load i18n %}
+{% block content %}
+<p><a href="{% url 'generation_detail' run.pk %}">{% translate "Zurück zur Leseausgabe" %}</a></p>
+<h1>{% translate "Blattvorschau" %}</h1>
+<p>{% blocktranslate with name=pin.name revision=pin.revision %}Druckvorlage {{ name }} · Version {{ revision }}{% endblocktranslate %}</p>
+{% if artifacts|length > 1 %}
+<form method="post">
+    {% csrf_token %}<input type="hidden" name="token" value="{{ token }}">
+    <label for="print-person">{% translate "Persönliche Ausgabe" %}</label>
+    <select name="artifact" id="print-person">
+        {% for item in artifacts %}
+        <option value="{{ item.pk }}" {% if item.pk == artifact.pk %}selected{% endif %}>{{ item.manifest.participant_name }}</option>
+        {% endfor %}
+    </select>
+    <button>{% translate "Ausgabe anzeigen" %}</button>
+</form>
+{% endif %}
+<p>{% blocktranslate %}{{ logical_count }} Seiten in der Leseausgabe{% endblocktranslate %} ·
+<a href="{% url 'generation_preview' artifact.pk %}">{% translate "Logische Seiten als PDF ansehen" %}</a></p>
+{% include "printing/_faces.html" %}
+<form method="post" action="{% url 'generation_print' run.pk %}">
+    {% csrf_token %}<input type="hidden" name="token" value="{{ token }}">
+    <p>{% translate "Für die Ausgabe aller PDFs wird der Archiv-Worker benötigt." %}</p>
+    <button>{% translate "Druck-PDF mit dieser Vorlage erstellen" %}</button>
+</form>
+{% endblock %}

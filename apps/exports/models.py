@@ -81,6 +81,11 @@ class GenerationSnapshot(ImmutableRecord):
             if self.payload.get("output_variant") == "PRINT":
                 source = dict(self.source_snapshot.payload)
                 source["output_variant"] = "PRINT"
+                if "print_template" in self.payload:
+                    from apps.printing.models import validate_pin
+
+                    validate_pin(self.payload["print_template"])
+                    source["print_template"] = self.payload["print_template"]
                 if source != self.payload or self.kind != self.source_snapshot.kind:
                     raise ValidationError("Print run must preserve its exact source snapshot.")
                 return
@@ -102,6 +107,8 @@ class GenerationSnapshot(ImmutableRecord):
                 c for c in source["cells"] if c["participant_id"] in people and c["position_id"] in positions
             ]:
                 raise ValidationError("Historical exact cell selection differs from its immutable source.")
+        if "print_template" in self.payload:
+            raise ValidationError("A print template requires an exact reading source.")
 
 
 class GenerationRun(ImmutableRecord):
@@ -367,6 +374,7 @@ class ExportStage(ImmutableRecord):
                 not isinstance(plan, dict)
                 or not plan.get("sheets")
                 or len(plan["sheets"]) != self.manifest.get("page_count")
+                or plan.get("template") != snapshot.payload.get("print_template", {}).get("configuration")
             ):
                 raise ValidationError("Print stage must contain a complete physical sheet manifest.")
 

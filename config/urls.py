@@ -17,6 +17,7 @@ from apps.catalog import views as catalog_views
 from apps.catalog.correction_views import edit as catalog_correction
 from apps.jobs import job_views as job_management
 from apps.jobs import views as job_views
+from apps.printing import views as printing_views
 
 
 def healthz(_request) -> JsonResponse:
@@ -32,6 +33,23 @@ def healthz(_request) -> JsonResponse:
 urlpatterns = [
     path("catalog/corrections/<slug:kind>/<uuid:identifier>/", catalog_correction, name="catalog_correction"),
     path("exports/", include("apps.exports.urls")),
+    path("print-templates/", printing_views.listing, name="print_template_list"),
+    path("print-templates/new/", printing_views.editor, name="print_template_new"),
+    path(
+        "print-templates/<int:template_id>/", printing_views.editor, {"operation": "view"}, name="print_template_view"
+    ),
+    path(
+        "print-templates/<int:template_id>/edit/",
+        printing_views.editor,
+        {"operation": "edit"},
+        name="print_template_edit",
+    ),
+    path(
+        "print-templates/<int:template_id>/copy/",
+        printing_views.editor,
+        {"operation": "duplicate"},
+        name="print_template_copy",
+    ),
     path("dev-login/", development_login, name="development_login"),
     path("projects/", include("apps.projects.urls")),
     path("archive/", include("apps.archive.library_urls")),
