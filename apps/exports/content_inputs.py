@@ -63,7 +63,7 @@ def capture_content(edition_id, *, using="default"):
         }
 
 
-def load_content(payload, *, using="default", verify=True):
+def load_content(payload, *, using="default", verify=True, verify_source=None):
     """Validate historical relational evidence and bytes without latest-revision eligibility."""
     keys = {
         "schema",
@@ -139,7 +139,7 @@ def load_content(payload, *, using="default", verify=True):
         if reference.sequence != sequence or entry != expected or file.revision != reference.file_revision:
             raise ValidationError("Historical ordered input mismatch.")
         if verify and file.pk not in verified:
-            if not verify_publication(file):
+            if not (verify_source or verify_publication)(file):
                 raise ValidationError("Historical publication integrity failed.")
             verified.add(file.pk)
         inputs.append(item)

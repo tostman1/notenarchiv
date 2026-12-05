@@ -173,11 +173,13 @@ def part_rows(arrangement):
     )
 
 
-def verify_file(file, *, using=None):
+def verify_file(file, *, using=None, verify_source=None):
     """Read-only actual-byte verification of one eligible displayed edition."""
     using = using or file._state.db or "default"
     if not m.ArchiveFile.objects.using(using).usable().filter(pk=file.pk).exists():
         return False
+    if verify_source is not None:
+        return verify_source(file)
     return verify_publication(file, using=using)
 
 

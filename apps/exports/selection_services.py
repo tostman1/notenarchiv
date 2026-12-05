@@ -14,7 +14,15 @@ from django.db import transaction
 from django.db.models import F
 from django.utils.translation import gettext_lazy as _
 
-from apps.exports.models import GenerationRun, GenerationSnapshot, SnapshotInput, SnapshotParticipant, SnapshotPosition
+from apps.exports.models import (
+    GenerationRun,
+    GenerationSnapshot,
+    SnapshotInput,
+    SnapshotParticipant,
+    SnapshotPosition,
+    SnapshotProjectContentInput,
+)
+from apps.exports.project_content_inputs import load_project_content_pins
 from apps.jobs.services import queue
 from apps.projects.models import Project
 from apps.projects.preflight_services import fingerprint, inspect_file
@@ -103,12 +111,12 @@ def historical_report(source_id, participant_ids, position_ids):
     payload["output_variant"] = "READING"
     if not any(c["status"] != "RESERVE" for c in payload["cells"]):
         raise ValidationError(_("Reserven enthalten keine Noten für einen Auszug."))
-    from apps.archive.library_services import verify_file
+    from apps.archive.library_services import verify_file, verify_publication
 
     selected = {
         (c["position_id"], c["participant_id"]): c
         for c in payload["cells"]
-        if c["status"] in {"AVAILABLE", "SUBSTITUTED"}
+        if c["status"] in {"AVAILABLE", "SUBSTITUTED"} and not c.get("content")
     }
     pins = list(
         source.inputs.filter(position_id__in=positions, participant_id__in=people).select_related(
@@ -122,6 +130,13 @@ def historical_report(source_id, participant_ids, position_ids):
     scratch_root = Path(settings.DIAGNOSTIC_LOG_DIR).parent
     deadline = time.monotonic() + 60
     total = 0
+
+    def charge(file):
+        nonlocal total
+        total += file.byte_size
+        if len(verified) >= 128 or total > 512 * 1024**2 or time.monotonic() > deadline:
+            raise ValidationError(_("Historischen Prüfumfang reduzieren; Prüfgrenze überschritten."))
+
     for pin in pins:
         cell = selected.get((str(pin.position_id), str(pin.participant_id)))
         if not cell or any(
@@ -147,9 +162,7 @@ def historical_report(source_id, participant_ids, position_ids):
         ):
             raise ValidationError(_("Historische Zuordnung nicht mehr gültig oder freigegeben."))
         if pin.archive_file_id not in verified:
-            total += pin.byte_size
-            if len(verified) >= 128 or total > 512 * 1024**2 or time.monotonic() > deadline:
-                raise ValidationError(_("Historischen Prüfumfang reduzieren; Prüfgrenze überschritten."))
+            charge(pin.archive_file)
             if not verify_file(pin.archive_file):
                 raise ValidationError(_("Historische Datei fehlt, ist beschädigt oder nicht freigegeben."))
             try:
@@ -158,6 +171,21 @@ def historical_report(source_id, participant_ids, position_ids):
             except (ValueError, OSError):
                 raise ValidationError(_("Historische PDF-Datei unlesbar oder Prüfgrenze überschritten.")) from None
             verified.add(pin.archive_file_id)
+    if source.payload.get("schema") == 3:
+
+        def verify_content_source(file):
+            if file.pk not in verified:
+                charge(file)
+                if not verify_publication(file):
+                    return False
+                verified.add(file.pk)
+            return True
+
+        load_project_content_pins(
+            source, position_ids=positions, participant_ids=people, verify_source=verify_content_source
+        )
+    elif any(cell.get("content") for cell in payload["cells"]):
+        raise ValidationError(_("Historische Eingaben unvollständig."))
     return SelectionReport(payload, source)
 
 
@@ -238,13 +266,15 @@ def authorize_selection(report, token, acknowledgements, actor):
                         role_id=pin.role_id,
                         display_name=pin.display_name,
                     )
-            for pin in report.source.inputs.all():
-                if str(pin.participant_id) in people and str(pin.position_id) in positions:
+            for model, relation in ((SnapshotInput, "inputs"), (SnapshotProjectContentInput, "project_content_inputs")):
+                for pin in getattr(report.source, relation).filter(
+                    participant_id__in=people, position_id__in=positions
+                ):
                     fields = {
                         f.attname: getattr(pin, f.attname)
                         for f in pin._meta.fields
                         if f.name not in {"id", "created_at", "snapshot"}
                     }
-                    SnapshotInput.objects.create(snapshot=snapshot, **fields)
+                    model.objects.create(snapshot=snapshot, **fields)
         job = queue.enqueue("GENERATE", {"snapshot_id": str(snapshot.pk), "sha256": snapshot.sha256})
         return GenerationRun.objects.create(snapshot=snapshot, job=job)

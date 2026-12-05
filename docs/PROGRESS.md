@@ -1,5 +1,36 @@
 # Progress record
 
+## Owner-approved repository review corrections — 2026-12-05
+
+The Product Owner accepted the controlled Windows verification and repository
+review, and authorized all four documented corrections. PR #122 exact-head run
+`47513958566` passed Foundation, Container, Windows and changes on
+`6700a5fbe9fb17f2d1058e21611b005afc0ed750`. The reviewed PR merged as Main
+`80e6a6c9816a3c94bb3de12311aefc6fb52f1eb1`. The exact post-merge Main run
+[`47523903054`](https://github.com/tostman1/notenarchiv/actions/runs/47523903054)
+passed Foundation, Container, Windows and changes.
+
+The correction batch preserves scoped logical-content and whole-file pins in
+historical excerpts, checks historical reproducibility separately from the
+stored PDF's integrity, verifies each displayed or sibling PDF once per request
+budget, and counts duplicate hashes with one correlated inventory query per
+folder. The [repository review](repository-review.md#remediation-disposition)
+maps each finding to its correction and regression coverage. The focused Linux
+run on locked dependencies passed 10 tests, including independently reopened
+SQLite and real worker publication for both logical-only and mixed excerpts.
+The final sequential Windows verification passed 2,222 Python tests with 161
+platform skips and 28 Chrome tests with four POSIX publication skips. Ruff
+lint/format, Django and migration drift checks, and structural traceability
+passed. This is local candidate evidence. The intermittent observations from
+the Windows verification remain open. Native writes and private/production
+acceptance remain separate.
+
+After the reviewed batch and exact post-merge Main verification, the next
+checkpoint begins [WP-60a](../IMPLEMENTATION_PLAN.md#wp-60a--extended-musical-metadata-and-search).
+Start with optional classification metadata and effective work/arrangement
+duration, then extend configurable archive facets using the existing search and
+settings boundaries. WP-60a implementation is outside this correction batch.
+
 ## Controlled Windows verification and repository review — 2026-12-05
 
 Verified the exact remote handoff and Main CI. The normal non-admin Windows token

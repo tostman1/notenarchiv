@@ -9,8 +9,9 @@ from django.core.exceptions import ValidationError
 from django.db import transaction
 from django.utils.translation import gettext_lazy as _
 
-from apps.archive.library_services import verify_file
+from apps.archive.library_services import verify_file, verify_publication
 from apps.exports.generation import is_complete
+from apps.exports.project_content_inputs import load_project_content_pins
 from apps.projects.resolution_services import ResolutionSession
 from core import preview
 
@@ -48,6 +49,14 @@ class Classification:
     @property
     def input_labels(self):
         return [REASONS[r] for r in self.input_reasons]
+
+    @property
+    def reproducibility_label(self):
+        if self.reproducible:
+            return _("Historisch exakt reproduzierbar")
+        if "CLASSIFICATION_LIMIT" in self.input_reasons:
+            return _("Historische Eingaben nicht vollständig geprüft")
+        return _("Historische Eingaben nicht vollständig verfügbar")
 
     @property
     def output_label(self):
@@ -237,6 +246,77 @@ def stale_reasons(artifact):
     return tuple(sorted(reasons))
 
 
+class _ClassificationLimit(Exception):
+    pass
+
+
+def _cached_verification(cache, key, size, verify):
+    if key not in cache:
+        if cache["bytes"] + size > 512 * 1024**2 or time.monotonic() > cache["deadline"]:
+            raise _ClassificationLimit
+        cache["bytes"] += size
+        cache[key] = verify()
+    return cache[key]
+
+
+def _output_available(artifact, cache):
+    def verify():
+        try:
+            preview.snapshot(
+                settings.EXPORT_DIR,
+                artifact.relative_path,
+                maximum=artifact.byte_size,
+                sha256=artifact.sha256,
+                size=artifact.byte_size,
+            )
+        except (ValueError, OSError):
+            return False
+        return True
+
+    return _cached_verification(cache, ("output", artifact.pk), artifact.byte_size, verify)
+
+
+def _historical_inputs_available(artifact, cache):
+    snapshot = artifact.run.snapshot
+
+    def verify_source(file):
+        key = ("input", file.pk, file.revision, file.sha256, file.byte_size)
+        return _cached_verification(cache, key, file.byte_size, lambda: verify_publication(file))
+
+    def verify_whole_file(file):
+        return verify_file(file, verify_source=verify_source)
+
+    if snapshot.kind == "ARCHIVE_NOTES" and snapshot.payload.get("schema") == 2:
+        from apps.exports.content_generation import load_pins, shared_page_plan
+
+        snapshot.full_clean()
+        if snapshot.preflight_sha256 != snapshot.sha256:
+            raise ValidationError("Historical content snapshot fingerprint mismatch.")
+        policy = snapshot.payload.get("shared_page_policy", "REGIONS")
+        verifier = verify_source if policy == "REGIONS" else verify_whole_file
+        pins = load_pins(snapshot, lambda: None, verify_source=verifier)
+        shared_page_plan(snapshot, pins)
+        return True
+
+    if snapshot.payload.get("schema") == 3:
+        participants = [artifact.participant_id] if artifact.participant_id else None
+        load_project_content_pins(snapshot, participant_ids=participants, verify_source=verify_source)
+
+    inputs = snapshot.inputs.select_related("archive_file__publication_operation__intent", "assignment")
+    if artifact.participant_id:
+        inputs = inputs.filter(participant_id=artifact.participant_id)
+    inputs = list(inputs[:5001])
+    if len(inputs) > 5000:
+        raise _ClassificationLimit
+    return all(
+        pin.assignment.state == "CONFIRMED"
+        and pin.archive_file.sha256 == pin.sha256
+        and pin.archive_file.byte_size == pin.byte_size
+        and verify_whole_file(pin.archive_file)
+        for pin in inputs
+    )
+
+
 def classify(artifact, *, cache=None):
     cache = cache if cache is not None else {}
     run = artifact.run
@@ -249,54 +329,19 @@ def classify(artifact, *, cache=None):
     output = "INCOMPLETE"
     if cache[run_key]:
         try:
-            cache["bytes"] += artifact.byte_size
-            if cache["bytes"] > 512 * 1024**2 or time.monotonic() > cache["deadline"]:
-                return Classification("UNCHECKED", ("CLASSIFICATION_LIMIT",), False, ("CLASSIFICATION_LIMIT",))
-            preview.snapshot(
-                settings.EXPORT_DIR,
-                artifact.relative_path,
-                maximum=artifact.byte_size,
-                sha256=artifact.sha256,
-                size=artifact.byte_size,
-            )
-            output = "VERIFIED"
-            for other in run.artifacts.exclude(pk=artifact.pk):
-                key = ("output", other.pk)
-                if key not in cache:
-                    cache["bytes"] += other.byte_size
-                    if cache["bytes"] > 512 * 1024**2 or time.monotonic() > cache["deadline"]:
-                        return Classification("UNCHECKED", ("CLASSIFICATION_LIMIT",), False, ("CLASSIFICATION_LIMIT",))
-                    try:
-                        preview.snapshot(
-                            settings.EXPORT_DIR,
-                            other.relative_path,
-                            maximum=other.byte_size,
-                            sha256=other.sha256,
-                            size=other.byte_size,
-                        )
-                        cache[key] = True
-                    except (ValueError, OSError):
-                        cache[key] = False
-                if not cache[key]:
-                    output = "BATCH_UNAVAILABLE"
-        except (ValueError, OSError):
-            output = "UNAVAILABLE"
-    inputs = run.snapshot.inputs.select_related("archive_file__publication_operation__intent", "assignment")
-    if artifact.participant_id:
-        inputs = inputs.filter(participant_id=artifact.participant_id)
-    reproducible = True
-    for pin in inputs[:5001]:
-        key = ("input", pin.archive_file_id, pin.assignment_id, pin.sha256)
-        if key not in cache:
-            cache["bytes"] += pin.byte_size
-            if cache["bytes"] > 512 * 1024**2 or time.monotonic() > cache["deadline"]:
-                return Classification(output, ("CLASSIFICATION_LIMIT",), False, ("CLASSIFICATION_LIMIT",))
-            cache[key] = (
-                pin.assignment.state == "CONFIRMED"
-                and pin.archive_file.sha256 == pin.sha256
-                and pin.archive_file.byte_size == pin.byte_size
-                and verify_file(pin.archive_file)
-            )
-        if not cache[key]:
-            reproducible = False
+            if not _output_available(artifact, cache):
+                output = "UNAVAILABLE"
+            else:
+                output = "VERIFIED"
+                for other in run.artifacts.exclude(pk=artifact.pk):
+                    if not _output_available(other, cache):
+                        output = "BATCH_UNAVAILABLE"
+        except _ClassificationLimit:
+            return Classification("UNCHECKED", ("CLASSIFICATION_LIMIT",), False, ("CLASSIFICATION_LIMIT",))
+    try:
+        reproducible = _historical_inputs_available(artifact, cache)
+    except _ClassificationLimit:
+        return Classification(output, ("CLASSIFICATION_LIMIT",), False, ("CLASSIFICATION_LIMIT",))
+    except (ValidationError, ValueError, OSError, KeyError, TypeError):
+        reproducible = False
     return Classification(output, stale_reasons(artifact), reproducible, () if reproducible else ("INPUT_UNAVAILABLE",))

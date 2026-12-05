@@ -11,7 +11,7 @@ from apps.exports.content_policy import plan
 from core import preview
 
 
-def load_pins(snapshot, checkpoint):
+def load_pins(snapshot, checkpoint, *, verify_source=None):
     pins = list(snapshot.content_inputs.order_by("ordinal"))
     entries = snapshot.payload.get("content_editions", [])
     titles = snapshot.payload.get("content_titles", [])
@@ -24,21 +24,31 @@ def load_pins(snapshot, checkpoint):
         raise ValidationError("Confirmed content pin inventory mismatch")
     for ordinal, (pin, entry) in enumerate(zip(pins, entries, strict=True)):
         checkpoint()
-        if pin.ordinal != ordinal or pin.payload != entry or str(pin.confirmation_id) != entry["confirmation_id"]:
+        if (
+            not isinstance(entry, dict)
+            or pin.ordinal != ordinal
+            or pin.payload != entry
+            or str(pin.confirmation_id) != entry.get("confirmation_id")
+        ):
             raise ValidationError("Confirmed content pin identity mismatch")
         pin.full_clean()
-        load_content(entry)
+        load_content(entry, using=snapshot._state.db or "default", verify_source=verify_source)
     return pins
 
 
-def pieces(snapshot, pins, processor):
-    editions = [load_content(pin.payload) for pin in pins]
+def shared_page_plan(snapshot, pins):
     policy = snapshot.payload.get("shared_page_policy", "REGIONS")
     entries = [{"content": pin.payload} for pin in pins]
     consequences = plan(entries, policy)
     recorded = snapshot.payload.get("shared_page_plan")
     if recorded != consequences and not (policy == "REGIONS" and recorded is None):
         raise ValidationError("Shared-page consequence mismatch")
+    return policy, consequences
+
+
+def pieces(snapshot, pins, processor):
+    editions = [load_content(pin.payload) for pin in pins]
+    policy, consequences = shared_page_plan(snapshot, pins)
     if policy == "REGIONS":
         return render_editions(editions, snapshot.payload["content_titles"], processor)
     from apps.archive.library_services import verify_file
