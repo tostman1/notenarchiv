@@ -201,13 +201,15 @@ def _compose(context, snapshot, pins, person, processor, publication, root):
     if person.get("role"):
         role = next(r for r in dependencies["roles"] if r["id"] == person["role"])
         assignment += f" · {role['label']}"
+    template = snapshot.payload.get("print_template", {}).get("configuration")
     data, composition = processor.compose(
         pieces,
         project=options["cover_title"] or snapshot.payload["project_name"],
         participant=person["name"],
         assignment=assignment,
-        cover=options["cover_enabled"] and snapshot.kind == "FULL",
-        contents=snapshot.kind not in {"EXCERPT", "ARCHIVE_NOTES"},
+        cover=options["cover_enabled"] and snapshot.kind == "FULL" and (template is None or template["include_cover"]),
+        contents=snapshot.kind == "CONTENTS"
+        or (snapshot.kind == "FULL" and (template is None or template["include_contents"])),
         music=snapshot.kind != "CONTENTS",
         page_size=size,
         with_manifest=True,
@@ -215,7 +217,7 @@ def _compose(context, snapshot, pins, person, processor, publication, root):
     del pieces
     print_plan = None
     if snapshot.payload.get("output_variant") == "PRINT":
-        data, print_result = processor.print_pdf(data, composition["origins"], mode=snapshot.kind)
+        data, print_result = processor.print_pdf(data, composition["origins"], mode=snapshot.kind, template=template)
         print_plan = print_result["plan"]
     path = f".staging/{publication.pk.hex}/attempt-{context.attempt_number}.pdf"
     stage, info = stage_bytes(root, path, data, processor, processor.checkpoint)
@@ -223,7 +225,7 @@ def _compose(context, snapshot, pins, person, processor, publication, root):
     try:
         manifest = {
             "schema": 1,
-            "renderer": "print-v1" if print_plan else "reading-v2",
+            "renderer": ("print-v2" if template is not None else "print-v1") if print_plan else "reading-v2",
             "kind": snapshot.kind,
             "snapshot_id": str(snapshot.pk),
             "snapshot_sha256": snapshot.sha256,

@@ -1,0 +1,28 @@
+{% load i18n l10n %}
+<p>{% translate "Gestrichelt ist der Druckbereich. Die Kästen zeigen Endseiten, die verfügbare Fläche und den darin platzierten Inhalt. Die Nummern geben die Endseitenfolge an. Leere Plätze bleiben weiß." %}</p>
+<div class="print-faces">
+{% for face in faces %}
+<figure>
+    <figcaption>{% blocktranslate with sheet=face.number %}Blatt {{ sheet }}{% endblocktranslate %} ·
+    {% if face.face == "BACK" %}{% translate "Rückseite" %}{% else %}{% translate "Vorderseite" %}{% endif %}</figcaption>
+    {% localize off %}
+    <svg viewBox="0 0 {{ face.width }} {{ face.height }}" aria-hidden="true">
+        <rect class="printable-area" x="{{ face.printable.x }}" y="{{ face.printable.y }}" width="{{ face.printable.width }}" height="{{ face.printable.height }}"/>
+        {% for slot in face.slots %}
+        <rect class="print-slot" x="{{ slot.box.x }}" y="{{ slot.box.y }}" width="{{ slot.box.width }}" height="{{ slot.box.height }}"/>
+        {% if slot.page %}
+        <rect class="print-fit-area" x="{{ slot.fit.x }}" y="{{ slot.fit.y }}" width="{{ slot.fit.width }}" height="{{ slot.fit.height }}"/>
+        <rect class="print-content-area" x="{{ slot.content.x }}" y="{{ slot.content.y }}" width="{{ slot.content.width }}" height="{{ slot.content.height }}"/>
+        <svg x="{{ slot.fit.x }}" y="{{ slot.fit.y }}" width="{{ slot.fit.width }}" height="{{ slot.fit.height }}" viewBox="0 0 100 100">
+            <text x="50" y="52" text-anchor="middle" dominant-baseline="middle">{{ slot.page }}</text>
+        </svg>
+        {% endif %}
+        {% endfor %}
+        {% for mark in face.marks %}<polyline class="print-mark" points="{{ mark }}"/>{% endfor %}
+    </svg>
+    {% endlocalize %}
+    <p class="print-slot-order">{% translate "Endseitenfolge" %} {% for slot in face.slots %}{{ slot.page|default_if_none:"–" }}{% if not forloop.last %}, {% endif %}{% endfor %}</p>
+    {% if face.warnings %}<p>{% translate "Mindestens eine Seite wird auf weniger als 50 Prozent der Originalgröße verkleinert." %}</p>{% endif %}
+</figure>
+{% endfor %}
+</div>

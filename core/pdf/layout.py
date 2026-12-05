@@ -112,8 +112,8 @@ def _pairable(page):
     )
 
 
-def _matrix(info, offset):
-    x0, y0, x1, y1 = info.media_box
+def _matrix(info, offset, *, box=None):
+    x0, y0, x1, y1 = info.media_box if box is None else box
     unit = info.user_unit
     # PDF /Rotate is clockwise in the displayed page. Normalize without scaling
     # physical size; UserUnit is a coordinate-to-point conversion, not fitting.
@@ -152,13 +152,12 @@ def _single(piece, page):
     )
 
 
-def plan(pieces, *, mode="FULL", maximum_pages=1000):
-    """Preserve every page once, pairing exact physical A4 only within one piece."""
+def validate_pieces(pieces, mode, maximum_pages):
     if mode not in MODES or type(maximum_pages) is not int or not 1 <= maximum_pages <= 1000:
         raise LayoutError("INVALID_LAYOUT_OPTIONS")
     if not isinstance(pieces, tuple) or not 1 <= len(pieces) <= 1000:
         raise LayoutError("INVALID_PIECES")
-    seen, count, sheets = set(), 0, []
+    seen, count = set(), 0
     for piece in pieces:
         if (
             not isinstance(piece, LogicalPiece)
@@ -173,7 +172,6 @@ def plan(pieces, *, mode="FULL", maximum_pages=1000):
         if mode == "CONTENTS" and piece.kind not in {"CONTENTS", "RESERVE"}:
             raise LayoutError("INVALID_CONTENTS_SCOPE")
         seen.add(piece.identity)
-        pending = None
         for page in piece.pages:
             count += 1
             if count > maximum_pages:
@@ -187,6 +185,17 @@ def plan(pieces, *, mode="FULL", maximum_pages=1000):
             ):
                 raise LayoutError("INVALID_PAGE_IDENTITY")
             _geometry(page.geometry)
+    if not count:
+        raise LayoutError("EMPTY_OUTPUT")
+
+
+def plan(pieces, *, mode="FULL", maximum_pages=1000):
+    """Preserve every page once, pairing exact physical A4 only within one piece."""
+    validate_pieces(pieces, mode, maximum_pages)
+    sheets = []
+    for piece in pieces:
+        pending = None
+        for page in piece.pages:
             pairable = piece.kind == "MUSIC" and _pairable(page)
             if pending is not None:
                 if pairable and page.document == pending.document and page.index == pending.index + 1:
@@ -214,6 +223,4 @@ def plan(pieces, *, mode="FULL", maximum_pages=1000):
                 sheets.append(_single(piece, page))
         if pending is not None:
             sheets.append(_single(piece, pending))
-    if not count:
-        raise LayoutError("EMPTY_OUTPUT")
     return PrintPlan(mode, pieces, tuple(sheets))

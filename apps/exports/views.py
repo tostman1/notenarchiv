@@ -4,6 +4,7 @@ from io import BytesIO
 
 from django.conf import settings
 from django.contrib.auth.decorators import login_required
+from django.core.exceptions import ValidationError
 from django.http import FileResponse, Http404, HttpResponse
 from django.shortcuts import get_object_or_404, render
 from django.utils.translation import gettext as _
@@ -13,7 +14,11 @@ from django.views.decorators.http import require_GET, require_POST
 from apps.exports import print_services
 from apps.exports.generation import verified_complete
 from apps.exports.models import ExportArtifact, GenerationRun
+from apps.printing.forms import geometry_message
+from apps.printing.models import PrintTemplate
+from apps.printing.views import diagrams
 from core import preview
+from core.pdf.layout import LayoutError
 
 
 @never_cache
@@ -22,6 +27,7 @@ from core import preview
 def detail(request, run_id):
     run = get_object_or_404(GenerationRun.objects.select_related("job", "snapshot"), pk=run_id)
     complete = verified_complete(run)
+    reading = complete and run.snapshot.payload.get("output_variant") != "PRINT"
     return render(
         request,
         "exports/detail.html",
@@ -34,10 +40,14 @@ def detail(request, run_id):
             "library_url": "/exports/"
             + ("?project=" + str(run.snapshot.project_id) if run.snapshot.project_id else "?kind=ARCHIVE_NOTES"),
             "print_token": print_services.token(run.snapshot, request.user)
-            if complete
-            and run.snapshot.payload.get("output_variant") != "PRINT"
-            and run.snapshot.payload["options"]["layout"] == "REGULAR"
+            if reading and run.snapshot.payload["options"]["layout"] == "REGULAR"
             else None,
+            "print_templates": [
+                (template, print_services.token(run.snapshot, request.user, template))
+                for template in PrintTemplate.objects.all()
+            ]
+            if reading
+            else [],
         },
     )
 
@@ -82,15 +92,48 @@ def download(request, artifact_id):
 @login_required
 @require_POST
 def print_run(request, run_id):
-    from django.core.exceptions import ValidationError
     from django.shortcuts import redirect
 
     run = get_object_or_404(GenerationRun.objects.select_related("snapshot"), pk=run_id)
     try:
         target = print_services.authorize_print(run.snapshot_id, request.POST.get("token", ""), request.user)
+    except LayoutError as exc:
+        return HttpResponse(str(geometry_message(exc)), status=409, content_type="text/plain; charset=utf-8")
     except (ValidationError, ValueError, OSError):
         return HttpResponse(_("Druck-PDF nicht freigegeben; Eingaben erneut prüfen."), status=409)
     return redirect("generation_detail", target.pk)
+
+
+@never_cache
+@login_required
+@require_POST
+def print_preview(request, run_id):
+    run = get_object_or_404(GenerationRun.objects.select_related("snapshot"), pk=run_id)
+    authorization = request.POST.get("token", "")
+    try:
+        pin, artifacts, artifact, plan = print_services.preview_print(
+            run.snapshot,
+            authorization,
+            request.user,
+            request.POST.get("artifact"),
+        )
+    except LayoutError as exc:
+        return HttpResponse(str(geometry_message(exc)), status=409, content_type="text/plain; charset=utf-8")
+    except (ValidationError, ValueError, OSError):
+        return HttpResponse(_("Druckvorschau nicht verfügbar. Bitte Eingaben und Druckvorlage prüfen."), status=409)
+    return render(
+        request,
+        "printing/export_preview.html",
+        {
+            "run": run,
+            "pin": pin,
+            "token": authorization,
+            "artifacts": artifacts,
+            "artifact": artifact,
+            "faces": diagrams(plan),
+            "logical_count": artifact.manifest["page_count"],
+        },
+    )
 
 
 @never_cache

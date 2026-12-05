@@ -1006,6 +1006,17 @@ Extend existing WP-18/20 preview and export viewing after WP-54/55. Test direct
 navigation to song 87, regions and movements, zoom/rotation and source-versus-
 generated context. Performance/offline/annotation mode remains deferred.
 
+### Application-wide GUI and usability phase
+
+The Product Owner's December 2026 Windows preview identified substantial gaps
+in usability, visual organization, navigation and interaction design. Schedule a
+dedicated, owner-guided phase after the remaining core functional work and before
+final usability acceptance. Review end-to-end archive intake, catalog search,
+inspection, project and output workflows with the archivist. Prioritize task
+completion, keyboard operation and consistent navigation. Keep this phase
+separate from WP-57 and WP-60c feature controls and validate it with manual
+acceptance scenarios. The Product Owner's manual acceptance remains pending.
+
 ### WP-61a–h — Deferred independently prioritized backlog
 
 | WP | Canonical scope | Acceptance before any implementation |

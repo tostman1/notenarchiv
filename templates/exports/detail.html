@@ -8,6 +8,21 @@
 <a href="{{ library_url }}">{% translate "Ausgabebibliothek und Veraltungsstatus" %}</a>
 <a href="{% url 'archive_print_export' %}">{% translate "Druck-PDF aus Archivnoten" %}</a>
 {% if print_token %}<form method="post" action="{% url 'generation_print' run.pk %}">{% csrf_token %}<input type="hidden" name="token" value="{{ print_token }}"><p>{% translate "Reguläre Druck-PDF aus denselben festen Eingaben. A4-Paare nur innerhalb eines Stücks, A3 bleibt vollständig. Kein Druckauftrag, keine A4-Verkleinerung." %}</p><button>{% translate "Separate Druck-PDF erstellen" %}</button></form>{% endif %}
+{% if print_templates %}
+<form method="post" action="{% url 'generation_print_preview' run.pk %}">
+    {% csrf_token %}
+    <label for="print-template">{% translate "Druckvorlage" %}</label>
+    <select id="print-template" name="token" required>
+        <option value="">{% translate "Vorlage auswählen" %}</option>
+        {% for template, authorization in print_templates %}<option value="{{ authorization }}">{{ template.name }}</option>{% endfor %}
+    </select>
+    <button>{% translate "Blattvorschau anzeigen" %}</button>
+    <a href="{% url 'print_template_list' %}">{% translate "Druckvorlagen verwalten" %}</a>
+</form>
+{% endif %}
+{% if run.snapshot.payload.print_template %}
+<p>{% blocktranslate with name=run.snapshot.payload.print_template.name revision=run.snapshot.payload.print_template.revision %}Druckvorlage {{ name }} · Version {{ revision }}{% endblocktranslate %}</p>
+{% endif %}
 {% if run.snapshot.kind == 'FULL' or run.snapshot.kind == 'EXCERPT' %}<a href="{% url 'historical_excerpt' run.snapshot_id %}">{% translate "Historische Einzelstimmen exakt nachdrucken" %}</a>{% endif %}
 {% if complete %}<p>{% translate "Alle persönlichen PDFs vollständig erstellt und geprüft." %}</p>
 <ul>{% for artifact in artifacts %}<li>{{ artifact.manifest.participant_name }} · {{ artifact.variant }} · {{ artifact.manifest.page_count }} {% translate "Seiten" %} · <a href="{% url 'generation_download' artifact.pk %}">{% if artifact.variant == 'PRINT' %}{% translate "Druck-PDF herunterladen" %}{% elif run.snapshot.kind == 'CONTENTS' %}{% translate "Inhaltsverzeichnis herunterladen" %}{% elif run.snapshot.kind == 'EXCERPT' %}{% translate "Auszug herunterladen" %}{% else %}{% translate "Persönliche Lese-PDF herunterladen" %}{% endif %}</a>{% if artifact.variant == 'PRINT' %} · <a href="{% url 'generation_preview' artifact.pk %}">{% translate "Druck-PDF-Vorschau" %}</a><ul>{% for sheet in artifact.manifest.print_plan.sheets %}<li>{{ sheet.width_points|floatformat:2 }} × {{ sheet.height_points|floatformat:2 }} pt · {{ sheet.placements|length }} {% translate "Originalseiten" %} {{ sheet.warnings }}</li>{% endfor %}</ul>{% endif %}</li>{% endfor %}</ul>

@@ -107,7 +107,11 @@ def main(stage):
                 elif request["operation"] == "print":
                     from core.pdf.printing import render
 
-                    metadata = {"plan": render(readers[0], request["origins"], request["mode"], limits, stream)}
+                    metadata = {
+                        "plan": render(
+                            readers[0], request["origins"], request["mode"], limits, stream, request.get("template")
+                        )
+                    }
                 else:
                     raise PdfError("INVALID_PDF")
             response = {"ok": True, **metadata}
