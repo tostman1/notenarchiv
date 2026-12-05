@@ -3,7 +3,10 @@
 Reviewed software baseline `1f92b50c29e16af792494b475f5c152e479560fb`.
 The [Windows verification](windows-verification.md) records execution evidence
 and platform limits. Paths and line numbers below refer to the software baseline.
-General corrections are proposals for the Product Owner.
+The Product Owner accepted the review within its evidence boundaries and
+approved all four corrections on 2026-12-05. The findings below describe the
+reviewed baseline. The [remediation disposition](#remediation-disposition)
+records what the correction batch changes and how it is checked.
 
 ## P0 — Critical
 
@@ -95,6 +98,18 @@ the private WP-28 or NAS measurements identify meaningful write contention.
 
 No additional actionable maintenance item identified for this batch.
 
+## Remediation disposition
+
+| Finding | Implemented correction and verification |
+| --- | --- |
+| P1 historical logical and mixed excerpts | Historical selection verifies only the chosen schema-3 content and whole-file pins using their existing contracts. The new excerpt retains the original project snapshot reference and copies the selected relational pins under the existing authorization transaction. Signed HTTP tests exercise changed selections, idempotent submission, logical-only and mixed excerpts, occurrence order, distinct rotations and a missing source outside the selected subset. The POSIX worker test publishes both exact logical-only and mixed historical excerpts after a newer logical revision. |
+| P1 historical reproducibility | The export library uses the direct and project content-pin readers to verify pinned publication evidence. Whole-page outputs retain the whole-file approval check. The UI distinguishes unchecked inputs from unavailable inputs. Synthetic missing, corrupt and unavailable inputs leave an independently verified output downloadable. |
+| P2 duplicate output verification | Per-request output verification and byte charges are keyed by artifact for both the displayed PDF and its batch siblings. A focused test checks exact budget use and refusal when one additional byte would exceed it. Output download and ZIP paths still perform their own fresh verification. |
+| P2 per-entry duplicate SQL | A correlated `Exists` expression uses the existing digest index and excludes the same source path. The fenced summarization call and duplicate-count semantics stay intact. The query-count regression checks the same statement count at four and 200 entries and tests shared, same-path-only, absent and blank digests. |
+
+The batch leaves the intermittent Windows observations, native write gate and
+private acceptance boundaries recorded in [Windows verification](windows-verification.md).
+
 ## Satisfactory areas and evidence boundaries
 
 | Area | Inspected evidence and assessment |
@@ -110,8 +125,7 @@ The codebase has consistent authority and safety boundaries, with concrete
 technical debt at older export consumers. Existing legacy adapters, fail-closed
 filesystem checks and bounded test synchronization each serve a current contract.
 The review found no basis for a framework change, a second journal, weaker hash
-checks, relaxed approval or a broad refactor. The P1 issues require Product Owner
-disposition before further historical reprint work. The P2 cache correction can
-follow that batch. The review combines representative source-path tracing and
+checks, relaxed approval or a broad refactor. The four approved corrections are
+tracked above. The review combines representative source-path tracing and
 focused reproductions with exact baseline CI. It does not certify every code
 path, privileged installation or physical environment.

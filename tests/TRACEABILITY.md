@@ -1,5 +1,16 @@
 # Implemented acceptance traceability
 
+## Repository review corrections — EX-06, EX-10, EX-13, AR-05, OP-02/05
+
+`test_mixed_project_content_inputs.py` covers signed exact historical excerpts
+from mixed and logical-only selections, pin order and rotations, replay and
+missing-input refusal. `test_project_content_publication.py` covers actual POSIX
+worker publication from those historical schemas after a newer logical revision.
+`test_export_library.py` covers independently downloadable output with unavailable
+logical source evidence and the per-artifact output verification and byte budget.
+`test_indexing.py` checks duplicate counts and constant SQLite statement count
+across different inventory sizes. The production summary remains transaction-fenced.
+
 ## Exact-set automatic proposal dismissal — partial SC-05 / SC-06 / WP-56
 
 `test_proposal_dismissal.py` exercises acknowledged authenticated/CSRF-protected
