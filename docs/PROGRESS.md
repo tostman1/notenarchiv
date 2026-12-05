@@ -1,5 +1,36 @@
 # Progress record
 
+## OCR and compound software phase verified — 2026-12-04
+
+Exact post-merge Main run `47344606477` passed Foundation, Container/security/
+native synthetic smoke and Windows shared-runtime checks on
+`e49338bcefa6ebe5323e7dbb87dfc75b953a924d`. PR #120 and its post-merge gates
+are closed. The independent software-only acceptance assessment establishes
+applicable WP-24/25/26/27/56 closure; `docs/ocr-software-closure.md` records the
+package/evidence matrix and narrow duplicate-detection scope. WP-28 measurement
+preparation is complete, not measured quality/resource acceptance. Private NAS,
+representative real-music quality, physical acceptance and native Windows
+writable/security/runtime/packaging remain open and separately authorized.
+No release or production deployment was performed. The local baseline's two
+Windows symlink-creation failures remain explicitly recorded; successful exact
+CI does not rewrite that local result. Final documentation integration has its
+own exact candidate and post-merge gates.
+
+## Residual software batch integrated; exact Main verification pending — 2026-12-04
+
+PR #120 passed Foundation, Container (security and native synthetic OCR) and
+Windows shared-runtime checks on exact candidate
+`f6e8faf6aee43adb60f85420ac01c70d14ba00c3`, with independent review findings
+resolved. It merged as Main `e49338bcefa6ebe5323e7dbb87dfc75b953a924d`.
+One bounded SHA-bound post-merge wait is running; no Main success is inferred.
+The candidate includes configured abbreviation boundaries, identity-free
+uncertainty retention, bounded exact-source/corresponding-index observations and
+stronger review-test preparation diagnostics. Its local baseline remains 2212
+passes, 163 platform skips and two unchanged Windows symlink-creation failures,
+not a full local pass. Final acceptance reconciliation is documentation-only and
+reuses verified evidence; private OCR quality, DS224+ resource measurements,
+physical acceptance and native Windows writable acceptance remain separate.
+
 ## Corrected residual batch combined verification — 2026-12-04
 
 The corrected implementation and strengthened batch preparation completed 2212
