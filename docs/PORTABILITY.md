@@ -1,5 +1,9 @@
 # Shared runtime and Windows distribution
 
+See the [controlled Windows verification](windows-verification.md) for native
+Codex-host test evidence, the synthetic RAW enforcement gap and the remaining
+publication, OCR and installed-runtime acceptance work.
+
 ## Native source-reader increment
 
 `core.files.source_root` selects a read-only native Windows source adapter or the

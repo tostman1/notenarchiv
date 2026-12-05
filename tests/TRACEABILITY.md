@@ -665,6 +665,11 @@ redirection without requiring symlink creation privilege; symlink cases remain.
 The adapter is explicitly local NTFS/read-only. These tests do not prove global
 RAW ACL denial, native publication/recovery, network shares or desktop packaging.
 Existing actual POSIX indexing/publication/generation/backup suites remain gates.
+The [controlled Windows verification](../docs/windows-verification.md) records
+the 191 native source/security results, historical platform skips, and Unicode,
+long-path and handles-closed synthetic probes. Independent OS RAW denial and
+native writes remain open. The [repository review](../docs/repository-review.md)
+records separate historical-export coverage gaps for EX-06 and EX-13.
 
 ## Shared managed-runtime proof
 

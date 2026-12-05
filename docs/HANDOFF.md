@@ -1,36 +1,102 @@
-# Development handoff — Codex to OpenCode
+# Development handoff — OpenCode to Codex
 
-## Transfer snapshot — 2026-11-26
+## Transfer snapshot — 2026-12-05
 
-- Repository `tostman1/notenarchiv`. Primary branch `codex/wp06p-clean-reconstruction`, upstream of the same name. Active PR #64 targets `main`.
-- Comparison base and verified remote Main `5f99344e803b14f9a2ab77bbb298e4edf9810204`. Review the full primary and WP-54 diffs from that base. The final transfer commit supplies the mandatory marker and contains this snapshot. Verify its remote SHA from Git.
-- Primary implementation checkpoint `b4a571d0b92e4a0a7b09f0fad52e4f417af68303`. The subsequent transfer commit changes documentation only. Its own CI is unverified at transfer. Bind review and merge decisions to the actual new head.
+- Repository: `tostman1/notenarchiv`.
+- Transfer branch: `handoff/codex-windows-verification`, upstream of the same name.
+- Comparison base: `1f92b50c29e16af792494b475f5c152e479560fb` (Main after PR #121).
+  Review every commit and the complete diff from this base to the remote transfer
+  HEAD. This transfer adds documentation only; no new implementation is stranded.
+- PR #121 is merged. Its exact candidate
+  `5413b45ca1bc0bc857869fcada2c9fcdb005fa89` passed run `47350180405`:
+  Foundation, Container/security/native synthetic smoke and Windows shared runtime.
+  A server restart cancelled the local waiter, not GitHub CI; the terminal run
+  and exact SHA were verified once on recovery.
+- Exact post-merge Main run `47508129175` passed Foundation, Container/security/
+  native synthetic smoke, Windows shared runtime and changes on the comparison
+  base `1f92b50c29e16af792494b475f5c152e479560fb` (18 waiter attempts, no rate waits).
+  The transfer is documentation-only above that verified base. Its own final
+  marker has no separate PR CI; do not represent the marker as a newly CI-tested
+  implementation candidate. No open integration action remains for PR #121.
+- The final remote HEAD must have subject `chore(handoff): prepare agent transfer`
+  and exact trailer `Handoff-Ready: yes`. Obtain that SHA from remote Git; this file
+  does not predict its own future commit ID. No later commits may follow the marker.
 
-| Ref / PR | Exact checkpoint | Verification and integration |
-| --- | --- | --- |
-| `main` | `5f99344e803b14f9a2ab77bbb298e4edf9810204` | Merged #62, exact [Main CI 45834711455](https://github.com/tostman1/notenarchiv/actions/runs/45834711455) passed |
-| `codex/windows-source-reader` / #62 | `97a9d9e8e67cc16d965bd133b91aedf874e6a6ab` | Exact [PR CI 45831584098](https://github.com/tostman1/notenarchiv/actions/runs/45831584098) passed, already integrated |
-| `codex/wp54-source-pages` / #63 | `1cde38a59b51bbd2cbf55f0345a344d10e6a0d6d` | Exact [PR CI 45831729109](https://github.com/tostman1/notenarchiv/actions/runs/45831729109) passed, open draft against `main`, mergeable when inspected |
-| `codex/wp06p-clean-reconstruction` / #64, pre-transfer | `b4a571d0b92e4a0a7b09f0fad52e4f417af68303` | Exact [PR CI 45833447636](https://github.com/tostman1/notenarchiv/actions/runs/45833447636) passed, open draft against `main`, mergeable before transfer |
-| `recovery/codex-ocr-prototype` | `49477203ef9dfb7f93e9533b2334bcd563a4162b` | Preserved incomplete prototype. Reference only when OCR dependencies are satisfied |
+## Delivered software and acceptance boundaries
 
-All green results above cover Foundation, Container, and Windows on the listed SHA. #63 and #64 had no inline review threads at inspection. Both still require the applicable reviewed-head and integration gates. The two drafts have overlapping progress and traceability additions. Recheck the second against actual Main after the first merge, preserve both records, and verify the resulting head. No known unresolved CI failure applies to the verified checkpoints. The stale export cleanup fixture on an earlier #62 SHA was fixed in `97a9d9e`.
+Applicable software WP-24/25/26/27 and WP-56 is implemented, independently reviewed
+and integrated. `docs/ocr-software-closure.md` supplies the package/evidence matrix;
+`docs/compound-software-acceptance.md` maps REF-01–08/11–16. WP-28 preparation is
+complete, but measured quality/resource acceptance and default tuning are not.
+The narrow deterministic duplicate relation is byte-identical complete sources
+plus matching physical indices, not independent PDF page-stream fingerprints.
 
-## Delivered and open
+No release, deployment, production migration, real archive access or physical
+acceptance was performed. No new OCR implementation batch is authorized by this
+handoff. Historical handoff snapshots are in Git history, not active instructions.
 
-- **WP-06p in progress.** Main includes the read-only local NTFS adapter, bounded RAW preflight, shared publication/ownership boundaries, SHA-256 verification of physically separate parser inputs, and recovery protection for uncertain scratch. Reindexing detects and revalidates acknowledged CLEAN health without changing approval, path, receipts, or export-pinned revisions.
-- **WP-06p POSIX restoration implemented and verified on #64's implementation SHA.** `restore_clean_copy` queues a missing acknowledged CLEAN path through the existing worker. It stages exact historical CLEAN or pinned RAW bytes, publishes without clobbering, and reconciles interruption using the retained intent and proof. Seven synthetic Ubuntu tests cover exact inputs, changed RAW, collision, process death before and after acknowledgement, and lost proof. Windows shared lifecycle/publication/ownership passed 57 tests. Ruff, migration drift, and whitespace checks passed. No physical power-loss or NAS acceptance was exercised.
-- **WP-54 in progress.** #63 adds stable version-bound source-page UUIDs, an idempotent legacy backfill, and original CropBox capture for new indexing. Legacy original CropBoxes remain explicitly unknown. Synthetic migration, rollback/rebuild, geometry and indexing checks passed. Stable logical pages, immutable region revisions, ordered content references, the confirmed whole-file compatibility adapter, and full migration/restore and resolver parity remain open.
-- **WP-55 planned.** Depends on WP-54 and its existing catalog/resolver prerequisites. WP-24 and subsequent approved packages follow their rebaselined dependencies in `IMPLEMENTATION_PLAN.md`.
-- **Windows-specific acceptance open.** Keep native writes disabled. Verify independent OS RAW write denial with reader handles closed across the actual application roles using a dedicated non-admin, non-RAW-owner identity. Native writable staging/publication, recovery parity and supervised runtime acceptance still need evidence. Production provisioning, packaging, deployment and physical NAS acceptance retain their separate gates.
+## Codex next assignment: targeted Windows verification and portability assessment
 
-## OpenCode continuation
+1. Pass the remote-HEAD handoff gate in `AGENTS.md` before switching/editing.
+   Preserve local changes, fetch safely and review this documentation-only range.
+   Reuse verified implementation/CI evidence; do not replay old OCR audits.
+2. Read `docs/standard-checks.md`, `docs/PROCESS.md`, applicable WP-06p/DEC-15
+   requirements and this Windows scope. Inspect available Python/native/tooling
+   and the actual non-admin identity/NTFS permissions without modifying production
+   ACLs, enabling native writes or installing unrelated infrastructure.
+3. Assess read-only source handles, reparse/symlink/hardlink defenses, path identity,
+   hash verification, bounded scratch, PDF geometry and shared job/recovery parity.
+   Distinguish unsupported POSIX operations from Windows defects. Use synthetic,
+   repository-local fixtures; do not weaken security checks to obtain green tests.
+4. Record evidence still required for native writable staging/publication,
+   no-clobber acknowledgement, recovery/ownership parity, ACL isolation, supervised
+   native OCR/runtime and packaging. Shared Windows CI is not acceptance of these.
+   Independent OS RAW write denial must be established with reader handles closed
+   for applicable roles using a dedicated non-admin, non-RAW-owner identity.
+5. Produce a bounded portability assessment and proposed next actions. Escalate
+   production ACL/provisioning changes, destructive operations, deployment, real-data
+   access or material architecture/security changes. No deployment in this phase.
 
-1. Pass the remote handoff marker gate on the primary branch before switching or editing. Review the full comparison ranges from the verified Main base and check exact current PR and CI evidence. The marker authorizes takeover only.
-2. Complete the reviewed exact-head gates for #64 and #63. Start with the primary #64 if still applicable, verify exact Main CI after integration, then reconcile #63 with current Main and verify its head before merging. Continue after successful CI and integration. Routine approved implementation and reviewed green merges have standing authorization.
-3. Complete WP-54 with region/logical-page and ordered content-reference identities, revision-bound confirmation, the legacy whole-file adapter, and interruption/backfill/restore and resolver parity. Then implement WP-55 collections, work hierarchy and content editions. Continue the roadmap by actual dependencies. Use Sol and Qwen for substantial delegated implementation and independent review where appropriate.
-4. Apply DEC-15 as approved. Preserve independent OS RAW denial, physically separate verified processing copies, authoritative SQLite/history, no-clobber publication and evidence-preserving reconciliation. Keep outstanding Windows-specific acceptance separate from unaffected product development. Use deterministic tools and the documented SHA-bound CI waiter. No production deployment, real-data migration or production ACL changes are authorized.
+## Reused tests, platform skips and known observations
 
-## Local-only material
+- Final corrected local full baseline: **2212 passed, 163 skipped, 2 failed**,
+  2244.21 seconds. Full Ruff lint/format (472 files), Django system/migration
+  consistency and structural requirements checks passed. Exact Linux Foundation,
+  Container and Windows shared-runtime CI passed PR #120 and software Main
+  `e49338bcefa6ebe5323e7dbb87dfc75b953a924d` (run `47344606477`).
+- Both remaining local failures are `tests/test_source_reader.py`:
+  `test_native_reparses_and_hardlinks_are_never_trusted_sources` (line 77) and
+  `test_replaced_child_directory_cannot_redirect_a_later_source_read` (line 221).
+  Directory-symlink fixture creation raises **WinError 1314** before reader
+  assertions because this identity lacks the required privilege. They are not
+  passing tests or evidence that native security is accepted.
+- Platform skips include POSIX dir-fd/no-follow publication and restoration,
+  descriptor-relative scratch recovery, managed-root indexing/export/printing,
+  Linux process limits/parent-death binding, server-owned OCR recovery and POSIX
+  permission/symlink boundaries. The 163 skips are the actual Windows baseline,
+  not a claim that Windows writable alternatives were exercised. Exact reasons
+  remain in tests and `docs/PROGRESS.md`; targeted Windows CI is a separate subset.
+- Earlier full runs intermittently encountered strict snapshot `SOURCE_CHANGED`
+  or review preparation 409 failures. Isolated runs and the latest combined run
+  passed those cases, but the underlying Windows metadata cause remains unresolved.
+  `tests/test_batch_review.py` now asserts successful save/inspection preparation,
+  exact reviewer/hash/proposal attestation and a nonempty token. This improves
+  diagnosis; it does not repair a proven production defect. No retries, relaxed
+  hash/fingerprint checks, longer production timeouts or security bypasses were added.
+- Local Node/npm, Docker and native Tesseract were unavailable during recorded
+  verification. Browser/native execution was established by synthetic CI, not
+  locally. Reassess actual Codex tooling; do not assume the same machine state.
 
-The three active continuation worktrees were clean before the transfer edits. No implementation is stranded locally. A pre-existing OCR stash `d36f3b5` remains in the Codex clone. The remotely available OCR recovery branch above preserves the incomplete prototype and dependency changes, so takeover does not depend on that stash. Do not blindly apply its old dependency/lock changes. Ignored local CI reports and synthetic test scratch are optional evidence and are excluded from transfer.
+## Filesystem and durable evidence
+
+Use repository-local files, Git and existing GitHub authentication. Test scratch
+was placed under ignored `.dev/` using existing `.venv/Scripts/python.exe` and
+`--basetemp`; local scratch/CI JSON is optional and not required for takeover.
+Do not scan external agent configuration directories or request unrestricted
+filesystem access. If external access is necessary, identify the exact path,
+operation and technical reason before requesting narrow authorization.
+
+Private musical quality, DS224+ CPU/RAM/scratch/responsiveness/recovery, mounts/RAW
+isolation and physical printer/scanner/duplex acceptance remain separate. Use
+`docs/wp28-ocr-acceptance.md` and the empty `docs/wp28-measurement-record.md` for
+authorized private measurements. No actual association data belongs in Git/CI.
