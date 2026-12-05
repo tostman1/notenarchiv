@@ -1,5 +1,28 @@
 # Progress record
 
+## Verified integration and controlled Codex handoff — 2026-12-05
+
+PR #121 exact candidate `5413b45ca1bc0bc857869fcada2c9fcdb005fa89` passed
+run `47350180405`; a local waiter was cancelled by server restart, and the
+completed GitHub result was verified once on recovery. The PR merged as Main
+`1f92b50c29e16af792494b475f5c152e479560fb`. Exact post-merge Main run
+`47508129175` passed Foundation, Container/security/native synthetic smoke and
+Windows shared runtime (18 attempts, no rate waits). All current integration
+gates are closed; software WP-24/25/26/27/56 closure and WP-28 preparation remain
+as documented, not private quality/resource or native Windows writable acceptance.
+
+The owner requested a controlled handoff, not another OCR batch or deployment.
+Transfer branch `handoff/codex-windows-verification` is based on that exact Main
+SHA. Its complete difference is handoff/progress documentation only. The final
+transfer commit supplies `Handoff-Ready: yes`; remote SHA/cleanliness are verified
+after push, not predicted in this record. `docs/HANDOFF.md` replaces the obsolete
+November transfer with the current Codex assignment, platform skips, known
+Windows symlink fixture failures, unavailable local tooling and unresolved
+intermittent snapshot/preparation observations. Reused successful tests were not
+rerun solely for handoff; the structural requirements checker and diff inspection
+passed. The transfer marker itself has no separate PR CI and is not a new tested
+implementation candidate. No release, deployment or external provisioning occurred.
+
 ## OCR and compound software phase verified — 2026-12-04
 
 Exact post-merge Main run `47344606477` passed Foundation, Container/security/
