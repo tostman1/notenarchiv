@@ -1,7 +1,7 @@
 {% extends "base.html" %}{% load i18n %}
 {% block title %}{% translate "Vorprüfung" %} — {{ project.name }}{% endblock %}
 {% block content %}
-<a href="{% url 'project_detail' project.pk %}">{{ project.name }}</a><h1>{% if excerpt %}{% translate "Projektauszug und Einzelstimmen-Ersatz" %}{% else %}{% translate "Vorprüfung und Fehlnotenbericht" %}{% endif %}</h1>
+{% include 'projects/_workspace.html' %}<h1>{% if excerpt %}{% translate "Projektauszug und Einzelstimmen-Ersatz" %}{% else %}{% translate "Vorprüfung und Fehlnotenbericht" %}{% endif %}</h1>
 {% if excerpt %}<p>{% translate "Nur gewählte Positionen und Personen. Ohne Deckblatt oder Inhaltsverzeichnis; Zuordnungen, Stückliste und Nummern bleiben unverändert." %}</p>{% endif %}
 <p>{% translate "Gewählte Personen und gemeinsame Positionen prüfen, ohne Stückliste oder Zuordnungen zu ändern." %}{% if not excerpt %} {% translate "Vollständige Mappen benötigen alle gemeinsamen Positionen einschließlich Reserven." %}{% endif %}</p>
 <form method="post" class="record-form">{% csrf_token %}{{ selection.as_p }}<label>{% translate "Ausgabeart" %}<select name="variant"><option value="READING" {% if variant == 'READING' %}selected{% endif %}>{% translate "Lese-PDF" %}</option><option value="PRINT" {% if variant == 'PRINT' %}selected{% endif %}>{% translate "Reguläre Druck-PDF" %}</option></select></label><button name="action" value="inspect">{% translate "Auswahl prüfen" %}</button></form>

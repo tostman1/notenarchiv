@@ -1,6 +1,6 @@
 {% extends "base.html" %}{% load i18n %}
 {% block title %}{% translate "Teilnehmende und Projektdefaults" %} — {{ project.name }}{% endblock %}
-{% block content %}<a href="{% url 'project_detail' project.pk %}">{{ project.name }}</a><h1>{% translate "Teilnehmende und Projektdefaults" %}</h1>
+{% block content %}{% include 'projects/_workspace.html' %}<h1>{% translate "Teilnehmende und Projektdefaults" %}</h1>
 <p>{% translate "Revision" %} {{ project.revision }} · {% translate "Gespeicherte Projektstimme ist keine live verknüpfte Mitgliedsstimme. Persönliche Overrides bleiben bei Aktualisierungen erhalten. Ensemble-Rolle und spielbare Stimme sind getrennt." %}</p>
 <p><a href="{% url 'project_ensemble' project.pk %}">{% translate "Ensemble-Rollen und Zuordnungen" %}</a></p>
 {% if project.status == 'ACTIVE' %}
