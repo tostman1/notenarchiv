@@ -43,6 +43,10 @@ PR #130's first run `47691881164` passed Foundation and Windows. The container
 authentication smoke still expected the retired release inventory. The smoke
 now selects the synthetic distribution explicitly and checks the real dashboard,
 test-data warning and settings access alongside its existing TLS and CSRF checks.
+Run `47695309680` verified the corrected direct smoke and reached the standalone
+installer. That smoke also tests the released immutable image and therefore
+retains its legacy dashboard assertions. Both images still share the same
+authentication, secure cookies, CSRF, restart and RAW protection checks.
 
 ## OCR prerequisites and operations readiness
 

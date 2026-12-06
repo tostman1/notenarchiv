@@ -196,13 +196,17 @@ def authentication(port):
     assert "Secure" in session_header and "HttpOnly" in session_header
     cookies.update(updated)
     status, body, _headers, _updated = request(port, "GET", "/", cookies=cookies)
-    assert status == 200 and "Offene Prüfungen".encode() in body and b'href="/settings/"' in body
-    assert "Testversion – ausschließlich für Testdaten".encode() in body
-    status, body, _headers, _updated = request(port, "GET", "/settings/", cookies=cookies)
-    assert status == 200 and "Die direkte Druckerauswahl ist zurückgestellt.".encode() in body
+    assert status == 200 and "<h1>Übersicht</h1>".encode() in body
     assert request(port, "GET", "/static/css/base.css")[0] == 200
     assert request(port, "GET", "/static/js/diagnostics.js")[0] == 200
-    return cookies
+    return cookies, body
+
+
+def verify_workspace(port, cookies, dashboard, *, test_distribution):
+    assert "Offene Prüfungen".encode() in dashboard and b'href="/settings/"' in dashboard
+    assert ("Testversion – ausschließlich für Testdaten".encode() in dashboard) is test_distribution
+    status, body, _headers, _updated = request(port, "GET", "/settings/", cookies=cookies)
+    assert status == 200 and "Die direkte Druckerauswahl ist zurückgestellt.".encode() in body
 
 
 def host_preflight(paths, root):
@@ -358,7 +362,8 @@ def smoke(image, root):
         docker("run", "--rm", *arguments(paths, network), "--entrypoint", "python", image, "-c", fixture)
         port = start(image, paths, network, names[0])
         pdf_primitives(names[0])
-        cookies = authentication(port)
+        cookies, dashboard = authentication(port)
+        verify_workspace(port, cookies, dashboard, test_distribution=True)
         assert request(port, "GET", "/diagnostics/", cookies=cookies)[0] == 404
         assert docker("run", "--rm", *arguments(paths, network), image, "migrate", check=False).returncode != 0
         docker("stop", "--time", "35", names[0])
