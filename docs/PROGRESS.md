@@ -4885,3 +4885,21 @@ This one-time manual recovery does not modify existing
 governance, authorization, verification or handoff rules.
 
 See docs/HANDOFF.md for the current transfer snapshot.
+
+## WP-39 — Insertion-compatible sheets from existing print outputs
+
+Started independently from verified Main `8ac8b5cc0d0ac7ce3ef2ecfda9e32a9c13268b7b`.
+A newer existing print output can supply an independent consecutive sheet
+set for the same project participant and pinned work occurrence. The
+comparison checks the historical part, sheet media and orientation, both
+faces when duplex, encoded page parity, binding clearance, occupied slots
+and geometry. The authenticated request reuses current verification of
+the selected newer pins and the existing PDF extraction. Other cases
+offer a standalone excerpt and retain historical downloads.
+
+Windows focused verification passed 14 cases with one POSIX skip. Linux
+passed 28 cases with real new and historical print artifacts, verified
+work/part identity, authenticated extraction and the missing-input check.
+MA-015 covers the pending manual acceptance. Physical printer submission,
+cut-stack or booklet insertion and arbitrary replacement of single faces
+in a shared sheet remain outside this increment.
