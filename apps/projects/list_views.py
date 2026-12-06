@@ -81,6 +81,7 @@ def library_selection(request, project_id):
             "form": form,
             "page": page,
             "filters": parameters.urlencode(),
+            "filters_active": bool(set(form.changed_data) - {"q", "sort"}),
             "at": request.GET.get("at", ""),
             "position": request.GET.get("position", ""),
         },

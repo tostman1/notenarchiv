@@ -7,7 +7,7 @@
 <form method="post" class="record-form">{% csrf_token %}{{ selection.as_p }}<label>{% translate "Ausgabeart" %}<select name="variant"><option value="READING" {% if variant == 'READING' %}selected{% endif %}>{% translate "Lese-PDF" %}</option><option value="PRINT" {% if variant == 'PRINT' %}selected{% endif %}>{% translate "Reguläre Druck-PDF" %}</option></select></label><button name="action" value="inspect">{% translate "Auswahl prüfen" %}</button></form>
 {% if error %}<p role="alert">{{ error }}</p>{% endif %}
 {% if report %}
-<h2>{% translate "Prüfergebnis" %}</h2><p>{% translate "Projekt-Revision" %}: {{ report.session.project.revision }} · {{ variant }}</p>
+<h2>{% translate "Prüfergebnis" %}</h2><p>{% translate "Projekt-Revision" %}: {{ report.session.project.revision }} · {% if variant == 'PRINT' %}{% translate "Reguläre Druck-PDF" %}{% else %}{% translate "Lese-PDF" %}{% endif %}</p>
 <p>{% translate "Blockierende Fehler" %}: {{ report.blocking }} · {% translate "Fehlende Zuordnungen mit Bestätigungspflicht" %}: {{ report.missing_keys|length }}</p>
 {% if pending_count %}<p>{% translate "Hinweis: ungeprüfte oder abgelehnte Kandidaten in den gewählten Arrangements" %}: {{ pending_count }}. {% translate "Diese Kandidaten werden niemals als nutzbare Noten eingesetzt." %}</p>{% endif %}
 {% if project.layout == 'MARCHBOOK' %}<p>{% translate "Die Lese-PDF bewahrt die Originalgeometrie. Aus der fertigen Lese-PDF lässt sich eine separate Marschbuch-Druckausgabe mit Blattvorschau erzeugen." %}</p>{% endif %}

@@ -4,7 +4,7 @@
 <nav class="section-nav" aria-label="{% translate 'Projektbereiche' %}">
 {% with route=request.resolver_match.url_name %}
     <a href="{% url 'project_detail' project.pk %}"{% if route == 'project_detail' %} aria-current="page"{% endif %}>{% translate "Projektübersicht" %}</a>
-    <a href="{% url 'project_piece_list' project.pk %}"{% if route == 'project_piece_list' %} aria-current="page"{% endif %}>{% translate "Stückliste" %}</a>
+    <a href="{% url 'project_piece_list' project.pk %}"{% if route == 'project_piece_list' %} aria-current="page"{% elif route == 'project_library_selection' %} aria-current="location"{% endif %}>{% translate "Stückliste" %}</a>
     <a href="{% url 'project_participants' project.pk %}"{% if route == 'project_participants' %} aria-current="page"{% endif %}>{% translate "Teilnehmende" %}</a>
     <a href="{% url 'project_matrix' project.pk %}"{% if route == 'project_matrix' %} aria-current="page"{% endif %}>{% translate "Zuordnungsmatrix" %}</a>
     <a href="{% url 'project_preflight' project.pk %}"{% if route == 'project_preflight' %} aria-current="page"{% endif %}>{% translate "Vorprüfung und Ausgabe" %}</a>
