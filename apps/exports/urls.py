@@ -11,6 +11,7 @@ urlpatterns = [
     path("archive/generate/", archive_views.generate, {"variant": "READING"}, name="archive_generated_export"),
     path("archive/print/", archive_views.generate, name="archive_print_export"),
     path("runs/<uuid:run_id>/print/", views.print_run, name="generation_print"),
+    path("runs/<uuid:run_id>/print/preview/", views.print_preview, name="generation_print_preview"),
     path("artifacts/<uuid:artifact_id>/preview/", views.viewer, name="generation_preview"),
     path("projects/<uuid:project_id>/contents/", selection_views.contents, name="project_contents_export"),
     path("projects/<uuid:project_id>/runs/", selection_views.project_runs, name="project_exports"),

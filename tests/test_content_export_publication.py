@@ -52,4 +52,26 @@ def test_worker_publishes_content_without_whole_file_approval(tmp_path):
         "assert not f.assignments.exists()\n",
         result,
     )
+    printing = json.loads(
+        installation.code(
+            "from apps.exports.models import GenerationRun\n"
+            "from apps.exports.print_services import authorize_print,token\n"
+            "from apps.printing.models import PrintTemplate\n"
+            "old=GenerationRun.objects.get(pk=data['run']).snapshot\n"
+            "template=PrintTemplate.objects.filter(builtin=True).first()\n"
+            "run=authorize_print(old.pk,token(old,old.actor,template),old.actor)\n"
+            "assert run.snapshot.content_inputs.get().payload==old.content_inputs.get().payload\n"
+            "print(json.dumps({'run':str(run.pk)}))",
+            result,
+        )
+    )
+    installation.worker()
+    installation.code(
+        "from apps.exports.models import GenerationRun\n"
+        "from apps.exports.generation import verified_complete\n"
+        "run=GenerationRun.objects.get(pk=data['run']); assert verified_complete(run),run.job.error_code\n"
+        "artifact=run.artifacts.get(); assert artifact.manifest['print_plan']['schema']==2\n"
+        "assert artifact.manifest['inputs']==run.snapshot.payload['content_editions']\n",
+        printing,
+    )
     assert (hashlib.sha256(raw.read_bytes()).hexdigest(), raw.stat().st_mtime_ns) == original

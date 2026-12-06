@@ -1,5 +1,26 @@
 # Progress record
 
+## WP-57 — Reusable print templates
+
+Started from verified Main `6f65e6530ccd89008937e7b6ed00e3880a82d71f`
+after PR #124 and Main run `47550980980`. Shared templates and built-in presets
+use millimetres. The existing composer renders the physical sheet faces using
+verified logical pages, proportional vector placement and explicit binding,
+duplex, cut-stack and booklet settings. Users can inspect the layout on sample
+pages or from an existing complete reading run. Authorizations pin the actual
+template configuration with the original snapshot, including schema-2 and mixed
+schema-3 content inputs. Legacy print authorization retains the existing planner.
+
+MA-014 covers the software workflow. The Product Owner has yet to complete
+manual acceptance. Application-wide GUI/UX improvements were requested after
+the remaining core work and are scheduled in the implementation plan. Advanced
+front-start/related-work pagination and insertion-compatible reprints remain in
+WP-42 and WP-38b extensions. Scan-boundary suggestions and conservative
+automatic whitespace crop belong to WP-40c/41. Explicit confirmed regions are
+available now. Template import/export retains should priority. Real printers,
+cutting/folding tolerances, NAS measurements and Windows managed publication
+remain separate acceptance work.
+
 ## WP-60a — Classification metadata, duration and library search — 2026-12-05
 
 Started from verified Main `6293011f2dfd0026dd10a2563cdba3431af07c7e`

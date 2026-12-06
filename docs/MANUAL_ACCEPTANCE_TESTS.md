@@ -155,11 +155,11 @@ Empfohlene Reihung: A → K. Hardware-Fälle (Abschnitt K) nur mit genehmigtem Z
 
 #### MA-014 — Buch in Projektliste: A4/A3, ein-/zweiseitig, Blattfüllung
 - **Zweck:** A5-Buchinhalte werden in Druckvorlagen zu A4/A3 zusammengesetzt (einfach/doppelseitig, n-up, Blattfüllung/Blanks) ohne Aufteilung echter A3-Inhalte und ohne Zahlen auf Noten.
-- **Anforderungen / WP:** PT-06–10, EX-13, SC-03, GR-12, GR-11; WP-57 (Vorlagen), WP-42 (Heftgeometrie) — beides noch nicht implementiert.
+- **Anforderungen / WP:** PT-06–10, EX-13, SC-03, GR-12, GR-11; WP-57 (Vorlagen), WP-42 (weiterführende Heftgeometrie).
 - **Voraussetzungen / Daten:** Aus MA-013 bestätigte Inhalte; Vorlagen: A5→A4 einfach (2 pro Blatt), A5→A4 doppelseitig (4), A5→A3 einfach (4), A5→A3 doppelseitig (8); ein Mix mit eingebetteten echten A3-Seiten; ungerade Seitenzahlen.
-- **Handlung:** 1) Jede Vorlage als Projektanordnung bzw. Direktexport erstellen; 2) Vorschau: logische Seiten, physische Blätter, Vorder-/Rückseite, Bindungsränder, Füllseiten prüfen; 3) PDF herunterladen; 4) Blattformat messen (Toleranz); 5) Füllseiten ein- und ausschalten; 6) echte A3-Seite im A5-Mix kontrollieren.
+- **Handlung:** 1) Eine fertige Lese-PDF öffnen und unter „Druckvorlage“ jede passende Vorlage auswählen; 2) Blattvorschau, logische PDF, Vorder-/Rückseite und Bindungsbereich prüfen; 3) Druck-PDF erstellen und herunterladen; 4) PDF-Blattmaße und Reihenfolge prüfen; 5) Vorlage duplizieren, Füllseiten und Lochzone ändern, erneut prüfen; 6) echte A3-Seite im A5-Mix kontrollieren; 7) eine Vorlage nach Freigabe umbenennen und prüfen, dass ältere PDFs und deren Vorlagenangaben unverändert abrufbar bleiben.
 - **Erwartet / Kriterien:** N-up-Kennzahlen korrekt (2/4 bzw. 4/8); Seitenzahlen nur im Inhaltsverzeichnis/UI/Metadaten, nie auf Noten. A5-Seiten passen proportional in den bedruckbaren Bereich (kein Dehnen, kein Zuschneiden); ungerade Fülle mit konfigurierbaren Füllseiten; echte A3 bleibt vollständig; Vorschau unterscheidet Quelle/letzte Seite/Blatt beidseitig; Manifest enthält Vorlagenrevision, Warnungen, Füllseiten.
-- **Verfügbarkeit:** Nicht implementiert (WP-57, WP-42); numerische CI-Vorabnahme separat; physische Papierabnahme MA-049/MA-050.
+- **Verfügbarkeit:** WP-57-Beispielvorschau und Vorlagenverwaltung stehen im lokalen Windows-Start bereit. Historische und neue Druck-PDFs mit echten Eingaben des synthetischen Testbestands benötigen eine unterstützte Installation mit Archiv-Worker. Erweiterte Marschbuch- und physische Papierabnahme bleiben in WP-42 und MA-049/MA-050 offen.
 - **Manueller Status:** nicht ausgeführt · **Tatsächliches Ergebnis:** — · **Defekt:** —
 
 #### MA-015 — Buch-Abgrenzung: Lese- vs. Druck-Artefakt, Marschbuchmaße

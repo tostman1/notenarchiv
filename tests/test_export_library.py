@@ -1,11 +1,14 @@
 """Per-person stale classification, exact history integrity and secure targeted UI."""
 
 import hashlib
+from dataclasses import asdict
+from io import BytesIO
 from types import SimpleNamespace
 
 import pytest
 from django.core.exceptions import ValidationError
 from django.urls import reverse
+from pypdf import PdfReader
 
 from apps.exports import archive_services, generation
 from apps.exports import library_services as library
@@ -14,6 +17,7 @@ from apps.exports.snapshot_services import authorize
 from apps.jobs.models import Job, OperationIntent
 from apps.projects.models import PartOverride, ProjectParticipant, ProjectPosition
 from apps.projects.preflight_services import build_report, fingerprint, report_token
+from core.pdf.structure import page_info
 from tests.pdf_fixtures import pdf
 from tests.test_resolution import resolver_inputs as _fixture
 
@@ -64,6 +68,8 @@ def publish_synthetic_outputs(run, settings, tmp_path):
                 "participant_id": person["id"],
                 "participant_name": person["name"],
                 "page_count": 1,
+                "pages": [asdict(page_info(PdfReader(BytesIO(data)).pages[0]))],
+                "origins": [{"identity": "synthetic", "kind": "MUSIC", "pages": [0]}],
             },
         )
         intent = OperationIntent.objects.create(

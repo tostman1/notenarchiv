@@ -1,5 +1,19 @@
 # Implemented acceptance traceability
 
+## WP-57 — PT-06–10, EX-13, GR-11/12
+
+`test_print_templates.py` checks A5 capacity in A4/A3, vector and rendered original
+pages, mixed geometry, custom sizes, visible crop, binding and punch exclusion,
+padding, duplex flip, cut/fold order and invalid settings.
+`test_print_template_workflow.py` covers the additive migration, normalized
+names, concurrent edit protection, CSRF, actor-bound selection, checked preview,
+idempotency and immutable template pins after shared changes.
+`test_content_export_publication.py` and `test_project_content_publication.py`
+exercise actual POSIX publication for exact logical, historical excerpt and mixed
+inputs. `browser/test_print_templates.py` exercises the German editor, duplex
+sample preview, persistence and duplication. MA-014 is available for manual PDF
+acceptance. MA-049/050 retain their separate physical gates.
+
 ## WP-60a — CAT-08, AR-15 and PR-07
 
 `test_wp60a.py` covers normalized typed names and duplicate prevention, authenticated

@@ -104,4 +104,33 @@ def test_authorized_project_worker_retains_content_and_source_history(tmp_path, 
         "assert [entry['sequence'] for entry in artifact.manifest['inputs'][0]['content']['inputs']]==[0,1]",
         json.loads(output),
     )
+    printing = json.loads(
+        installation.code(
+            "from apps.exports.models import GenerationRun\n"
+            "from apps.exports.print_services import authorize_print,token\n"
+            "from apps.printing.models import PrintTemplate\n"
+            "from core.pdf.template_settings import DEFAULTS\n"
+            "old=GenerationRun.objects.get(pk=data['excerpt']).snapshot\n"
+            "template=PrintTemplate.objects.create(name='Historical synthetic test',configuration=DEFAULTS)\n"
+            "run=authorize_print(old.pk,token(old,old.actor,template),old.actor)\n"
+            "assert run.snapshot.project_content_inputs.get().payload==old.project_content_inputs.get().payload\n"
+            "if data['mixed']: assert run.snapshot.inputs.get().archive_file_id==old.inputs.get().archive_file_id\n"
+            "PrintTemplate.objects.filter(pk=template.pk).update(configuration=DEFAULTS|{'sides':'DUPLEX'},revision=2)\n"
+            "print(json.dumps({'print_run':str(run.pk),'reading':str(old.pk),'mixed':data['mixed']}))",
+            json.loads(output),
+        )
+    )
+    installation.worker()
+    installation.code(
+        "from apps.exports.models import GenerationRun\n"
+        "from apps.exports.generation import verified_complete\n"
+        "from core.pdf.template_settings import DEFAULTS\n"
+        "run=GenerationRun.objects.get(pk=data['print_run']); assert verified_complete(run),run.job.error_code\n"
+        "assert str(run.snapshot.source_snapshot_id)==data['reading']\n"
+        "artifact=run.artifacts.get(); plan=artifact.manifest['print_plan']\n"
+        "assert plan['template']==DEFAULTS and run.snapshot.payload['print_template']['revision']==1\n"
+        "assert [slot['page'] for side in plan['sheets'] for slot in side['slots'] if slot['page']]"
+        "==list(range(1,3+int(data['mixed'])))\n",
+        printing,
+    )
     assert (hashlib.sha256(raw.read_bytes()).hexdigest(), raw.stat().st_mtime_ns) == original
