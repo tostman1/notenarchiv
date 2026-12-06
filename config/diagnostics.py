@@ -8,6 +8,8 @@ from logging.handlers import RotatingFileHandler
 from pathlib import Path
 from uuid import UUID
 
+from apps.archive.ocr_runtime import ERROR_CODES as OCR_ERRORS
+
 MAX_BYTES = 10 * 1024 * 1024
 BACKUPS = 5
 COMPONENTS = {"accounts", "archive", "catalog", "exports", "jobs", "members", "printing", "projects"}
@@ -60,6 +62,9 @@ class DiagnosticFormatter(logging.Formatter):
         duration = getattr(record, "duration_ms", None)
         if type(duration) is int and 0 <= duration <= 2**63 - 1:
             data["duration_ms"] = duration
+        code = getattr(record, "error_code", None)
+        if data["event"] == "job_failed" and isinstance(code, str) and code in OCR_ERRORS:
+            data["error_code"] = code
         if record.exc_info:
             data["error"] = "exception"
         return json.dumps(data)

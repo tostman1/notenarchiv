@@ -1,4 +1,4 @@
-# Controlled preview update and rollback
+# Controlled update and rollback
 
 No automatic NAS update is configured. Use only an owner-approved prerelease
 and the immutable GHCR digest in its release evidence. Do not use floating
@@ -36,6 +36,32 @@ files do not update that image or authorize publishing a further release.
 6. Verify health, HTTPS login/logout, saved accounts, UI availability and the
    effective Debug/Deploy mode. Keep the verified backup until retention is agreed.
 
+## Source-based synthetic installations with a worker
+
+The published web-only preview uses the command names above. For an isolated
+worker-enabled stack, use the actual service names from
+`docker compose config --services`. The current Synology test distribution
+uses `notenarchiv-test-gateway`, `notenarchiv-test-web`,
+`notenarchiv-test-worker` and the one-shot tool `initialize`. Follow its
+[test installation guide](../deploy/synology-test/README.de.md) for private
+HTTPS and service preparation. The published test image is immutable.
+
+1. Stop the gateway, web and worker gracefully and verify that no maintenance
+   tools or external managed-tree writers are active. Reconcile any uncertain
+   file effects via the documented recovery before taking the restore point.
+2. Capture and verify the full [backup bundle](BACKUP.md) and its independent
+   RAW copy. Keep the trusted seal and old image digest together in the private
+   operator record. Include generated outputs required for exact recovery.
+3. Pull the approved exact image, run `initialize` once with the tools profile
+   while services remain stopped, then recreate the web, worker and gateway.
+4. Verify web and worker health, authentication, representative pinned historical
+   downloads, one newly completed synthetic worker job, and the expected
+   managed-root layout. Keep the original backup pending rollback acceptance.
+5. To rehearse rollback, stop the new services, preserve their changed roots
+   and restore the old bundle into separate roots. Start the matching old image
+   on the restored roots and repeat health, login and historical download checks.
+   Record any post-backup changes that the old installation will not contain.
+
 ## Rollback
 
 A previous image alone is not a rollback if migrations or data layout changed.
@@ -50,3 +76,8 @@ This first preview has no prior production image and no file-publication
 workflow. CI proves persistence, migration initialization and isolated restoration;
 it does not claim the full two-version/archive-layout WP-49 rehearsal. Repeat
 the controlled rehearsal when a second release with schema changes exists.
+
+The source rehearsal in [PROGRESS.md](PROGRESS.md) exercised the earlier and
+later integrated schema and archive layouts in separate synthetic WSL roots.
+The release rehearsal still requires the approved exact images and the actual
+isolated container and operator setup.

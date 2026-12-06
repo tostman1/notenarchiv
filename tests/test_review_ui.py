@@ -72,7 +72,10 @@ def test_get_and_preview_never_count_as_inspection(review_ui):
     assert not m.ArchiveFile.objects.usable().exists()
 
 
-def test_authenticated_explicit_ocr_launch_is_not_inspection(review_ui):
+def test_authenticated_explicit_ocr_launch_is_not_inspection(review_ui, monkeypatch):
+    from apps.archive import ocr_runtime
+
+    monkeypatch.setattr(ocr_runtime, "problem", lambda: None)
     client, file, *_ = review_ui
     url = reverse("archive_review_detail", args=[file.pk])
     assert "Alle Seiten lokal mit OCR analysieren" in client.get(url).content.decode()

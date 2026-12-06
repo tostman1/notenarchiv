@@ -15,13 +15,14 @@ from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_http_methods
 
 from apps.archive import models as m
+from apps.archive import ocr_runtime
 from apps.archive import review_forms as forms
 from apps.archive import review_services as services
 from apps.archive.duplicate_observations import exact_source_matches
 from apps.archive.index_presentation import CANDIDATES, REVIEW, review_files
 from apps.archive.review_presentation import EVENTS, REASONS
 from apps.jobs.models import Job
-from apps.jobs.presentation import describe
+from apps.jobs.presentation import ERRORS, describe
 
 FORMS = {
     "save": forms.CorrectionForm,
@@ -324,6 +325,9 @@ def detail(request, file_id):
                         "box": [values[name] / 100 for name in ("left", "top", "right", "bottom")],
                     }
                 job = request_ocr(file.pk, selection=selection)
+            except ocr_runtime.Unavailable as failure:
+                messages.error(request, ERRORS[failure.code])
+                return redirect("archive_review_detail", file_id=file.pk)
             except (ValidationError, DatabaseError, ValueError, Http404):
                 messages.error(
                     request, _("OCR-Auftrag nicht möglich. Dateistatus prüfen und bewusst erneut versuchen.")
@@ -727,6 +731,7 @@ def detail(request, file_id):
             "region_hints": region_hints,
             "region_application_choices": region_application_choices,
             "ocr_selection": forms.OcrSelectionForm(),
+            "ocr_notice": ERRORS.get(ocr_runtime.problem()),
             "region_split": forms.RegionSplitForm(),
             "region_merge": forms.RegionMergeForm(
                 initial={"expected_file_revision": file.revision, "source_version_id": file.source_version_id},

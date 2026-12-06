@@ -17,7 +17,10 @@ async function check(origin, mode, folder) {
         await page.getByLabel("Benutzername").fill("index-browser");
         await page.getByLabel("Passwort").fill("Synthetic-index-135");
         await page.getByRole("button", { name: "Anmelden" }).click();
-        if (mode === "queue") {
+        if (mode === "queue-ocr" || mode === "queue-without-ocr") {
+            const ocr = page.locator('input[name="request_ocr"]');
+            assert.equal(await ocr.isEnabled(), mode === "queue-ocr");
+            assert.equal(await ocr.isChecked(), mode === "queue-ocr");
             await page.getByLabel("Auswahl indizieren", { exact: false }).check();
             await page.getByRole("button", { name: "Indizieren", exact: true }).click();
             await page.getByText("Wartend", { exact: true }).waitFor();

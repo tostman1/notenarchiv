@@ -10,6 +10,7 @@ from django.db import transaction
 from django.db.models import Exists, F, Q
 from django.db.models.functions import Now
 
+from apps.archive.ocr_runtime import ERROR_CODES as OCR_ERRORS
 from apps.jobs.models import AttemptRecord, Job, OperationIntent, WorkerLease
 
 LEASE_SECONDS = 30
@@ -198,6 +199,8 @@ def finish(attempt, *, status=Job.Status.SUCCEEDED, error_code="", using="defaul
         "RECOVERY_UNSAFE",
         "PROCESS_CLEANUP_UNCERTAIN",
     }
+    if attempt.kind == Job.Kind.OCR and status == Job.Status.FAILED:
+        allowed_errors.update(OCR_ERRORS)
     if status not in {Job.Status.SUCCEEDED, Job.Status.FAILED, Job.Status.REVIEW_REQUIRED, Job.Status.CANCELLED}:
         raise ValueError("Unsupported completion transition")
     if (status == Job.Status.SUCCEEDED and error_code) or (

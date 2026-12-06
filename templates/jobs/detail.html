@@ -9,6 +9,7 @@
 <p id="job-status" role="status">{{ job.status_label }}</p>
 <progress value="{{ job.progress }}" max="100" aria-label="{% translate 'Fortschritt' %}">{{ job.progress }} %</progress> {{ job.progress }} %
 {% if job.error_message %}<p role="alert">{{ job.error_message }}</p>{% endif %}
+{% if ocr_notice %}<p>{% if job.kind == "INDEX_SCAN" %}{% translate "Texterkennung konnte nach der Indizierung nicht eingeplant werden." %}{% else %}{% translate "Aktuelle OCR-Voraussetzungen" %}{% endif %} · {{ ocr_notice }}</p>{% endif %}
 <p>{% translate "Versuch" %}: {{ job.attempt }}</p>
 {% if job.status == "SUCCEEDED" and job.enhancement_request.enhancementresult %}
 <p><a href="{% url 'archive_review_detail' job.enhancement_request.enhancementresult.derivative_id %}">{% translate "Neue Bearbeitung visuell prüfen" %}</a></p>

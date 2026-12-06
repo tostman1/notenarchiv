@@ -16,7 +16,7 @@
 <form method="post" action="{% url 'archive_ocr_batch' %}">{% csrf_token %}
 <input type="hidden" name="archive" value="on">
 <label><input type="checkbox" name="explicit" required> {% translate "Ich möchte den gesamten verfügbaren Archivbestand ausdrücklich lokal mit OCR analysieren (höchstens 100 Versionen, keine Freigabe)." %}</label>
-<button type="submit">{% translate "Gesamtes Archiv lokal mit OCR analysieren" %}</button>
+<button type="submit" {% if ocr_notice %}disabled{% endif %}>{% translate "Gesamtes Archiv lokal mit OCR analysieren" %}</button>
 </form>
 <h2>{% translate "Quellordner" %}</h2>
 <div class="log-table"><table><thead><tr><th>{% translate "Ordner" %}</th><th>{% translate "Inventarstatus" %}</th><th>{% translate "Dateien / indiziert / Fehler" %}</th><th>{% translate "Zu prüfen" %}</th></tr></thead>

@@ -11,6 +11,11 @@ from apps.archive.services import ArchiveConflict
 from apps.jobs.models import Job
 
 
+@pytest.fixture(autouse=True)
+def supported_ocr_runtime(monkeypatch):
+    monkeypatch.setattr(ocr_services.ocr_runtime, "problem", lambda: None)
+
+
 @pytest.mark.django_db
 def test_explicit_index_ocr_selection_is_durable_and_cannot_change_live_job():
     job = indexing.queue_index("selected", request_ocr=True)
@@ -42,7 +47,8 @@ def test_index_form_requires_explicit_ocr_value_and_cli_exposes_option():
     assert result.value.code == 0
 
 
-def test_ocr_and_entry_checkpoint_roll_back_together_and_restart_is_idempotent(archive, monkeypatch):
+@pytest.mark.parametrize("runtime_disappears", [False, True])
+def test_ocr_and_entry_checkpoint_roll_back_and_restart_is_idempotent(archive, monkeypatch, runtime_disappears):
     _, version, file, _ = archive
     job = indexing.queue_index(request_ocr=True)
     scan = job.index_scan
@@ -78,10 +84,14 @@ def test_ocr_and_entry_checkpoint_roll_back_together_and_restart_is_idempotent(a
     assert not Job.objects.filter(kind="OCR").exists()
     entry.refresh_from_db()
     assert entry.state == "PENDING"
+    if runtime_disappears:
+        monkeypatch.setattr(ocr_services.ocr_runtime, "problem", lambda: "OCR_EXECUTABLE_MISSING")
     context.commit_metadata = lambda apply: apply()
     indexing._finish_entry(context, entry)
     indexing._finish_entry(context, entry)
-    assert Job.objects.filter(kind="OCR").count() == 1
+    assert Job.objects.filter(kind="OCR").count() == (0 if runtime_disappears else 1)
+    scan.refresh_from_db()
+    assert scan.error_code == ("OCR_EXECUTABLE_MISSING" if runtime_disappears else "")
     entry.refresh_from_db()
     assert entry.state == "COPIED"
     file.refresh_from_db()
