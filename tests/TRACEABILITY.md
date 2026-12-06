@@ -7,6 +7,7 @@ fallback, pale and colored mark preservation, independent background stages,
 padded crop and physical normalization. `test_enhancement_workflow.py` verifies
 authenticated read-only comparison and reusable profiles, plus real POSIX
 derivative publication and separate visual approval with unchanged RAW/CLEAN.
+The derivative test covers ordinary publication and recovery after the file link.
 `test_marchbook_print.py` exercises both actual-size formats, complete native
 A3 content, duplex parity, immutable project controls and exact historical
 sheet selection including shared-face acknowledgement.

@@ -38,7 +38,8 @@ def test_comparison_and_profile_reuse_never_change_archive(edition_inputs, clien
 
 
 @pytest.mark.skipif(os.name != "posix", reason="Managed PROCESSED publication requires POSIX")
-def test_worker_derivative_stays_pending_until_exact_visual_review(installation):
+@pytest.mark.parametrize("interrupt", [False, True], ids=["normal", "recovered-after-link"])
+def test_worker_derivative_stays_pending_until_exact_visual_review(installation, interrupt):
     identities = installation.action("setup")
     installation.worker()
     raw = installation.root / "raw" / "correct.pdf"
@@ -56,7 +57,11 @@ def test_worker_derivative_stays_pending_until_exact_visual_review(installation)
             identities,
         )
     )
-    installation.worker()
+    if interrupt:
+        installation.action("crash-after-link", expected=23)
+        installation.recover({"job": request["scan"]})
+    else:
+        installation.worker()
     result = json.loads(
         installation.code(
             "from django.contrib.auth import get_user_model\n"
