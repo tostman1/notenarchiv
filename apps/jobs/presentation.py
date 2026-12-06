@@ -36,6 +36,9 @@ ERRORS = {
         "OCR ist nicht verfügbar. Mindestens eine konfigurierte OCR-Sprache fehlt oder ist nicht lesbar."
     ),
     "OCR_RUNTIME_UNAVAILABLE": _("Die geprüfte OCR-Laufzeit ist unvollständig. Lassen Sie die Installation prüfen."),
+    "OCR_PROFILE_INVALID": _(
+        "Die OCR-Einstellungen sind ungültig. Lassen Sie Sprache, Auflösung und Zeitlimit prüfen."
+    ),
     "OCR_INPUT_UNAVAILABLE": _(
         "Die verifizierte PDF-Originalversion ist nicht verfügbar. Prüfen Sie die Archivdatei und ihre Integrität."
     ),

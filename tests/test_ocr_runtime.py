@@ -33,6 +33,9 @@ def test_packaged_prerequisites_are_distinguished(monkeypatch, tmp_path, setting
     assert ocr_runtime.problem() == "OCR_RUNTIME_UNAVAILABLE"
     manifest.touch()
     assert ocr_runtime.problem() is None
+    settings.OCR_LANGUAGES = "../outside"
+    monkeypatch.setattr(ocr_runtime, "_readable", lambda *args: pytest.fail("Invalid profile must not probe paths"))
+    assert ocr_runtime.problem() == "OCR_PROFILE_INVALID"
 
 
 def test_unavailable_runtime_preserves_indexing_and_blocks_ocr(preview, client, monkeypatch):  # noqa: F811

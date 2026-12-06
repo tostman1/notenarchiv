@@ -42,10 +42,15 @@ margins, duplex and mixed-format order, actual-size custom marchbook media and
 job-status behavior. WP-45/46 and updated-edition insertion from WP-39 remain
 outstanding. Printer-independent PDF generation and operational work can proceed.
 
-Local focused verification passed 42 Windows regressions, 30 Chrome scenarios
-with four platform skips, and nine Linux checks for the final OCR failure and
-backup paths. Ruff, Django checks, migration drift and requirements traceability
-passed. The two-source rollback rehearsal is separate from those suites.
+The combined Windows run reported 2,275 passing tests, 165 platform skips and
+one positive OCR enqueue test that implicitly assumed a packaged runtime. The
+test now supplies that prerequisite explicitly. The final focused Windows
+verification passed 100 tests with one platform skip. The combined Chrome
+run passed 30 scenarios with four platform skips, with two affected browser
+scenarios also passing a focused rerun. Two focused Linux runs passed nine
+checks each and covered the corrected OCR paths and authenticated restored
+export download. Ruff, Django checks, migration drift and requirements
+traceability passed. The two-source rollback rehearsal is separate.
 
 ## WP-40a–c, WP-41 and WP-42 — Scan enhancement and marchbooks
 

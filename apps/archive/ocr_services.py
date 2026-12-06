@@ -15,7 +15,7 @@ from apps.jobs.models import Job
 from apps.jobs.services import queue
 from apps.jobs.services.lifecycle import ReviewRequired
 from core import files
-from core.ocr import Engine, OcrError, Profile
+from core.ocr import Engine, OcrError
 from core.page_geometry import DisplayTransform, PageGeometry
 from core.pdf.recovery import prune
 from core.pdf.types import SourcePageGeometry
@@ -97,9 +97,7 @@ def run(context):
             root,
             ocr_runtime.EXECUTABLE,
             ocr_runtime.LANGUAGE_DATA,
-            profile=Profile(
-                languages=settings.OCR_LANGUAGES, dpi=settings.OCR_DPI, timeout=settings.OCR_TIMEOUT_SECONDS
-            ),
+            profile=ocr_runtime.configured_profile(),
             checkpoint=context.check_cancelled,
             runtime_manifest=ocr_runtime.MANIFEST,
         )
