@@ -90,7 +90,7 @@ def test_explicit_review_and_canonical_publication_in_browser(settings, tmp_path
     script = str(Path(__file__).with_name("review.cjs"))
     # Synthetic test fixture only: expose the cause hidden by protected preview
     # responses without changing application logging or error handling.
-    from apps.archive import preview_services
+    from apps.archive import ocr_runtime, preview_services
 
     preview_failures = []
 
@@ -107,6 +107,11 @@ def test_explicit_review_and_canonical_publication_in_browser(settings, tmp_path
     for name in ("preview_file", "preview_bytes", "ocr_excerpt", "region_excerpt", "region_sequence"):
         monkeypatch.setattr(preview_services, name, record_preview_failure(name, getattr(preview_services, name)))
 
+    monkeypatch.setattr(ocr_runtime, "problem", lambda: "OCR_EXECUTABLE_MISSING")
+    subprocess.run(["node", script, "ocr-unavailable", *arguments], check=True, timeout=90)
+    assert not Job.objects.filter(kind="OCR").exists()
+    # This browser case verifies enqueue; the supported container smoke test runs the real engine.
+    monkeypatch.setattr(ocr_runtime, "problem", lambda: None)
     subprocess.run(["node", script, "selection", *arguments], check=True, timeout=90)
     job = Job.objects.get(kind="OCR")
     assert job.payload["selection"] == {"page": 1, "box": [0.1, 0.2, 0.8, 0.9]}

@@ -8,6 +8,7 @@ from django.test import Client
 from django.urls import reverse
 
 from apps.archive import models as m
+from apps.archive import ocr_runtime
 from apps.archive.index_presentation import json_published
 from apps.archive.indexing import queue_index
 from apps.archive.status import _content
@@ -49,7 +50,8 @@ def test_selected_and_all_actions_reuse_backend_and_validate_paths(index_client)
     assert m.IndexScan.objects.filter(selected_path="").count() == 1
 
 
-def test_overview_review_counts_pagination_and_escaped_source_names(index_client, archive):
+def test_overview_review_counts_pagination_and_escaped_source_names(index_client, archive, monkeypatch):
+    monkeypatch.setattr(ocr_runtime, "problem", lambda: None)
     folder, _version, _file, _data = archive
     for number in range(26):
         m.SourceFolder.objects.create(relative_path=f"Synthetic-{number}")

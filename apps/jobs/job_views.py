@@ -10,7 +10,7 @@ from django.views.decorators.http import require_GET, require_POST
 
 from apps.jobs.forms import JobFilters
 from apps.jobs.models import Job
-from apps.jobs.presentation import describe
+from apps.jobs.presentation import ERRORS, describe
 from apps.jobs.services.lifecycle import request_cancel
 from apps.jobs.services.queue import worker_is_healthy
 
@@ -51,6 +51,14 @@ def job_detail(request, job_id):
     for entry in history:
         describe(entry)
     integrity = None
+    ocr_notice = None
+    if job.kind == Job.Kind.OCR and job.error_code == "HANDLER_FAILED":
+        from apps.archive.ocr_runtime import problem
+
+        ocr_notice = ERRORS.get(problem())
+    elif job.kind == Job.Kind.INDEX_SCAN and (scan := getattr(job, "index_scan", None)):
+        if scan.error_code.startswith("OCR_"):
+            ocr_notice = ERRORS.get(scan.error_code)
     if job.kind == Job.Kind.INTEGRITY_CHECK:
         from collections import Counter
 
@@ -72,6 +80,7 @@ def job_detail(request, job_id):
             "history": history,
             "worker_available": worker_is_healthy(),
             "integrity": integrity,
+            "ocr_notice": ocr_notice,
         },
     )
 

@@ -8,7 +8,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from config.diagnostics import BACKUPS, MAX_BYTES, DebugFileHandler
+from config.diagnostics import BACKUPS, MAX_BYTES, DebugFileHandler, DiagnosticFormatter
 
 PROBE = """
 import logging, logging.config, sys
@@ -67,6 +67,15 @@ class DiagnosticsTests(unittest.TestCase):
         self.probe()
         self.assertTrue(path.read_text().startswith(initial))
         self.assertEqual(len(path.read_text().splitlines()), 4)
+
+    def test_only_allowlisted_ocr_failure_codes_are_logged(self):
+        record = logging.LogRecord("apps.jobs.worker", logging.INFO, "synthetic", 1, "raw", (), None)
+        formatter = DiagnosticFormatter("worker")
+        record.event = "job_failed"
+        record.error_code = "OCR_EXECUTABLE_MISSING"
+        self.assertEqual(json.loads(formatter.format(record))["error_code"], record.error_code)
+        record.error_code = "synthetic untrusted text"
+        self.assertNotIn("error_code", json.loads(formatter.format(record)))
 
     def test_concurrent_writer_rejected_and_worker_independent(self):
         handler = DebugFileHandler(self.directory, "web")

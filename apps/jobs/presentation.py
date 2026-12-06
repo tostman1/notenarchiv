@@ -25,6 +25,30 @@ ERRORS = {
     ),
     "HANDLER_FAILED": _("Die Verarbeitung ist fehlgeschlagen."),
     "HANDLER_UNAVAILABLE": _("Diese Verarbeitung ist noch nicht verfügbar."),
+    "OCR_PLATFORM_UNSUPPORTED": _(
+        "OCR ist in dieser Laufzeit nicht verfügbar. Verwenden Sie die unterstützte Container-Laufzeit mit OCR."
+    ),
+    "OCR_EXECUTABLE_MISSING": _(
+        "OCR ist nicht verfügbar, weil Tesseract fehlt oder nicht ausführbar ist. "
+        "Verwenden Sie die unterstützte Container-Laufzeit mit OCR."
+    ),
+    "OCR_LANGUAGE_DATA_MISSING": _(
+        "OCR ist nicht verfügbar. Mindestens eine konfigurierte OCR-Sprache fehlt oder ist nicht lesbar."
+    ),
+    "OCR_RUNTIME_UNAVAILABLE": _("Die geprüfte OCR-Laufzeit ist unvollständig. Lassen Sie die Installation prüfen."),
+    "OCR_INPUT_UNAVAILABLE": _(
+        "Die verifizierte PDF-Originalversion ist nicht verfügbar. Prüfen Sie die Archivdatei und ihre Integrität."
+    ),
+    "OCR_SCRATCH_UNAVAILABLE": _(
+        "Das Arbeitsverzeichnis für die Texterkennung ist nicht verfügbar. Lassen Sie die Installation prüfen."
+    ),
+    "OCR_TIMEOUT": _(
+        "Die OCR-Verarbeitung hat das Zeitlimit erreicht. Wählen Sie eine einzelne Seite oder einen kleineren Bereich."
+    ),
+    "OCR_PROCESSING_FAILED": _(
+        "Die OCR-Verarbeitung konnte die Seite oder den Bereich nicht analysieren. "
+        "Prüfen Sie die Seite in der PDF-Vorschau."
+    ),
     "PAYLOAD_INVALID": _("Die gespeicherten Auftragsdaten sind ungültig."),
     "PRINT_ACCEPTANCE_UNKNOWN": _(
         "Die Druckannahme ist unklar. Prüfen Sie den Drucker. Es erfolgt keine automatische Wiederholung."

@@ -13,13 +13,25 @@ from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_GET, require_POST
 
 from apps.archive import models as m
+from apps.archive import ocr_runtime
 from apps.archive.batch_review import selection
 from apps.archive.index_forms import IndexSelection
 from apps.archive.index_presentation import CANDIDATES, ERRORS, REVIEW, STATES, json_published, review_files
 from apps.archive.indexing import queue_index
 from apps.archive.integrity_services import request as request_integrity
+from apps.jobs.presentation import ERRORS as JOB_ERRORS
 from apps.jobs.presentation import describe
 from apps.jobs.services.queue import worker_is_healthy
+
+
+def _index_form(*, initial=None):
+    form = IndexSelection(initial=initial)
+    if code := ocr_runtime.problem():
+        field = form.fields["request_ocr"]
+        field.initial = False
+        field.widget.attrs["disabled"] = True
+        field.help_text = JOB_ERRORS[code]
+    return form
 
 
 @never_cache
@@ -39,14 +51,19 @@ def overview(request):
     scans = list(m.IndexScan.objects.select_related("job").order_by("-created_at")[:10])
     for scan in scans:
         describe(scan.job)
-        scan.error_message = ERRORS.get(scan.error_code, _("Auftrag prüfen.")) if scan.error_code else ""
+        scan.error_message = (
+            (ERRORS.get(scan.error_code) or JOB_ERRORS.get(scan.error_code, _("Auftrag prüfen.")))
+            if scan.error_code
+            else ""
+        )
     return render(
         request,
         "archive/index.html",
         {
             "page": page,
             "scans": scans,
-            "form": IndexSelection(),
+            "form": _index_form(),
+            "ocr_notice": JOB_ERRORS.get(ocr_runtime.problem()),
             "pending_count": review_files().count(),
             "worker_available": worker_is_healthy(),
         },
@@ -68,6 +85,8 @@ def start(request):
                 job = request_integrity(form.cleaned_data["folder"])
             else:
                 job = queue_index(form.cleaned_data["folder"], request_ocr=form.cleaned_data["request_ocr"])
+        except ocr_runtime.Unavailable as failure:
+            form.add_error("request_ocr", JOB_ERRORS[failure.code])
         except (ValueError, ValidationError):
             form.add_error(None, _("Die Auswahl überschneidet sich mit einem laufenden oder ungeklärten Auftrag."))
         else:
@@ -103,7 +122,8 @@ def folder_detail(request, folder_id):
             "marker_verified": json_published(record),
             "worker_available": worker_is_healthy(),
             "pending_count": review_files().filter(source_version__source_file__folder=folder).count(),
-            "form": IndexSelection(initial={"folder": folder.relative_path}),
+            "form": _index_form(initial={"folder": folder.relative_path}),
+            "ocr_notice": JOB_ERRORS.get(ocr_runtime.problem()),
         },
     )
 
@@ -131,4 +151,12 @@ def review_queue(request):
         file.batch_token = selection(file, request.user)
     query = request.GET.copy()
     query.pop("page", None)
-    return render(request, "archive/review_queue.html", {"page": page, "filters": query.urlencode()})
+    return render(
+        request,
+        "archive/review_queue.html",
+        {
+            "page": page,
+            "filters": query.urlencode(),
+            "ocr_notice": JOB_ERRORS.get(ocr_runtime.problem()),
+        },
+    )

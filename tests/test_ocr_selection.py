@@ -59,6 +59,7 @@ def test_payload_rejects_invalid_selections(selection):
 
 
 def test_selected_requests_are_distinct_and_idempotent(archive, monkeypatch):
+    monkeypatch.setattr(services.ocr_runtime, "problem", lambda: None)
     _, _, file, _ = archive
     monkeypatch.setattr(services, "preview_file", lambda *a, **k: file)
     whole = services.request(file.pk)
@@ -166,11 +167,12 @@ def test_incomplete_legacy_evidence_fails_closed(preview, client):  # noqa: F811
     assert client.get(url).status_code == 404
 
 
-def test_selected_launch_requires_authentication_and_csrf_and_never_inspects(preview, client):  # noqa: F811
+def test_selected_launch_requires_authentication_and_csrf_and_never_inspects(preview, client, monkeypatch):  # noqa: F811
     from django.test import Client
 
     from apps.jobs.models import Job
 
+    monkeypatch.setattr(services.ocr_runtime, "problem", lambda: None)
     file, data, target = preview
     url = reverse("archive_review_detail", kwargs={"file_id": file.pk})
     payload = {"action": "ocr_selection", "page": "1", "left": "5", "top": "10", "right": "75", "bottom": "90"}

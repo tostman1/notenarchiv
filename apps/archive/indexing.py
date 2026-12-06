@@ -14,8 +14,8 @@ from django.db.models import Exists, F, OuterRef
 from django.utils import timezone
 
 from apps.archive import models as m
+from apps.archive import ocr_runtime, recognition
 from apps.archive import publication as p
-from apps.archive import recognition
 from apps.archive import services as s
 from apps.jobs.models import Job
 from apps.jobs.services import lifecycle, queue
@@ -40,6 +40,8 @@ def queue_index(selected_path="", *, request_ocr=False, using="default"):
     path = relative_path(selected_path, allow_root=True)
     if type(request_ocr) is not bool:
         raise ValueError("Invalid index OCR selection")
+    if request_ocr:
+        ocr_runtime.require()
     with transaction.atomic(using=using):
         # Write first serializes overlapping selection checks on SQLite.
         m.SourceFolder.objects.using(using).get_or_create(relative_path="")
@@ -168,7 +170,10 @@ def _finish_entry(context, entry):
             file = m.ArchiveFile.objects.using(context.using).get(
                 source_version_id=entry.source_version_id, kind="BASE"
             )
-            request(file.pk, using=context.using)
+            try:
+                request(file.pk, using=context.using)
+            except ocr_runtime.Unavailable as failure:
+                m.IndexScan.objects.using(context.using).filter(pk=entry.scan_id).update(error_code=failure.code)
         m.IndexEntry.objects.using(context.using).filter(pk=entry.pk).update(state="COPIED")
 
     context.commit_metadata(finish)
