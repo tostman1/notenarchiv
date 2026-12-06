@@ -57,6 +57,7 @@ urlpatterns = [
     path("archive/preview/", include("apps.archive.preview_urls")),
     path("healthz", healthz, name="healthz"),
     path("", account_views.home_view, name="home"),
+    path("settings/", account_views.workspace_settings, name="workspace_settings"),
     path("login/", account_views.login_view, name="login"),
     path("logout/", account_views.logout_view, name="logout"),
     path("jobs/", job_management.job_list, name="job_list"),

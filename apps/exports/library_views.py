@@ -75,6 +75,7 @@ def library(request):
         artifact.classification = library_services.classify(artifact, cache=cache)
     query = request.GET.copy()
     query.pop("page", None)
+    query.pop("run_page", None)
     from apps.projects.models import Project, ProjectParticipant
 
     projects = Project.objects.order_by("name")[:501]
@@ -90,6 +91,7 @@ def library(request):
             "page": page,
             "runs": run_page,
             "filters": query.urlencode(),
+            "show_runs": "run_page" in request.GET,
             "values": values,
             "projects": projects,
             "participants": participants,

@@ -8,6 +8,15 @@ async function run(origin,project,file){
   await page.getByLabel('Benutzername').fill('synthetic-editions');await page.getByLabel('Passwort').fill('Synthetic-library-135');
   await Promise.all([page.waitForNavigation({waitUntil:'load'}),page.getByRole('button',{name:'Anmelden'}).click()]);
   assert.equal(await page.locator('[data-artifact]').count(),2);assert.match(await page.locator('body').innerText(),/Historisch exakt reproduzierbar/);
+  await page.getByLabel('Ausgabeart').selectOption('READING');
+  await page.getByRole('button',{name:'Filtern',exact:true}).click();
+  assert.equal(new URL(page.url()).searchParams.get('project'),project);
+  assert.equal(new URL(page.url()).searchParams.get('variant'),'READING');
+  await page.getByLabel('Projekt filtern').selectOption('');
+  await page.getByRole('button',{name:'Projekt anzeigen',exact:true}).click();
+  assert.equal(new URL(page.url()).searchParams.get('variant'),'READING');
+  await page.goto(`${origin}/exports/?project=${project}&run_page=1`);
+  await page.getByRole('link',{name:'Auftrag und Ergebnisse'}).first().waitFor();
   for(const input of await page.locator('input[name="artifacts"]').all())await input.check();
   const [zip]=await Promise.all([page.waitForEvent('download'),page.getByRole('button',{name:'Gewählte vollständige PDFs als ZIP herunterladen'}).click()]);
   assert.equal(await zip.failure(),null);assert.equal(zip.suggestedFilename(),'Notenausgaben.zip');

@@ -17,7 +17,7 @@ from contextlib import closing
 from pathlib import Path
 from uuid import uuid4
 
-from scripts.container_smoke import PASSWORD, authentication, request
+from scripts.container_smoke import PASSWORD, authentication, request, verify_workspace
 
 REPOSITORY = Path(__file__).resolve().parent.parent
 
@@ -220,7 +220,11 @@ def smoke(parent, uid, gid, candidate=None):
                 assert len(networks) == 1 and networks[0]["Internal"]
                 assert not info["HostConfig"]["PortBindings"]
                 assert info["State"]["Health"]["Status"] == "healthy"
-        cookies = authentication(8085)
+        cookies, dashboard = authentication(8085)
+        if candidate:
+            verify_workspace(8085, cookies, dashboard, test_distribution=False)
+        else:
+            assert "Noch nicht verfügbar".encode() in dashboard and b"synthetische Testdaten" in dashboard
         raw_boundaries(root, command, uid, gid)
         execute(helper)  # A live installation is preserved; only new paths/key would be created.
         assert hashlib.sha256(secret.read_bytes()).hexdigest() == secret_hash

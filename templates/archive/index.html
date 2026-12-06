@@ -8,7 +8,7 @@
 <p><a href="{% url 'archive_review_queue' %}">{% translate "Prüfwarteschlange" %}</a>: {{ pending_count }} {% translate "Versionen ohne abgeschlossene Freigabe" %}</p>
 {% include "archive/_index_form.html" %}
 <p class="hint">{% translate "Erste Indizierung: gesamten RAW-Bestand wählen oder einen neuen RAW-relativen Unterordner angeben. Bereits erfasste Ordner stehen unten." %}</p>
-<form method="post" action="{% url 'archive_index_start' %}">{% csrf_token %}<input type="hidden" name="folder" value=""><input type="hidden" name="action" value="integrity"><button type="submit">{% translate "Alle veröffentlichten Dateien vollständig hashprüfen" %}</button></form>
+<form id="archive-integrity" method="post" action="{% url 'archive_index_start' %}">{% csrf_token %}<input type="hidden" name="folder" value=""><input type="hidden" name="action" value="integrity"><button type="submit">{% translate "Alle veröffentlichten Dateien vollständig hashprüfen" %}</button></form>
 <p>{% translate "Die Integritätsprüfung liest CLEAN und PROCESSED vollständig, verändert aber keine Dateien oder Freigaben. Ergebnisse erscheinen beim Auftrag." %}</p>
 <h2>{% translate "OCR unabhängig starten" %}</h2>
 <p>{% translate "Alle verfügbaren unveränderten CLEAN-Versionen im Archiv lokal analysieren, auch bereits bestätigte Versionen. OCR verändert weder Dateien noch musikalische Zuordnungen, Sichtprüfungen oder Freigaben und startet keine Indizierung." %}</p>

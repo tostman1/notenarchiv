@@ -2,6 +2,7 @@
 
 from django.conf import settings
 from django.db.models import Q
+from django.http import Http404
 from django.utils.translation import gettext_lazy as _
 
 from apps.archive import models as m
@@ -46,6 +47,30 @@ def review_files():
         Q(kind="BASE") | Q(enhancement_result__isnull=False, publication_state="AVAILABLE"),
         review_state__in=["PENDING", "REJECTED", "APPROVAL_REQUESTED"],
     )
+
+
+def review_scope(params):
+    from uuid import UUID
+
+    files = review_files().order_by("created_at", "pk")
+    state = {}
+    if folder := params.get("folder"):
+        try:
+            folder_id = UUID(folder)
+        except ValueError:
+            raise Http404 from None
+        if not m.SourceFolder.objects.filter(pk=folder_id).exists():
+            raise Http404
+        state["folder"] = str(folder_id)
+        files = files.filter(source_version__source_file__folder_id=folder_id)
+    if (recognition := params.get("recognition")) in ("uncertain", "proposed"):
+        state["recognition"] = recognition
+        files = (
+            files.filter(candidate_state__in=["UNKNOWN", "CONFLICT"])
+            if recognition == "uncertain"
+            else files.filter(candidate_state="PROPOSED")
+        )
+    return files, state
 
 
 def json_published(record):

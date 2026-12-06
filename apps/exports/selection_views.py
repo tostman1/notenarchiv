@@ -68,7 +68,13 @@ def historical(request, snapshot_id):
             report = historical_report(
                 snapshot.pk, selection.cleaned_data["participants"], selection.cleaned_data["positions"]
             )
-            context.update(report=report, token=selection_token(report, request.user))
+            people = dict(selection.fields["participants"].choices)
+            positions = dict(selection.fields["positions"].choices)
+            acknowledgements = []
+            for key in report.missing:
+                position, person = key.split(":")
+                acknowledgements.append((key, positions[position], people[person]))
+            context.update(report=report, token=selection_token(report, request.user), missing=acknowledgements)
             if request.POST.get("action") == "authorize":
                 run = authorize_selection(
                     report, request.POST.get("token", ""), request.POST.getlist("acknowledgements"), request.user

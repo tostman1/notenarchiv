@@ -7,19 +7,23 @@ per (username, client IP) pair before any password check is performed.
 
 from __future__ import annotations
 
-from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth import login, logout
 from django.contrib.auth.decorators import login_required
+from django.db.models import Count, Q
 from django.http import HttpRequest, HttpResponse
 from django.shortcuts import redirect, render
 from django.urls import reverse
 from django.utils.http import url_has_allowed_host_and_scheme
 from django.utils.translation import gettext as _
-from django.views.decorators.http import require_POST
+from django.views.decorators.http import require_GET, require_POST
 
 from apps.accounts.forms import GermanAuthenticationForm
 from apps.accounts.services import login_throttled, record_login_failure, record_login_success
+from apps.archive.index_presentation import review_files
+from apps.jobs.models import Job
+from apps.jobs.presentation import describe
+from apps.projects.models import Project
 
 
 def login_view(request: HttpRequest) -> HttpResponse:
@@ -64,6 +68,28 @@ def logout_view(request: HttpRequest) -> HttpResponse:
 
 
 @login_required
+@require_GET
 def home_view(request: HttpRequest) -> HttpResponse:
-    """Business root (UI-02 Übersicht placeholder; real dashboard later)."""
-    return render(request, "home.html", {"diagnostics_enabled": settings.DEBUG_MODE})
+    review = review_files().aggregate(
+        open=Count("pk"),
+        uncertain=Count("pk", filter=Q(candidate_state__in=["UNKNOWN", "CONFLICT"])),
+    )
+    active_jobs = Job.objects.filter(status__in=[Job.Status.RUNNING, Job.Status.QUEUED])
+    return render(
+        request,
+        "home.html",
+        {
+            "review": review,
+            "active_job": next(
+                (describe(job) for job in active_jobs.defer("payload").order_by("-status", "created_at")[:1]), None
+            ),
+            "failed_jobs": Job.objects.filter(status=Job.Status.FAILED).count(),
+            "recent_projects": Project.objects.filter(status="ACTIVE").order_by("-updated_at", "-pk")[:5],
+        },
+    )
+
+
+@login_required
+@require_GET
+def workspace_settings(request: HttpRequest) -> HttpResponse:
+    return render(request, "accounts/settings.html")

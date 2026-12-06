@@ -33,9 +33,15 @@ async function check(origin, id, template, tag) {
         await tagSelect.selectOption(tag);
         await page.waitForURL(url => url.searchParams.get('tag') === tag);
         await page.getByText('Filteranzeige einstellen', { exact: true }).click();
+        const genres = page.getByRole('checkbox', { name: 'Genres', exact: true });
+        assert.ok(await genres.isChecked());
         await page.getByRole('checkbox', { name: 'Schlagwörter', exact: true }).uncheck();
         await page.getByRole('button', { name: 'Filteranzeige speichern' }).click();
+        await page.getByText('Die Filteranzeige wurde gespeichert.').waitFor();
         assert.equal(await tagSelect.count(), 0);
+        await page.getByText('Filteranzeige einstellen', { exact: true }).click();
+        assert.ok(await genres.isChecked());
+        assert.ok(!(await page.getByRole('checkbox', { name: 'Schlagwörter', exact: true }).isChecked()));
         await page.getByRole('link', { name: /Filter entfernen.*Festmusik/ }).waitFor();
         await page.locator('#library-results tbody a').click();
         assert.match(await page.locator('main').innerText(), /02:30/);

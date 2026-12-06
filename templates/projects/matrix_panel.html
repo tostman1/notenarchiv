@@ -1,7 +1,6 @@
 {% load i18n %}<section id="matrix-panel" hx-history="false" hx-sync="this:drop" data-revision="{{ project.revision }}">
-<p>{% translate "Projekt-Revision" %} <span id="matrix-revision">{{ project.revision }}</span> · {{ project.get_status_display }}</p>
+<p>{{ project.get_status_display }} · {% translate "Projekt-Revision" %} <span id="matrix-revision">{{ project.revision }}</span></p>
 {% if edit_message %}<p role="{% if edit_error %}alert{% else %}status{% endif %}">{{ edit_message }}</p>{% endif %}
-<p>{% translate "Begrenzte Ansicht: höchstens 25 gemeinsame Positionen und 10 ausgewählte Personen je Seite. Weitere Positionen und Personen bleiben im Projekt erhalten." %}</p>
 <form method="get" hx-get="{% url 'project_matrix' project.pk %}" hx-push-url="true" hx-target="#matrix-panel" hx-swap="outerHTML" class="matrix-filters">{{ filter_form.as_p }}<button>{% translate "Matrix filtern" %}</button><a href="{% url 'project_matrix' project.pk %}">{% translate "Filter zurücksetzen" %}</a></form>
 <p>{% translate "Positionsseite" %} {{ row_page.number }} / {{ row_page.paginator.num_pages }} · {% translate "Personenseite" %} {{ column_page.number }} / {{ column_page.paginator.num_pages }}</p>
 {% if navigation.deviation %}<p>{% translate "Abweichungsfilter gilt für das aktuelle Positions- und Personenfenster. Nicht passende Zellen sind ausgeblendet, gemeinsame Nummern bleiben unverändert. Weitere Seiten ebenfalls prüfen." %}</p>{% endif %}
@@ -19,6 +18,8 @@
 {% if column_page.has_previous %}<a href="?rows={{ row_page.number }}&amp;people={{ column_page.previous_page_number }}{{ navigation_query }}">{% translate "Vorherige Personen" %}</a>{% endif %}
 {% if column_page.has_next %}<a href="?rows={{ row_page.number }}&amp;people={{ column_page.next_page_number }}{{ navigation_query }}">{% translate "Weitere Personen" %}</a>{% endif %}
 <form method="get" hx-get="{% url 'project_matrix' project.pk %}" hx-push-url="true" hx-target="#matrix-panel" hx-swap="outerHTML">{% include 'projects/matrix_navigation_fields.html' %}<label>{% translate "Positionsseite" %}<input name="rows" type="number" min="1" max="{{ row_page.paginator.num_pages }}" value="{{ row_page.number }}"></label><label>{% translate "Personenseite" %}<input name="people" type="number" min="1" max="{{ column_page.paginator.num_pages }}" value="{{ column_page.number }}"></label><button>{% translate "Seite öffnen" %}</button></form></nav>
+<details><summary>{% translate "Hinweise zur Matrix und Mehrfachänderung" %}</summary>
+<p>{% translate "Die Matrix zeigt höchstens 25 gemeinsame Positionen und 10 Personen je Seite. In der Vorprüfung bestätigen Sie fehlende Noten für die Ausgabe ausdrücklich." %}</p>
 <p>{% translate "Stimmen- und Ausgabenherkunft werden getrennt gezeigt. Feste manuelle Ausgaben bleiben bei Defaultänderungen erhalten. Jede Auswahl muss bestätigte Stimmung, Notation und Version benennen; Reserven sind nicht editierbar." %}</p>
 <p>{% translate "Mehrfachänderung: Zellen einer Person markieren, gemeinsames Stimmenziel im Kopf wählen und für jede markierte Position die konkrete Ausgabe auswählen. Erst dann gemeinsam speichern. Eine ungültige Auswahl verhindert die gesamte Änderung. Zurücksetzen entfernt nur persönliche Overrides; gespeicherter Default und vorhandene Rollenregeln gelten wieder. Bei fehlenden oder mehrdeutigen Noten bleibt der Status sichtbar." %}</p>
-</section>
+</details></section>

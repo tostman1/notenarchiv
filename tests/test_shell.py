@@ -11,9 +11,11 @@ def test_diagnostics_navigation(client, django_user_model, settings, enabled):
     settings.DEBUG_MODE = enabled
     client.force_login(django_user_model.objects.create_user("synthetic"))
     body = client.get("/").content.decode()
-    assert ("Debug / Logs" in body) is enabled
+    assert ("Diagnosemodus" in body) is enabled
+    assert ("Debug / Logs" in client.get("/settings/").content.decode()) is enabled
     assert 'aria-current="page"' in body
-    assert "In Entwicklung" in body
+    assert "Offene Prüfungen" in body
+    assert "Verarbeitung" in body
 
 
 def test_collected_stylesheet_served_by_whitenoise(settings, tmp_path):

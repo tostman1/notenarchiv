@@ -1,5 +1,18 @@
 # Implemented acceptance traceability
 
+## Archivist workspace — UI-01–03 and UI-05, DEC-18
+
+`browser/test_shell.py` exercises the German task navigation, authenticated settings,
+keyboard skip link, deployment diagnostics guard and the narrow layout.
+`test_feature_availability.py` exercises authenticated settings and scoped review
+navigation. `test_review_ui.py` checks the filtered return after an explicit
+assignment. `browser/test_library.py` verifies that persisted checkbox values
+are rendered when reopening preferences and that hiding a selected filter
+preserves its query. `browser/test_project_content.py`,
+`browser/test_export_library.py`, `browser/test_enhancement.py` and
+`browser/test_print_templates.py` cover existing project, PDF and comparison
+operations through their revised views. MA-001 remains open for manual acceptance.
+
 ## WP-40a–c, WP-41 and WP-42 — SC-01–03, AR-17 and EX-13/14
 
 `test_scan_enhancement.py` covers measured synthetic deskew, uncertain-angle

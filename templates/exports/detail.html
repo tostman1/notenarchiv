@@ -5,7 +5,7 @@
 <ul>{% for person in participants %}<li>{{ person.name }}</li>{% endfor %}</ul>
 <a href="{% url 'job_detail' run.job_id %}">{% translate "Auftrag und Abbruch" %}</a>
 <a href="{% url 'generation_detail' run.pk %}">{% translate "Status aktualisieren" %}</a>
-<a href="{{ library_url }}">{% translate "Ausgabebibliothek und Veraltungsstatus" %}</a>
+<a href="{{ library_url }}">{% translate "Dateien und Versionsstand in der Ausgabenbibliothek" %}</a>
 <a href="{% url 'archive_print_export' %}">{% translate "Druck-PDF aus Archivnoten" %}</a>
 {% if print_token %}<form method="post" action="{% url 'generation_print' run.pk %}">{% csrf_token %}<input type="hidden" name="token" value="{{ print_token }}"><p>{% translate "Reguläre Druck-PDF aus denselben festen Eingaben. A4-Paare nur innerhalb eines Stücks, A3 bleibt vollständig. Kein Druckauftrag, keine A4-Verkleinerung." %}</p><button>{% translate "Separate Druck-PDF erstellen" %}</button></form>{% endif %}
 {% if print_templates or marchbook_token %}

@@ -14,6 +14,11 @@ async function run(origin,project,person,position,edition,collection){
   await music.click();
   await page.locator('#pdf-preview[data-rendered="true"][data-page="1"]').waitFor();
   assert.equal(await page.locator('#pdf-count').innerText(),'1');
+  await page.goto(`${origin}/projects/${project}/pieces/library/`);
+  assert.ok(await page.getByLabel('Titel oder Alias, Personen und Metadaten').isVisible());
+  assert.ok(!(await page.getByLabel('Spieldauer ab (MM:SS)').isVisible()));
+  await page.getByText('Weitere Filter',{exact:true}).click();
+  assert.ok(await page.getByLabel('Spieldauer ab (MM:SS)').isVisible());
   await page.goto(origin+'/archive/preview/collection/'+collection+'/');
   await page.getByLabel('Liednummer oder Position').fill('87');
   await page.getByRole('button',{name:'Eintrag finden'}).click();

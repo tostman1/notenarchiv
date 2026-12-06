@@ -1,8 +1,9 @@
-"""Integrated capabilities must not inherit obsolete web-shell preview claims."""
+"""Workspace shortcuts reflect real information and authorized destinations."""
 
 import pytest
+from django.urls import reverse
 
-from config.features import FEATURES
+from apps.archive import models as m
 
 
 @pytest.mark.django_db
@@ -12,23 +13,29 @@ def test_honest_integrated_availability(client, django_user_model, settings, tes
     client.force_login(django_user_model.objects.create_user("synthetic-capability-reviewer"))
     body = client.get("/").content.decode()
     assert ("Testversion – ausschließlich für Testdaten" in body) is test_distribution
-    assert "Archivimport, Projekte und Ausgabe folgen" not in body
-    assert "Teilnehmerauswahl und Generierung folgen" not in body
-    for key, _label, state, _package, _route in FEATURES:
-        marker = f'data-feature="{key}" data-availability="{state}"'
-        assert marker in body
-        item = body.split(marker, 1)[1].split("</li>", 1)[0]
-        if state == "AVAILABLE":
-            assert "href=" in item and "disabled" not in item
-        else:
-            assert 'disabled aria-disabled="true"' in item
-            assert "href=" not in item and "Noch nicht verfügbar" in item
+    assert "Keine laufende oder wartende Verarbeitung." in body
+    assert reverse("archive_index") in body
+    assert "Verfügbarkeit in dieser Version" not in body
+    setup = client.get(reverse("workspace_settings")).content.decode()
+    assert reverse("print_template_list") in setup
+    assert reverse("archive_enhancement_list") in setup
+    assert "Die direkte Druckerauswahl ist zurückgestellt." in setup
+    assert reverse("debug_logs") not in setup
 
 
-def test_inventory_routes_match_integrated_operations():
-    from django.urls import reverse
-
-    for _key, _label, state, _package, route in FEATURES:
-        assert (route is not None) is (state == "AVAILABLE")
-        if route:
-            assert reverse(route).startswith("/")
+def test_review_filter_preserves_scope_between_dashboard_and_detail(archive, client, django_user_model):
+    _, _, file, _ = archive
+    client.force_login(django_user_model.objects.create_user("synthetic-queue-reviewer"))
+    m.ArchiveFile.objects.filter(pk=file.pk).update(candidate_state="UNKNOWN")
+    response = client.get(reverse("home"))
+    assert response.context["review"] == {"open": 1, "uncertain": 1}
+    queue = reverse("archive_review_queue")
+    detail = reverse("archive_review_detail", args=[file.pk])
+    assert (
+        f"{detail}?recognition=uncertain&amp;page=1" in client.get(queue, {"recognition": "uncertain"}).content.decode()
+    )
+    assert (
+        f"{queue}?recognition=uncertain&amp;page=1"
+        in client.get(detail, {"recognition": "uncertain", "page": "1"}).content.decode()
+    )
+    assert not list(client.get(queue, {"recognition": "proposed"}).context["page"])

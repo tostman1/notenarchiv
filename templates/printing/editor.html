@@ -3,6 +3,12 @@
 <p><a href="{% url 'print_template_list' %}">{% translate "Alle Druckvorlagen" %}</a></p>
 {% if viewing %}
 <h1>{{ source.name }}</h1>
+{% else %}
+<h1>{% if operation == "duplicate" %}{% translate "Druckvorlage duplizieren" %}{% elif source %}{% translate "Druckvorlage bearbeiten" %}{% else %}{% translate "Druckvorlage anlegen" %}{% endif %}</h1>
+{% endif %}
+<div class="review-columns">
+<section>
+{% if viewing %}
 <p>{% blocktranslate with revision=source.revision %}Version {{ revision }}{% endblocktranslate %} ·
 <a href="{% url 'print_template_copy' source.pk %}">{% translate "Duplizieren" %}</a>
 {% if not source.builtin %} · <a href="{% url 'print_template_edit' source.pk %}">{% translate "Bearbeiten und umbenennen" %}</a>{% endif %}</p>
@@ -10,7 +16,6 @@
 {% translate "Endseite" %} {{ configuration.page_width }} × {{ configuration.page_height }} mm</p>
 <p>{{ mode }} · {{ sides }}{% if flip %} · {{ flip }}{% endif %}</p>
 {% else %}
-<h1>{% if operation == "duplicate" %}{% translate "Druckvorlage duplizieren" %}{% elif source %}{% translate "Druckvorlage bearbeiten" %}{% else %}{% translate "Druckvorlage anlegen" %}{% endif %}</h1>
 <form method="post">
     {% csrf_token %}{{ form.revision }}{{ form.revision.errors }}{{ form.non_field_errors }}
     {{ form.name.as_field_group }}
@@ -20,13 +25,21 @@
     </fieldset>
     {% endfor %}
     <p>{% translate "Breite und Höhe legen die Ausrichtung fest. Für eine Loch- oder Ringzone bleibt entlang der Bindungskante mindestens die angegebene Breite frei. Die Ränder beziehen sich auf die Vorderseite und wenden mit dem Blatt." %}</p>
-    <button name="action" value="preview">{% translate "Beispielvorschau aktualisieren" %}</button>
-    <button name="action" value="save">{% translate "Druckvorlage speichern" %}</button>
+    <div class="row-actions">
+        <button name="action" value="preview">{% translate "Beispielvorschau aktualisieren" %}</button>
+        <button name="action" value="save" class="primary">{% translate "Druckvorlage speichern" %}</button>
+    </div>
 </form>
 {% endif %}
+</section>
+<section class="work-panel">
+<h2>{% translate "Vorschau mit Beispielseiten" %}</h2>
 {% if warning %}<p role="status">{{ warning }}</p>{% endif %}
 {% if faces %}
-<h2>{% translate "Vorschau mit Beispielseiten" %}</h2>
 {% include "printing/_faces.html" %}
+{% elif not viewing %}
+<p>{% translate "Aktualisieren Sie die Beispielvorschau, um die Blattanordnung vor dem Speichern zu prüfen." %}</p>
 {% endif %}
+</section>
+</div>
 {% endblock %}

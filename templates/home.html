@@ -1,40 +1,37 @@
-{% extends "base.html" %}
-{% load i18n %}
+{% extends "base.html" %}{% load i18n %}
 {% block title %}{% translate "Übersicht" %} — Notenarchiv{% endblock %}
 {% block content %}
-<h1>{% translate "Übersicht" %}</h1>
-<section class="preview-intro" aria-labelledby="preview-title">
-    <p class="eyebrow">{{ release_version }}</p>
-    <h2 id="preview-title">{% translate "Aktueller Funktionsumfang" %}</h2>
-    <p>{% translate "Archiv indizieren, PDFs visuell prüfen und bestätigen, Projekte und gemeinsame Stücklisten pflegen, die Matrix bearbeiten sowie persönliche Mappen, Auszüge und Inhaltsverzeichnisse erzeugen. Reguläre Druck-PDFs sind unabhängig von einem Drucker verfügbar." %}</p>
-    <p class="preview-warning">{% translate "Bitte verwenden Sie ausschließlich leere Ordner oder synthetische Testdaten. Ihr echtes Notenarchiv bleibt vorerst getrennt." %}</p>
-</section>
+<div class="page-heading">
+    <h1>{% translate "Übersicht" %}</h1>
+    <a class="{% if review.open %}action-secondary{% else %}action-primary{% endif %}" href="{% url 'archive_library' %}">{% translate "Noten finden" %}</a>
+</div>
 <div class="dashboard">
-    <section class="card">
-        <h2>{% translate "Offene Prüfungen" %}</h2>
-        <p><a href="{% url 'archive_review_queue' %}">{% translate "Prüfwarteschlange öffnen" %}</a></p>
-        <p>{% translate "Neue oder geänderte Versionen vollständig visuell prüfen und ausdrücklich bestätigen. Indizierung ist keine Freigabe." %}</p>
+    <section class="work-panel" aria-labelledby="review-title">
+        <h2 id="review-title">{% translate "Offene Prüfungen" %}</h2>
+        {% if review.open %}
+        <p class="work-count">{{ review.open }} <span>{% translate "Versionen in der Prüfwarteschlange" %}</span></p>
+        {% if review.uncertain %}<p><a href="{% url 'archive_review_queue' %}?recognition=uncertain">{{ review.uncertain }} {% translate "mit unklarer Zuordnung" %}</a></p>{% endif %}
+        <a class="action-primary" href="{% url 'archive_review_queue' %}">{% translate "Prüfwarteschlange öffnen" %}</a>
+        {% else %}
+        <p>{% translate "Im Moment wartet keine Version auf Prüfung." %}</p>
+        <a href="{% url 'archive_index' %}">{% translate "Neue Noten indizieren" %}</a>
+        {% endif %}
     </section>
-    <section class="card">
-        <h2>{% translate "Letzte Projekte" %}</h2>
-        <p><a href="{% url 'project_list' %}">{% translate "Projekte anzeigen" %}</a></p>
-        <p>{% translate "Projekte, gemeinsame Nummerierung mit Reserven, Teilnehmer, Ensemble-Mappings, Matrix und Vorprüfung sind verfügbar." %}</p>
-    </section>
-    <section class="card">
-        <h2>{% translate "Laufende Aufträge" %}</h2>
-        <p><a href="{% url 'job_list' %}">{% translate "Aufträge anzeigen" %}</a></p>
-        <p>{% translate "Indizierung, Veröffentlichung und PDF-Erzeugung laufen im Hintergrund. Hier sehen Sie den tatsächlichen Status und können Aufträge abbrechen." %}</p>
+    <section class="work-panel" aria-labelledby="operations-title">
+        <h2 id="operations-title">{% translate "Verarbeitung" %}</h2>
+        {% if active_job %}
+        <p><a href="{% url 'job_detail' active_job.pk %}">{{ active_job.kind_label }}</a> · {{ active_job.status_label }}</p>
+        <progress value="{{ active_job.progress|stringformat:'d' }}" max="100" aria-label="{% translate 'Auftragsfortschritt' %}"></progress>
+        {% else %}<p>{% translate "Keine laufende oder wartende Verarbeitung." %}</p>{% endif %}
+        {% if failed_jobs %}<p><a href="{% url 'job_list' %}?status=FAILED">{{ failed_jobs }} {% translate "fehlgeschlagene Aufträge ansehen" %}</a></p>{% endif %}
+        <a href="{% url 'job_list' %}">{% translate "Alle Aufträge" %}</a>
     </section>
 </div>
-<section aria-labelledby="availability-title">
-    <h2 id="availability-title">{% translate "Verfügbarkeit in dieser Version" %}</h2>
-    <ul class="feature-availability">
-    {% for key,label,state,package,route in feature_availability %}
-        <li data-feature="{{ key }}" data-availability="{{ state }}">
-        {% if state == 'AVAILABLE' %}<a href="{% url route %}">{{ label }}</a> — {% translate "Verfügbar" %}
-        {% else %}<button type="button" disabled aria-disabled="true">{{ label }}</button> — <span class="availability">{% translate "Noch nicht verfügbar" %}</span>{% if state == 'PARTIAL' %} · {% translate "Teilweise implementiert / nicht vollständig freigegeben" %}{% endif %}
-        {% endif %} <small>{{ package }}</small></li>
-    {% endfor %}
-    </ul>
+<section class="work-panel project-overview" aria-labelledby="projects-title">
+    <div class="page-heading"><h2 id="projects-title">{% translate "Aktive Projekte" %}</h2><a href="{% url 'project_create' %}">{% translate "Neues Projekt" %}</a></div>
+    {% if recent_projects %}<ul class="working-list">{% for project in recent_projects %}
+    <li><a href="{% url 'project_detail' project.pk %}">{{ project.name }}</a><small>{{ project.updated_at|date:"SHORT_DATE_FORMAT" }}</small></li>
+    {% endfor %}</ul>{% else %}<p>{% translate "Legen Sie ein Projekt an, um Stücke und Teilnehmende zusammenzustellen." %}</p>{% endif %}
+    <a href="{% url 'project_list' %}">{% translate "Alle Projekte" %}</a>
 </section>
 {% endblock %}

@@ -1,15 +1,21 @@
 {% extends "base.html" %}{% load static i18n %}
 {% block title %}{% translate "Version prüfen" %} — Notenarchiv{% endblock %}
 {% block content %}
-<a href="{% url 'archive_review_queue' %}">{% translate "Prüfwarteschlange" %}</a>
-<h1>{% translate "Version prüfen" %}</h1>
-{% if file.publication_state == "AVAILABLE" %}<p><a href="{% url 'archive_enhancement' file.pk %}">{% translate "Diese Archivkopie aufbereiten" %}</a></p>{% endif %}
-<nav aria-label="{% translate 'Prüfnavigation' %}">{% if previous %}<a href="{% url 'archive_review_detail' previous.pk %}">{% translate "Vorherige Version" %}</a>{% endif %} {% if following %}<a href="{% url 'archive_review_detail' following.pk %}">{% translate "Nächste Version" %}</a>{% endif %}</nav>
+<a href="{% url 'archive_review_queue' %}{{ review_context }}">{% translate "Zur Prüfwarteschlange" %}</a>
+<div class="page-heading"><h1>{% translate "Version prüfen" %}</h1>
+{% if file.publication_state == "AVAILABLE" %}<a href="{% url 'archive_enhancement' file.pk %}">{% translate "Diese Archivkopie aufbereiten" %}</a>{% endif %}</div>
+<nav class="section-nav" aria-label="{% translate 'Prüfnavigation' %}">{% if previous %}<a href="{% url 'archive_review_detail' previous.pk %}{{ review_context }}">{% translate "Vorherige Version" %}</a>{% endif %} {% if following %}<a href="{% url 'archive_review_detail' following.pk %}{{ review_context }}">{% translate "Nächste Version" %}</a>{% endif %}</nav>
 <p>{{ file.source_version.source_file.relative_path }} · {{ file.review_label }} · {{ file.candidate_label }}</p>
 <p>{% translate "Öffnen und Vorschau gelten niemals als Inspektion oder Freigabe. Alle Seiten, Notation, Stimmung und enthaltenen Stimmen visuell prüfen." %}</p>
 {% if failed_form %}<div role="alert">{{ failed_form.errors }}</div>{% endif %}
+<nav class="section-nav review-jumps" aria-label="{% translate 'Werkzeuge für diese Version' %}">
+    <a href="#pdf-preview">{% translate "PDF ansehen" %}</a>
+    {% if file.kind == 'BASE' %}<a href="#review-regions">{% translate "Seiten und Bereiche bearbeiten" %}</a>{% endif %}
+    <a href="#review-assignment">{% translate "Musik zuordnen" %}</a>
+    {% if proposal.state == 'DRAFT' %}<a href="#review-inspection">{% translate "Visuell prüfen und freigeben" %}</a>{% endif %}
+</nav>
 <div class="review-columns">
-<section aria-label="{% translate 'PDF-Inhalt' %}">{% include "archive/_pdf_viewer.html" %}</section>
+<section class="review-document" aria-label="{% translate 'PDF-Inhalt' %}">{% include "archive/_pdf_viewer.html" %}</section>
 <section aria-label="{% translate 'Zuordnung und Erkennung' %}">
 <h2>{% translate "Erkennungsevidenz – keine Freigabe" %}</h2>
 {% if exact_sources.versions %}<section aria-label="{% translate 'Byte-identische Quellen' %}"><h3>{% translate "Byte-identische Quellen – gleicher vollständiger Hash und gleiche Größe" %}</h3>
@@ -17,17 +23,19 @@
 {% if exact_sources.truncated %}<p>{% translate "Mehr als 20 Treffer; Anzeige begrenzt." %}</p>{% endif %}
 {% if exact_sources.corresponding_pages %}<p>{% translate "Identische Quellseiten: gleicher vollständiger Quell-Byteinhalt und gleicher physischer Seitenindex (höchstens 20 angezeigt)." %}</p><ul>{% for version_id,page_index in exact_sources.corresponding_pages %}<li>{% translate "Quellversion" %} {{ version_id }} · {% translate "Seite" %} {{ page_index|add:1 }}</li>{% endfor %}</ul>{% endif %}
 <p>{% translate "Dies vergleicht gespeicherte vollständige Byte-Hashes, nicht musikalische Identität. Jede Quelle und Freigabe bleibt eigenständig. Keine automatische Löschung, Zusammenführung oder Ersetzung. Wiederholte Raster, doppelte Stimmen und verschiedene Ausgaben sind andere Sachverhalte; gleiche Bildpunkte allein beweisen keine identischen PDF-Bytes." %}</p></section>{% endif %}
+{% if proposal_dismissal or proposal_dismissal_form or proposal_dismissal_history %}
 <section aria-label="{% translate 'Automatische Vorschläge verwerfen' %}">
 {% if proposal_dismissal %}<p><strong>{% translate "Alle aktuellen automatischen Gruppen- und Regionsvorschläge wurden ausdrücklich verworfen." %}</strong> {{ proposal_dismissal.created_at }} · {{ proposal_dismissal.actor }}</p>{% endif %}
 {% if proposal_dismissal_form %}<form method="post">{% csrf_token %}<input type="hidden" name="action" value="dismiss_automatic_proposals">{{ proposal_dismissal_form.as_p }}<button>{% translate "Alle aktuellen automatischen Vorschläge verwerfen" %}</button></form>{% endif %}
 <p>{% translate "Verwerfen erzeugt nur einen historischen Ablehnungsvermerk für diesen exakten Vorschlagsstand. Keine Regionen, Inhaltsfolgen, Zuordnungen, Inspektionen oder Freigaben werden geändert. Neue OCR-, Quell- oder Regelstände sind nicht mitverworfen. Manuelle Regionen und vollständige Originalseiten bleiben verwendbar." %}</p>
 <details><summary>{% translate "Ablehnungsgeschichte (höchstens 10)" %}</summary><ul>{% for entry in proposal_dismissal_history %}<li>{{ entry.created_at }} · {{ entry.actor }} · {% translate "Dateirevision" %} {{ entry.file_revision }} · <code>{{ entry.fingerprint }}</code></li>{% empty %}<li>{% translate "Noch keine automatischen Vorschläge verworfen." %}</li>{% endfor %}</ul></details>
 </section>
+{% endif %}
 {% if ocr_notice %}<p role="status">{{ ocr_notice }}</p>{% endif %}
 <form method="post">{% csrf_token %}<input type="hidden" name="action" value="ocr"><button {% if ocr_notice %}disabled{% endif %}>{% translate "Alle Seiten lokal mit OCR analysieren" %}</button></form>
 <p>{% translate "OCR verändert keine Zuordnung oder Freigabe. Fortschritt und Abbruch sind im Auftrag verfügbar." %}</p>
 <form method="post" id="ocr-selection" class="record-form">{% csrf_token %}<input type="hidden" name="action" value="ocr_selection">
-<h3>{% translate "Quellseite oder Bereich analysieren" %}</h3>
+<h3 id="review-regions">{% translate "Quellseite oder Bereich analysieren" %}</h3>
 <p>{% translate "Grenzen in Prozent von links/oben. Optional den Bereich auf der PDF-Seite mit der Maus aufziehen; dies erstellt keine musikalische Region." %}</p>
 {{ ocr_selection.as_p }}
 {{ region_revision.as_p }}
@@ -163,7 +171,7 @@
 <p>{% translate "Erkennungsqualität (keine musikalische Gewissheit)" %}: {{ candidate.confidence|default_if_none:"—" }}</p>
 <ul>{% for reason in candidate.reason_labels %}<li>{{ reason }}</li>{% endfor %}</ul>
 </article>{% empty %}<p>{% translate "Keine Erkennungsevidenz vorhanden. Zuordnung manuell prüfen." %}</p>{% endfor %}
-<h2>{% translate "Gespeicherte Zuordnung" %}</h2>
+<h2 id="review-assignment">{% translate "Gespeicherte Zuordnung" %}</h2>
 <p>{{ proposal.arrangement|default:"—" }}</p><ul>{% for entry in parts %}<li>{{ entry.part }}</li>{% empty %}<li>{% translate "Noch keine kontrollierten Stimmen gespeichert." %}</li>{% endfor %}</ul>
 <section><h2>{% translate "Gespeicherte Inhaltsvorschläge ansehen" %}</h2>
 <p>{% translate "Die Vorschau verwendet gespeicherte Vorkommen, nicht die aktuelle Regionsauswahl. Öffnen bestätigt keine Sichtprüfung oder musikalische Freigabe." %}</p>
@@ -171,7 +179,7 @@
 <form method="post" class="record-form">{% csrf_token %}<input type="hidden" name="action" value="save">{{ correction.as_p }}<button>{% translate "Zuordnung speichern" %}</button></form>
 </section></div>
 {% if proposal and proposal.state == 'DRAFT' %}
-<h2>{% translate "Eigene visuelle Prüfung" %}</h2>
+<h2 id="review-inspection">{% translate "Eigene visuelle Prüfung" %}</h2>
 <p id="inspection-state">{% if inspected %}{% translate "Von Ihnen für diese Version und Zuordnung visuell geprüft." %}{% else %}{% translate "Noch keine eigene visuelle Prüfung für diese Zuordnung." %}{% endif %}</p>
 <form method="post" class="record-form">{% csrf_token %}<input type="hidden" name="action" value="inspect">{{ inspection.as_p }}<button>{% translate "Visuelle Prüfung speichern" %}</button></form>
 {% endif %}

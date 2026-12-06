@@ -1,0 +1,23 @@
+{% extends "base.html" %}{% load i18n %}
+{% block title %}{% translate "Einstellungen" %} — Notenarchiv{% endblock %}
+{% block content %}
+<h1>{% translate "Einstellungen" %}</h1>
+<div class="dashboard">
+    <section class="work-panel"><h2>{% translate "Ansicht und Stammdaten" %}</h2>
+    <ul class="working-list">
+        <li><a href="{% url 'archive_library' %}?preferences=1#filter-preferences">{% translate "Sichtbare Suchfilter einstellen" %}</a></li>
+        <li><a href="{% url 'catalog_list' 'members' %}">{% translate "Mitglieder" %}</a></li>
+        <li><a href="{% url 'catalog_list' 'instruments' %}">{% translate "Instrumente und Stimmen" %}</a></li>
+        <li><a href="{% url 'global_replacement_rules' %}">{% translate "Projektübergreifende Ersatzregeln" %}</a></li>
+    </ul></section>
+    <section class="work-panel"><h2>{% translate "Verarbeitung und Ausgabe" %}</h2>
+    <ul class="working-list">
+        <li><a href="{% url 'job_list' %}">{% translate "Aufträge und Fehlermeldungen" %}</a></li>
+        <li><a href="{% url 'archive_index' %}#archive-integrity">{% translate "Archivdateien auf Integrität prüfen" %}</a></li>
+        <li><a href="{% url 'archive_enhancement_list' %}">{% translate "Scanaufbereitung und Profile" %}</a></li>
+        <li><a href="{% url 'print_template_list' %}">{% translate "Druckvorlagen" %}</a></li>
+        {% if diagnostics_enabled %}<li><a href="{% url 'debug_logs' %}">{% translate "Debug / Logs" %}</a></li>{% endif %}
+    </ul>
+    <p>{% translate "Druckfertige PDFs sind in der Ausgabenbibliothek verfügbar. Die direkte Druckerauswahl ist zurückgestellt." %}</p></section>
+</div>
+{% endblock %}

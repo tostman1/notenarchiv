@@ -100,7 +100,7 @@ def library(request):
             "hidden_facets": hidden,
             "show_all": show_all,
             "toggle_url": _library_url(toggle),
-            "visibility": LibraryVisibilityForm(initial={"visible": preferred, "state": state.urlencode()}),
+            "visibility": LibraryVisibilityForm(initial={"visible": sorted(preferred), "state": state.urlencode()}),
             "unresolved": service.pending_files()
             .filter(current_proposal__arrangement__isnull=True, arrangement__isnull=True)
             .count(),
@@ -120,10 +120,12 @@ def filter_visibility(request):
     values = form.cleaned_data
     if values["action"] == "reset":
         LibraryFilterPreference.objects.filter(user=request.user).delete()
+        messages.success(request, _("Die Standardanzeige wurde wiederhergestellt."))
     else:
         LibraryFilterPreference.objects.update_or_create(
             user=request.user, defaults={"visible_facets": values["visible"]}
         )
+        messages.success(request, _("Die Filteranzeige wurde gespeichert."))
     return redirect(_library_url(library_query(QueryDict(values["state"]))))
 
 
