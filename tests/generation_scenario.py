@@ -16,7 +16,9 @@ def setup(ids):
     from apps.projects.preflight_services import build_report, report_token
 
     GlobalRuleState.objects.get_or_create(pk=1)
-    project = Project.objects.create(name="Synthetische Mappen", cover_enabled=True)
+    project = Project.objects.create(
+        name="Synthetische Mappen", cover_enabled=True, layout="MARCHBOOK" if ids.get("marchbook") else "REGULAR"
+    )
     file = ArchiveFile.objects.get(pk=ids["file"])
     for n, part in enumerate(ids["parts"]):
         ProjectParticipant.objects.create(

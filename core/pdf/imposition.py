@@ -127,8 +127,10 @@ def _paginate(pieces, config, instructions, maximum):
         flags = instructions.get(piece.identity, ())
         if "FRONT" in flags:
             align(front)
+            grouped = False
         elif "BREAK" in flags:
             align(face if sequential else front)
+            grouped = False
         if "KEEP" in flags and not grouped and index + 1 < len(music):
             count, end = len(piece.pages), index
             while end + 1 < len(music) and "KEEP" in instructions.get(music[end].identity, ()):

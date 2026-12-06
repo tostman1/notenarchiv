@@ -1,5 +1,34 @@
 # Progress record
 
+## WP-40a–c, WP-41 and WP-42 — Scan enhancement and marchbooks
+
+Started from verified Main `cfa52a0ac91f974e37fc273e224218aa2e5b396c`
+after PR #126 and exact Main run `47589992448`. The scan pipeline uses bounded
+staff-line projections and leaves uncertain rotations unchanged. Optional
+light-background stages preserve dark ink and its immediate surroundings.
+Crop detection uses the pre-adjustment page and retains every nonwhite pixel
+inside the padded content area. Aspect-preserving normalization fits the target
+canvas. The authenticated editor compares one page at a time and saves reusable
+profiles. The Linux archive worker publishes an independent PROCESSED derivative
+with exact source and settings receipts. Reuse requires the existing explicit
+inspection and approval workflow. RAW and CLEAN remain read-only inputs.
+Light-background stages took a median of 0.234 seconds across five runs on one
+synthetic 1,600 × 1,280 image on the development PC. This measures the pure
+pipeline and excludes the PDF renderer and storage.
+
+Marchbook print authorization uses the pinned project dimensions or a compatible
+shared print template. Reading output retains original music geometry. The
+project list can request an explicit break, a front start and related grouping.
+The existing planner accounts for these before imposition. Historical whole-run
+replay uses the saved template and exact selected inputs. Targeted extraction
+copies complete original sheet faces, including duplex backs. Other content on a
+shared sheet requires acknowledgement. Automatic insertion of an updated
+edition into an older physical layout remains in WP-39 and WP-45/46.
+
+MA-015 and MA-051 remain open. The numerical and synthetic workflows are
+available for acceptance. Private notation-quality checks, printer behavior,
+binding, NAS measurements and Windows managed publication remain separate.
+
 ## WP-60c — Integrated music viewer
 
 The original Windows preview's SQLite test database had three synthetic

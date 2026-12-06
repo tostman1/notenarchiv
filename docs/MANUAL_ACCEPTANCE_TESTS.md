@@ -164,11 +164,12 @@ Empfohlene Reihung: A → K. Hardware-Fälle (Abschnitt K) nur mit genehmigtem Z
 
 #### MA-015 — Buch-Abgrenzung: Lese- vs. Druck-Artefakt, Marschbuchmaße
 - **Zweck:** Lese-PDF behält Originalseitenformate; Druck-PDF ist ein separates Artefakt; Marschbuch-Standard 170 × 120 mm, pro Projekt anpassbar.
-- **Anforderungen / WP:** EX-07, SC-03, GR-11; WP-42 (noch offen).
+- **Anforderungen / WP:** EX-07, EX-14, SC-03, GR-11 und WP-42.
 - **Voraussetzungen / Daten:** Projekt im Marschbuch-Format mit A5-Buchinhalten und gemischten A4/A3-Quellen.
 - **Handlung:** 1) Lese-PDF erzeugen: Seitenformate/Orientierung der Originalen prüfen (inkl. A3 vollständig). 2) Druck-PDF mit Marschbuch-Format 170 × 120 mm und 180 × 125 mm erzeugen; 3) Skalierung/Seitenlesbarkeit und Ränder prüfen; 4) Vorschau mit Rand-/Bindungsanzeige öffnen.
 - **Erwartet / Kriterien:** Lese- und Druck-Artefakte sind getrennt; keine Zahlen auf Noten; Marschbuchmaße exakt in Toleranz; Seitenverhältnis und Lesbarkeit erhalten, kein Zuschneiden; Vektorwo möglich; Cover/Inhaltsverzeichnis im gewählten Projektformat.
-- **Verfügbarkeit:** Nicht implementiert (WP-42); Lese-PDF-Prinzip teilweise über EX-07 (WP-37a) abnehmbar, sobald die Projekt-Verknüpfung zu Buchinhalten aktiviert ist.
+- **Zusatzprüfung:** Für ein Stück Vorderseitenstart, Umbruch und Zusammenhalten mit dem Folgestück prüfen. Aus der historischen Druckvorschau Ersatzblätter wählen. Rückseiten und weitere Inhalte auf demselben Blatt prüfen.
+- **Verfügbarkeit:** Mit einer unterstützten Installation und synthetischem Archiv-Worker abnehmbar. Die physische Abnahme bleibt in MA-049 und MA-050.
 - **Manueller Status:** nicht ausgeführt · **Tatsächliches Ergebnis:** — · **Defekt:** —
 
 ## D — Zusammengesetzte Scans, Regionen, Fortsetzungen und Ablehnung
@@ -506,11 +507,11 @@ Empfohlene Reihung: A → K. Hardware-Fälle (Abschnitt K) nur mit genehmigtem Z
 
 #### MA-051 — Scanaufbereitung physische Qualitätsabnahme
 - **Zweck:** Reale Scans (genehmigte, repräsentative, private): Schräglage-Entfernung, Rauschen/Schatten, Zuschnitt; Notenzeichen/Verzierungen/Tempo/Händisches bleiben erhalten; Derivate sind separate, freizugebende Ausgaben.
-- **Anforderungen / WP:** SC-01–03, AR-23; WP-40a–c, WP-41, WP-40f (alle noch offen); private reale Messung eigenes Gate.
+- **Anforderungen / WP:** SC-01–03, AR-23, WP-40a–c, WP-41 und WP-40f. Private reale Messung ist ein eigenes Gate.
 - **Voraussetzungen / Daten:** Genehmigte reale Scans auf NAS (nie im Repository/CI); Vorher/Nachher-Vergleich; Parameterprofile.
 - **Handlung:** 1) Pro Stufe Vorher/Nachher-Vorschau; 2) Schräge Seite: Winkelkorrektur in Toleranz, unsichere Winkel mit Warnung; 3) Randnotensatz: Zuschnitt konservativ, Auslassung möglich, keine Verzerrung; 4) Freigabe des Derivats als bevorzugte Edition; 5) Geschwindigkeit/Speicher auf NAS messen; 6) Aggregierte Ergebnisse dokumentieren (nur zusammengefasst, keine Rohdaten).
 - **Erwartet / Kriterien:** Originalbytes (RAW/CLEAN) unverändert; Derivat in PROCESSED mit Quelle/Einstellungen/Algorithmusversion/Hash. Keine destruktiven Standardfilter; unsichere Zuschnitte/Schrägen warnen. Archivar-Acceptance oder explizite Grenzen dokumentiert; synthetische Tests werden nicht als reale Scanvalidierung ausgegeben.
-- **Verfügbarkeit:** Nicht implementiert (WP-40a–c/41/40f) + privates reales Gate.
+- **Verfügbarkeit:** Softwareablauf mit synthetischen Scans und unterstütztem Archiv-Worker verfügbar. Private Sichtprüfung und Messungen auf dem NAS bleiben offen.
 - **Manueller Status:** nicht ausgeführt · **Tatsächliches Ergebnis:** — · **Defekt:** —
 
 #### MA-052 — OCR-Qualität an realen Beständen (privat)

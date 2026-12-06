@@ -1,5 +1,19 @@
 # Implemented acceptance traceability
 
+## WP-40a–c, WP-41 and WP-42 — SC-01–03, AR-17 and EX-13/14
+
+`test_scan_enhancement.py` covers measured synthetic deskew, uncertain-angle
+fallback, pale and colored mark preservation, independent background stages,
+padded crop and physical normalization. `test_enhancement_workflow.py` verifies
+authenticated read-only comparison and reusable profiles, plus real POSIX
+derivative publication and separate visual approval with unchanged RAW/CLEAN.
+`test_marchbook_print.py` exercises both actual-size formats, complete native
+A3 content, duplex parity, immutable project controls and exact historical
+sheet selection including shared-face acknowledgement.
+`browser/test_enhancement.py` decodes both comparison images and reloads a
+saved profile in Chrome. MA-015 and MA-051
+remain open for manual and physical acceptance.
+
 ## WP-60c — UI-05, GR-14 and EX-13
 
 `test_music_viewer.py` opens song 87 in a synthetic 125-entry collection, checks

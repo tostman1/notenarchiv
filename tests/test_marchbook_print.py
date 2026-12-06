@@ -1,5 +1,7 @@
 """Actual-size marchbook geometry and immutable shared print controls."""
 
+import json
+import os
 from io import BytesIO
 
 import pytest
@@ -12,14 +14,19 @@ from apps.exports.reprint import sheet_pages
 from apps.exports.snapshot_services import authorize
 from apps.projects.preflight_services import build_report
 from core.pdf import Processor
-from core.pdf.layout import A3, A4, MM
-from core.pdf.template_settings import marchbook_configuration
+from core.pdf.imposition import impose
+from core.pdf.layout import A3, A4, MM, LogicalPage, LogicalPiece
+from core.pdf.template_settings import DEFAULTS, marchbook_configuration
+from core.pdf.types import PageInfo
 from tests.pdf_fixtures import pdf
+from tests.test_archive_publication import installation as _installation
 from tests.test_export_library import publish_synthetic_outputs
+from tests.test_generation_publication import export_action
 from tests.test_generation_snapshots import permission
 from tests.test_resolution import resolver_inputs as _fixture
 
 resolver_inputs = _fixture
+installation = _installation
 
 
 @pytest.mark.parametrize("size", [(170, 120), (180, 125)])
@@ -91,3 +98,70 @@ def test_historical_replacement_keeps_original_back_and_requires_shared_sheet_ac
         sheet_pages(manifest, [5])
     assert sheet_pages(manifest, [5], include_shared=True) == (2, 3)
     assert sheet_pages(manifest, [6, 5]) == (2, 3)
+
+
+def test_related_pieces_can_move_together_and_explicit_breaks_take_precedence():
+    box = (0, 0, *A4)
+    geometry = PageInfo(box, box, 1, 0, *A4)
+    pieces = tuple(
+        LogicalPiece(f"position:{index}", "MUSIC", (LogicalPage("reading", index, geometry),)) for index in range(1, 5)
+    )
+    together = impose(pieces, DEFAULTS, pagination={"position:2": ["KEEP"]})
+    assert [[slot["page"] for slot in face.slots] for face in together.sheets] == [[1, None], [3, 4], [5, None]]
+    separated = impose(pieces, DEFAULTS, pagination={"position:1": ["KEEP"], "position:2": ["BREAK", "KEEP"]})
+    assert [entry.page for entry in separated.sheets[1].placements] == [2, 3]
+    assert "RELATED_GROUP_SPLIT" in separated.sheets[0].warnings
+
+
+@pytest.mark.skipif(os.name != "posix", reason="Managed export publication requires POSIX")
+def test_worker_reprints_pinned_marchbook_and_extracts_exact_historical_sheet(installation):
+    ids = installation.action("setup")
+    installation.worker()
+    ids = installation.action("review", ids)
+    installation.worker()
+    ids = export_action(installation, "setup", {**ids, "marchbook": True})
+    installation.worker()
+    print_ids = json.loads(
+        installation.code(
+            "from apps.exports.models import GenerationRun\n"
+            "from apps.exports.print_services import authorize_print,token\n"
+            "reading=GenerationRun.objects.get(pk=data['run']).snapshot\n"
+            "run=authorize_print(reading.pk, token(reading,reading.actor,marchbook=True),reading.actor)\n"
+            "print(json.dumps({'print_run':str(run.pk)}))",
+            ids,
+        )
+    )
+    installation.worker()
+    replay_ids = json.loads(
+        installation.code(
+            "from io import BytesIO\n"
+            "from pypdf import PdfReader\n"
+            "from apps.exports.models import GenerationRun\n"
+            "from apps.exports.generation import verified_complete\n"
+            "from apps.exports.print_services import authorize_print,token\n"
+            "from apps.exports.reprint import extract,sheet_pages\n"
+            "from apps.projects.models import Project\n"
+            "run=GenerationRun.objects.get(pk=data['print_run']); assert verified_complete(run),run.job.error_code\n"
+            "artifact=run.artifacts.first(); plan=artifact.manifest['print_plan']\n"
+            "assert (plan['template']['page_width'],plan['template']['page_height'])==(170,120)\n"
+            "sheets=sheet_pages(artifact.manifest,[1]); assert len(sheets)==1\n"
+            "page=PdfReader(BytesIO(extract(artifact,sheets))).pages[0]\n"
+            "assert abs(float(page.mediabox.width)-170*72/25.4)<.001\n"
+            "Project.objects.filter(pk=run.snapshot.project_id).update(width_mm=200)\n"
+            "actor=run.snapshot.actor\n"
+            "replay=authorize_print(run.snapshot_id,token(run.snapshot,actor,reprint=True),actor)\n"
+            "assert replay.snapshot.payload==run.snapshot.payload\n"
+            "print(json.dumps({**data,'replay':str(replay.pk)}))",
+            print_ids,
+        )
+    )
+    installation.worker()
+    installation.code(
+        "from apps.exports.models import GenerationRun\n"
+        "from apps.exports.generation import verified_complete\n"
+        "first=GenerationRun.objects.get(pk=data['print_run']); replay=GenerationRun.objects.get(pk=data['replay'])\n"
+        "assert verified_complete(first) and verified_complete(replay)\n"
+        "assert sorted(first.artifacts.values_list('sha256',flat=True))=="
+        "sorted(replay.artifacts.values_list('sha256',flat=True))",
+        replay_ids,
+    )

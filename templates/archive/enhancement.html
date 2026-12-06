@@ -1,8 +1,10 @@
-{% extends "base.html" %}{% load i18n %}
+{% extends "base.html" %}{% load static i18n %}
+{% block head %}<link rel="stylesheet" href="{% static 'archive/preview.css' %}">{% endblock %}
 {% block content %}
 <p><a href="{% url 'archive_enhancement_list' %}">{% translate "Scanaufbereitung" %}</a></p>
 <h1>{% translate "Archivkopie aufbereiten" %}</h1>
 <p>{{ file.source_version.source_file.relative_path }}</p>
+<p>{% translate "Die Aufbereitung erzeugt eine eigene Bild-PDF. Die ursprüngliche Archivkopie bleibt erhalten." %}</p>
 {% if profiles %}
 <form method="get">
     <label for="profile">{% translate "Gespeichertes Profil" %}</label>
