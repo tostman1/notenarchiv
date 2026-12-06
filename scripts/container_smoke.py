@@ -75,6 +75,7 @@ def arguments(paths, network, *, debug=False, raw_readonly=True, service="web"):
     ]
     environment = {
         "NOTENARCHIV_SERVICE": service,
+        "NOTENARCHIV_TEST_DISTRIBUTION": "TRUE",
         "APP_BIND": "127.0.0.1",
         "APP_ALLOWED_HOSTS": f"{HOST},localhost,127.0.0.1",
         "APP_CSRF_TRUSTED_ORIGINS": f"https://{HOST}",
@@ -195,8 +196,10 @@ def authentication(port):
     assert "Secure" in session_header and "HttpOnly" in session_header
     cookies.update(updated)
     status, body, _headers, _updated = request(port, "GET", "/", cookies=cookies)
-    assert status == 200 and "Noch nicht verfügbar".encode() in body
-    assert b"synthetische Testdaten" in body
+    assert status == 200 and "Offene Prüfungen".encode() in body and b'href="/settings/"' in body
+    assert "Testversion – ausschließlich für Testdaten".encode() in body
+    status, body, _headers, _updated = request(port, "GET", "/settings/", cookies=cookies)
+    assert status == 200 and "Die direkte Druckerauswahl ist zurückgestellt.".encode() in body
     assert request(port, "GET", "/static/css/base.css")[0] == 200
     assert request(port, "GET", "/static/js/diagnostics.js")[0] == 200
     return cookies

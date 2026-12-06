@@ -39,6 +39,11 @@ failure was `UNREADABLE_PDF` in the historical mixed-input preflight; it passed
 in isolation. No change to PDF inspection was made and the intermittent result
 remains open. Required exact-head and exact Main CI are separate gates.
 
+PR #130's first run `47691881164` passed Foundation and Windows. The container
+authentication smoke still expected the retired release inventory. The smoke
+now selects the synthetic distribution explicitly and checks the real dashboard,
+test-data warning and settings access alongside its existing TLS and CSRF checks.
+
 ## OCR prerequisites and operations readiness
 
 Started from verified Main `8ac8b5cc0d0ac7ce3ef2ecfda9e32a9c13268b7b`,
