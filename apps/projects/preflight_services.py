@@ -228,23 +228,7 @@ def build_report(project_id, *, participant_ids=None, position_ids=None, include
                 "order": p.order,
                 "arrangement": str(p.arrangement_id),
                 "title": str(p.arrangement) if p.arrangement_id else "Reserve",
-                **(
-                    {
-                        "print": [
-                            name
-                            for name, enabled in (
-                                ("FRONT", p.print_front_start),
-                                ("BREAK", p.print_break_before),
-                                ("KEEP", p.print_keep_next),
-                            )
-                            if enabled
-                        ]
-                    }
-                    if project.layout == "MARCHBOOK"
-                    and p.arrangement_id
-                    and (p.print_front_start or p.print_break_before or p.print_keep_next)
-                    else {}
-                ),
+                **({"print": flags} if project.layout == "MARCHBOOK" and (flags := p.print_flags) else {}),
             }
             for p in session.positions.values()
         ],

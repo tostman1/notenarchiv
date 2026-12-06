@@ -114,6 +114,20 @@ class ProjectPosition(Scoped):
     print_break_before = models.BooleanField(default=False)
     print_keep_next = models.BooleanField(default=False)
 
+    @property
+    def print_flags(self):
+        if self.arrangement_id is None:
+            return []
+        return [
+            name
+            for name, enabled in (
+                ("FRONT", self.print_front_start),
+                ("BREAK", self.print_break_before),
+                ("KEEP", self.print_keep_next),
+            )
+            if enabled
+        ]
+
     class Meta:
         ordering = ["order", "id"]
         constraints = [
