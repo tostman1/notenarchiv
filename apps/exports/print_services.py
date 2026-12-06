@@ -22,14 +22,19 @@ from apps.jobs.services import queue
 from apps.printing.models import PrintTemplate
 from apps.projects.preflight_services import fingerprint
 from apps.projects.services import reviewer
+from core.pdf.template_settings import marchbook_configuration
 
 SALT = "exports.print.v1"
 
 
-def token(snapshot, actor, template=None):
+def token(snapshot, actor, template=None, *, marchbook=False, reprint=False):
     value = {"source": str(snapshot.pk), "sha256": snapshot.sha256, "actor": str(actor.pk), "request": str(uuid4())}
     if template is not None:
         value["template"] = {"id": template.pk, "sha256": fingerprint(template.pin())}
+    elif marchbook:
+        value["marchbook"] = True
+    elif reprint:
+        value["reprint"] = True
     return signing.dumps(
         value,
         salt=SALT,
@@ -47,8 +52,13 @@ def _authorization(snapshot, authorization, actor):
         or value.get("source") != str(snapshot.pk)
         or value.get("sha256") != snapshot.sha256
         or value.get("actor") != str(actor.pk)
-        or (not value.get("template") and snapshot.payload["options"]["layout"] != "REGULAR")
-        or snapshot.payload.get("output_variant") == "PRINT"
+        or (
+            not (value.get("template") or value.get("marchbook") or value.get("reprint"))
+            and snapshot.payload["options"]["layout"] != "REGULAR"
+        )
+        or (value.get("marchbook") and snapshot.payload["options"]["layout"] != "MARCHBOOK")
+        or (snapshot.payload.get("output_variant") == "PRINT") != bool(value.get("reprint"))
+        or (value.get("reprint") and not (snapshot.source_snapshot_id and snapshot.payload.get("print_template")))
     ):
         raise ValidationError(_("Druckfreigabe passt nicht zu den festen Eingaben; erneut prüfen."))
     try:
@@ -58,14 +68,29 @@ def _authorization(snapshot, authorization, actor):
     return value, actor
 
 
-def _template(value):
+def _template(value, snapshot):
+    options = snapshot.payload["options"]
+    if value.get("marchbook"):
+        return {
+            "schema": 1,
+            "id": None,
+            "revision": 1,
+            "name": "Marschbuch im Projektformat",
+            "configuration": marchbook_configuration(options),
+        }
     if "template" not in value:
         return None
     selected = value["template"]
     template = PrintTemplate.objects.filter(pk=selected["id"]).first()
     if not template or fingerprint(template.pin()) != selected["sha256"]:
         raise ValidationError(_("Die Druckvorlage wurde geändert. Bitte erneut auswählen."))
-    return template.pin()
+    pin = template.pin()
+    if options["layout"] == "MARCHBOOK" and (
+        pin["configuration"]["page_width"],
+        pin["configuration"]["page_height"],
+    ) != (options["width_mm"], options["height_mm"]):
+        raise ValidationError(_("Die Endseitengröße der Vorlage muss zum Marschbuchformat passen."))
+    return pin
 
 
 def _reading(snapshot):
@@ -73,6 +98,10 @@ def _reading(snapshot):
 
     if not verified_complete(snapshot.run):
         raise ValidationError(_("Die vollständige Lese-PDF ist nicht verfügbar."))
+
+
+def pagination(payload):
+    return {f"position:{row['order']}": row["print"] for row in payload["positions"] if row.get("print")}
 
 
 def _plan_artifact(artifact, settings):
@@ -98,12 +127,15 @@ def _plan_artifact(artifact, settings):
             and (piece.kind != "CONTENTS" or settings["include_contents"] or artifact.run.snapshot.kind == "CONTENTS")
         )
     )
-    return impose(pieces, settings, mode=artifact.run.snapshot.kind, maximum_pages=Limits().max_pages)
+    snapshot = artifact.run.snapshot
+    return impose(
+        pieces, settings, mode=snapshot.kind, maximum_pages=Limits().max_pages, pagination=pagination(snapshot.payload)
+    )
 
 
 def preview_print(snapshot, authorization, actor, artifact_id=None):
     value, _actor = _authorization(snapshot, authorization, actor)
-    pin = _template(value)
+    pin = _template(value, snapshot)
     if pin is None:
         raise ValidationError(_("Bitte eine Druckvorlage auswählen."))
     _reading(snapshot)
@@ -117,13 +149,15 @@ def authorize_print(snapshot_id, authorization, actor):
     value, actor = _authorization(snapshot, authorization, actor)
     snapshot, pins = load_pinned_inputs(snapshot_id)
     _reading(snapshot)
+    reprint = value.get("reprint")
+    reading = snapshot.source_snapshot if reprint else snapshot
     existing = GenerationSnapshot.objects.filter(
-        request_id=value["request"], source_snapshot=snapshot, actor=actor
+        request_id=value["request"], source_snapshot=reading, actor=actor
     ).first()
     if existing is not None:
         return existing.run
     # Check every personal output before enqueueing. Writer-lock work below is metadata only.
-    pin = _template(value)
+    pin = None if reprint else _template(value, snapshot)
     if pin is not None:
         for artifact in snapshot.run.artifacts.all():
             _plan_artifact(artifact, pin["configuration"])
@@ -146,11 +180,11 @@ def authorize_print(snapshot_id, authorization, actor):
             ArchiveFile.objects.filter(pk=pins[0].archive_file_id).update(revision=F("revision"))
         existing = GenerationSnapshot.objects.filter(request_id=value["request"]).first()
         if existing:
-            if existing.source_snapshot_id != snapshot.pk or existing.actor_id != actor.pk:
+            if existing.source_snapshot_id != reading.pk or existing.actor_id != actor.pk:
                 raise ValidationError(_("Druckfreigabe bereits anders verwendet."))
             return existing.run
         if pin is not None:
-            payload["print_template"] = _template(value)
+            payload["print_template"] = _template(value, snapshot)
         target = GenerationSnapshot.objects.create(
             request_id=value["request"],
             project_id=snapshot.project_id,
@@ -161,7 +195,7 @@ def authorize_print(snapshot_id, authorization, actor):
             preflight_sha256=fingerprint(payload),
             actor=actor,
             acknowledgements=snapshot.acknowledgements,
-            source_snapshot=snapshot,
+            source_snapshot=reading,
         )
         for model, related in (
             (SnapshotParticipant, "participants"),

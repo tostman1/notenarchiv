@@ -49,11 +49,13 @@ def logical_pieces(geometry, origins):
     return tuple(pieces)
 
 
-def render(reader, origins, mode, limits, output, template=None):
+def render(reader, origins, mode, limits, output, template=None, pagination=None):
     pieces = logical_pieces([page_info(page) for page in reader.pages], origins)
     try:
         options = {"mode": mode, "maximum_pages": limits.max_pages}
-        layout = plan(pieces, **options) if template is None else impose(pieces, template, **options)
+        layout = (
+            plan(pieces, **options) if template is None else impose(pieces, template, pagination=pagination, **options)
+        )
     except LayoutError as exc:
         raise PdfError("PRINT_GEOMETRY" if template is not None else "INVALID_PDF") from exc
     # Reuse the established annotation/action safe-copy primitive before transforms.

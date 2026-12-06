@@ -110,6 +110,9 @@ class ProjectPosition(Scoped):
     arrangement = models.ForeignKey("catalog.Arrangement", on_delete=models.PROTECT, null=True, blank=True)
     order = models.PositiveIntegerField(null=True, blank=True)
     active = models.BooleanField(default=True)
+    print_front_start = models.BooleanField(default=False)
+    print_break_before = models.BooleanField(default=False)
+    print_keep_next = models.BooleanField(default=False)
 
     class Meta:
         ordering = ["order", "id"]

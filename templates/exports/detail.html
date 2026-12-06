@@ -8,12 +8,13 @@
 <a href="{{ library_url }}">{% translate "Ausgabebibliothek und Veraltungsstatus" %}</a>
 <a href="{% url 'archive_print_export' %}">{% translate "Druck-PDF aus Archivnoten" %}</a>
 {% if print_token %}<form method="post" action="{% url 'generation_print' run.pk %}">{% csrf_token %}<input type="hidden" name="token" value="{{ print_token }}"><p>{% translate "Reguläre Druck-PDF aus denselben festen Eingaben. A4-Paare nur innerhalb eines Stücks, A3 bleibt vollständig. Kein Druckauftrag, keine A4-Verkleinerung." %}</p><button>{% translate "Separate Druck-PDF erstellen" %}</button></form>{% endif %}
-{% if print_templates %}
+{% if print_templates or marchbook_token %}
 <form method="post" action="{% url 'generation_print_preview' run.pk %}">
     {% csrf_token %}
     <label for="print-template">{% translate "Druckvorlage" %}</label>
     <select id="print-template" name="token" required>
         <option value="">{% translate "Vorlage auswählen" %}</option>
+        {% if marchbook_token %}<option value="{{ marchbook_token }}">{% translate "Marschbuch im Projektformat" %}</option>{% endif %}
         {% for template, authorization in print_templates %}<option value="{{ authorization }}">{{ template.name }}</option>{% endfor %}
     </select>
     <button>{% translate "Blattvorschau anzeigen" %}</button>
@@ -22,6 +23,12 @@
 {% endif %}
 {% if run.snapshot.payload.print_template %}
 <p>{% blocktranslate with name=run.snapshot.payload.print_template.name revision=run.snapshot.payload.print_template.revision %}Druckvorlage {{ name }} · Version {{ revision }}{% endblocktranslate %}</p>
+{% endif %}
+{% if reprint_token %}
+<form method="post" action="{% url 'generation_print' run.pk %}">{% csrf_token %}
+    <input type="hidden" name="token" value="{{ reprint_token }}">
+    <button>{% translate "Druck-PDF mit denselben Eingaben und Druckeinstellungen erneut erstellen" %}</button>
+</form>
 {% endif %}
 {% if run.snapshot.kind == 'FULL' or run.snapshot.kind == 'EXCERPT' %}<a href="{% url 'historical_excerpt' run.snapshot_id %}">{% translate "Historische Einzelstimmen exakt nachdrucken" %}</a>{% endif %}
 {% if complete %}<p>{% translate "Alle persönlichen PDFs vollständig erstellt und geprüft." %}</p>

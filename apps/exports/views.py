@@ -13,7 +13,7 @@ from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_GET, require_POST
 
 from apps.archive.preview_views import preview_headers
-from apps.exports import print_services
+from apps.exports import print_services, reprint
 from apps.exports.generation import verified_complete
 from apps.exports.models import ExportArtifact, GenerationRun
 from apps.printing.forms import geometry_message
@@ -30,6 +30,9 @@ def detail(request, run_id):
     run = get_object_or_404(GenerationRun.objects.select_related("job", "snapshot"), pk=run_id)
     complete = verified_complete(run)
     reading = complete and run.snapshot.payload.get("output_variant") != "PRINT"
+    options = run.snapshot.payload["options"]
+    marchbook = options["layout"] == "MARCHBOOK"
+    templates = PrintTemplate.objects.all() if reading else ()
     return render(
         request,
         "exports/detail.html",
@@ -41,15 +44,20 @@ def detail(request, run_id):
             "job_status": run.job.get_status_display(),
             "library_url": "/exports/"
             + ("?project=" + str(run.snapshot.project_id) if run.snapshot.project_id else "?kind=ARCHIVE_NOTES"),
-            "print_token": print_services.token(run.snapshot, request.user)
-            if reading and run.snapshot.payload["options"]["layout"] == "REGULAR"
+            "print_token": print_services.token(run.snapshot, request.user) if reading and not marchbook else None,
+            "marchbook_token": print_services.token(run.snapshot, request.user, marchbook=True)
+            if reading and marchbook
+            else None,
+            "reprint_token": print_services.token(run.snapshot, request.user, reprint=True)
+            if complete and not reading and run.snapshot.payload.get("print_template")
             else None,
             "print_templates": [
                 (template, print_services.token(run.snapshot, request.user, template))
-                for template in PrintTemplate.objects.all()
-            ]
-            if reading
-            else [],
+                for template in templates
+                if not marchbook
+                or (template.configuration["page_width"], template.configuration["page_height"])
+                == (options["width_mm"], options["height_mm"])
+            ],
         },
     )
 
@@ -152,8 +160,37 @@ def viewer(request, artifact_id):
             "artifact": artifact,
             "export_document_url": reverse("generation_download", args=[artifact.pk]),
             "position_links": preview_positions(artifact.manifest, variant=artifact.variant),
+            "can_reprint_sheets": (artifact.manifest.get("print_plan") or {}).get("schema") == 2,
         },
     )
+    return preview_headers(response)
+
+
+@never_cache
+@login_required
+@require_POST
+def reprint_sheets(request, artifact_id):
+    artifact = get_object_or_404(
+        ExportArtifact.objects.select_related("run__job", "run__snapshot"), pk=artifact_id, variant="PRINT"
+    )
+    if not verified_complete(artifact.run):
+        raise Http404
+    raw = request.POST.getlist("position")
+    if not 1 <= len(raw) <= 500 or any(not v.isascii() or not v.isdecimal() or len(v) > 4 for v in raw):
+        return HttpResponse(_("Bitte mindestens ein Stück auswählen."), status=400)
+    try:
+        pages = reprint.sheet_pages(
+            artifact.manifest, [int(v) for v in raw], include_shared=request.POST.get("include_shared") == "on"
+        )
+        data = reprint.extract(artifact, pages)
+    except ValidationError as exc:
+        return HttpResponse(" ".join(exc.messages), status=409, content_type="text/plain; charset=utf-8")
+    except (OSError, ValueError):
+        raise Http404 from None
+    response = FileResponse(
+        BytesIO(data), as_attachment=True, filename="Historische-Druckblaetter.pdf", content_type="application/pdf"
+    )
+    response["Content-Security-Policy"] = "sandbox; default-src 'none'"
     return preview_headers(response)
 
 

@@ -73,6 +73,7 @@ def test_worker_derivative_stays_pending_until_exact_visual_review(installation)
             "file.refresh_from_db()\n"
             "services.record_inspection(proposal.pk,actor=actor,inspected_sha256=file.sha256,explicit=True,"
             "expected_revision=file.revision)\n"
+            "file.refresh_from_db()\n"
             "job=publication.queue_canonical(proposal.pk,actor=actor,expected_revision=file.revision)\n"
             "print(json.dumps({'derivative':str(file.pk),'approval':str(job.pk)}))",
             request,

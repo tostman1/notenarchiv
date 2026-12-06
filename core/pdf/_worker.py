@@ -109,7 +109,13 @@ def main(stage):
 
                     metadata = {
                         "plan": render(
-                            readers[0], request["origins"], request["mode"], limits, stream, request.get("template")
+                            readers[0],
+                            request["origins"],
+                            request["mode"],
+                            limits,
+                            stream,
+                            request.get("template"),
+                            request.get("pagination"),
                         )
                     }
                 else:
