@@ -24,13 +24,13 @@ from apps.jobs.presentation import describe
 from apps.jobs.services.queue import worker_is_healthy
 
 
-def _index_form(*, initial=None):
+def _index_form(ocr_notice, *, initial=None):
     form = IndexSelection(initial=initial)
-    if code := ocr_runtime.problem():
+    if ocr_notice:
         field = form.fields["request_ocr"]
         field.initial = False
         field.widget.attrs["disabled"] = True
-        field.help_text = JOB_ERRORS[code]
+        field.help_text = ocr_notice
     return form
 
 
@@ -56,14 +56,15 @@ def overview(request):
             if scan.error_code
             else ""
         )
+    ocr_notice = JOB_ERRORS.get(ocr_runtime.problem())
     return render(
         request,
         "archive/index.html",
         {
             "page": page,
             "scans": scans,
-            "form": _index_form(),
-            "ocr_notice": JOB_ERRORS.get(ocr_runtime.problem()),
+            "form": _index_form(ocr_notice),
+            "ocr_notice": ocr_notice,
             "pending_count": review_files().count(),
             "worker_available": worker_is_healthy(),
         },
@@ -112,6 +113,7 @@ def folder_detail(request, folder_id):
             entry.error_message = (
                 ERRORS.get(entry.error_code, _("Dateiverarbeitung fehlgeschlagen.")) if entry.error_code else ""
             )
+    ocr_notice = JOB_ERRORS.get(ocr_runtime.problem())
     return render(
         request,
         "archive/index_folder.html",
@@ -122,8 +124,8 @@ def folder_detail(request, folder_id):
             "marker_verified": json_published(record),
             "worker_available": worker_is_healthy(),
             "pending_count": review_files().filter(source_version__source_file__folder=folder).count(),
-            "form": _index_form(initial={"folder": folder.relative_path}),
-            "ocr_notice": JOB_ERRORS.get(ocr_runtime.problem()),
+            "form": _index_form(ocr_notice, initial={"folder": folder.relative_path}),
+            "ocr_notice": ocr_notice,
         },
     )
 

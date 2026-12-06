@@ -92,7 +92,7 @@ def test_worker_persists_safe_reason(preview, client, tmp_path, monkeypatch, fai
     [("input", "OCR_INPUT_UNAVAILABLE"), ("scratch", "OCR_SCRATCH_UNAVAILABLE")],
 )
 def test_worker_preserves_publication_when_prerequisites_are_lost(preview, tmp_path, unavailable, code):  # noqa: F811
-    file, data, path = preview
+    file, _data, path = preview
     if unavailable == "input":
         path.write_bytes(b"synthetic mismatched bytes")
     else:
@@ -101,7 +101,7 @@ def test_worker_preserves_publication_when_prerequisites_are_lost(preview, tmp_p
     job = queue.enqueue(Job.Kind.OCR, {"file_id": str(file.pk)})
     run_worker(tmp_path / "worker.lock", once=True)
     job.refresh_from_db()
+    file.refresh_from_db()
     assert (job.status, job.progress, job.error_code) == (Job.Status.FAILED, 0, code)
     assert path.read_bytes() == before
-    assert file.source_version.sha256 == file.sha256
-    assert bool(data == before) == (unavailable == "scratch")
+    assert file.publication_state == "AVAILABLE" and file.source_version.sha256 == file.sha256

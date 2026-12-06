@@ -80,7 +80,7 @@ def run(context):
         if file.kind != "BASE":
             raise Http404
         data = preview_bytes(file)
-    except Http404:
+    except (Http404, OSError, ValueError):
         raise ocr_runtime.Unavailable("OCR_INPUT_UNAVAILABLE") from None
     root = Path(settings.DIAGNOSTIC_LOG_DIR).parent / "ocr-scratch"
     try:
