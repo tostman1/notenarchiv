@@ -1032,14 +1032,13 @@ generated context. Performance/offline/annotation mode remains deferred.
 
 ### Application-wide GUI and usability phase
 
-The Product Owner's December 2026 Windows preview identified substantial gaps
-in usability, visual organization, navigation and interaction design. Schedule a
-dedicated, owner-guided phase after the remaining core functional work and before
-final usability acceptance. Review end-to-end archive intake, catalog search,
-inspection, project and output workflows with the archivist. Prioritize task
-completion, keyboard operation and consistent navigation. Keep this phase
-separate from WP-57 and WP-60c feature controls and validate it with manual
-acceptance scenarios. The Product Owner's manual acceptance remains pending.
+DEC-18 moves this phase ahead of direct physical printer integration
+(WP-44b/45/46). Preserve PDF generation, print layouts, templates, historical
+reprints and previews throughout. Review end-to-end archive intake, catalog
+search, inspection, project and output workflows in the running application.
+Prioritize task completion, keyboard operation and consistent navigation. See
+`docs/UX_WORKSPACE.md` for the working design and sequence. The Product
+Owner's manual acceptance remains pending.
 
 ### WP-61a–h — Deferred independently prioritized backlog
 

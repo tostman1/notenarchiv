@@ -40,8 +40,8 @@ Empfohlene Reihung: A → K. Hardware-Fälle (Abschnitt K) nur mit genehmigtem Z
 - **Zweck:** Nur authentifizierte Archivare erreichen Geschäftsansichten; die deutsche Navigation ist vollständig; nicht umgesetzte Module werden nicht als verfügbar dargestellt.
 - **Anforderungen / WP:** UI-01, UI-02, UI-03; WP-03, WP-03a.
 - **Voraussetzungen / Daten:** Frische Installation mit leerem synthetischem Archiv.
-- **Handlung:** 1) Geschäftsanfrage ohne Anmeldung stellen. 2) Mit Archivar-Konto anmelden, abmelden, erneut anmelden. 3) Alle Hauptmenüs durchlaufen (Übersicht, Notenbibliothek, Indizierung, Prüfwarteschlange, Projekte, Scanaufbereitung, Mitglieder, Instrumente und Stimmen, Aufträge, Einstellungen). 4) Übersicht bei leeren Daten öffnen.
-- **Erwartet / Kriterien:** Unangemeldete Anfragen werden abgewiesen (Login, CSRF aktiv). Alle zehn Menüpunkte deutsch vorhanden. Übersicht zeigt Prüfzähler/leere Zustände mit nächstem Schritt, keinen Fehler. Keine externen Netzwerkequests (lokale Assets). Steuerung per Tastatur erreichbar; Status nicht nur farbcodiert.
+- **Handlung:** 1) Ohne Anmeldung eine Geschäftsansicht öffnen. 2) Anmelden, abmelden und erneut anmelden. 3) Bei 1366 × 768 und 1920 × 1080 die sechs Hauptbereiche durchlaufen. Indizierung und Scanaufbereitung über Eingang und Bearbeitung öffnen, Stammdaten und Aufträge über Einstellungen. 4) Bei leerem Bestand die Übersicht prüfen, dann mit offenen Dokumenten die gefilterte Prüfliste öffnen und nach einer Einzelprüfung dorthin zurückkehren. 5) In einem Testprojekt zwischen Stückliste, Personen, Stimmenmatrix und Vorprüfung wechseln.
+- **Erwartet / Kriterien:** Geschäftsansichten erfordern Anmeldung und geänderte Daten erfordern CSRF-Schutz. Der aktuelle Bereich ist sichtbar, die Prüfliste erhält Filter und Blätterposition, und leere Ansichten erklären den nächsten nutzbaren Schritt. Lokale Assets verursachen keine externen Netzwerkaufrufe. Tastaturfokus bleibt sichtbar und Status wird auch als Text vermittelt.
 - **Verfügbarkeit:** Verfügbar — lokal prüfbar.
 - **Manueller Status:** nicht ausgeführt · **Tatsächliches Ergebnis:** — · **Defekt:** —
 

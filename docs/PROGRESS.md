@@ -1,5 +1,34 @@
 # Progress record
 
+## Archivist workspace — DEC-18
+
+Started from verified Main `96308b327802b8e39ebcf0197756607e6c92b61c`
+and CI run `47678317188` (PR #129). The synthetic browser comparison informed the
+task navigation, dashboard, review queue and review editor. The queue retains
+folder, recognition filter and page state when opening a document and after
+in-place review actions. The project workspace joins the shared piece list,
+participants, matrix and preflight, with a next action on the project overview.
+The settings index links to actual operating screens. Export history groups
+technical evidence and job history separately from existing download actions.
+Scan comparison and print-template preview share the editing context.
+
+The isolated synthetic Linux preview was used to open the filtered queue and
+exact PDF, return to that queue, compare real scan preview images, and inspect a
+duplex template. A synthetic work and arrangement demonstrated the inherited
+duration in library search. A new project went from piece selection and a guest
+through the missing-part matrix to explicit placeholder acknowledgements. Its
+local worker completed separate reading and print PDF jobs and an exact historical
+excerpt. Historical placeholder acknowledgements identify the piece and person
+while the signed request retains its existing IDs. Revisiting filter
+settings exposed unchecked saved selections. The form now renders the stored
+selections as a list and confirms saving or resetting. The insertion search now
+keeps secondary facets in a disclosure beside an immediately usable search.
+
+See [the workspace design and scope](UX_WORKSPACE.md). The six sample PDFs in
+the reference environment remain pending. The existing Ubuntu preview lacks
+the packaged OCR runtime. DEC-16 manual acceptance remains open and DEC-18
+defers physical printing. Native Windows managed writes remain gated by DEC-15.
+
 ## OCR prerequisites and operations readiness
 
 Started from verified Main `8ac8b5cc0d0ac7ce3ef2ecfda9e32a9c13268b7b`,

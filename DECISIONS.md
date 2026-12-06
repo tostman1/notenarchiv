@@ -1,5 +1,17 @@
 # Decisions and validation register
 
+## Archivist workspace priority — 2026-12-06
+
+**DEC-18 — Approved by the owner.** The next major milestone is the
+application-wide German GUI and workflow redesign. Prioritize task-based
+navigation, real working queues, project context, document inspection and
+consistent feedback. Verify substantial changes in the running browser using
+synthetic data and preserve DEC-17 integration gates. Direct physical printer
+integration (WP-44b/45/46) is temporarily deferred. Preserve available reading
+and print PDFs, templates, previews, historical reprints and downloads.
+Physical acceptance, deployment and native Windows managed writes remain
+separately gated. This decision sequences UI-02/03/05, PT-03–10 and EX-01–14.
+
 ## Batched integration refinement — 2026-11-28
 
 **DEC-17 — Approved by the owner.** Focused development commits and WPs are not

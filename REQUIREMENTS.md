@@ -53,7 +53,7 @@ OCR installation or service management is required.
 ## 3. Users and navigation
 
 - **UI-01:** Only archivists use the application. Individual authenticated accounts with identical functional rights are sufficient; no musician self-service, differentiated business roles or public sharing links.
-- **UI-02:** German navigation: Übersicht, Notenbibliothek, Indizierung, Prüfwarteschlange, Projekte, Scanaufbereitung, Mitglieder, Instrumente und Stimmen, Aufträge, Einstellungen; Debug / Logs only in Debug mode. Home shows archive review counts, recent projects and job progress using real data.
+- **UI-02:** Organize the German interface around Übersicht, Notenarchiv, Eingang und Bearbeitung, Projekte, Ausgaben and Einstellungen or equivalent archivist tasks. Keep the library, indexing, review, enhancement, members, instruments, jobs and settings discoverable. Debug / Logs is available only in Debug mode. The dashboard links to actual review counts, active and recent projects and processing status.
 - **UI-03:** Prioritize practical desktop browser workflows, keyboard-accessible controls, clear labels and error states, few clicks and immediate feedback. Do not rely on color alone for status. Browser reload restores saved state. Show progress, cancellation and actionable errors for long-running jobs.
 - **UI-04:** Use controlled instrument/part/notation dropdowns everywhere assignments are made. Free text is permitted for descriptive master data and aliases, not as an alternative to a valid reference.
 
