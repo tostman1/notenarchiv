@@ -1,0 +1,18 @@
+{% extends "base.html" %}{% load i18n %}
+{% block title %}{% translate "Einlegeblätter prüfen" %} — Notenarchiv{% endblock %}
+{% block content %}
+<h1>{% translate "Einlegeblätter aus einer neueren Ausgabe" %}</h1>
+<p>{% translate "Wählen Sie das ursprüngliche Stück und eine bereits fertiggestellte, neuere Druck-PDF derselben Person. Die App prüft die ganze Blattfolge der Position einschließlich Vorder- und Rückseiten." %}</p>
+{% if error %}<p role="alert">{{ error }}</p>{% endif %}
+{% if outputs %}
+<form method="post" class="record-form">
+    {% csrf_token %}
+    {{ form.as_p }}
+    <button>{% translate "Kompatible Einlegeblätter herunterladen" %}</button>
+</form>
+{% else %}
+<p>{% translate "Für diese Person ist keine neuere Druck-PDF verfügbar. Erstellen Sie sie über das Projekt." %}</p>
+{% endif %}
+{% if candidate %}<p><a href="{% url 'historical_excerpt' candidate.run.snapshot_id %}">{% translate "Separaten Auszug aus der neueren Ausgabe erstellen" %}</a></p>{% endif %}
+<p><a href="{% url 'generation_preview' artifact.pk %}">{% translate "Zur ursprünglichen Druck-PDF" %}</a></p>
+{% endblock %}

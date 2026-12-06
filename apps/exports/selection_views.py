@@ -3,6 +3,7 @@
 from django import forms
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import ValidationError
+from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils.translation import gettext_lazy as _
 from django.views.decorators.cache import never_cache
@@ -83,3 +84,94 @@ def historical(request, snapshot_id):
     elif request.method == "POST":
         status = 400
     return render(request, "exports/selection.html", context, status=status)
+
+
+class ReplacementSelection(forms.Form):
+    position = forms.TypedChoiceField(label=_("Stückposition im ursprünglichen Drucksatz"), coerce=int)
+    replacement = forms.ChoiceField(label=_("Neuere Druck-PDF derselben Person"))
+
+    def __init__(self, *args, positions, outputs, **kwargs):
+        from django.utils.formats import date_format
+        from django.utils.timezone import localtime
+
+        super().__init__(*args, **kwargs)
+        self.fields["position"].choices = [("", _("Stückposition auswählen"))] + [
+            (p.number, f"{p.number}. {p.title}") for p in positions
+        ]
+        self.fields["replacement"].choices = [("", _("Druck-PDF auswählen"))] + [
+            (
+                key,
+                date_format(localtime(artifact.created_at), "d.m.Y H:i:s")
+                + " · "
+                + (artifact.run.snapshot.payload.get("print_template", {}).get("name") or _("Standardformat")),
+            )
+            for key, artifact in outputs.items()
+        ]
+
+
+@never_cache
+@login_required
+@require_http_methods(["GET", "POST"])
+def replacement_sheets(request, artifact_id):
+    from io import BytesIO
+
+    from django.http import FileResponse
+
+    from apps.archive.preview_views import preview_headers
+    from apps.exports import reprint
+    from apps.exports.generation import verified_complete
+    from apps.exports.models import ExportArtifact
+
+    artifact = get_object_or_404(
+        ExportArtifact.objects.select_related("run__job", "run__snapshot"),
+        pk=artifact_id,
+        variant="PRINT",
+        participant__isnull=False,
+        run__snapshot__project__isnull=False,
+    )
+    if not verified_complete(artifact.run):
+        raise Http404
+    snapshot = artifact.run.snapshot
+    outputs = {
+        str(output.pk): output
+        for output in ExportArtifact.objects.select_related("run__job", "run__snapshot")
+        .filter(
+            variant="PRINT",
+            participant_id=artifact.participant_id,
+            run__snapshot__project_id=snapshot.project_id,
+            run__job__status="SUCCEEDED",
+            run__completion__isnull=False,
+            created_at__gt=artifact.created_at,
+        )
+        .order_by("-created_at", "-pk")[:25]
+    }
+    form = ReplacementSelection(
+        request.POST if request.method == "POST" else None,
+        positions=snapshot.positions.exclude(arrangement__isnull=True).order_by("number"),
+        outputs=outputs,
+    )
+    context = {"artifact": artifact, "form": form, "outputs": outputs}
+    status = 200
+    if request.method == "POST":
+        status = 400
+        if form.is_valid():
+            candidate = outputs[form.cleaned_data["replacement"]]
+            if not verified_complete(candidate.run):
+                raise Http404
+            try:
+                pages = reprint.replacement_for(artifact, candidate, form.cleaned_data["position"])
+                data = reprint.extract(candidate, pages)
+            except ValidationError as error:
+                context["error"] = " ".join(error.messages)
+                if getattr(error, "code", None) != "REPLACEMENT_INPUT_UNAVAILABLE":
+                    context["candidate"] = candidate
+                status = 409
+            except (OSError, ValueError):
+                raise Http404 from None
+            else:
+                response = FileResponse(
+                    BytesIO(data), as_attachment=True, filename="Einlegeblaetter.pdf", content_type="application/pdf"
+                )
+                response["Content-Security-Policy"] = "sandbox; default-src 'none'"
+                return preview_headers(response)
+    return render(request, "exports/replacement.html", context, status=status)

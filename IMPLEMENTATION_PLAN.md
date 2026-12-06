@@ -675,6 +675,8 @@ template revisions. Retain historical files/snapshots. Detect insertion-incompat
 replacement geometry and expose a deliberate alternative instead of silently
 changing the physical book.
 
+The sequential-layout replacement route compares complete independently replaceable sheets from two verified outputs for the same project participant. It checks pinned occurrence, work and part identity, current availability of the selected inputs, both duplex faces, occupied slots and physical geometry. Other cases explicitly offer a separate excerpt.
+
 **Complexity:** M · **Priority:** Required · **Depends on:** WP-37c, WP-38b, WP-36b  
 **Requirements:** EX-10, GR-15, AR-17, EX-03
 

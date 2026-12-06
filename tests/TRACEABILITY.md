@@ -862,6 +862,12 @@ exact source/digest/bundle hash and signed evidence. No physical NAS claim.
 
 ## WP-39 export library (verification in progress)
 
+- EX-14: `tests/test_replacement_sheets.py` exercises actual planner manifests,
+  page parity, independent duplex sheets, occupied slots and rotation. The
+  worker-based regression in `tests/test_marchbook_print.py` checks authenticated
+  replacement, CSRF, foreign participants, unavailable inputs and existing downloads.
+  MA-015 retains separate manual acceptance.
+
 - EX-10/GR-15/AR-17: `test_export_library.py` verifies specific per-person part/edition/
   list/selection/catalog stale reasons, unaffected outputs, preserved historical bytes,
   actual file/input corruption distinctions, read-only classification and targeted scope.

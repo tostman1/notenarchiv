@@ -170,3 +170,40 @@ def test_worker_reprints_pinned_marchbook_and_extracts_exact_historical_sheet(in
         "sorted(replay.artifacts.values_list('sha256',flat=True))",
         replay_ids,
     )
+    installation.code(
+        "from django.test import Client\n"
+        "from django.urls import reverse\n"
+        "from apps.exports.models import ExportArtifact,GenerationRun\n"
+        "from apps.exports.reprint import extract,sheet_pages\n"
+        "from apps.jobs.models import Job\n"
+        "first=GenerationRun.objects.get(pk=data['print_run'])\n"
+        "replay=GenerationRun.objects.get(pk=data['replay'])\n"
+        "original=first.artifacts.order_by('pk').first()\n"
+        "replacement=replay.artifacts.get(participant_id=original.participant_id)\n"
+        "foreign=replay.artifacts.exclude(participant_id=original.participant_id).get()\n"
+        "url=reverse('generation_replacement_sheets',args=[original.pk])\n"
+        "client=Client(HTTP_HOST='localhost',enforce_csrf_checks=True)\n"
+        "assert client.get(url).status_code==302\n"
+        "client.force_login(first.snapshot.actor)\n"
+        "assert client.post(url,{}).status_code==403\n"
+        "selection=client.get(url)\n"
+        "assert selection.status_code==200\n"
+        "assert selection.content.count(b'<option value=\"\" selected>')==2\n"
+        "token=client.cookies['notenarchiv_csrftoken'].value\n"
+        "request={'position':1,'csrfmiddlewaretoken':token}\n"
+        "assert client.post(url,request|{'replacement':foreign.pk}).status_code==400\n"
+        "before=(Job.objects.count(),ExportArtifact.objects.count())\n"
+        "response=client.post(url,request|{'replacement':replacement.pk})\n"
+        "assert response.status_code==200,response.content if not response.streaming else response.status_code\n"
+        "assert response['Content-Security-Policy']==\"sandbox; default-src 'none'\"\n"
+        "assert b''.join(response.streaming_content)==extract(replacement,sheet_pages(replacement.manifest,[1]))\n"
+        "assert (Job.objects.count(),ExportArtifact.objects.count())==before\n"
+        "from config.env import env\n"
+        "file=replay.snapshot.inputs.filter(participant_id=original.participant_id).first().archive_file\n"
+        "(env.curated_dir/file.relative_path).unlink()\n"
+        "response=client.post(url,request|{'replacement':replacement.pk})\n"
+        "assert response.status_code==409,response.content\n"
+        "download=reverse('generation_download',args=[replacement.pk])\n"
+        "assert client.get(download).status_code==200",
+        replay_ids,
+    )

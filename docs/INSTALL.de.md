@@ -1,5 +1,7 @@
 # Notenarchiv auf der Synology installieren
 
+Für die Arbeit nach der Einrichtung siehe [Notenarchiv im Alltag](ARCHIVIST_GUIDE.de.md).
+
 **Aktuelle Funktionen bis WP-39 testen:** verwenden Sie die eigenständige
 [Synology-Testanleitung](../deploy/synology-test/README.de.md) und deren neue
 verifizierte Testausgabe. Die folgende Anleitung beschreibt weiterhin das

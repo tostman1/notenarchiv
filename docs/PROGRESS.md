@@ -66,6 +66,12 @@ verifies both runtime conditions and checks the actual queued flag on both
 platforms. The focused Windows Chrome rerun passed all three cases. Its
 database teardown reported a permission warning; the cause remains unconfirmed.
 
+Reviewed PR #128 passed exact head `0e2a6afa2783b0a8c7ab5d9e5c92e83c3903fcc0`
+in [CI run 47666927127](https://github.com/tostman1/notenarchiv/actions/runs/47666927127).
+The merged Main commit `8d4627feaad3505881db1ebe42c2c11a29a323dc` passed
+exact [Main run 47670078730](https://github.com/tostman1/notenarchiv/actions/runs/47670078730).
+Foundation, Container and shared Windows checks passed on both commits.
+
 ## WP-40a–c, WP-41 and WP-42 — Scan enhancement and marchbooks
 
 Started from verified Main `cfa52a0ac91f974e37fc273e224218aa2e5b396c`
@@ -4951,3 +4957,21 @@ This one-time manual recovery does not modify existing
 governance, authorization, verification or handoff rules.
 
 See docs/HANDOFF.md for the current transfer snapshot.
+
+## WP-39 — Insertion-compatible sheets from existing print outputs
+
+Started independently from verified Main `8ac8b5cc0d0ac7ce3ef2ecfda9e32a9c13268b7b`.
+A newer existing print output can supply an independent consecutive sheet
+set for the same project participant and pinned work occurrence. The
+comparison checks the historical part, sheet media and orientation, both
+faces when duplex, encoded page parity, binding clearance, occupied slots
+and geometry. The authenticated request reuses current verification of
+the selected newer pins and the existing PDF extraction. Other cases
+offer a standalone excerpt and retain historical downloads.
+
+Windows focused verification passed 14 cases with one POSIX skip. Linux
+passed 28 cases with real new and historical print artifacts, verified
+work/part identity, authenticated extraction and the missing-input check.
+MA-015 covers the pending manual acceptance. Physical printer submission,
+cut-stack or booklet insertion and arbitrary replacement of single faces
+in a shared sheet remain outside this increment.
