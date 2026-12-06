@@ -50,7 +50,9 @@ def test_template_preview_and_authorization_pin_revision_and_reject_foreign_toke
     resolver_inputs, client, settings, tmp_path
 ):
     from apps.exports.snapshot_services import authorize
+    from apps.projects.models import Project
 
+    Project.objects.filter(pk=resolver_inputs[1].pk).update(layout="REGULAR")
     reading = authorize(**permission(resolver_inputs))
     reading, [artifact] = publish_synthetic_outputs(reading, settings, tmp_path)
     actor = resolver_inputs[0]

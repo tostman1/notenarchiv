@@ -13,6 +13,7 @@ urlpatterns = [
     path("runs/<uuid:run_id>/print/", views.print_run, name="generation_print"),
     path("runs/<uuid:run_id>/print/preview/", views.print_preview, name="generation_print_preview"),
     path("artifacts/<uuid:artifact_id>/preview/", views.viewer, name="generation_preview"),
+    path("artifacts/<uuid:artifact_id>/sheets/", views.reprint_sheets, name="generation_reprint_sheets"),
     path("projects/<uuid:project_id>/contents/", selection_views.contents, name="project_contents_export"),
     path("projects/<uuid:project_id>/runs/", selection_views.project_runs, name="project_exports"),
     path("snapshots/<uuid:snapshot_id>/excerpt/", selection_views.historical, name="historical_excerpt"),

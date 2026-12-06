@@ -20,12 +20,15 @@ from apps.projects.services import ProjectConflict
 class ListAction(forms.Form):
     expected_revision = forms.IntegerField(min_value=1, widget=forms.HiddenInput)
     action = forms.ChoiceField(
-        choices=[(value, value) for value in ["insert", "reserve", "move", "replace", "remove", "reorder"]]
+        choices=[(value, value) for value in ["insert", "reserve", "move", "replace", "remove", "reorder", "print"]]
     )
     position = forms.UUIDField(required=False)
     arrangement = forms.UUIDField(required=False)
     at = forms.IntegerField(min_value=1, max_value=1001, required=False)
     acknowledge = forms.BooleanField(required=False)
+    front_start = forms.BooleanField(required=False)
+    break_before = forms.BooleanField(required=False)
+    keep_next = forms.BooleanField(required=False)
 
     def clean(self):
         values = super().clean()
@@ -114,6 +117,13 @@ def mutate(request, project_id):
                 )
             elif action == "remove":
                 service.remove(project.pk, data["position"], **kwargs)
+            elif action == "print":
+                service.set_print_preferences(
+                    project.pk,
+                    data["position"],
+                    (data["front_start"], data["break_before"], data["keep_next"]),
+                    **kwargs,
+                )
             else:
                 service.reorder(project.pk, request.POST.getlist("order"), **kwargs)
         except ProjectConflict as error:

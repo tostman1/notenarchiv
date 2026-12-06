@@ -1,6 +1,7 @@
 """Read-only business status, independent of review/completeness and text markers."""
 
 from django.conf import settings
+from django.db.models import Q
 from django.utils.translation import gettext_lazy as _
 
 from apps.archive import models as m
@@ -41,7 +42,10 @@ CANDIDATES = {
 
 
 def review_files():
-    return m.ArchiveFile.objects.filter(kind="BASE", review_state__in=["PENDING", "REJECTED", "APPROVAL_REQUESTED"])
+    return m.ArchiveFile.objects.filter(
+        Q(kind="BASE") | Q(enhancement_result__isnull=False, publication_state="AVAILABLE"),
+        review_state__in=["PENDING", "REJECTED", "APPROVAL_REQUESTED"],
+    )
 
 
 def json_published(record):

@@ -10,7 +10,7 @@
 <h2>{% translate "Prüfergebnis" %}</h2><p>{% translate "Projekt-Revision" %}: {{ report.session.project.revision }} · {{ variant }}</p>
 <p>{% translate "Blockierende Fehler" %}: {{ report.blocking }} · {% translate "Fehlende Zuordnungen mit Bestätigungspflicht" %}: {{ report.missing_keys|length }}</p>
 {% if pending_count %}<p>{% translate "Hinweis: ungeprüfte oder abgelehnte Kandidaten in den gewählten Arrangements" %}: {{ pending_count }}. {% translate "Diese Kandidaten werden niemals als nutzbare Noten eingesetzt." %}</p>{% endif %}
-{% if project.layout == 'MARCHBOOK' %}<p>{% translate "Hinweis: Marschbuch-Drucklayout ist noch nicht verfügbar; Originalgeometrie bleibt maßgeblich." %}</p>{% endif %}
+{% if project.layout == 'MARCHBOOK' %}<p>{% translate "Die Lese-PDF bewahrt die Originalgeometrie. Aus der fertigen Lese-PDF lässt sich eine separate Marschbuch-Druckausgabe mit Blattvorschau erzeugen." %}</p>{% endif %}
 <p><a href="{% url 'project_matrix' project.pk %}">{% translate "Zuordnungen in der Matrix korrigieren" %}</a> · <a href="{% url 'project_rules' project.pk %}">{% translate "Ausgaben- und Ersatzregeln korrigieren" %}</a> · <a href="{% url 'project_ensemble' project.pk %}">{% translate "Ensemble-Mapping korrigieren" %}</a></p>
 {% for row in report.rows %}<section class="preflight-position" data-position="{{ row.position.pk }}"><h3>{{ row.position.order }}. {{ row.position.arrangement|default:'Reserve' }}</h3>
 {% for cell in row.cells %}<div class="preflight-cell" data-participant="{{ cell.resolution.participant_id }}" data-status="{{ cell.resolution.status }}">

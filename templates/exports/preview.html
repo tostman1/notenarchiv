@@ -8,5 +8,18 @@
 </details>
 {% endif %}
 {% include "archive/_pdf_viewer.html" %}
+{% if can_reprint_sheets and position_links %}
+<details><summary>{% translate "Historische Ersatzblätter auswählen" %}</summary>
+    <p>{% translate "Die Ausgabe enthält die ursprünglichen Druckseiten mit der damaligen Bindung und Blattreihenfolge. Für eine geänderte Ausgabe wählen Sie einen neuen Auszug und prüfen Sie die Einlegekompatibilität gesondert." %}</p>
+    <form method="post" action="{% url 'generation_reprint_sheets' artifact.pk %}">
+        {% csrf_token %}
+        {% for position in position_links %}
+        <label><input type="checkbox" name="position" value="{{ position.number|unlocalize }}"> {{ position.number }} · {{ position.title }}</label>
+        {% endfor %}
+        <label><input type="checkbox" name="include_shared"> {% translate "Ganze Blätter einschließlich weiterer Stücke oder Rückseiten übernehmen" %}</label>
+        <button>{% translate "Historische Druckblätter herunterladen" %}</button>
+    </form>
+</details>
+{% endif %}
 <a href="{% url 'generation_download' artifact.pk %}">{% if artifact.variant == "PRINT" %}{% translate "Druck-PDF herunterladen" %}{% else %}{% translate "Lese-PDF herunterladen" %}{% endif %}</a>{% endblock %}
 {% block scripts %}<script type="module" src="{% static 'archive/preview.mjs' %}"></script>{% endblock %}

@@ -228,6 +228,7 @@ def build_report(project_id, *, participant_ids=None, position_ids=None, include
                 "order": p.order,
                 "arrangement": str(p.arrangement_id),
                 "title": str(p.arrangement) if p.arrangement_id else "Reserve",
+                **({"print": flags} if project.layout == "MARCHBOOK" and (flags := p.print_flags) else {}),
             }
             for p in session.positions.values()
         ],

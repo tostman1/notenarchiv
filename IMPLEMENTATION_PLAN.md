@@ -693,6 +693,9 @@ changing the physical book.
 
 **Acceptance / tests:** Known synthetic skew corrected within measured tolerance; no cropping musical marks; unsure angle warns; RAW/CLEAN untouched.
 
+The implementation uses bounded staff-line projections and skips uncertain
+angles. The remaining real scan quality evaluation is tracked in WP-40f.
+
 ### WP-40b — Noise and shadow reduction
 
 **Complexity:** M · **Priority:** Required · **Depends on:** WP-40a  
@@ -720,6 +723,9 @@ changing the physical book.
 
 **Acceptance / tests:** Base hash unchanged, derivative separate, visual approval required, restart/retry safe, preferred selection works.
 
+The review path uses ordinary inspection, canonical publication and edition
+selection. A processed version has its own source, parameters and page evidence.
+
 ### WP-42 — Marchbook project and print layout
 
 Extend this existing package with template-driven maximum-fit geometry, mirrored
@@ -733,6 +739,10 @@ with independent numerical and rendered fixtures. No competing layout engine.
 **Implement:** Add configurable landscape marchbook layout default 170×120 mm, aspect-ratio fit, cover/contents, original-format reading PDF, actual-size print manifest.
 
 **Acceptance / tests:** Exact dimensions within tolerance, no overlay/crop, common numbering, native reading page preserved, print preview with margins.
+
+Marchbooks use the shared planner and signed project or compatible template
+settings. Historic sheet extraction retains the original duplex faces. Updated
+edition insertion compatibility remains covered by WP-39 and WP-45/46.
 
 ### WP-40f — Private visual quality acceptance
 

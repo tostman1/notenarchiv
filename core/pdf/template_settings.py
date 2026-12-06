@@ -111,3 +111,17 @@ def printable_size(value):
         - value["rows"] * value["page_height"]
         - (value["rows"] - 1) * value["gap_y"],
     )
+
+
+def marchbook_configuration(options):
+    """Single end page on actual-size stock from the immutable project settings."""
+    width, height = options["width_mm"], options["height_mm"]
+    return DEFAULTS | {
+        "sheet_width": width,
+        "sheet_height": height,
+        "page_width": width,
+        "page_height": height,
+        "columns": 1,
+        "binding": "LEFT",
+        "clearance": 8,
+    }

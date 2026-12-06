@@ -1,0 +1,10 @@
+{% extends "base.html" %}{% load i18n %}
+{% block content %}
+<h1>{% translate "Scanaufbereitung" %}</h1>
+<p>{% translate "Wählen Sie eine Archivkopie. Jede Aufbereitung erzeugt eine eigene Ausgabe zur Sichtprüfung." %}</p>
+<ul>{% for file in files %}
+    <li><a href="{% url 'archive_enhancement' file.pk %}">{{ file.source_version.source_file.relative_path }}</a></li>
+{% empty %}
+    <li>{% translate "Keine verfügbaren Archivkopien. Stellen Sie synthetische oder freigegebene Quellen über den Archiv-Worker bereit." %}</li>
+{% endfor %}</ul>
+{% endblock %}

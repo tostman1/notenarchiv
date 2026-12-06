@@ -157,7 +157,10 @@ def stale_reasons(artifact):
                 for p in selected
                 if snapshot.kind == "FULL" or str(p.pk) in wanted
             ]
-            if current_positions != payload["positions"]:
+            previous_positions = [
+                {key: value for key, value in row.items() if key != "print"} for row in payload["positions"]
+            ]
+            if current_positions != previous_positions:
                 reasons.add("PIECE_LIST_CHANGED")
             current_person = project.participants.filter(pk=artifact.participant_id, active=True).first()
             if current_person is None:
@@ -167,6 +170,13 @@ def stale_reasons(artifact):
                 reasons.add("POSITION_REMOVED")
                 return tuple(sorted(reasons))
             options = payload["options"]
+            if artifact.variant == "PRINT" and project.layout == "MARCHBOOK":
+                previous_print = {row["id"]: row["print"] for row in payload["positions"] if row.get("print")}
+                current_print = {
+                    str(row.pk): flags for row in selected if str(row.pk) in wanted and (flags := row.print_flags)
+                }
+                if current_print != previous_print:
+                    reasons.add("PROJECT_OPTIONS_CHANGED")
             if (
                 project.layout != options["layout"]
                 or (

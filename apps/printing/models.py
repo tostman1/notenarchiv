@@ -54,8 +54,7 @@ def validate_pin(pin):
         or pin.keys() != {"schema", "id", "name", "revision", "configuration"}
         or type(pin["schema"]) is not int
         or pin["schema"] != 1
-        or type(pin["id"]) is not int
-        or pin["id"] < 1
+        or (pin["id"] is not None and (type(pin["id"]) is not int or pin["id"] < 1))
         or not isinstance(pin["name"], str)
         or not 1 <= len(pin["name"]) <= 100
         or normalized_name(pin["name"]) != pin["name"]

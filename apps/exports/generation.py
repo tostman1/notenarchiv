@@ -217,7 +217,11 @@ def _compose(context, snapshot, pins, person, processor, publication, root):
     del pieces
     print_plan = None
     if snapshot.payload.get("output_variant") == "PRINT":
-        data, print_result = processor.print_pdf(data, composition["origins"], mode=snapshot.kind, template=template)
+        from apps.exports.print_services import pagination
+
+        data, print_result = processor.print_pdf(
+            data, composition["origins"], mode=snapshot.kind, template=template, pagination=pagination(snapshot.payload)
+        )
         print_plan = print_result["plan"]
     path = f".staging/{publication.pk.hex}/attempt-{context.attempt_number}.pdf"
     stage, info = stage_bytes(root, path, data, processor, processor.checkpoint)

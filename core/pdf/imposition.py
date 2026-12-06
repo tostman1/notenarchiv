@@ -19,6 +19,7 @@ class Face(Sheet):
 @dataclass(frozen=True)
 class TemplatePlan(PrintPlan):
     template: dict | None = None
+    pagination: dict | None = None
 
 
 def _flip_columns(config):
@@ -108,10 +109,60 @@ def _marks(box, tolerance):
             yield (x + dx, y, x, y, x, y + dy)
 
 
-def impose(pieces, config, *, mode="FULL", maximum_pages=1000):
+def _paginate(pieces, config, instructions, maximum):
+    capacity = config["rows"] * config["columns"]
+    sequential = config["imposition"] == "SEQUENTIAL"
+    duplex = config["sides"] == "DUPLEX"
+    face = capacity if sequential else 1
+    front = face * (2 if duplex else 1)
+    group_size = capacity if sequential else (2 if duplex else 1)
+    music = [piece for piece in pieces if piece.pages]
+    pages, warnings = [], set()
+
+    def align(unit):
+        pages.extend([None] * (-len(pages) % unit))
+
+    grouped = False
+    for index, piece in enumerate(music):
+        flags = instructions.get(piece.identity, ())
+        if "FRONT" in flags:
+            align(front)
+            grouped = False
+        elif "BREAK" in flags:
+            align(face if sequential else front)
+            grouped = False
+        if "KEEP" in flags and not grouped and index + 1 < len(music):
+            count, end = len(piece.pages), index
+            while end + 1 < len(music) and "KEEP" in instructions.get(music[end].identity, ()):
+                next_piece = music[end + 1]
+                if {"FRONT", "BREAK"} & set(instructions.get(next_piece.identity, ())):
+                    warnings.add("RELATED_GROUP_SPLIT")
+                    break
+                count += len(next_piece.pages)
+                end += 1
+            if count > group_size:
+                warnings.add("RELATED_GROUP_SPLIT")
+            elif count > group_size - len(pages) % group_size:
+                align(group_size)
+        grouped = "KEEP" in flags
+        pages.extend((piece, page) for page in piece.pages)
+        if len(pages) > maximum:
+            raise LayoutError("LIMIT_EXCEEDED")
+    return pages, warnings
+
+
+def impose(pieces, config, *, mode="FULL", maximum_pages=1000, pagination=None):
     validate(config)
     validate_pieces(pieces, mode, maximum_pages)
-    logical = [(piece, page) for piece in pieces for page in piece.pages]
+    pagination = {} if pagination is None else pagination
+    if not isinstance(pagination, dict) or any(
+        not isinstance(key, str)
+        or not isinstance(flags, (list, tuple))
+        or any(flag not in ("FRONT", "BREAK", "KEEP") for flag in flags)
+        for key, flags in pagination.items()
+    ):
+        raise LayoutError("INVALID_LAYOUT_OPTIONS")
+    logical, pagination_warnings = _paginate(pieces, config, pagination, maximum_pages)
     width, height, page_width, page_height = (
         config[key] * MM for key in ("sheet_width", "sheet_height", "page_width", "page_height")
     )
@@ -138,7 +189,7 @@ def impose(pieces, config, *, mode="FULL", maximum_pages=1000):
             x, y = face_left + column * dx, face_top - row * dy
             box = (x, y - page_height, x + page_width, y)
             area = _fit_area(box, config, number)
-            occupied = number <= len(logical)
+            occupied = number <= len(logical) and logical[number - 1] is not None
             slots.append(
                 {"page": number if occupied else None, "box": box, "fit_area": area, "row": row, "column": column}
             )
@@ -154,6 +205,8 @@ def impose(pieces, config, *, mode="FULL", maximum_pages=1000):
     for index, (slots, fittings, face_printable) in enumerate(faces):
         scales = [groups[key] for _, _, _, _, key in fittings]
         warnings = ("REDUCTION_BELOW_50_PERCENT",) if scales and min(scales) < 0.5 else ()
+        if index == 0:
+            warnings += tuple(sorted(pagination_warnings))
         marks = (
             tuple(
                 mark
@@ -184,4 +237,4 @@ def impose(pieces, config, *, mode="FULL", maximum_pages=1000):
                 marks,
             )
         )
-    return TemplatePlan(mode, pieces, tuple(sheets), schema=2, template=config)
+    return TemplatePlan(mode, pieces, tuple(sheets), schema=2, template=config, pagination=pagination or None)

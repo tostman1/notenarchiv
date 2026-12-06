@@ -3,6 +3,7 @@
 from pathlib import Path
 
 from django.conf import settings
+from django.db.models import Q
 from django.http import Http404
 
 from apps.archive.models import ArchiveAssignment, ArchiveFile
@@ -35,9 +36,14 @@ def preview_file(file_id, *, using="default"):
         ArchiveFile.objects.using(using)
         .select_related("source_version__source_file", "publication_operation__intent")
         .filter(
+            Q(root_kind="CLEAN", kind="BASE")
+            | Q(
+                root_kind="PROCESSED",
+                kind="DERIVATIVE",
+                enhancement_result__isnull=False,
+                review_state__in=["PENDING", "APPROVAL_REQUESTED"],
+            ),
             pk=file_id,
-            root_kind="CLEAN",
-            kind="BASE",
             publication_state="AVAILABLE",
             source_version__pdf_state="VALID",
             publication_operation__state="APPLIED",
@@ -56,8 +62,10 @@ def preview_file(file_id, *, using="default"):
         or operation.intent.result != operation.expected_receipt
         or operation.intent.payload != operation.effect_payload
         or operation.intent.key != operation.effect_key
-        or file.sha256 != file.source_version.sha256
-        or file.byte_size != file.source_version.byte_size
+        or (
+            file.kind == "BASE"
+            and (file.sha256, file.byte_size) != (file.source_version.sha256, file.source_version.byte_size)
+        )
     ):
         raise Http404
     return file

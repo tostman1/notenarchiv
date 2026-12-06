@@ -12,6 +12,17 @@
 <ol id="piece-list">{% for row in positions %}<li data-position="{{ row.pk }}" {% if project.status == 'ACTIVE' %}draggable="true"{% endif %}>
 <strong class="piece-number">{{ forloop.counter }}.</strong> {% if row.arrangement %}{{ row.arrangement }}{% else %}{% translate "Reserve — keine Notenseite" %}{% endif %}
 {% if project.status == 'ACTIVE' %}
+{% if project.layout == "MARCHBOOK" and row.arrangement %}
+<details><summary>{% translate "Druckoptionen für diese Position" %}</summary>
+<form method="post" action="{% url 'project_piece_change' project.pk %}">
+{% csrf_token %}<input type="hidden" name="action" value="print">
+<input type="hidden" name="expected_revision" value="{{ project.revision }}"><input type="hidden" name="position" value="{{ row.pk }}">
+<label><input type="checkbox" name="front_start" {% if row.print_front_start %}checked{% endif %}>{% translate "Auf einer Vorderseite beginnen" %}</label>
+<label><input type="checkbox" name="break_before" {% if row.print_break_before %}checked{% endif %}>{% translate "Umbruch vor dem Stück" %}</label>
+<label><input type="checkbox" name="keep_next" {% if row.print_keep_next %}checked{% endif %}>{% translate "Mit dem nächsten Stück zusammenhalten, wenn möglich" %}</label>
+<button>{% translate "Druckoptionen speichern" %}</button>
+</form></details>
+{% endif %}
 <form method="post" action="{% url 'project_piece_change' project.pk %}">{% csrf_token %}<input type="hidden" name="expected_revision" value="{{ project.revision }}"><input type="hidden" name="action" value="move"><input type="hidden" name="position" value="{{ row.pk }}"><label>{% translate "Neue Position" %}<input type="number" name="at" min="1" max="{{ positions|length }}" value="{{ forloop.counter }}"></label><button>{% translate "Verschieben" %}</button></form>
 <a href="{% url 'project_library_selection' project.pk %}?position={{ row.pk }}">{% if row.arrangement %}{% translate "Arrangement ersetzen" %}{% else %}{% translate "Reserve füllen" %}{% endif %}</a> · <a href="{% url 'project_library_selection' project.pk %}?at={{ forloop.counter }}">{% translate "Davor einfügen" %}</a>
 <form method="post" action="{% url 'project_piece_change' project.pk %}">{% csrf_token %}<input type="hidden" name="expected_revision" value="{{ project.revision }}"><input type="hidden" name="action" value="remove"><input type="hidden" name="position" value="{{ row.pk }}"><button>{% translate "Position entfernen" %}</button></form>

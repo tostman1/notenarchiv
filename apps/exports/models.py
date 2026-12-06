@@ -83,9 +83,16 @@ class GenerationSnapshot(ImmutableRecord):
                 source["output_variant"] = "PRINT"
                 if "print_template" in self.payload:
                     from apps.printing.models import validate_pin
+                    from core.pdf.template_settings import marchbook_configuration
 
-                    validate_pin(self.payload["print_template"])
-                    source["print_template"] = self.payload["print_template"]
+                    pin = self.payload["print_template"]
+                    validate_pin(pin)
+                    options = source["options"]
+                    if pin["id"] is None and (
+                        options["layout"] != "MARCHBOOK" or pin["configuration"] != marchbook_configuration(options)
+                    ):
+                        raise ValidationError("Project print settings must match the pinned marchbook format.")
+                    source["print_template"] = pin
                 if source != self.payload or self.kind != self.source_snapshot.kind:
                     raise ValidationError("Print run must preserve its exact source snapshot.")
                 return

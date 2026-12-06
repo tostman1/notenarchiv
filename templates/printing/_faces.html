@@ -22,7 +22,8 @@
     </svg>
     {% endlocalize %}
     <p class="print-slot-order">{% translate "Endseitenfolge" %} {% for slot in face.slots %}{{ slot.page|default_if_none:"–" }}{% if not forloop.last %}, {% endif %}{% endfor %}</p>
-    {% if face.warnings %}<p>{% translate "Mindestens eine Seite wird auf weniger als 50 Prozent der Originalgröße verkleinert." %}</p>{% endif %}
+    {% if "REDUCTION_BELOW_50_PERCENT" in face.warnings %}<p>{% translate "Mindestens eine Seite wird auf weniger als 50 Prozent der Originalgröße verkleinert." %}</p>{% endif %}
+    {% if "RELATED_GROUP_SPLIT" in face.warnings %}<p>{% translate "Mindestens eine Stückgruppe passt nicht zusammen auf die vorgesehene Seite oder trifft auf einen ausdrücklich gesetzten Umbruch." %}</p>{% endif %}
 </figure>
 {% endfor %}
 </div>

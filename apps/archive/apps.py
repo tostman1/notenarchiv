@@ -19,3 +19,6 @@ class ArchiveConfig(AppConfig):
         from apps.archive.integrity_services import register as register_integrity
 
         register_integrity()
+        from apps.archive.enhancement_services import register as register_enhancement
+
+        register_enhancement()

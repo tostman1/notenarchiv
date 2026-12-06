@@ -150,6 +150,16 @@ def replace(project_id, position_id, arrangement_id, *, actor, expected_revision
         return row
 
 
+def set_print_preferences(project_id, position_id, preferences, *, actor, expected_revision):
+    with edit(project_id, expected_revision, actor=actor, event="POSITION_PRINT_OPTIONS") as project:
+        row = next((row for row in _ordered(project) if str(row.pk) == str(position_id)), None)
+        if project.layout != "MARCHBOOK" or row is None or row.arrangement_id is None:
+            raise ValidationError(_("Druckoptionen benötigen ein Stück im Marschbuch."))
+        row.print_front_start, row.print_break_before, row.print_keep_next = preferences
+        row.save(update_fields=["print_front_start", "print_break_before", "print_keep_next"])
+        return row
+
+
 def remove(project_id, position_id, *, actor, expected_revision):
     with edit(project_id, expected_revision, actor=actor, event="POSITION_REMOVED") as project:
         rows = _ordered(project)

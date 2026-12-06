@@ -1,0 +1,26 @@
+{% extends "base.html" %}{% load static i18n %}
+{% block content %}
+<p><a href="{% url 'archive_review_queue' %}">{% translate "Prüfwarteschlange" %}</a></p>
+<h1>{% translate "Aufbereitete Ausgabe prüfen" %}</h1>
+<p>{{ evidence.request.profile }} · {{ evidence.request.algorithm }} ·
+<a href="{% url 'archive_preview:viewer' evidence.request.source_id %}">{% translate "Original zum Vergleich ansehen" %}</a></p>
+{% for number, warning in warnings %}<p>{% translate "Seite" %} {{ number }} · {{ warning }}</p>{% endfor %}
+{% if failed_form %}<div role="alert">{{ failed_form.errors }}</div>{% endif %}
+{% include "archive/_pdf_viewer.html" %}
+{% if file.review_state != "CONFIRMED" %}
+{% for action, form in review_forms %}
+{% if action == "save" or proposal.state == "DRAFT" or proposal.state == "APPROVAL_REQUESTED" and action != "inspect" %}
+<form method="post" class="record-form">
+{% csrf_token %}{{ form.as_p }}
+<button name="action" value="{{ action }}" {% if action == "approve" and not inspected %}disabled{% endif %}>
+{% if action == "save" %}{% translate "Zuordnung speichern" %}
+{% elif action == "inspect" %}{% translate "Visuelle Prüfung speichern" %}
+{% elif action == "approve" %}{% translate "Freigabe beauftragen" %}
+{% else %}{% translate "Vorschlag verwerfen" %}{% endif %}
+</button>
+</form>
+{% endif %}
+{% endfor %}
+{% endif %}
+{% endblock %}
+{% block scripts %}<script type="module" src="{% static 'archive/preview.mjs' %}"></script>{% endblock %}

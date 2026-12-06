@@ -1121,3 +1121,8 @@ from apps.archive.content_models import (  # noqa: E402, F401
     PageRegionRevision,
     SourceDocument,
 )
+from apps.archive.enhancement_models import (  # noqa: E402, F401
+    EnhancementProfile,
+    EnhancementRequest,
+    EnhancementResult,
+)

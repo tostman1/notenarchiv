@@ -1,6 +1,7 @@
 """Review orchestration reuses protected domain transitions and safe managed reads."""
 
 from django.core.exceptions import ValidationError
+from django.db.models import Q
 
 from apps.archive import models as m
 from apps.archive import preview_services, publication, services
@@ -13,7 +14,11 @@ def review_file(identifier):
         "publication_operation__intent",
         "arrangement__work",
         "approved_proposal",
-    ).get(pk=identifier, kind="BASE", root_kind="CLEAN")
+    ).get(
+        Q(kind="BASE", root_kind="CLEAN")
+        | Q(kind="DERIVATIVE", root_kind="PROCESSED", enhancement_result__isnull=False),
+        pk=identifier,
+    )
 
 
 def verify_version(file, values):
