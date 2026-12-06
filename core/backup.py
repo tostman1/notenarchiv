@@ -216,6 +216,24 @@ def database_check(database, bundle, budget):
             raise BackupError("ARCHIVE_INTEGRITY")
 
 
+def export_check(database, files):
+    if not database.execute(
+        "SELECT 1 FROM sqlite_schema WHERE type='table' AND name='exports_exportartifact'"
+    ).fetchone():
+        # Older WP-47a bundles can predate the first artifact migration.
+        if database.execute(
+            "SELECT 1 FROM django_migrations WHERE app='exports' AND name='0005_exportartifact'"
+        ).fetchone():
+            raise BackupError("EXPORT_SCHEMA_INCOMPLETE")
+        return
+    exported = {
+        entry["path"]: (entry["sha256"], entry["size"]) for entry in files if entry["path"].startswith("export/")
+    }
+    for path, sha256, size in database.execute("SELECT relative_path, sha256, byte_size FROM exports_exportartifact"):
+        if exported.get("export/" + relative_path(path)) != (sha256, size):
+            raise BackupError("EXPORT_INTEGRITY")
+
+
 def sqlite_backup(source, filename, bundle, budget):
     with source.reader(filename, links=1):
         uri = (source.path / filename).as_uri() + "?mode=ro"
@@ -300,4 +318,6 @@ def verify_bundle(path, *, limits=DEFAULT_LIMITS, expected_manifest=None):
             raise BackupError("CONFIG_BACKUP_EMPTY")
         with closing(sqlite3.connect((Path(path) / "data/database.sqlite3").as_uri() + "?mode=ro", uri=True)) as db:
             database_check(db, bundle, budget)
+            if "export" in manifest["groups"]:
+                export_check(db, manifest["files"])
         return manifest, actual

@@ -1,7 +1,11 @@
 # Manuelle Produktabnahme — Notenarchiv & Marschbuch-Generator
 
 **Dokument:** `docs/MANUAL_ACCEPTANCE_TESTS.md` · **Version:** 1.1 — 2026-11-30
-**Grundlage:** WP-54/55-Softwarebasis (siehe `docs/wp54-55-acceptance.md`) plus integrierte OCR-/Regions-/Inhaltsbearbeitung bis Main `807e456aa4f1f9339e230d54e7e86a913dc330f8` (Lauf `46261947115` erfolgreich). Der Folgebatch `feat/automatic-compound-proposals` ergänzt Erkennungs- und Fortsetzungshinweise sowie ausgewählte/ordnerbezogene OCR und die ausdrückliche Index-OCR-Option; kombinierte Verifizierung und Integration stehen noch aus. Aktuellen Build und dessen Nachweis immer in `docs/PROGRESS.md` prüfen. Integration und manuelle Abnahme sind getrennte Schritte.
+**Grundlage:** Integrierte Archiv-, OCR-, Regions-, Inhalts- und Projektfunktionen
+einschließlich Scanaufbereitung und Marschbuch bis zum verifizierten Main
+`8ac8b5cc0d0ac7ce3ef2ecfda9e32a9c13268b7b` (CI-Lauf `47626500943`).
+Den aktuellen Build und seine Nachweise in `docs/PROGRESS.md` prüfen.
+Integration und manuelle Abnahme sind getrennte Schritte.
 **Status:** Abnahmeplan. **Keine** der folgenden manuellen Tests wurde ausgeführt. Jeder Fall beginnt mit Status **nicht ausgeführt**; „bestanden" wird nur nach tatsächlicher Durchführung vermerkt.
 
 ## Zweck, Rolle und Regeln
@@ -228,6 +232,12 @@ Empfohlene Reihung: A → K. Hardware-Fälle (Abschnitt K) nur mit genehmigtem Z
 - **Handlung:** 1) Auf der Prüfseite **Alle Seiten lokal mit OCR analysieren** sowie eine einzelne Seite/ein Rechteck starten, ohne erneut zu indizieren. 2) Im Folgebatch gewählte Dateien und einen exakten Ordner (keine Unterordner) analysieren; anschließend neue/geänderte PDFs mit aktivierter Index-OCR-Option indizieren. Option deaktiviert: keine Folge-OCR. Unveränderte bestätigte Datei: keine Routine-OCR. 3) Regeln/Aliase ändern, erneute Analyse auslösen. 4) Für (d) die Behandlung der zweideutigen Abkürzungen prüfen. 5) Auftragsseite: Seitenfortschritt und Abbruch prüfen; Wiederanlauf mit bereits gespeicherter Evidenz testen. Verbliebener aktiver Prozessmarker muss eine Eigentumsprüfung verlangen, nicht automatisch gelöscht werden.
 - **Erwartet / Kriterien:** Ausdrücklich angeforderte OCR wird nie allein wegen eines eindeutigen Dateinamens übersprungen. Lokale Ausführung ohne Netz. Text und Konfidenz bleiben Hinweise, keine musikalische Bestätigung. Abbruch/Neustart: abgeschlossene Seiten verwenden passende Cache-Einträge erneut. Änderungen an Runtime, Profil, Geometrie oder Regeln erzeugen neue Evidenzidentitäten; historische Evidenz bleibt erhalten. Index publiziert zuerst die verifizierte BASE und erzeugt getrennte OCR-Aufträge; ein späterer OCR-Fehler ist kein fehlgeschlagener Index und keine Freigabe.
 - **Verfügbarkeit:** Einzeldatei-/Seiten-/Rechteckstart, gewählte Dateien, exakter Ordner, ausdrückliche Index-Verknüpfung sowie Archivstart mit höchstens 100 verfügbaren Versionen sind integriert und synthetisch verifiziert. Leere/zu große Archivauswahl wird vor dem Einreihen abgelehnt; Ordner-/Dateiauswahl bleibt möglich. Cache, Fortschritt/Abbruch und geschützter Wiederanlauf sind integriert. Reale musikalische Erkennungsqualität und NAS-Ressourcenabnahme bleiben separat offen.
+- **Zusatzprüfung zur Laufzeit:** In der unterstützten Container-Laufzeit mit
+  Deutsch/Englisch eine OCR ausführen. In einer getrennten synthetischen
+  Vorschau ohne Tesseract prüfen, ob der Hinweis auf die fehlende Voraussetzung
+  erscheint, kein OCR-Auftrag entsteht und Indizierung und Regionenbearbeitung
+  verfügbar bleiben. Bei älteren fehlgeschlagenen Aufträgen bleibt der
+  Verlauf erhalten. Der Hinweis beschreibt die aktuelle Laufzeit.
 - **Manueller Status:** nicht ausgeführt · **Tatsächliches Ergebnis:** — · **Defekt:** —
 
 #### MA-022 — OCR-Beweis-Prüfung: Regionen, Konflikte, Fortsetzungen
@@ -458,11 +468,15 @@ Empfohlene Reihung: A → K. Hardware-Fälle (Abschnitt K) nur mit genehmigtem Z
 
 #### MA-046 — Sicherung und Wiederherstellung: konsistent, isoliert, verifiziert
 - **Zweck:** DB + CLEAN/PROCESSED + Konfiguration/Secrets werden konsistent gesichert; Wiederherstellung in isolierter Umgebung mit Hash-/Zuordnungsprüfung; Manifest ohne tatsächliche Dateien wird abgelehnt; RAW wird nicht in die App-Sicherung übernommen (eigene NAS-Sicherung).
-- **Anforderungen / WP:** OP-05, OP-08; WP-47a (Schnittstelle verfügbar), WP-47b (vollständig, zukünftig); physisches Sicherungsziel: eigenGate des Inhabers.
+- **Anforderungen / WP:** OP-05, OP-08; WP-47a/b; das physische Sicherungsziel benötigt eigene Freigabe.
 - **Voraussetzungen / Daten:** Vollständiger synthetischer Workflow (Indexierung → Freigabe → Projekt → Export); anschließend geänderte Stammdaten.
-- **Handlung:** 1) Konsistente Sicherung anstoßen (Quiesce/Schreibbarriere). 2) In isolierte Umgebung wiederherstellen; DB und tatsächliche Dateien gemeinsam prüfen (Hashes, Zuordnungen, Manifest). 3) Sicherung mit Manifest, aber fehlenden Dateien anstoßen ⇒ abgelehnt. 4) Gezielte Wiederherstellung eines einzelnen Exports/Artefakts prüfen. 5) Live-Archiv nach Sicherung/Wiederherstellung prüfen (unverändert). 6) Rollback-Grenzen prüfen: keine Downgrade-Autorisierung nach Schreiboperationen neuer Schemata / wiederverwendete zurückgezogene Positionen.
+- **Handlung:** 1) Konsistente Sicherung anstoßen (Quiesce/Schreibbarriere). 2) In isolierte Umgebung wiederherstellen; DB und tatsächliche Dateien gemeinsam prüfen (Hashes, Zuordnungen, Manifest). 3) Sicherung mit Manifest, aber fehlenden Dateien anstoßen ⇒ abgelehnt. 4) Eine ausgewählte historische Ausgabe aus der isolierten Wiederherstellung herunterladen und gegen den ursprünglichen Hash prüfen. 5) Live-Archiv nach Sicherung/Wiederherstellung prüfen (unverändert). 6) Rollback-Grenzen prüfen: keine Downgrade-Autorisierung nach Schreiboperationen neuer Schemata / wiederverwendete zurückgezogene Positionen.
 - **Erwartet / Kriterien:** Wiederherstellung reproduziert DB + Dateien zusammen (keine Manifest-Ohne-Dateien). Live-RAW/CLEAN nicht überschrieben. Referenzierte Archivversionen bleiben geschützt; Historische Ausgaben bleiben verfügbar. Verlustrisiko nach Sicherung (Daten zwischen Sicherung und Störung) wird im Runbook erklärt.
-- **Verfügbarkeit:** Teilweise: Grund-Sicherung/Restore-Befehle verfügbar — lokal prüfbar (synthetisch); vollständige Retention/Hyper-Backup-Integration: nicht implementiert (WP-47b); physisches Ziel: eigenes Inhaber-Gate.
+- **Verfügbarkeit:** Sicherung und isolierte Wiederherstellung einschließlich
+  optionaler Ausgaben sind auf Linux mit synthetischen Daten prüfbar. Die
+  Prüfung über Hyper Backup, die tatsächliche Aufbewahrung und das Ziel auf dem
+  NAS bleiben offen. Die Rückkehr zur vorherigen Version nach einer
+  Schemamigration wird separat im Rahmen von WP-49 geprüft.
 - **Manueller Status:** nicht ausgeführt · **Tatsächliches Ergebnis:** — · **Defekt:** —
 
 ## K — Physische Abnahme: DS224+, echte Drucker, Windows (eigene Gates)

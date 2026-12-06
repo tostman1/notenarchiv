@@ -1,4 +1,4 @@
-# Consistent backup and isolated restore (WP-47a)
+# Consistent backup and isolated restore (WP-47a/b)
 
 Commands: `backup_installation` and `restore_installation`. Linux no-follow/dir-fd
 APIs are required; Windows fails closed. The immutable published preview image
@@ -27,6 +27,11 @@ does **not** contain these commands. No release or deployment is authorized here
 - Validate DB integrity/foreign keys and actual captured bytes for every
   available/confirmed/withdrawn archive reference. Missing referenced historical
   music blocks success, never silently drops protected history.
+- With `--include-exports`, every recorded export artifact must match the
+  captured path, size and SHA-256. A missing or changed output fails with
+  `EXPORT_INTEGRITY`. Without this option the bundle keeps export metadata and
+  historical pins. The export library determines whether regeneration remains
+  possible and verifies downloaded bytes separately.
 - Manifest records relative paths/sizes/hashes and exact image digest. Retain its
   SHA-256 separately in a protected private operator record. Adjacent seal detects
   accidents, not malicious replacement of both files; restore requires the trusted
@@ -71,10 +76,30 @@ copied privately; no actual installation data goes to Git/CI/logs/AI services.
    export directory explicitly. Never reference live EXPORT.
 4. Use matching schema/image; no speculative migration. Start isolated services,
    check health, HTTPS login/logout, persisted assignments, visual previews and
-   unchanged representative PDF downloads. Generated-output rehearsal belongs to
-   WP-47b after generation exists, not a fabricated WP-47a result.
+   unchanged representative PDF downloads. For a bundle with exports, verify
+   an existing generated PDF against its artifact receipt. For a bundle without
+   exports, check that the export library reports absent output separately from
+   the availability of its pinned inputs.
 5. Record private source digest/time/acceptance. Cleanup and production cutover
    require deliberate separately authorized action, never automatic restore.
+
+## Hyper Backup and retention
+
+After capture succeeds, select the sealed bundle directory in the private
+Hyper Backup task, with separate access controls for the RAW copy. Keep the
+trusted seal outside both tasks. For a rehearsal, restore a complete bundle
+into a new private staging directory and pass that path and the trusted seal
+to `restore_installation`. A Hyper Backup success status alone does not
+verify that the restored application can read its files.
+
+Agree on retention privately. Keep at least the last verified recoverable
+bundle and the pre-update restore point, with their corresponding independent
+RAW copies, seals and exact image digests, while a migration or rollback is
+pending. Keep older retained evidence and any separately required historical
+artifacts. A retention task may expire completed backup copies according to the
+approved policy. It must not delete live archive versions or historic
+publications referenced by snapshots. Capture and restore commands do not prune
+bundles or live roots.
 
 Software tests use actual copied deterministic synthetic PDFs, confirmed combined
 assignments, rollback-journal/WAL SQLite and hardened containers. DSM ACLs, actual

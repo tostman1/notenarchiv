@@ -1,5 +1,52 @@
 # Progress record
 
+## OCR prerequisites and operations readiness
+
+Started from verified Main `8ac8b5cc0d0ac7ce3ef2ecfda9e32a9c13268b7b`,
+PR #127 and exact Main run `47626500943`. On 2026-12-06 at 09:52–09:53
+Europe/Vienna, seven OCR attempts in the isolated Ubuntu 24.04 WSL preview
+failed at 0% with `HANDLER_FAILED`. Six distinct requested BASE publications
+passed existing CLEAN provenance and hash checks. The scratch directory was
+empty and writable. The worker's configured Tesseract executable, language
+directory and Alpine package inventory were absent. Direct initialization of
+the same OCR engine stopped at `RUNTIME_UNAVAILABLE` before subprocess
+execution. These findings are limited to that synthetic preview.
+
+The application now checks the packaged executable, required languages and
+runtime inventory before accepting OCR requests. Job details and technical logs
+use fixed failure codes. Legacy failed attempts are preserved. A runtime change
+after index authorization can skip follow-up OCR while retaining the verified
+index result, with a warning on the scan and job views. Native Windows and the
+existing Ubuntu preview cannot execute the packaged OCR engine.
+
+WP-47b adds exact checks for retained generated outputs when exports are
+selected for backup. The restore scenario uses an isolated synthetic archive
+including a real worker-generated output. The operator guides cover private
+Hyper Backup staging, protection of retained history and the worker-enabled
+update/rollback procedure. The configured NAS destination, retention,
+approved two-image release rehearsal and manual acceptance remain open.
+
+The WP-49 source rehearsal used integrated revisions `cfa52a0ac91f974e37fc273e224218aa2e5b396c`
+and `8ac8b5cc0d0ac7ce3ef2ecfda9e32a9c13268b7b` in isolated Ubuntu WSL roots.
+The older revision captured the confirmed synthetic archive. The newer revision
+applied the scan and marchbook migrations and published a verified PROCESSED
+derivative. The older revision then restored its original DB and archive into
+a separate root, loaded its authenticated review queue and preserved the
+verified approval. The newer derivative remained in the separate updated
+installation. This exercised source/runtime compatibility in development.
+The image, DSM and operator gates remain open.
+
+WP-44b is blocked on V-03/WP-44a. An approved internal device and verified
+IPP/CUPS endpoint are missing, along with format and tray capabilities, printable
+margins, duplex and mixed-format order, actual-size custom marchbook media and
+job-status behavior. WP-45/46 and updated-edition insertion from WP-39 remain
+outstanding. Printer-independent PDF generation and operational work can proceed.
+
+Local focused verification passed 42 Windows regressions, 30 Chrome scenarios
+with four platform skips, and nine Linux checks for the final OCR failure and
+backup paths. Ruff, Django checks, migration drift and requirements traceability
+passed. The two-source rollback rehearsal is separate from those suites.
+
 ## WP-40a–c, WP-41 and WP-42 — Scan enhancement and marchbooks
 
 Started from verified Main `cfa52a0ac91f974e37fc273e224218aa2e5b396c`
