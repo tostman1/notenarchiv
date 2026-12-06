@@ -9,6 +9,7 @@ from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_POST
 
 from apps.archive.ocr_batch_services import request_archive, request_batch, request_folder
+from apps.jobs.presentation import ERRORS
 
 
 @never_cache
@@ -42,4 +43,9 @@ def start(request):
             },
             status=400,
         )
-    return render(request, "archive/ocr_batch_result.html", {"result": result})
+    return render(
+        request,
+        "archive/ocr_batch_result.html",
+        {"result": result, "error": ERRORS.get(result.runtime_error)},
+        status=409 if result.runtime_error else 200,
+    )

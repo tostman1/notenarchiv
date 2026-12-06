@@ -49,6 +49,7 @@ def test_immutable_evidence_and_candidates_do_not_approve(archive):
 def test_request_uses_existing_queue_and_bounds_payload(archive, monkeypatch):
     _, _, file, _ = archive
     monkeypatch.setattr(service, "preview_file", lambda *a, **k: file)
+    monkeypatch.setattr(service.ocr_runtime, "problem", lambda: None)
     first = service.request(file.pk)
     assert service.request(file.pk).pk == first.pk
     assert first.kind == Job.Kind.OCR

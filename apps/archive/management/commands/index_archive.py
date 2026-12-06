@@ -3,6 +3,7 @@
 from django.core.management.base import BaseCommand, CommandError
 
 from apps.archive.indexing import queue_index
+from apps.archive.ocr_runtime import Unavailable
 
 
 class Command(BaseCommand):
@@ -15,6 +16,8 @@ class Command(BaseCommand):
     def handle(self, *args, **options):
         try:
             job = queue_index(options["folder"], request_ocr=options["request_ocr"])
+        except Unavailable as failure:
+            raise CommandError(f"OCR prerequisites unavailable ({failure.code}).") from None
         except ValueError:
             raise CommandError("Invalid or conflicting archive selection.") from None
         self.stdout.write(str(job.pk))

@@ -1,5 +1,77 @@
 # Progress record
 
+## OCR prerequisites and operations readiness
+
+Started from verified Main `8ac8b5cc0d0ac7ce3ef2ecfda9e32a9c13268b7b`,
+PR #127 and exact Main run `47626500943`. On 2026-12-06 at 09:52–09:53
+Europe/Vienna, seven OCR attempts in the isolated Ubuntu 24.04 WSL preview
+failed at 0% with `HANDLER_FAILED`. Six distinct requested BASE publications
+passed existing CLEAN provenance and hash checks. The scratch directory was
+empty and writable. The worker's configured Tesseract executable, language
+directory and Alpine package inventory were absent. Direct initialization of
+the same OCR engine stopped at `RUNTIME_UNAVAILABLE` before subprocess
+execution. These findings are limited to that synthetic preview.
+
+The application now checks the packaged executable, required languages and
+runtime inventory before accepting OCR requests. Job details and technical logs
+use fixed failure codes. Legacy failed attempts are preserved. A runtime change
+after index authorization can skip follow-up OCR while retaining the verified
+index result, with a warning on the scan and job views. Native Windows and the
+existing Ubuntu preview cannot execute the packaged OCR engine.
+
+WP-47b adds exact checks for retained generated outputs when exports are
+selected for backup. The restore scenario uses an isolated synthetic archive
+including a real worker-generated output. The operator guides cover private
+Hyper Backup staging, protection of retained history and the worker-enabled
+update/rollback procedure. The configured NAS destination, retention,
+approved two-image release rehearsal and manual acceptance remain open.
+
+The WP-49 source rehearsal used integrated revisions `cfa52a0ac91f974e37fc273e224218aa2e5b396c`
+and `8ac8b5cc0d0ac7ce3ef2ecfda9e32a9c13268b7b` in isolated Ubuntu WSL roots.
+The older revision captured the confirmed synthetic archive. The newer revision
+applied the scan and marchbook migrations and published a verified PROCESSED
+derivative. The older revision then restored its original DB and archive into
+a separate root, loaded its authenticated review queue and preserved the
+verified approval. The newer derivative remained in the separate updated
+installation. This exercised source/runtime compatibility in development.
+The image, DSM and operator gates remain open.
+
+WP-44b is blocked on V-03/WP-44a. An approved internal device and verified
+IPP/CUPS endpoint are missing, along with format and tray capabilities, printable
+margins, duplex and mixed-format order, actual-size custom marchbook media and
+job-status behavior. WP-45/46 and updated-edition insertion from WP-39 remain
+outstanding. Printer-independent PDF generation and operational work can proceed.
+
+The combined Windows run reported 2,275 passing tests, 165 platform skips and
+one positive OCR enqueue test that implicitly assumed a packaged runtime. The
+test now supplies that prerequisite explicitly. The final focused Windows
+verification passed 100 tests with one platform skip. The combined Chrome
+run passed 30 scenarios with four platform skips, with two affected browser
+scenarios also passing a focused rerun. Two focused Linux runs passed nine
+checks each and covered the corrected OCR paths and authenticated restored
+export download. Ruff, Django checks, migration drift and requirements
+traceability passed. The two-source rollback rehearsal is separate.
+
+Exact PR #128 run `47660287256` passed Container and Windows. Foundation
+found one Linux subprocess fixture that did not supply the packaged OCR
+prerequisite (2,407 passing, 33 platform skips). The corrected test still
+uses the management command and real index worker. It supplies the runtime
+condition only inside that synthetic subprocess. The targeted Linux
+recheck passed 13 tests.
+
+Exact PR run `47663467626` passed Container, Windows and the Linux Python
+suite. One Playwright index case still implicitly assumed that Linux meant
+OCR was installed (33 other browser cases passed). The index browser now
+verifies both runtime conditions and checks the actual queued flag on both
+platforms. The focused Windows Chrome rerun passed all three cases. Its
+database teardown reported a permission warning; the cause remains unconfirmed.
+
+Reviewed PR #128 passed exact head `0e2a6afa2783b0a8c7ab5d9e5c92e83c3903fcc0`
+in [CI run 47666927127](https://github.com/tostman1/notenarchiv/actions/runs/47666927127).
+The merged Main commit `8d4627feaad3505881db1ebe42c2c11a29a323dc` passed
+exact [Main run 47670078730](https://github.com/tostman1/notenarchiv/actions/runs/47670078730).
+Foundation, Container and shared Windows checks passed on both commits.
+
 ## WP-40a–c, WP-41 and WP-42 — Scan enhancement and marchbooks
 
 Started from verified Main `cfa52a0ac91f974e37fc273e224218aa2e5b396c`

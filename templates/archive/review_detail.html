@@ -23,7 +23,8 @@
 <p>{% translate "Verwerfen erzeugt nur einen historischen Ablehnungsvermerk für diesen exakten Vorschlagsstand. Keine Regionen, Inhaltsfolgen, Zuordnungen, Inspektionen oder Freigaben werden geändert. Neue OCR-, Quell- oder Regelstände sind nicht mitverworfen. Manuelle Regionen und vollständige Originalseiten bleiben verwendbar." %}</p>
 <details><summary>{% translate "Ablehnungsgeschichte (höchstens 10)" %}</summary><ul>{% for entry in proposal_dismissal_history %}<li>{{ entry.created_at }} · {{ entry.actor }} · {% translate "Dateirevision" %} {{ entry.file_revision }} · <code>{{ entry.fingerprint }}</code></li>{% empty %}<li>{% translate "Noch keine automatischen Vorschläge verworfen." %}</li>{% endfor %}</ul></details>
 </section>
-<form method="post">{% csrf_token %}<input type="hidden" name="action" value="ocr"><button>{% translate "Alle Seiten lokal mit OCR analysieren" %}</button></form>
+{% if ocr_notice %}<p role="status">{{ ocr_notice }}</p>{% endif %}
+<form method="post">{% csrf_token %}<input type="hidden" name="action" value="ocr"><button {% if ocr_notice %}disabled{% endif %}>{% translate "Alle Seiten lokal mit OCR analysieren" %}</button></form>
 <p>{% translate "OCR verändert keine Zuordnung oder Freigabe. Fortschritt und Abbruch sind im Auftrag verfügbar." %}</p>
 <form method="post" id="ocr-selection" class="record-form">{% csrf_token %}<input type="hidden" name="action" value="ocr_selection">
 <h3>{% translate "Quellseite oder Bereich analysieren" %}</h3>
@@ -32,7 +33,7 @@
 {{ region_revision.as_p }}
 <button type="button" id="ocr-draw">{% translate "Bereich aufziehen" %}</button>
 <button type="button" id="ocr-reset">{% translate "Ganze ausgewählte Seite" %}</button>
-<button>{% translate "Ausgewählten Bereich lokal analysieren" %}</button>
+<button {% if ocr_notice %}disabled{% endif %}>{% translate "Ausgewählten Bereich lokal analysieren" %}</button>
 <button name="action" value="region_save">{% translate "Bereich als neue unbestätigte Region speichern" %}</button>
 <details><summary>{% translate "Ausgewählten Bereich ausdrücklich in zwei neue Bereiche teilen" %}</summary>
 <p>{% translate "Die Position bezieht sich auf den ausgewählten sichtbaren Bereich. Bestehende Regionen werden nicht ersetzt; Reihenfolge und musikalische Verwendung werden getrennt festgelegt." %}</p>

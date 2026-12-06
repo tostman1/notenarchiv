@@ -7,6 +7,7 @@ from django.core.exceptions import ValidationError
 from django.http import Http404
 
 from apps.archive import models as m
+from apps.archive.ocr_runtime import Unavailable
 from apps.archive.ocr_services import request
 
 MAX_BATCH = 100
@@ -51,6 +52,7 @@ def request_archive(*, using="default"):
 class BatchResult:
     jobs: tuple
     unavailable: tuple
+    runtime_error: str = ""
 
 
 def request_batch(file_ids, *, using="default"):
@@ -70,6 +72,8 @@ def request_batch(file_ids, *, using="default"):
     for identifier in identifiers:
         try:
             job = request(identifier, using=using)
+        except Unavailable as failure:
+            return BatchResult(tuple(jobs), tuple(unavailable), failure.code)
         except (Http404, ValidationError):
             unavailable.append(identifier)
         else:

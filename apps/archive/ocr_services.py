@@ -6,15 +6,16 @@ from uuid import UUID
 
 from django.conf import settings
 from django.core.exceptions import ValidationError
+from django.http import Http404
 
 from apps.archive import models as m
-from apps.archive import recognition
+from apps.archive import ocr_runtime, recognition
 from apps.archive.preview_services import preview_bytes, preview_file
 from apps.jobs.models import Job
 from apps.jobs.services import queue
 from apps.jobs.services.lifecycle import ReviewRequired
 from core import files
-from core.ocr import Engine, Profile
+from core.ocr import Engine, OcrError
 from core.page_geometry import DisplayTransform, PageGeometry
 from core.pdf.recovery import prune
 from core.pdf.types import SourcePageGeometry
@@ -53,6 +54,7 @@ def request(file_id, *, selection=None, using="default"):
     payload = validate(payload)
     if selection is not None and payload["selection"]["page"] >= len(file.source_version.page_info):
         raise ValidationError("OCR page does not exist.")
+    ocr_runtime.require()
     existing = Job.objects.using(using).filter(kind="OCR", status__in=["QUEUED", "RUNNING"], payload=payload).first()
     return existing or queue.enqueue("OCR", payload, using=using)
 
@@ -73,24 +75,36 @@ def selection_bounds(geometry, box):
 
 def run(context):
     payload = validate(context.payload)
-    file = preview_file(payload["file_id"], using=context.using)
-    data = preview_bytes(file)
-    if file.kind != "BASE":
-        raise ValidationError("OCR requires an unchanged source publication.")
+    try:
+        file = preview_file(payload["file_id"], using=context.using)
+        if file.kind != "BASE":
+            raise Http404
+        data = preview_bytes(file)
+    except (Http404, OSError, ValueError):
+        raise ocr_runtime.Unavailable("OCR_INPUT_UNAVAILABLE") from None
     root = Path(settings.DIAGNOSTIC_LOG_DIR).parent / "ocr-scratch"
-    root.mkdir(mode=0o700, exist_ok=True)
+    try:
+        root.mkdir(mode=0o700, exist_ok=True)
+        occupied = any(root.iterdir())
+    except OSError:
+        raise ocr_runtime.Unavailable("OCR_SCRATCH_UNAVAILABLE") from None
     # A terminated worker may have left an active/unproven native process.
     # Never delete its workspace or accumulate more scratch behind that marker.
-    if any(root.iterdir()):
+    if occupied:
         raise ReviewRequired("OCR scratch requires process ownership review.")
-    engine = Engine(
-        root,
-        "/usr/bin/tesseract",
-        "/usr/share/tessdata",
-        profile=Profile(languages=settings.OCR_LANGUAGES, dpi=settings.OCR_DPI, timeout=settings.OCR_TIMEOUT_SECONDS),
-        checkpoint=context.check_cancelled,
-        runtime_manifest="/lib/apk/db/installed",
-    )
+    try:
+        engine = Engine(
+            root,
+            ocr_runtime.EXECUTABLE,
+            ocr_runtime.LANGUAGE_DATA,
+            profile=ocr_runtime.configured_profile(),
+            checkpoint=context.check_cancelled,
+            runtime_manifest=ocr_runtime.MANIFEST,
+        )
+    except OcrError as error:
+        if error.code == "RUNTIME_UNAVAILABLE":
+            raise ocr_runtime.Unavailable(ocr_runtime.problem() or "OCR_RUNTIME_UNAVAILABLE") from None
+        raise
     rules = recognition.build_rule_set(context.using).version
     count = len(file.source_version.page_info)
     if not 1 <= count <= 500:

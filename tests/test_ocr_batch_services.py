@@ -9,6 +9,7 @@ from django.utils import timezone
 
 from apps.archive import models as m
 from apps.archive import ocr_batch_services as services
+from apps.archive import ocr_runtime
 from apps.archive import services as archive_services
 from apps.jobs.models import Job
 from tests.test_archive_workflow import confirm, draft, receipt
@@ -16,6 +17,11 @@ from tests.test_archive_workflow import reviewed_inputs as reviewed_fixture
 from tests.test_preview import preview  # noqa: F401
 
 reviewed_inputs = reviewed_fixture
+
+
+@pytest.fixture(autouse=True)
+def supported_ocr_runtime(monkeypatch):
+    monkeypatch.setattr(ocr_runtime, "problem", lambda: None)
 
 
 def test_explicit_batch_preserves_order_deduplicates_and_reports_unavailable(monkeypatch):
@@ -34,6 +40,23 @@ def test_explicit_batch_preserves_order_deduplicates_and_reports_unavailable(mon
     assert calls == [(first, "default"), (missing, "default"), (last, "default")]
     assert result.jobs == (jobs[first], jobs[last])
     assert result.unavailable == (missing,)
+
+
+def test_batch_reports_jobs_already_queued_if_runtime_becomes_unavailable(monkeypatch):
+    first, second, third, job_id = (uuid4() for _ in range(4))
+    calls = []
+
+    def request(identifier, *, using):
+        calls.append(identifier)
+        if identifier == second:
+            raise ocr_runtime.Unavailable("OCR_EXECUTABLE_MISSING")
+        return SimpleNamespace(pk=job_id)
+
+    monkeypatch.setattr(services, "request", request)
+    result = services.request_batch([first, second, third])
+    assert calls == [first, second]
+    assert result.jobs == (job_id,) and not result.unavailable
+    assert result.runtime_error == "OCR_EXECUTABLE_MISSING"
 
 
 @pytest.mark.parametrize("identifiers", [[], [uuid4()] * 101, "bad", [uuid4(), "bad"], [None], [True]])

@@ -6,9 +6,11 @@ import time
 
 from django.db import connections
 
+from apps.archive.ocr_runtime import Unavailable as OcrUnavailable
 from apps.jobs.models import Job
 from apps.jobs.services import lifecycle, queue
 from core.locking import ProcessLock
+from core.ocr import OcrError
 from core.processes import ProcessCleanupError, run_process
 
 log = logging.getLogger(__name__)
@@ -134,6 +136,11 @@ def execute(attempt, monitor):
                     status, error = Job.Status.REVIEW_REQUIRED, "PRINT_ACCEPTANCE_UNKNOWN"
             except lifecycle.ReviewRequired:
                 status, error = Job.Status.REVIEW_REQUIRED, "OPERATION_UNCERTAIN"
+            except OcrUnavailable as failure:
+                status, error = Job.Status.FAILED, failure.code
+            except OcrError as failure:
+                status = Job.Status.FAILED
+                error = "OCR_TIMEOUT" if failure.code == "TIMEOUT" else "OCR_PROCESSING_FAILED"
             except (lifecycle.Interrupted, lifecycle.RetryableFailure):
                 status, error, retry = Job.Status.FAILED, "INTERRUPTED", True
                 if attempt.kind == Job.Kind.PRINT:
@@ -149,6 +156,7 @@ def execute(attempt, monitor):
             "event": "job_finished" if status == Job.Status.SUCCEEDED else "job_failed",
             "job_id": attempt.job_id,
             "duration_ms": int((time.monotonic() - started) * 1000),
+            "error_code": error,
         },
     )
 

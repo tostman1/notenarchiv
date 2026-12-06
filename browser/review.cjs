@@ -39,7 +39,12 @@ async function check(mode, origin, id, arrangement, instrument, parts) {
         await page.getByLabel("Passwort").fill("Synthetic-review-135");
         await page.getByRole("button", { name: "Anmelden" }).click();
         await page.locator('#pdf-preview[data-rendered="true"]').waitFor();
-        if (mode === "ocr-batch") {
+        if (mode === "ocr-unavailable") {
+            await page.getByText("OCR ist nicht verfügbar, weil Tesseract", { exact: false }).waitFor();
+            assert.ok(await page.getByRole("button", { name: "Alle Seiten lokal mit OCR analysieren" }).isDisabled());
+            assert.ok(await page.getByRole("button", { name: "Ausgewählten Bereich lokal analysieren" }).isDisabled());
+            assert.ok(await page.getByRole("button", { name: "Bereich als neue unbestätigte Region speichern" }).isEnabled());
+        } else if (mode === "ocr-batch") {
             await page.goto(`${origin}/archive/review/`);
             await page.getByText("Ausgewählte Versionen unabhängig mit OCR analysieren", { exact: true }).click();
             const form = page.locator('form:has(input[name="files"])');

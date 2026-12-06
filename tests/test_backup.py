@@ -206,12 +206,85 @@ def test_bounds_exports_and_immutable_destinations(backup_install, tmp_path):
         capture(backup_install, tmp_path / "backup")
 
 
+@posix
+def test_retained_generated_output_restores_and_requires_exact_bytes(backup_install, tmp_path, monkeypatch):
+    install, env, _config, raw_copy, identities, approved = backup_install
+    install.code(
+        "from django.contrib.auth import get_user_model\n"
+        "from apps.archive.models import ArchiveFile\n"
+        "from apps.exports import archive_services as service\n"
+        "file = ArchiveFile.objects.get(relative_path=data['path'])\n"
+        "actor = get_user_model().objects.get(pk=data['actor'])\n"
+        "identifiers = [str(file.pk)]\n"
+        "authorization = service.token(service.report(identifiers), actor, 'READING')\n"
+        "service.authorize(identifiers, authorization, actor, variant='READING')",
+        {"actor": identities["actor"], "path": approved["path"]},
+    )
+    install.worker()
+    with closing(sqlite3.connect(env.database_path)) as database:
+        (relative,) = database.execute("SELECT relative_path FROM exports_exportartifact").fetchone()
+    original = env.export_dir / relative
+    expected = original.read_bytes()
+    destination, restored = tmp_path / "backup", tmp_path / "restore"
+    seal = capture(backup_install, destination, include_exports=True)
+    assert backup.restore(env, destination, restored, expected_manifest=seal) == seal
+    assert (restored / "export" / relative).read_bytes() == expected
+    local_secret = restored / "secret.key"
+    local_secret.write_bytes((restored / "secrets" / "django.key").read_bytes())
+    local_secret.chmod(0o600)
+    with monkeypatch.context() as environment:
+        for key, path in {
+            "NOTENARCHIV_LOCAL_ROOT": restored,
+            "DATABASE_PATH": restored / "data" / "database.sqlite3",
+            "SOURCE_DIR": raw_copy,
+            "CURATED_DIR": restored / "clean",
+            "PROCESSED_DIR": restored / "processed",
+            "STATUS_DIR": restored / "status",
+            "EXPORT_DIR": restored / "export",
+            "NOTENARCHIV_SERVICE": "web",
+        }.items():
+            environment.setitem(install.environment, key, str(path))
+        install.code(
+            "import hashlib\n"
+            "from django.contrib.auth import get_user_model\n"
+            "from django.test import Client\n"
+            "from django.urls import reverse\n"
+            "from apps.exports.models import ExportArtifact\n"
+            "artifact = ExportArtifact.objects.get(relative_path=data['artifact'])\n"
+            "client = Client(HTTP_HOST='localhost')\n"
+            "url = reverse('generation_download', kwargs={'artifact_id': artifact.pk})\n"
+            "assert client.get(url).status_code == 302\n"
+            "client.force_login(get_user_model().objects.get(pk=data['actor']))\n"
+            "response = client.get(url)\n"
+            "assert response.status_code == 200\n"
+            "assert hashlib.sha256(b''.join(response.streaming_content)).hexdigest() == artifact.sha256",
+            {"actor": identities["actor"], "artifact": relative},
+        )
+
+    original.unlink()
+    with pytest.raises(b.BackupError, match="EXPORT_INTEGRITY"):
+        capture(backup_install, tmp_path / "missing-output", include_exports=True)
+    original.write_bytes(expected + b"corruption")
+    with pytest.raises(b.BackupError, match="EXPORT_INTEGRITY"):
+        capture(backup_install, tmp_path / "changed-output", include_exports=True)
+    capture(backup_install, tmp_path / "without-outputs")
+
+
 def test_limits_validate_and_unsupported_platform_fails_closed(tmp_path):
     with pytest.raises(b.BackupError):
         b.Limits(files=0)
     if os.name != "posix":
         with pytest.raises(FileError, match="UNSUPPORTED_FILESYSTEM_API"), Root(tmp_path):
             pass
+
+
+def test_export_check_accepts_pre_artifact_schema_but_rejects_missing_migrated_table():
+    with closing(sqlite3.connect(":memory:")) as database:
+        database.execute("CREATE TABLE django_migrations (app text, name text)")
+        b.export_check(database, [])
+        database.execute("INSERT INTO django_migrations VALUES ('exports', '0005_exportartifact')")
+        with pytest.raises(b.BackupError, match="EXPORT_SCHEMA_INCOMPLETE"):
+            b.export_check(database, [])
 
 
 @posix

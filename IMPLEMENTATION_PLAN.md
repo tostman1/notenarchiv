@@ -812,6 +812,12 @@ previewable. Never infer hardware support from synthetic imposition tests.
 
 **Acceptance / tests:** Restore complete synthetic workflow, actual files and DB hashes verified; live archive unaffected; verify backup destination and restore process privately.
 
+**Status:** The offline bundle checks retained archive references and, when
+exports are selected, the recorded path, hash and size of each artifact.
+The synthetic fixture publishes a real reading PDF through the worker before
+backup and restores its exact bytes. Private Hyper Backup destination,
+retention execution and the operator restore rehearsal remain pending.
+
 ### WP-48 — Installation and operator runbooks
 
 **Complexity:** M · **Priority:** Required · **Depends on:** WP-22, WP-47a, WP-07  
@@ -829,6 +835,12 @@ previewable. Never infer hardware support from synthetic imposition tests.
 **Implement:** Stop/quiesce both services; backup DB and files, pull exact approved tag, migrate once, smoke test; rollback with compatible DB/file state or restore.
 
 **Acceptance / tests:** Test two versions with migration and changed file layout; verify old state restored; explain post-backup loss risk. No automatic production deploy.
+
+**Status:** The isolated two-revision WSL rehearsal applied archive and project
+migrations, produced a PROCESSED derivative in the updated installation, then
+verified restored archive state, schema and authenticated review in the older
+revision. Exact published-image rehearsal and DSM/operator acceptance remain
+open. See `docs/PROGRESS.md` and `docs/UPDATE.md`.
 
 ### WP-50 — Final security and RAW audit
 
