@@ -162,11 +162,20 @@ def test_excerpt_reserves_missing_and_unconfirmed_fail_closed(resolver_inputs, t
     assert pending.review_state != "CONFIRMED"
 
 
-def test_historical_reprint_requires_new_missing_ack_and_exact_uncorrupted_bytes(resolver_inputs, settings):
+def test_historical_reprint_requires_new_missing_ack_and_exact_uncorrupted_bytes(resolver_inputs, client):
     old = authorize(**permission(resolver_inputs, missing=True))
     person = old.snapshot.participants.get()
     report = s.historical_report(old.snapshot_id, [person.participant_id], [resolver_inputs[5][0].pk])
     token = s.selection_token(report, resolver_inputs[0])
+    client.force_login(resolver_inputs[0])
+    response = client.post(
+        reverse("historical_excerpt", args=[old.snapshot_id]),
+        {"participants": [person.participant_id], "positions": [resolver_inputs[5][0].pk]},
+    )
+    assert response.status_code == 200
+    key, label, name = response.context["missing"][0]
+    assert key == report.missing[0] and name == report.payload["participants"][0]["name"]
+    assert label == "1. " + report.payload["positions"][0]["title"]
     with pytest.raises(ValidationError):
         s.authorize_selection(report, token, [], resolver_inputs[0])
     assert (
