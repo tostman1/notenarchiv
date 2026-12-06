@@ -52,6 +52,13 @@ checks each and covered the corrected OCR paths and authenticated restored
 export download. Ruff, Django checks, migration drift and requirements
 traceability passed. The two-source rollback rehearsal is separate.
 
+Exact PR #128 run `47660287256` passed Container and Windows. Foundation
+found one Linux subprocess fixture that did not supply the packaged OCR
+prerequisite (2,407 passing, 33 platform skips). The corrected test still
+uses the management command and real index worker. It supplies the runtime
+condition only inside that synthetic subprocess. The targeted Linux
+recheck passed 13 tests.
+
 ## WP-40a–c, WP-41 and WP-42 — Scan enhancement and marchbooks
 
 Started from verified Main `cfa52a0ac91f974e37fc273e224218aa2e5b396c`

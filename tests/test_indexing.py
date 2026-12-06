@@ -171,15 +171,24 @@ def test_complete_new_import_verifies_copies_and_raw_is_identical(indexed_instal
 
 def test_requested_ocr_is_queued_after_new_publication_not_unchanged_reindex(indexed_installation):
     installation = indexed_installation
+
+    def run_with_supported_ocr(*arguments):
+        # This scenario verifies real publication and job scheduling. The
+        # container smoke runs the packaged engine and its actual language data.
+        return installation.code(
+            "from django.core.management import call_command\n"
+            "from unittest.mock import patch\n"
+            "with patch('apps.archive.ocr_runtime.problem', return_value=None):\n"
+            "    call_command(*data['arguments'])",
+            {"arguments": arguments},
+        )
+
     selected = installation.root / "raw" / "Selected"
     selected.mkdir()
     (selected / "synthetic.pdf").write_bytes(synthetic_pdf())
-    job = (
-        installation.run("manage.py", "index_archive", "--folder", "Selected", "--request-ocr")
-        .stdout.strip()
-        .splitlines()[-1]
-    )
-    installation.worker()
+    arguments = ("index_archive", "--folder", "Selected", "--request-ocr")
+    job = run_with_supported_ocr(*arguments).strip().splitlines()[-1]
+    run_with_supported_ocr("run_worker", "--once")
     query(
         installation,
         "from apps.archive import models as m\nfrom apps.jobs.models import Job\n"
@@ -192,12 +201,8 @@ def test_requested_ocr_is_queued_after_new_publication_not_unchanged_reindex(ind
         "Job.objects.filter(pk=ocr.pk).update(status='CANCELLED')\n",
         job,
     )
-    again = (
-        installation.run("manage.py", "index_archive", "--folder", "Selected", "--request-ocr")
-        .stdout.strip()
-        .splitlines()[-1]
-    )
-    installation.worker()
+    again = run_with_supported_ocr(*arguments).strip().splitlines()[-1]
+    run_with_supported_ocr("run_worker", "--once")
     query(
         installation,
         "from apps.jobs.models import Job\n"
