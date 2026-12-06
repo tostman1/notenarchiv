@@ -59,6 +59,13 @@ uses the management command and real index worker. It supplies the runtime
 condition only inside that synthetic subprocess. The targeted Linux
 recheck passed 13 tests.
 
+Exact PR run `47663467626` passed Container, Windows and the Linux Python
+suite. One Playwright index case still implicitly assumed that Linux meant
+OCR was installed (33 other browser cases passed). The index browser now
+verifies both runtime conditions and checks the actual queued flag on both
+platforms. The focused Windows Chrome rerun passed all three cases. Its
+database teardown reported a permission warning; the cause remains unconfirmed.
+
 ## WP-40a–c, WP-41 and WP-42 — Scan enhancement and marchbooks
 
 Started from verified Main `cfa52a0ac91f974e37fc273e224218aa2e5b396c`
