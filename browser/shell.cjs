@@ -37,11 +37,10 @@ async function smoke(origin) {
         const nav = page.getByRole("navigation", { name: "Hauptnavigation" });
         assert.deepEqual(await nav.getByRole("link").allTextContents(), [
             "Übersicht", "Notenbibliothek", "Werke und Arrangements", "Instrumente und Stimmen", "Mitglieder",
-            "Projekte", "Notenausgaben", "Druckvorlagen", "Indizierung", "Prüfwarteschlange", "Aufträge",
+            "Projekte", "Notenausgaben", "Druckvorlagen", "Indizierung", "Prüfwarteschlange", "Scanaufbereitung", "Aufträge",
         ]);
         assert.equal(await nav.getByRole("link", { name: "Druckvorlagen" }).getAttribute("href"), "/print-templates/");
         assert.deepEqual(await nav.locator('[aria-disabled="true"]').allTextContents(), [
-            "Scanaufbereitung – Noch nicht verfügbar",
             "Einstellungen – Noch nicht verfügbar",
         ]);
         assert.equal(await nav.locator("li :is(a, button:not(:disabled), [tabindex])").count(), 0);

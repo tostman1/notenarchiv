@@ -1,0 +1,33 @@
+{% extends "base.html" %}{% load i18n %}
+{% block content %}
+<p><a href="{% url 'archive_enhancement_list' %}">{% translate "Scanaufbereitung" %}</a></p>
+<h1>{% translate "Archivkopie aufbereiten" %}</h1>
+<p>{{ file.source_version.source_file.relative_path }}</p>
+{% if profiles %}
+<form method="get">
+    <label for="profile">{% translate "Gespeichertes Profil" %}</label>
+    <select id="profile" name="profile" required>
+        {% for item in profiles %}<option value="{{ item.pk }}" {% if item == profile %}selected{% endif %}>{{ item.name }}</option>{% endfor %}
+    </select>
+    <button>{% translate "Profil laden" %}</button>
+</form>
+{% endif %}
+<form method="post" class="record-form">
+    {% csrf_token %}{{ form.as_p }}
+    <button name="action" value="compare">{% translate "Vorher und nachher vergleichen" %}</button>
+    <button name="action" value="profile">{% translate "Als neues Profil speichern" %}</button>
+    {% if publication_supported %}
+    <button name="action" value="create">{% translate "Neue Bearbeitung zur Prüfung erstellen" %}</button>
+    {% else %}
+    <p>{% translate "Zum Erstellen einer verwalteten Bearbeitung benötigen Sie den unterstützten Linux-Archiv-Worker." %}</p>
+    {% endif %}
+</form>
+{% if compare %}
+<p>{% translate "Korrektur in Grad" %} {{ compare.correction|floatformat:2 }}</p>
+{% for warning in compare.warnings %}<p role="status">{{ warning }}</p>{% endfor %}
+<div class="review-columns">
+    <figure><figcaption>{% translate "Original" %}</figcaption><img class="ocr-evidence-image" src="data:image/png;base64,{{ compare.before }}" alt="{% translate 'Originalseite' %}"></figure>
+    <figure><figcaption>{% translate "Bearbeitungsvorschau" %}</figcaption><img class="ocr-evidence-image" src="data:image/png;base64,{{ compare.after }}" alt="{% translate 'Aufbereitete Seite' %}"></figure>
+</div>
+{% endif %}
+{% endblock %}

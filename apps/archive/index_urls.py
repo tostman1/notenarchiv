@@ -1,5 +1,6 @@
 from django.urls import path
 
+from apps.archive import enhancement_views
 from apps.archive import index_views as views
 from apps.archive.batch_views import approve
 from apps.archive.ocr_batch_views import start as ocr_batch_start
@@ -13,4 +14,6 @@ urlpatterns = [
     path("review/batch/", approve, name="archive_review_batch"),
     path("review/ocr/", ocr_batch_start, name="archive_ocr_batch"),
     path("review/<uuid:file_id>/", detail, name="archive_review_detail"),
+    path("enhancement/", enhancement_views.listing, name="archive_enhancement_list"),
+    path("enhancement/<uuid:file_id>/", enhancement_views.editor, name="archive_enhancement"),
 ]

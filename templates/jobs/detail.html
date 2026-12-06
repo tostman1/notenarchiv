@@ -10,6 +10,9 @@
 <progress value="{{ job.progress }}" max="100" aria-label="{% translate 'Fortschritt' %}">{{ job.progress }} %</progress> {{ job.progress }} %
 {% if job.error_message %}<p role="alert">{{ job.error_message }}</p>{% endif %}
 <p>{% translate "Versuch" %}: {{ job.attempt }}</p>
+{% if job.status == "SUCCEEDED" and job.enhancement_request.enhancementresult %}
+<p><a href="{% url 'archive_review_detail' job.enhancement_request.enhancementresult.derivative_id %}">{% translate "Neue Bearbeitung visuell prüfen" %}</a></p>
+{% endif %}
 {% if integrity %}
 <h2>{% translate "Dateiintegrität" %}</h2>
 <p>{% translate "Vollständig hashgeprüft" %}: {{ integrity.verified }} · {% translate "Fehlend" %}: {{ integrity.missing }} · {% translate "Abweichende Bytes" %}: {{ integrity.changed }} · {% translate "Unsicher oder nicht lesbar" %}: {{ integrity.unreadable }} · {% translate "Veraltete Prüfung" %}: {{ integrity.stale }}</p>

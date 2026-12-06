@@ -201,8 +201,10 @@ def _operation(context):
         .select_related("archive_file__source_version__source_file", "proposal", "job")
         .get(pk=context.payload["operation_id"])
     )
-    if operation.job_id != context.job_id or operation.kind not in {"COPY", "CANONICALIZE"}:
+    if operation.job_id != context.job_id or operation.kind not in {"COPY", "CANONICALIZE", "DERIVATIVE"}:
         raise ValidationError("Operation does not belong to this supported archive job.")
+    if (operation.kind == "DERIVATIVE") != (operation.job.kind == Job.Kind.SCAN_PROCESS):
+        raise ValidationError("Archive operation kind does not match the authorized worker.")
     return operation
 
 
@@ -322,6 +324,48 @@ def _prune_old_stages(context, operation, root):
             files.discard_stage(root, path, files.identity(info))
 
 
+def publish_stage(context, operation, target, stage, *, recheck=None):
+    """Journal and release one prepared stage through the ordinary publication fence."""
+    try:
+        context.commit_metadata(
+            lambda: s.record_stage(
+                operation.pk,
+                attempt=context.attempt_number,
+                staged_path=stage.path,
+                verified_sha256=stage.sha256,
+                verified_size=stage.size,
+                using=context.using,
+            )
+        )
+        context.checkpoint(80)
+        target.prepare_parent(operation.target_path)
+
+        def apply():
+            if recheck is not None:
+                try:
+                    recheck()
+                except ValidationError:
+                    raise lifecycle.NoEffect("Authorized source changed before publication") from None
+            if operation.kind == "CANONICALIZE":
+                try:
+                    _check_request(operation, context.using)
+                except ValidationError:
+                    raise lifecycle.NoEffect("Approval request changed before publication") from None
+            try:
+                files.publish(target, stage, operation.target_path)
+            except files.FileError as error:
+                if error.code in {"DESTINATION_EXISTS", "STAGING_CHANGED", "UNSAFE_DESTINATION"}:
+                    raise lifecycle.NoEffect("Archive publication did not occur") from None
+                raise
+            return operation.expected_receipt
+
+        context.publish(operation.effect_key, operation.effect_payload, apply)
+        operation.refresh_from_db(using=context.using)
+    finally:
+        with suppress(files.FileError, OSError):
+            files.discard_stage(target, stage.path, files.identity(stage.info))
+
+
 def _run(context):
     operation = _operation(context)
     file = operation.archive_file
@@ -363,41 +407,7 @@ def _run(context):
                 processor=processor,
                 checkpoint=context.checkpoint,
             )
-            try:
-                context.commit_metadata(
-                    lambda: s.record_stage(
-                        operation.pk,
-                        attempt=context.attempt_number,
-                        staged_path=stage.path,
-                        verified_sha256=stage.sha256,
-                        verified_size=stage.size,
-                        using=context.using,
-                    )
-                )
-                context.checkpoint(80)
-                target.prepare_parent(operation.target_path)
-
-                def apply():
-                    if operation.kind == "CANONICALIZE":
-                        try:
-                            _check_request(operation, context.using)
-                        except ValidationError:
-                            raise lifecycle.NoEffect("Approval request changed before publication") from None
-                    try:
-                        files.publish(target, stage, operation.target_path)
-                    except files.FileError as error:
-                        if error.code in {"DESTINATION_EXISTS", "STAGING_CHANGED", "UNSAFE_DESTINATION"}:
-                            raise lifecycle.NoEffect("Archive publication did not occur") from None
-                        raise
-                    return operation.expected_receipt
-
-                context.publish(operation.effect_key, operation.effect_payload, apply)
-                operation.refresh_from_db(using=context.using)
-            finally:
-                # Cancellation before publication removes only our unlinked
-                # temporary inode. A linked uncertain effect retains its proof.
-                with suppress(files.FileError, OSError):
-                    files.discard_stage(target, stage.path, files.identity(stage.info))
+            publish_stage(context, operation, target, stage)
         context.checkpoint()
         if operation.staged_path:
             files.release_stage(target, operation.staged_path, operation.target_path)

@@ -61,6 +61,8 @@ def detail(request, file_id):
     failed_form, status = None, 200
     if request.method == "POST":
         action = request.POST.get("action")
+        if file.kind == "DERIVATIVE" and action not in FORMS:
+            raise Http404
         if action == "dismiss_automatic_proposals":
             from apps.archive.proposal_dismissal_services import dismiss_proposals
 
@@ -392,6 +394,47 @@ def detail(request, file_id):
             status = 400
         file = services.review_file(file.pk)
     proposal = file.current_proposal
+    if file.kind == "DERIVATIVE":
+        from apps.archive.enhancement_views import WARNINGS
+
+        initial = {
+            "expected_revision": file.revision,
+            "source_version": file.source_version_id,
+            "sha256": file.sha256,
+            "proposal": file.current_proposal_id,
+        }
+        if proposal:
+            parts = list(proposal.parts.select_related("part__instrument"))
+            initial.update(
+                arrangement=proposal.arrangement_id,
+                parts=[entry.part_id for entry in parts],
+                instruments=list({entry.part.instrument_id for entry in parts}),
+            )
+        evidence = file.enhancement_result
+        return render(
+            request,
+            "archive/enhancement_review.html",
+            {
+                "file": file,
+                "proposal": proposal,
+                "evidence": evidence,
+                "failed_form": failed_form,
+                "warnings": [
+                    (index, WARNINGS[code])
+                    for index, page in enumerate(evidence.pages, 1)
+                    for code in page["warnings"]
+                    if code in WARNINGS
+                ],
+                "review_forms": [
+                    (action, form(initial=initial, auto_id=action + "_%s")) for action, form in FORMS.items()
+                ],
+                "inspected": bool(
+                    proposal
+                    and proposal.inspections.filter(reviewer=request.user, inspected_sha256=file.sha256).exists()
+                ),
+            },
+            status=status,
+        )
     from core.page_geometry import DisplayTransform, PageGeometry
 
     latest_region = m.PageRegionRevision.objects.filter(region_id=OuterRef("region_id")).order_by("-number")
