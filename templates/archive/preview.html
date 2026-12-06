@@ -3,8 +3,9 @@
 {% block title %}{% translate "PDF-Vorschau" %} — Notenarchiv{% endblock %}
 {% block content %}
 <h1>{% translate "PDF-Vorschau" %}</h1>
-<p>{% if file.review_state == 'CONFIRMED' %}{% translate "Bestätigte Version" %}{% else %}{% translate "Ungeprüfte Version" %}{% endif %} · {{ file.id }}</p>
+<p>{% if file.kind == 'DERIVATIVE' %}{% translate "Freigegebene Bearbeitung" %}{% else %}{% translate "Vollständiges Originaldokument" %}{% endif %} · {% if file.review_state == 'CONFIRMED' %}{% translate "Bestätigte Version" %}{% else %}{% translate "Ungeprüfte Version" %}{% endif %}</p>
 <p>{% translate "Das Öffnen der Vorschau gilt nicht als Inspektion oder Freigabe." %}</p>
 {% include "archive/_pdf_viewer.html" %}
+{% if file.review_state == 'CONFIRMED' %}<p><a href="{% url 'archive_note_download' file.pk %}">{% translate "Bestätigte PDF herunterladen" %}</a></p>{% endif %}
 {% endblock %}
 {% block scripts %}<script type="module" src="{% static 'archive/preview.mjs' %}"></script>{% endblock %}

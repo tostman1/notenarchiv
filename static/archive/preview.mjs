@@ -7,8 +7,14 @@ const pageInput = document.getElementById("pdf-page");
 const zoom = document.getElementById("pdf-zoom");
 const previous = document.getElementById("pdf-previous");
 const next = document.getElementById("pdf-next");
+const rotate = document.getElementById("pdf-rotate");
+const expand = document.getElementById("pdf-expand");
+const surface = root.querySelector(".preview-surface");
+const thumbnails = document.getElementById("pdf-thumbnails");
+const thumbnailList = document.getElementById("pdf-thumbnail-list");
+const controls = [pageInput, zoom, previous, next, rotate, expand];
 let pdf, current = 1, rendering = false, requested = false;
-let loadingTask;
+let loadingTask, viewRotation = 0, thumbnailKey = "";
 const selection = document.getElementById("ocr-selection");
 const regionButtons = [...document.querySelectorAll("[data-region-id]")];
 let overlay, drawing = false, start;
@@ -36,6 +42,7 @@ function paintSelection() {
 }
 
 if (selection) {
+    rotate.hidden = true;
     const wrapper = document.createElement("div");
     wrapper.className = "ocr-canvas-stack";
     canvas.before(wrapper);
@@ -112,10 +119,73 @@ function fail() {
     regionButtons.forEach(button => { button.disabled = true; });
     status.textContent = root.dataset.error;
     status.setAttribute("role", "alert");
-    for (const control of [pageInput, zoom, previous, next]) control.disabled = true;
+    for (const control of controls) control.disabled = true;
+    thumbnails.hidden = true;
     canvas.width = canvas.height = 0;
     if (overlay) overlay.width = overlay.height = 0;
     pdf?.destroy();
+}
+
+function go(number) {
+    if (!pdf || !Number.isInteger(number) || number < 1 || number > pdf.numPages) return false;
+    current = number;
+    renderPage();
+    return true;
+}
+
+function fragmentPage() {
+    return Number(new URLSearchParams(location.hash.slice(1)).get("page") || root.dataset.initialPage);
+}
+
+function viewportFor(page, zoomValue, rotationOffset) {
+    const rotation = (page.rotate + rotationOffset) % 360;
+    const original = page.getViewport({ scale: 1, rotation });
+    const widthRatio = Math.max(80, surface.clientWidth - 20) / original.width;
+    const heightRatio = Math.max(80, window.innerHeight * .74 - 20) / original.height;
+    let scale = Number(zoomValue);
+    if (zoomValue === "width") scale = widthRatio;
+    if (zoomValue === "page") scale = Math.min(widthRatio, heightRatio);
+    if (!Number.isFinite(original.width * original.height) || original.width <= 0 || original.height <= 0) {
+        throw new Error("limit");
+    }
+    // Keep the main canvas at most 64 MiB with a margin for pixel rounding.
+    scale = Math.min(scale, 8190 / original.width, 8190 / original.height,
+        Math.sqrt(15_980_000 / (original.width * original.height)));
+    return page.getViewport({ scale, rotation });
+}
+
+async function updateThumbnails(number) {
+    if (!thumbnails.open) return;
+    const start = Math.max(1, Math.min(number - 2, pdf.numPages - 4));
+    const end = Math.min(pdf.numPages, start + 4);
+    const key = `${start}:${end}:${viewRotation}`;
+    if (key !== thumbnailKey) {
+        thumbnailList.replaceChildren();
+        for (let index = start; index <= end; index++) {
+            if (requested || !thumbnails.open) return;
+            const page = await pdf.getPage(index);
+            const rotation = (page.rotate + viewRotation) % 360;
+            const original = page.getViewport({ scale: 1, rotation });
+            const viewport = page.getViewport({ scale: 96 / Math.max(original.width, original.height), rotation });
+            const miniature = document.createElement("canvas");
+            miniature.width = Math.ceil(viewport.width);
+            miniature.height = Math.ceil(viewport.height);
+            miniature.setAttribute("aria-hidden", "true");
+            await page.render({ canvasContext: miniature.getContext("2d"), viewport }).promise;
+            page.cleanup();
+            const button = document.createElement("button");
+            button.type = "button";
+            button.dataset.page = String(index);
+            button.append(miniature, `${root.dataset.pageLabel} ${index}`);
+            button.addEventListener("click", () => go(index));
+            thumbnailList.append(button);
+        }
+        thumbnailKey = key;
+    }
+    for (const button of thumbnailList.children) {
+        if (Number(button.dataset.page) === number) button.setAttribute("aria-current", "page");
+        else button.removeAttribute("aria-current");
+    }
 }
 
 async function renderPage() {
@@ -129,12 +199,10 @@ async function renderPage() {
             root.dataset.rendered = "false";
             status.textContent = root.dataset.loading;
             const number = current;
+            const zoomValue = zoom.value;
+            const rotationOffset = viewRotation;
             const page = await pdf.getPage(number);
-            const viewport = page.getViewport({ scale: Number(zoom.value) });
-            // Bound canvas memory even for hostile geometry/high DPI displays.
-            if (!Number.isFinite(viewport.width * viewport.height) ||
-                viewport.width * viewport.height > 16_000_000 ||
-                Math.max(viewport.width, viewport.height) > 8192) throw new Error("limit");
+            const viewport = viewportFor(page, zoomValue, rotationOffset);
             canvas.width = Math.ceil(viewport.width);
             canvas.height = Math.ceil(viewport.height);
             await page.render({ canvasContext: canvas.getContext("2d"), viewport }).promise;
@@ -145,10 +213,19 @@ async function renderPage() {
             status.textContent = root.dataset.ready;
             root.dataset.rendered = "true";
             root.dataset.page = String(number);
-            root.dataset.zoom = zoom.value;
+            root.dataset.zoom = zoomValue;
+            root.dataset.viewRotation = String(rotationOffset);
             if (selection) {
                 selectionFields.page.value = number;
                 paintSelection();
+            }
+            if (!selection) history.replaceState(null, "", `#page=${number}`);
+            try {
+                await updateThumbnails(number);
+            } catch {
+                // A failed optional miniature must never hide a successfully rendered main page.
+                thumbnailList.replaceChildren();
+                thumbnails.hidden = true;
             }
         }
     } catch { fail(); } finally {
@@ -157,8 +234,8 @@ async function renderPage() {
     }
 }
 
-previous.addEventListener("click", () => { if (current > 1) { current--; renderPage(); } });
-next.addEventListener("click", () => { if (current < pdf.numPages) { current++; renderPage(); } });
+previous.addEventListener("click", () => go(current - 1));
+next.addEventListener("click", () => go(current + 1));
 pageInput.addEventListener("change", () => {
     const value = Number(pageInput.value);
     if (Number.isInteger(value) && value >= 1 && value <= pdf.numPages) current = value;
@@ -166,6 +243,49 @@ pageInput.addEventListener("change", () => {
     renderPage();
 });
 zoom.addEventListener("change", renderPage);
+rotate.addEventListener("click", () => {
+    viewRotation = (viewRotation + 90) % 360;
+    renderPage();
+});
+function toggleExpanded() {
+    const expanded = root.classList.toggle("preview-expanded");
+    expand.setAttribute("aria-pressed", String(expanded));
+    if (expanded) surface.focus();
+    else expand.focus();
+    if (["width", "page"].includes(zoom.value)) renderPage();
+}
+expand.addEventListener("click", toggleExpanded);
+root.addEventListener("keydown", event => {
+    if (root.classList.contains("preview-expanded")) {
+        if (event.key === "Escape") {
+            event.preventDefault();
+            toggleExpanded();
+        }
+        if (event.key === "Tab") {
+            const controls = [...root.querySelectorAll("button, input, select, summary, [tabindex]")].filter(
+                item => !item.disabled && item.tabIndex >= 0 && item.getClientRects().length);
+            const boundary = event.shiftKey ? controls.at(0) : controls.at(-1);
+            if (event.target === boundary) {
+                event.preventDefault();
+                (event.shiftKey ? controls.at(-1) : controls.at(0))?.focus();
+            }
+        }
+    }
+    if (event.target !== surface) return;
+    const pages = { ArrowLeft: current - 1, ArrowRight: current + 1, Home: 1, End: pdf?.numPages };
+    if (go(pages[event.key])) event.preventDefault();
+});
+window.addEventListener("resize", () => {
+    if (pdf && ["width", "page"].includes(zoom.value)) renderPage();
+});
+window.addEventListener("hashchange", () => { if (!selection) go(fragmentPage()); });
+thumbnails.addEventListener("toggle", () => {
+    if (pdf && thumbnails.open) renderPage();
+    else {
+        thumbnailList.replaceChildren();
+        thumbnailKey = "";
+    }
+});
 document.querySelectorAll("[data-preview-page]").forEach(button => {
     button.addEventListener("click", () => {
         const value = Number(button.dataset.previewPage);
@@ -201,7 +321,10 @@ try {
     document.getElementById("pdf-count").textContent = pdf.numPages;
     pageInput.max = pdf.numPages;
     if (selection) selectionFields.page.max = pdf.numPages;
-    pageInput.disabled = zoom.disabled = false;
+    const desired = fragmentPage();
+    if (!selection && Number.isInteger(desired) && desired > 0 && desired <= pdf.numPages) current = desired;
+    for (const control of [pageInput, zoom, rotate, expand]) control.disabled = false;
+    thumbnails.hidden = Boolean(selection) || pdf.numPages < 2;
     await renderPage();
 } catch { loadingTask?.destroy(); fail(); }
 window.addEventListener("pagehide", () => { loadingTask?.destroy(); });

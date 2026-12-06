@@ -7,10 +7,12 @@ from django.contrib.auth.decorators import login_required
 from django.core.exceptions import ValidationError
 from django.http import FileResponse, Http404, HttpResponse
 from django.shortcuts import get_object_or_404, render
+from django.urls import reverse
 from django.utils.translation import gettext as _
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_GET, require_POST
 
+from apps.archive.preview_views import preview_headers
 from apps.exports import print_services
 from apps.exports.generation import verified_complete
 from apps.exports.models import ExportArtifact, GenerationRun
@@ -143,19 +145,35 @@ def viewer(request, artifact_id):
     artifact = get_object_or_404(ExportArtifact.objects.select_related("run__snapshot", "run__job"), pk=artifact_id)
     if not verified_complete(artifact.run):
         raise Http404
-    from django.urls import reverse
-
     response = render(
         request,
         "exports/preview.html",
-        {"artifact": artifact, "export_document_url": reverse("generation_download", args=[artifact.pk])},
+        {
+            "artifact": artifact,
+            "export_document_url": reverse("generation_download", args=[artifact.pk]),
+            "position_links": preview_positions(artifact.manifest, variant=artifact.variant),
+        },
     )
-    response["Content-Security-Policy"] = (
-        "default-src 'none'; script-src 'self'; worker-src 'self'; "
-        "connect-src 'self'; style-src 'self'; img-src 'self' blob: data:; font-src 'self' blob:; "
-        "object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'"
-    )
-    response["X-Content-Type-Options"] = "nosniff"
-    response["Cross-Origin-Resource-Policy"] = "same-origin"
-    response["Referrer-Policy"] = "same-origin"
-    return response
+    return preview_headers(response)
+
+
+def preview_positions(manifest, *, variant):
+    """Resolve each occurrence to its first logical page, even on reordered sheets."""
+    starts = {}
+    if variant == "PRINT":
+        for face, sheet in enumerate(manifest.get("print_plan", {}).get("sheets", ()), start=1):
+            for placement in sheet["placements"]:
+                identity = placement["piece"]
+                match = (placement["page"], face)
+                starts[identity] = min(match, starts.get(identity, match))
+    else:
+        starts = {
+            entry["identity"]: (entry["pages"][0], entry["pages"][0] + 1)
+            for entry in manifest.get("origins", ())
+            if entry["pages"]
+        }
+    return [
+        {"number": row["number"], "title": row["title"], "page": starts[identity][1]}
+        for row in manifest.get("positions", ())
+        if (identity := f"position:{row['number']}") in starts
+    ]

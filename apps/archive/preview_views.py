@@ -25,22 +25,26 @@ def protected_preview(view):
             response = view(request, file, **kwargs)
         except (Http404, FileError, PdfError, OSError, ValueError, ValidationError):
             response = HttpResponse(_("Die PDF-Vorschau ist nicht verfügbar."), status=404, content_type="text/plain")
-        response["Cache-Control"] = "private, no-store"
-        response["X-Content-Type-Options"] = "nosniff"
-        response["Referrer-Policy"] = "same-origin"
-        response["Cross-Origin-Resource-Policy"] = "same-origin"
-        response.setdefault(
-            "Content-Security-Policy",
-            (
-                "default-src 'none'; script-src 'self'; worker-src 'self'; "
-                "connect-src 'self'; style-src 'self'; img-src 'self' blob: data:; "
-                "font-src 'self' blob:; object-src 'none'; base-uri 'none'; "
-                "form-action 'self'; frame-ancestors 'none'"
-            ),
-        )
-        return response
+        return preview_headers(response)
 
     return endpoint
+
+
+def preview_headers(response):
+    response["Cache-Control"] = "private, no-store"
+    response["X-Content-Type-Options"] = "nosniff"
+    response["Referrer-Policy"] = "same-origin"
+    response["Cross-Origin-Resource-Policy"] = "same-origin"
+    response.setdefault(
+        "Content-Security-Policy",
+        (
+            "default-src 'none'; script-src 'self'; worker-src 'self'; "
+            "connect-src 'self'; style-src 'self'; img-src 'self' blob: data:; "
+            "font-src 'self' blob:; object-src 'none'; base-uri 'none'; "
+            "form-action 'self'; frame-ancestors 'none'"
+        ),
+    )
+    return response
 
 
 @protected_preview

@@ -49,6 +49,23 @@ async function test(origin, ids) {
             const thumbnail = await page.request.get(`${origin}/archive/preview/${id}/thumbnail/1/`);
             assert.equal(thumbnail.status(), 200);
             assert.equal(thumbnail.headers()["content-type"], "image/png");
+            if (!index) {
+                await page.getByLabel("Zoom", { exact: true }).selectOption("page");
+                await page.locator('#pdf-preview[data-rendered="true"][data-zoom="page"]').waitFor();
+                await page.getByRole("button", { name: "Ansicht drehen" }).click();
+                await page.locator('#pdf-preview[data-rendered="true"][data-view-rotation="90"]').waitFor();
+                await page.getByRole("button", { name: "Lesebereich vergrößern" }).click();
+                assert.equal(await page.locator("#pdf-expand").getAttribute("aria-pressed"), "true");
+                await page.keyboard.press("End");
+                await page.locator('#pdf-preview[data-rendered="true"][data-page="2"]').waitFor();
+                await page.keyboard.press("Escape");
+                assert.equal(await page.locator("#pdf-expand").getAttribute("aria-pressed"), "false");
+                await page.getByText("Benachbarte Seiten als Miniaturen").click();
+                await page.locator("#pdf-thumbnail-list").getByRole("button", { name: "Seite 1" }).click();
+                await page.locator('#pdf-preview[data-rendered="true"][data-page="1"]').waitFor();
+                await page.goto(`${origin}/archive/preview/${id}/#page=2`);
+                await page.locator('#pdf-preview[data-rendered="true"][data-page="2"]').waitFor();
+            }
             await page.reload();
             await page.locator('#pdf-preview[data-rendered="true"]').waitFor();
         }

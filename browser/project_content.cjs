@@ -1,5 +1,5 @@
 const assert=require('node:assert/strict');const {chromium}=require('playwright-core');
-async function run(origin,project,person,position,edition){
+async function run(origin,project,person,position,edition,collection){
  const browser=await chromium.launch({channel:process.env.BROWSER_CHANNEL||'chrome'});
  try{
   const context=await browser.newContext({serviceWorkers:'block'}),errors=[];
@@ -9,7 +9,16 @@ async function run(origin,project,person,position,edition){
   await page.getByLabel('Benutzername').fill('synthetic-editions');
   await page.getByLabel('Passwort').fill('Synthetic-project-content-135');
   await Promise.all([page.waitForNavigation({waitUntil:'load'}),page.getByRole('button',{name:'Anmelden'}).click()]);
-  assert.match(await page.locator('body').innerText(),new RegExp(edition));
+  const music=page.getByRole('link',{name:'Bestätigte logische Inhaltsausgabe ansehen'}).first();
+  assert.equal(await music.getAttribute('href'), '/archive/preview/confirmed/' + edition + '/');
+  await music.click();
+  await page.locator('#pdf-preview[data-rendered="true"][data-page="1"]').waitFor();
+  assert.equal(await page.locator('#pdf-count').innerText(),'1');
+  await page.goto(origin+'/archive/preview/collection/'+collection+'/');
+  await page.getByLabel('Liednummer oder Position').fill('87');
+  await page.getByRole('button',{name:'Eintrag finden'}).click();
+  await page.getByRole('link',{name:/Inhaltsausgabe ansehen/}).click();
+  await page.locator('#pdf-preview[data-rendered="true"][data-page="1"]').waitFor();
   const url=`${origin}/projects/${project}/excerpts/`;await page.goto(url);
   for(const input of await page.locator('input[name="participants"]').all())await input.setChecked(await input.getAttribute('value')===person);
   for(const input of await page.locator('input[name="positions"]').all())await input.setChecked(await input.getAttribute('value')===position);

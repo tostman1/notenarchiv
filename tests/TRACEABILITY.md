@@ -1,5 +1,16 @@
 # Implemented acceptance traceability
 
+## WP-60c — UI-05, GR-14 and EX-13
+
+`test_music_viewer.py` opens song 87 in a synthetic 125-entry collection, checks
+exact revision identity, confirmed region bounds and display orientation, hash
+failure and unchanged source bytes, and verifies project navigation from
+reading and imposed print manifests. `browser/test_preview.py` exercises local
+PDF.js rendering, keyboard navigation, fit modes, expanded mode, view rotation and
+bounded thumbnails. `browser/test_project_content.py` opens a confirmed edition
+from the project matrix and collection search before signing the existing
+preflight. MA-062 is available for separate manual acceptance.
+
 ## WP-57 — PT-06–10, EX-13, GR-11/12
 
 `test_print_templates.py` checks A5 capacity in A4/A3, vector and rendered original

@@ -1,0 +1,22 @@
+{% extends "base.html" %}{% load i18n %}
+{% block content %}
+<h1>{{ collection.title }}</h1>
+<p>{% translate "Sammlung" %}{% if collection.instrument %} · {{ collection.instrument }}{% endif %}</p>
+<form method="get">
+    <label for="music-number">{% translate "Liednummer oder Position" %}</label>
+    <input id="music-number" name="nummer" maxlength="80" value="{{ number }}">
+    <button>{% translate "Eintrag finden" %}</button>
+    {% if number %}<a href="{% url 'archive_preview:collection' collection.pk %}">{% translate "Alle Einträge" %}</a>{% endif %}
+</form>
+<ul>
+    {% for member, editions in entries %}
+    <li>{{ member.original_song_number|default:member.position }} · <a href="{% url 'catalog_detail' 'works' member.work_id %}">{{ member.work.title }}</a>
+        <ul>{% for edition in editions %}
+        <li><a href="{% url 'archive_preview:confirmed_revision' edition.pk edition.view_revision %}">{{ edition.part }} · {{ edition.arrangement.edition|default:_("Inhaltsausgabe ansehen") }}</a></li>
+        {% empty %}<li>{% translate "Für diesen Eintrag ist keine bestätigte logische Inhaltsausgabe erfasst. Weitere Ausgaben finden Sie beim Werk." %}</li>{% endfor %}</ul>
+    </li>
+    {% empty %}<li>{% translate "Keine passenden Sammlungseinträge." %}</li>{% endfor %}
+</ul>
+{% if page.has_previous %}<a href="?nummer={{ number|urlencode:'' }}&amp;seite={{ page.previous_page_number }}">{% translate "Vorherige Einträge" %}</a>{% endif %}
+{% if page.has_next %}<a href="?nummer={{ number|urlencode:'' }}&amp;seite={{ page.next_page_number }}">{% translate "Weitere Einträge" %}</a>{% endif %}
+{% endblock %}
