@@ -95,8 +95,10 @@ class ReplacementSelection(forms.Form):
         from django.utils.timezone import localtime
 
         super().__init__(*args, **kwargs)
-        self.fields["position"].choices = [(p.number, f"{p.number}. {p.title}") for p in positions]
-        self.fields["replacement"].choices = [
+        self.fields["position"].choices = [("", _("Stückposition auswählen"))] + [
+            (p.number, f"{p.number}. {p.title}") for p in positions
+        ]
+        self.fields["replacement"].choices = [("", _("Druck-PDF auswählen"))] + [
             (
                 key,
                 date_format(localtime(artifact.created_at), "d.m.Y H:i:s")
