@@ -29,6 +29,16 @@ the reference environment remain pending. The existing Ubuntu preview lacks
 the packaged OCR runtime. DEC-16 manual acceptance remains open and DEC-18
 defers physical printing. Native Windows managed writes remain gated by DEC-15.
 
+Combined local evidence on Windows: Ruff, requirements traceability, Django
+checks and migration drift passed. The Chrome run finished with 31 passed and
+four POSIX publication skips. The first Python sweep reported 2,282 passes,
+165 platform skips and three failures. Two shell assertions still referred to
+the replaced release inventory and former diagnostics link. The final focused
+checks cover the new diagnostic entry point and review state. The remaining
+failure was `UNREADABLE_PDF` in the historical mixed-input preflight; it passed
+in isolation. No change to PDF inspection was made and the intermittent result
+remains open. Required exact-head and exact Main CI are separate gates.
+
 ## OCR prerequisites and operations readiness
 
 Started from verified Main `8ac8b5cc0d0ac7ce3ef2ecfda9e32a9c13268b7b`,
