@@ -10,6 +10,7 @@ from django.urls import reverse
 from pypdf import PdfReader
 
 from apps.exports import print_services
+from apps.exports.library_services import classify
 from apps.exports.reprint import sheet_pages
 from apps.exports.snapshot_services import authorize
 from apps.projects.preflight_services import build_report
@@ -67,7 +68,8 @@ def test_saved_marchbook_print_controls_are_signed_and_preserve_historical_forma
     assert client.post(url, photo).status_code == 409
     assert build_report(project.pk).payload["positions"][0]["print"] == ["FRONT"]
     reading = authorize(**permission(resolver_inputs))
-    reading, _artifacts = publish_synthetic_outputs(reading, settings, tmp_path)
+    reading, [artifact] = publish_synthetic_outputs(reading, settings, tmp_path)
+    assert "PIECE_LIST_CHANGED" not in classify(artifact).stale_reasons
     token = print_services.token(reading.snapshot, actor, marchbook=True)
     preview = client.post(reverse("generation_print_preview", args=[reading.pk]), {"token": token})
     assert preview.context["pin"]["configuration"]["page_width"] == project.width_mm
@@ -138,15 +140,18 @@ def test_worker_reprints_pinned_marchbook_and_extracts_exact_historical_sheet(in
             "from pypdf import PdfReader\n"
             "from apps.exports.models import GenerationRun\n"
             "from apps.exports.generation import verified_complete\n"
+            "from apps.exports.library_services import classify\n"
             "from apps.exports.print_services import authorize_print,token\n"
             "from apps.exports.reprint import extract,sheet_pages\n"
-            "from apps.projects.models import Project\n"
+            "from apps.projects.models import Project,ProjectPosition\n"
             "run=GenerationRun.objects.get(pk=data['print_run']); assert verified_complete(run),run.job.error_code\n"
             "artifact=run.artifacts.first(); plan=artifact.manifest['print_plan']\n"
             "assert (plan['template']['page_width'],plan['template']['page_height'])==(170,120)\n"
             "sheets=sheet_pages(artifact.manifest,[1]); assert len(sheets)==1\n"
             "page=PdfReader(BytesIO(extract(artifact,sheets))).pages[0]\n"
             "assert abs(float(page.mediabox.width)-170*72/25.4)<.001\n"
+            "ProjectPosition.objects.filter(project_id=run.snapshot.project_id,order=1).update(print_front_start=True)\n"
+            "assert 'PROJECT_OPTIONS_CHANGED' in classify(artifact).stale_reasons\n"
             "Project.objects.filter(pk=run.snapshot.project_id).update(width_mm=200)\n"
             "actor=run.snapshot.actor\n"
             "replay=authorize_print(run.snapshot_id,token(run.snapshot,actor,reprint=True),actor)\n"
