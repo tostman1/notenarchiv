@@ -1,0 +1,18 @@
+{% load i18n %}
+{% if workspace_area == 'archive' or workspace_area == 'intake' or workspace_area == 'outputs' %}
+<nav class="section-nav" aria-label="{% translate 'In diesem Bereich' %}">
+    {% with route=request.resolver_match.url_name %}
+    {% if workspace_area == 'archive' %}
+        <a href="{% url 'archive_library' %}"{% if route == 'archive_library' or route == 'archive_library_arrangement' %} aria-current="location"{% endif %}>{% translate "Notenbibliothek" %}</a>
+        <a href="{% url 'catalog_list' 'works' %}"{% if request.resolver_match.kwargs.entity == 'works' or request.resolver_match.kwargs.entity == 'arrangements' %} aria-current="location"{% endif %}>{% translate "Werke und Arrangements" %}</a>
+    {% elif workspace_area == 'intake' %}
+        <a href="{% url 'archive_review_queue' %}"{% if route == 'archive_review_queue' or route == 'archive_review_detail' %} aria-current="location"{% endif %}>{% translate "Prüfwarteschlange" %}</a>
+        <a href="{% url 'archive_index' %}"{% if route == 'archive_index' or route == 'archive_index_folder' %} aria-current="location"{% endif %}>{% translate "Indizierung" %}</a>
+        <a href="{% url 'archive_enhancement_list' %}"{% if route == 'archive_enhancement_list' or route == 'archive_enhancement' %} aria-current="location"{% endif %}>{% translate "Scanaufbereitung" %}</a>
+    {% elif workspace_area == 'outputs' %}
+        <a href="{% url 'export_library' %}"{% if route == 'export_library' %} aria-current="page"{% endif %}>{% translate "Ausgabenbibliothek" %}</a>
+        <a href="{% url 'print_template_list' %}"{% if 'print_template' in route %} aria-current="location"{% endif %}>{% translate "Druckvorlagen" %}</a>
+    {% endif %}
+    {% endwith %}
+</nav>
+{% endif %}

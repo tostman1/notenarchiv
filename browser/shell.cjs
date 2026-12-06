@@ -36,14 +36,9 @@ async function smoke(origin) {
         await page.reload();
         const nav = page.getByRole("navigation", { name: "Hauptnavigation" });
         assert.deepEqual(await nav.getByRole("link").allTextContents(), [
-            "Übersicht", "Notenbibliothek", "Werke und Arrangements", "Instrumente und Stimmen", "Mitglieder",
-            "Projekte", "Notenausgaben", "Druckvorlagen", "Indizierung", "Prüfwarteschlange", "Scanaufbereitung", "Aufträge",
+            "Übersicht", "Notenarchiv", "Eingang und Bearbeitung", "Projekte", "Ausgaben", "Einstellungen",
         ]);
-        assert.equal(await nav.getByRole("link", { name: "Druckvorlagen" }).getAttribute("href"), "/print-templates/");
-        assert.deepEqual(await nav.locator('[aria-disabled="true"]').allTextContents(), [
-            "Einstellungen – Noch nicht verfügbar",
-        ]);
-        assert.equal(await nav.locator("li :is(a, button:not(:disabled), [tabindex])").count(), 0);
+        assert.equal(await nav.locator('[aria-current="page"]').innerText(), "Übersicht");
         assert.equal(await nav.getByText("Debug / Logs").count(), 0);
         assert.equal((await page.request.get(`${origin}/diagnostics/`)).status(), 404);
         assert.equal(await page.locator(".dashboard").evaluate(el => getComputedStyle(el).display), "grid");
@@ -56,6 +51,14 @@ async function smoke(origin) {
         if (process.env.SCREENSHOT_DIR) {
             await page.screenshot({ path: path.join(process.env.SCREENSHOT_DIR, "preview-mobile.png"), fullPage: true });
         }
+        await nav.getByRole("link", { name: "Einstellungen" }).click();
+        await page.getByRole("heading", { name: "Einstellungen", exact: true }).waitFor();
+        assert.equal(await page.getByRole("link", { name: "Druckvorlagen" }).getAttribute("href"), "/print-templates/");
+        await nav.getByRole("link", { name: "Eingang und Bearbeitung" }).click();
+        await page.getByRole("heading", { name: "Prüfwarteschlange" }).waitFor();
+        await page.getByRole("navigation", { name: "In diesem Bereich" }).getByRole("link", { name: "Indizierung" }).click();
+        await page.getByRole("heading", { name: "Indizierung", exact: true }).waitFor();
+        assert.equal(await nav.locator('[aria-current="true"]').innerText(), "Eingang und Bearbeitung");
         await page.getByRole("button", { name: "Abmelden" }).click();
         await page.getByText("Sie wurden abgemeldet.").waitFor();
         await page.goto(origin);

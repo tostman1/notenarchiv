@@ -15,7 +15,7 @@
 <header class="site-header">
     <a class="brand" href="{% url 'home' %}">Notenarchiv <span class="preview-label">{% if test_distribution %}{% translate "Testversion" %}{% else %}{% translate "Vorschau" %}{% endif %}</span></a>
     {% if user.is_authenticated %}
-        <span class="mode-badge">{% if diagnostics_enabled %}{% translate "Diagnosemodus" %}{% else %}{% translate "Deploy" %}{% endif %}</span>
+        {% if diagnostics_enabled %}<span class="mode-badge">{% translate "Diagnosemodus" %}</span>{% endif %}
         <form method="post" action="{% url 'logout' %}" class="session">
             <span>{{ user.username }}</span>
             {% csrf_token %}
@@ -25,30 +25,17 @@
 </header>
 <div class="layout">
 {% if user.is_authenticated %}
-    <nav aria-label="{% translate 'Hauptnavigation' %}">
-        <a {% if request.resolver_match.url_name == 'home' %}class="current" aria-current="page"{% endif %} href="{% url 'home' %}">{% translate "Übersicht" %}</a>
-        <a {% if request.resolver_match.url_name == 'archive_library' or request.resolver_match.url_name == 'archive_library_arrangement' %}class="current" aria-current="page"{% endif %} href="{% url 'archive_library' %}">{% translate "Notenbibliothek" %}</a>
-        <a href="{% url 'catalog_list' 'works' %}">{% translate "Werke und Arrangements" %}</a>
-        <a href="{% url 'catalog_list' 'instruments' %}">{% translate "Instrumente und Stimmen" %}</a>
-        <a href="{% url 'catalog_list' 'members' %}">{% translate "Mitglieder" %}</a>
-        <a href="{% url 'project_list' %}">{% translate "Projekte" %}</a>
-        <a href="{% url 'export_library' %}">{% translate "Notenausgaben" %}</a>
-        <a href="{% url 'print_template_list' %}">{% translate "Druckvorlagen" %}</a>
-        <a {% if request.resolver_match.url_name == 'archive_index' or request.resolver_match.url_name == 'archive_index_folder' %}class="current" aria-current="page"{% endif %} href="{% url 'archive_index' %}">{% translate "Indizierung" %}</a>
-        <a {% if request.resolver_match.url_name == 'archive_review_queue' %}class="current" aria-current="page"{% endif %} href="{% url 'archive_review_queue' %}">{% translate "Prüfwarteschlange" %}</a>
-        <a href="{% url 'archive_enhancement_list' %}">{% translate "Scanaufbereitung" %}</a>
-        <a {% if request.resolver_match.url_name == 'job_list' or request.resolver_match.url_name == 'job_detail' %}class="current" aria-current="page"{% endif %} href="{% url 'job_list' %}">{% translate "Aufträge" %}</a>
-        {% if diagnostics_enabled %}
-            <a {% if request.resolver_match.url_name == 'debug_logs' %}class="current" aria-current="page"{% endif %} href="{% url 'debug_logs' %}">{% translate "Debug / Logs" %}</a>
-        {% endif %}
-        <p id="planned">{% translate "In Entwicklung" %}</p>
-        <ul aria-labelledby="planned">
-            <li><button type="button" disabled aria-disabled="true">{% translate "Einstellungen – Noch nicht verfügbar" %}</button></li>
-        </ul>
-    </nav>
+    <aside class="workspace-sidebar">
+        <nav class="workspace-nav" aria-label="{% translate 'Hauptnavigation' %}">
+            {% for key, label, href, current in workspace_links %}
+            <a href="{{ href }}"{% if workspace_area == key %} class="current" aria-current="{% if current %}page{% else %}true{% endif %}"{% endif %}>{{ label }}</a>
+            {% endfor %}
+        </nav>
+    </aside>
 {% endif %}
 <main id="inhalt" tabindex="-1">
     {% if test_distribution %}<p class="preview-warning" role="note">{% translate "Testversion – ausschließlich für Testdaten" %}</p>{% endif %}
+    {% include "workspace_navigation.html" %}
     {% if messages %}
         <ul class="messages" aria-live="polite">
             {% for message in messages %}

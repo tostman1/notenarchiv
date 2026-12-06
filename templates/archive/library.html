@@ -7,7 +7,7 @@
   {{ form.non_field_errors }}
   <div class="library-primary"><label for="{{ form.q.id_for_label }}">{{ form.q.label }} {{ form.q }}</label>{{ form.q.errors }}
   <label for="{{ form.sort.id_for_label }}">{{ form.sort.label }} {{ form.sort }}</label>{{ form.sort.errors }}
-  <button>{% translate "Suchen" %}</button></div>
+  <button class="primary">{% translate "Suchen" %}</button></div>
   {% if show_all %}<input type="hidden" name="all_filters" value="1">{% endif %}
   {% for field, value in hidden_facets %}<input type="hidden" name="{{ field }}" value="{{ value }}">{% endfor %}
   <details {% if show_all or form.errors %}open{% endif %}>
@@ -27,7 +27,7 @@
 </tbody></table></div>
 {% if page.has_previous %}<a href="?{{ filters }}&amp;page={{ page.previous_page_number }}">{% translate "Vorherige Seite" %}</a>{% endif %} {% if page.has_next %}<a href="?{{ filters }}&amp;page={{ page.next_page_number }}">{% translate "Nächste Seite" %}</a>{% endif %}
 </div><p id="library-search-status" role="status" data-invalid="{% translate 'Ungültige Filter. Bitte Auswahl korrigieren und Suchen wählen.' %}"></p>
-<details>
+<details id="filter-preferences"{% if request.GET.preferences == '1' %} open{% endif %}>
   <summary>{% translate "Filteranzeige einstellen" %}</summary>
   <form method="post" action="{% url 'archive_library_filter_visibility' %}" class="record-form">
     {% csrf_token %}{{ visibility.state }}

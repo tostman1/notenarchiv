@@ -1,6 +1,7 @@
 """Thin authenticated review UI; GET/preview never changes workflow state."""
 
 from contextlib import suppress
+from urllib.parse import urlencode
 
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
@@ -10,6 +11,7 @@ from django.db.models import F, OuterRef, Q, Subquery, Window
 from django.db.models.functions import RowNumber
 from django.http import Http404
 from django.shortcuts import redirect, render
+from django.urls import reverse
 from django.utils.translation import gettext as _
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_http_methods
@@ -19,7 +21,7 @@ from apps.archive import ocr_runtime
 from apps.archive import review_forms as forms
 from apps.archive import review_services as services
 from apps.archive.duplicate_observations import exact_source_matches
-from apps.archive.index_presentation import CANDIDATES, REVIEW, review_files
+from apps.archive.index_presentation import CANDIDATES, REVIEW, review_scope
 from apps.archive.review_presentation import EVENTS, REASONS
 from apps.jobs.models import Job
 from apps.jobs.presentation import ERRORS, describe
@@ -59,6 +61,11 @@ def detail(request, file_id):
         file = services.review_file(file_id)
     except m.ArchiveFile.DoesNotExist:
         raise Http404 from None
+    queue, state = review_scope(request.GET)
+    if (page := request.GET.get("page", "")).isascii() and page.isdecimal() and len(page) <= 8:
+        state["page"] = page
+    review_context = f"?{urlencode(state)}" if state else ""
+    current_url = reverse("archive_review_detail", args=[file.pk]) + review_context
     failed_form, status = None, 200
     if request.method == "POST":
         action = request.POST.get("action")
@@ -85,7 +92,7 @@ def detail(request, file_id):
                 messages.success(
                     request, _("Aktuelle automatische Vorschläge verworfen. Originalseiten bleiben erhalten.")
                 )
-            return redirect("archive_review_detail", file_id=file.pk)
+            return redirect(current_url)
         if action == "region_proposal":
             from apps.archive.region_proposal_services import apply_regions
 
@@ -111,7 +118,7 @@ def detail(request, file_id):
                         "Reihenfolge, Zuordnung, Inspektion und Freigabe separat festlegen."
                     ),
                 )
-            return redirect("archive_review_detail", file_id=file.pk)
+            return redirect(current_url)
         if action == "group_content":
             from apps.archive.group_proposal_services import apply_group
 
@@ -138,7 +145,7 @@ def detail(request, file_id):
                     request,
                     _("Gruppenseiten als unbestätigte Originalfolge gespeichert – keine Inspektion oder Freigabe."),
                 )
-            return redirect("archive_review_detail", file_id=file.pk)
+            return redirect(current_url)
         if action == "content_edition_create":
             from apps.archive.region_sequence_services import create_content_edition
 
@@ -155,7 +162,7 @@ def detail(request, file_id):
                 messages.success(
                     request, _("Neue Inhaltsausgabe angelegt. Noch keine Inhalte, Inspektion oder Freigabe.")
                 )
-            return redirect("archive_review_detail", file_id=file.pk)
+            return redirect(current_url)
         if action == "mixed_content":
             from apps.archive.mixed_sequence_services import propose_mixed_sequence
 
@@ -176,7 +183,7 @@ def detail(request, file_id):
                 messages.error(request, _("Gemischte Inhaltsfolge nicht gespeichert. Auswahl und Quellstand prüfen."))
             else:
                 messages.success(request, _("Gemischte Inhaltsfolge als Vorschlag gespeichert – keine Freigabe."))
-            return redirect("archive_review_detail", file_id=file.pk)
+            return redirect(current_url)
         if action == "whole_page_content":
             from apps.archive.whole_page_sequence_services import propose_whole_page_sequence
 
@@ -203,7 +210,7 @@ def detail(request, file_id):
                 messages.success(
                     request, _("Originalseitenfolge als Vorschlag gespeichert – keine automatische Freigabe.")
                 )
-            return redirect("archive_review_detail", file_id=file.pk)
+            return redirect(current_url)
         if action == "region_content":
             from apps.archive.region_sequence_services import propose_region_sequence
 
@@ -240,7 +247,7 @@ def detail(request, file_id):
                 )
             else:
                 messages.success(request, _("Inhaltsvorschlag gespeichert – noch nicht inspiziert oder freigegeben."))
-            return redirect("archive_review_detail", file_id=file.pk)
+            return redirect(current_url)
         if action == "region_merge":
             from apps.archive.region_editor_services import merge_adjacent_regions
 
@@ -259,7 +266,7 @@ def detail(request, file_id):
                 messages.error(request, _("Bereiche nicht vereinigt. Aktuelle Versionen und gemeinsame Kante prüfen."))
             else:
                 messages.success(request, _("Neue vereinigte Region gespeichert – bisherige Regionen unverändert."))
-            return redirect("archive_review_detail", file_id=file.pk)
+            return redirect(current_url)
         if action == "region_split":
             from apps.archive.region_editor_services import split_rectangle
 
@@ -287,7 +294,7 @@ def detail(request, file_id):
                 messages.success(
                     request, _("Zwei neue Bereiche gespeichert – bestehende Bereiche und Freigaben unverändert.")
                 )
-            return redirect("archive_review_detail", file_id=file.pk)
+            return redirect(current_url)
         if action == "region_save":
             from apps.archive.region_editor_services import save_rectangle
 
@@ -309,7 +316,7 @@ def detail(request, file_id):
                 messages.error(request, _("Bereich nicht gespeichert. Quellstand und Grenzen prüfen; neu laden."))
             else:
                 messages.success(request, _("Bereichsversion gespeichert – keine Zuordnung, Inspektion oder Freigabe."))
-            return redirect("archive_review_detail", file_id=file.pk)
+            return redirect(current_url)
         if action in ("ocr", "ocr_selection"):
             from apps.archive.ocr_services import request as request_ocr
 
@@ -327,12 +334,12 @@ def detail(request, file_id):
                 job = request_ocr(file.pk, selection=selection)
             except ocr_runtime.Unavailable as failure:
                 messages.error(request, ERRORS[failure.code])
-                return redirect("archive_review_detail", file_id=file.pk)
+                return redirect(current_url)
             except (ValidationError, DatabaseError, ValueError, Http404):
                 messages.error(
                     request, _("OCR-Auftrag nicht möglich. Dateistatus prüfen und bewusst erneut versuchen.")
                 )
-                return redirect("archive_review_detail", file_id=file.pk)
+                return redirect(current_url)
             return redirect("job_detail", job_id=job.pk)
         if action == "page_classification":
             from apps.archive.page_classification_services import record_classification
@@ -362,7 +369,7 @@ def detail(request, file_id):
                         "Reihenfolge oder Freigabe. Die vorherigen Einträge bleiben als Geschichte erhalten."
                     ),
                 )
-            return redirect("archive_review_detail", file_id=file.pk)
+            return redirect(current_url)
         if action not in FORMS:
             raise Http404
         failed_form = FORMS[action](request.POST, auto_id=action + "_%s")
@@ -393,7 +400,7 @@ def detail(request, file_id):
                 messages.success(request, text[action])
                 if isinstance(result, Job):
                     return redirect("job_detail", job_id=result.pk)
-                return redirect("archive_review_detail", file_id=file.pk)
+                return redirect(current_url)
         else:
             status = 400
         file = services.review_file(file.pk)
@@ -705,7 +712,6 @@ def detail(request, file_id):
         file.review_state, _("Bestätigt") if file.review_state == "CONFIRMED" else _("Zurückgezogen")
     )
     file.candidate_label = CANDIDATES[file.candidate_state]
-    queue = review_files().order_by("created_at", "pk")
     previous = queue.filter(Q(created_at__lt=file.created_at) | Q(created_at=file.created_at, pk__lt=file.pk)).last()
     following = queue.filter(Q(created_at__gt=file.created_at) | Q(created_at=file.created_at, pk__gt=file.pk)).first()
     response = render(
@@ -767,6 +773,7 @@ def detail(request, file_id):
             "audit": audit,
             "previous": previous,
             "following": following,
+            "review_context": review_context,
         },
         status=status,
     )

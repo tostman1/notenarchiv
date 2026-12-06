@@ -3,8 +3,11 @@
 {% block content %}
 <p><a href="{% url 'archive_enhancement_list' %}">{% translate "Scanaufbereitung" %}</a></p>
 <h1>{% translate "Archivkopie aufbereiten" %}</h1>
-<p>{{ file.source_version.source_file.relative_path }}</p>
+<p class="review-file">{{ file.source_version.source_file.relative_path }}</p>
 <p>{% translate "Die Aufbereitung erzeugt eine eigene Bild-PDF. Die ursprüngliche Archivkopie bleibt erhalten." %}</p>
+<div class="review-columns">
+<section>
+<h2>{% translate "Aufbereitung einstellen" %}</h2>
 {% if profiles %}
 <form method="get">
     <label for="profile">{% translate "Gespeichertes Profil" %}</label>
@@ -16,7 +19,7 @@
 {% endif %}
 <form method="post" class="record-form">
     {% csrf_token %}{{ form.as_p }}
-    <button name="action" value="compare">{% translate "Vorher und nachher vergleichen" %}</button>
+    <button name="action" value="compare" class="primary">{% translate "Vorher und nachher vergleichen" %}</button>
     <button name="action" value="profile">{% translate "Als neues Profil speichern" %}</button>
     {% if publication_supported %}
     <button name="action" value="create">{% translate "Neue Bearbeitung zur Prüfung erstellen" %}</button>
@@ -24,6 +27,9 @@
     <p>{% translate "Zum Erstellen einer verwalteten Bearbeitung benötigen Sie den unterstützten Linux-Archiv-Worker." %}</p>
     {% endif %}
 </form>
+</section>
+<section class="work-panel">
+<h2>{% translate "Seitenvergleich" %}</h2>
 {% if compare %}
 <p>{% translate "Korrektur in Grad" %} {{ compare.correction|floatformat:2 }}</p>
 {% for warning in compare.warnings %}<p role="status">{{ warning }}</p>{% endfor %}
@@ -31,5 +37,9 @@
     <figure><figcaption>{% translate "Original" %}</figcaption><img class="ocr-evidence-image" src="data:image/png;base64,{{ compare.before }}" alt="{% translate 'Originalseite' %}"></figure>
     <figure><figcaption>{% translate "Bearbeitungsvorschau" %}</figcaption><img class="ocr-evidence-image" src="data:image/png;base64,{{ compare.after }}" alt="{% translate 'Aufbereitete Seite' %}"></figure>
 </div>
+{% else %}
+<p>{% translate "Wählen Sie eine Seite und starten Sie den Vergleich. Die Vorschau wird neben den Einstellungen angezeigt." %}</p>
 {% endif %}
+</section>
+</div>
 {% endblock %}

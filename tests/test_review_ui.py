@@ -48,10 +48,10 @@ def values(file, action, **extra):
     }
 
 
-def save(ui):
+def save(ui, query=""):
     client, file, _actor, arrangement, variant, parts, _path = ui
     return client.post(
-        reverse("archive_review_detail", args=[file.pk]),
+        reverse("archive_review_detail", args=[file.pk]) + query,
         values(
             file,
             "save",
@@ -60,6 +60,15 @@ def save(ui):
             parts=[str(p.pk) for p in parts],
         ),
     )
+
+
+def test_saving_assignment_preserves_scoped_review_navigation(review_ui):
+    _, file, *_ = review_ui
+    query = "?recognition=uncertain&page=2"
+    response = save(review_ui, query + "&next=https%3A%2F%2Fexample.invalid")
+    assert response.status_code == 302
+    assert response.url == reverse("archive_review_detail", args=[file.pk]) + query
+    assert m.ArchiveProposal.objects.filter(archive_file_id=file.pk).exists()
 
 
 def test_get_and_preview_never_count_as_inspection(review_ui):

@@ -1,6 +1,6 @@
 """Authenticated indexing screens; all processing reuses durable backend jobs."""
 
-from uuid import UUID
+from urllib.parse import urlencode
 
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
@@ -16,7 +16,15 @@ from apps.archive import models as m
 from apps.archive import ocr_runtime
 from apps.archive.batch_review import selection
 from apps.archive.index_forms import IndexSelection
-from apps.archive.index_presentation import CANDIDATES, ERRORS, REVIEW, STATES, json_published, review_files
+from apps.archive.index_presentation import (
+    CANDIDATES,
+    ERRORS,
+    REVIEW,
+    STATES,
+    json_published,
+    review_files,
+    review_scope,
+)
 from apps.archive.indexing import queue_index
 from apps.archive.integrity_services import request as request_integrity
 from apps.jobs.presentation import ERRORS as JOB_ERRORS
@@ -134,31 +142,22 @@ def folder_detail(request, folder_id):
 @login_required
 @require_GET
 def review_queue(request):
-    files = (
-        review_files().select_related("source_version__source_file", "current_proposal").order_by("created_at", "pk")
-    )
-    if request.GET.get("folder"):
-        try:
-            identifier = UUID(request.GET["folder"])
-        except ValueError:
-            from django.http import Http404
-
-            raise Http404 from None
-        folder = get_object_or_404(m.SourceFolder, pk=identifier)
-        files = files.filter(source_version__source_file__folder=folder)
+    files, state = review_scope(request.GET)
+    files = files.select_related("source_version__source_file", "current_proposal")
     page = Paginator(files, 25).get_page(request.GET.get("page"))
     for file in page:
         file.review_label = REVIEW[file.review_state]
         file.candidate_label = CANDIDATES[file.candidate_state]
         file.batch_token = selection(file, request.user)
-    query = request.GET.copy()
-    query.pop("page", None)
+    query = urlencode(state)
     return render(
         request,
         "archive/review_queue.html",
         {
             "page": page,
-            "filters": query.urlencode(),
+            "filters": query,
+            "review_state": state,
+            "review_context": urlencode({**state, "page": page.number}),
             "ocr_notice": JOB_ERRORS.get(ocr_runtime.problem()),
         },
     )

@@ -21,7 +21,7 @@ async function smoke(origin, logFile) {
         await page.getByRole("heading", { name: "Debug / Logs" }).waitFor();
         assert.equal(await page.locator(".mode-badge").innerText(), "Diagnosemodus");
         assert.equal(await page.locator('#log-records tr').count(), 1);
-        assert.equal(await page.getByRole("navigation").locator('[aria-current="page"]').innerText(), "Debug / Logs");
+        assert.equal(await page.getByRole("navigation", { name: "Hauptnavigation" }).locator('[aria-current="true"]').innerText(), "Einstellungen");
         assert.ok(!(await page.content()).includes("synthetic secret"));
         await page.getByLabel("Dienst").selectOption("worker");
         await page.getByRole("button", { name: "Filtern", exact: true }).click();

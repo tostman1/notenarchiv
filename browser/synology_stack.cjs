@@ -39,10 +39,10 @@ async function run(origin, ids) {
   await page.getByLabel('Benutzername').fill('synthetic-archivist');await page.getByLabel('Passwort').fill(ids.password);
   await submit(page.getByRole('button',{name:'Anmelden'}));
   assert.match(await page.locator('body').innerText(),/Testversion – ausschließlich für Testdaten/);
-  for(const key of ['ocr','enhancement','marchbook','printing','nas']){
-   const feature=page.locator(`[data-feature="${key}"]`);
-   assert.equal(await feature.locator('button').isDisabled(),true);assert.equal(await feature.locator('a').count(),0);
-  }
+  await page.getByRole('navigation',{name:'Hauptnavigation'}).getByRole('link',{name:'Einstellungen'}).click();
+  await page.getByRole('heading',{name:'Einstellungen',exact:true}).waitFor();
+  assert.match(await page.locator('main').innerText(),/Die direkte Druckerauswahl ist zurückgestellt/);
+  assert.equal(await page.getByRole('link',{name:'Scanaufbereitung und Profile'}).getAttribute('href'),'/archive/enhancement/');
   assert.equal((await page.request.get(`${origin}/diagnostics/`)).status(),404);
   for(const path of ['/ocr/','/printing/','/scan-enhancement/'])assert.equal((await page.request.post(origin+path)).status(),404);
   for(const resource of ['/static/css/base.css','/static/vendor/htmx/htmx.min.js','/static/archive/preview.mjs']){
