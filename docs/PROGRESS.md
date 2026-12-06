@@ -20,6 +20,14 @@ sheet faces. Normal preview and download reuse existing integrity gates.
 MA-062 describes the archivist checks. General usability redesign, performance
 mode and native Windows managed archive writes remain separate.
 
+Local verification passed Ruff, Django checks, migration drift and requirements
+traceability, 29 Chrome tests with four POSIX skips, and 52 focused POSIX tests.
+The first Windows Python run reported the known intermittent access denial while
+renaming a synthetic junction. All 26 native source-reader tests passed in
+isolation and the combined recheck passed 2,249 tests with 161 platform skips.
+The cause remains unconfirmed and the source-reader security assertions were
+unchanged.
+
 ## WP-57 — Reusable print templates
 
 Started from verified Main `6f65e6530ccd89008937e7b6ed00e3880a82d71f`
@@ -30,6 +38,14 @@ duplex, cut-stack and booklet settings. Users can inspect the layout on sample
 pages or from an existing complete reading run. Authorizations pin the actual
 template configuration with the original snapshot, including schema-2 and mixed
 schema-3 content inputs. Legacy print authorization retains the existing planner.
+
+PR #125 exact candidate `1ae9e3268f80e98f7fd9dcd8e472673ef9293dcb` passed
+[run 47583493836](https://github.com/tostman1/notenarchiv/actions/runs/47583493836)
+and was merged at `a3645daf164c8f73d1f1ff5403a0c8cedb0af255`.
+Local verification passed 2,246 Windows tests with 161 platform skips, and 19
+focused POSIX tests including worker publication. The 28 passing Chrome scenarios
+were supplemented by a passing rerun of the corrected navigation test, bringing
+the number of distinct passing browser scenarios to 29 with four platform skips.
 
 MA-014 covers the software workflow. The Product Owner has yet to complete
 manual acceptance. Application-wide GUI/UX improvements were requested after
