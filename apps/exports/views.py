@@ -186,6 +186,14 @@ def reprint_sheets(request, artifact_id):
     raw = request.POST.getlist("position")
     if not 1 <= len(raw) <= 500 or any(not v.isascii() or not v.isdecimal() or len(v) > 4 for v in raw):
         return HttpResponse(_("Bitte mindestens ein Stück auswählen."), status=400)
+    text_selections = request.POST.getlist("pages")
+    if (
+        request.POST.getlist("movement")
+        or request.POST.getlist("page")
+        or len(text_selections) > 1
+        or any(value.strip() for value in text_selections)
+    ):
+        return HttpResponse(_("Bitte eine einzige Auswahlart pro Download verwenden."), status=400)
     try:
         pages = reprint.sheet_pages(
             artifact.manifest, [int(v) for v in raw], include_shared=request.POST.get("include_shared") == "on"
@@ -216,6 +224,8 @@ def record_score_movement(request, artifact_id):
         raise Http404
     from apps.exports.score_movement_services import record
 
+    if len(request.POST.getlist("pages")) != 1:
+        return HttpResponse(_("Bitte eine einzige Auswahlart pro Download verwenden."), status=400)
     text = request.POST.get("pages", "")
     raw = text.split() if len(text) <= 5000 else []
     if not 1 <= len(raw) <= 1000 or any(
@@ -248,13 +258,21 @@ def historical_score_excerpt(request, artifact_id):
     )
     if not verified_complete(artifact.run):
         raise Http404
+    if request.POST.getlist("position") or request.POST.getlist("include_shared"):
+        return HttpResponse(_("Physische Blätter verwenden Sie über die gesonderte Blattauswahl."), status=400)
     movement_ids = request.POST.getlist("movement")
+    page_ids = request.POST.getlist("page")
+    text_selections = request.POST.getlist("pages")
+    if len(text_selections) > 1:
+        return HttpResponse(_("Bitte eine einzige Auswahlart pro Download verwenden."), status=400)
+    pages_text = text_selections[0] if text_selections else ""
+    scopes = (1 if movement_ids else 0) + (1 if page_ids else 0) + (1 if pages_text.strip() else 0)
+    if scopes != 1:
+        return HttpResponse(_("Bitte eine einzige Auswahlart pro Download verwenden."), status=400)
     if movement_ids:
         from apps.exports.score_movement_services import select
 
         try:
-            if request.POST.getlist("page") or request.POST.get("pages", "").strip():
-                raise ValidationError("Select movements or explicit pages, not both.")
             data = reprint.extract(artifact, select(artifact.pk, movement_ids))
         except ValidationError as exc:
             return HttpResponse(" ".join(exc.messages), status=409, content_type="text/plain; charset=utf-8")
@@ -263,7 +281,7 @@ def historical_score_excerpt(request, artifact_id):
         response = FileResponse(BytesIO(data), as_attachment=True, filename="Historische-Partitursaetze.pdf")
         response["Content-Security-Policy"] = "sandbox; default-src 'none'"
         return preview_headers(response)
-    raw = request.POST.getlist("page")
+    raw = page_ids
     if not raw:
         text = request.POST.get("pages", "")
         if len(text) > 5000:
