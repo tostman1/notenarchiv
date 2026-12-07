@@ -5,7 +5,7 @@ from django.core.exceptions import ValidationError
 from django.db import models
 
 from apps.archive.models import Record
-from core.scan_enhancement import ALGORITHM, validate
+from core.scan_enhancement import ALGORITHM, algorithm_for, validate
 
 
 def safe_configuration(value):
@@ -33,7 +33,7 @@ class EnhancementRequest(Record):
     def clean(self):
         if (
             not self._state.adding
-            or self.algorithm != ALGORITHM
+            or self.algorithm != algorithm_for(self.configuration)
             or self.source.kind != "BASE"
             or self.source.root_kind != "CLEAN"
             or self.source.sha256 != self.source_hash

@@ -16,7 +16,7 @@ from apps.jobs.services import queue
 from core import files
 from core.pdf.enhancement import document
 from core.pdf.staging import stage_bytes
-from core.scan_enhancement import ALGORITHM, validate
+from core.scan_enhancement import algorithm_for, validate
 
 
 def source_file(identifier, *, using="default"):
@@ -59,6 +59,7 @@ def enqueue(file, configuration, profile, *, actor, using="default"):
             actor=actor,
             profile=profile,
             configuration=configuration,
+            algorithm=algorithm_for(configuration),
             job=job,
         )
     return job
@@ -69,7 +70,11 @@ def _current(request, using):
         file = source_file(request.source_id, using=using)
     except m.ArchiveFile.DoesNotExist as exc:
         raise services.ArchiveConflict() from exc
-    if (file.sha256, file.revision, request.algorithm) != (request.source_hash, request.source_revision, ALGORITHM):
+    if (file.sha256, file.revision, request.algorithm) != (
+        request.source_hash,
+        request.source_revision,
+        algorithm_for(request.configuration),
+    ):
         raise services.ArchiveConflict()
     return file
 

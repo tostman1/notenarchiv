@@ -25,6 +25,17 @@ async function run(origin, source) {
         await page.getByRole("button", { name: "Als neues Profil speichern" }).click();
         await page.getByLabel("Gespeichertes Profil").waitFor();
         assert.equal(Number(await page.getByLabel("Rand beim Beschnitt (mm)").inputValue()), 8);
+
+        await page.getByLabel("Optionale Eckpunkte der Vorschauseite").fill("[[0,0],[1,0],[1,1],[0,1]]");
+        await page.getByLabel("Zusätzliche Drehung des Rahmens (Grad)").fill("-2.8");
+        await page.getByRole("button", { name: "Vorher und nachher vergleichen" }).click();
+        await page.getByText("Manueller Rahmen.", { exact: false }).waitFor();
+        await page.getByRole("img", { name: "Aufbereitete Seite" }).waitFor();
+        await page.goto(origin + "/archive/review/" + source + "/");
+        await page.getByRole("link", { name: "Scanqualität und Ähnlichkeit prüfen" }).click();
+        await page.getByRole("heading", { name: "Scanqualität und Ähnlichkeit" }).waitFor();
+        await page.getByRole("button", { name: "Scananalyse anfordern" }).click();
+        await page.getByText("Scanqualität und Ähnlichkeit prüfen", { exact: true }).waitFor();
     } finally {
         await browser.close();
     }

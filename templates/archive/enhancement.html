@@ -31,7 +31,12 @@
 <section class="work-panel">
 <h2>{% translate "Seitenvergleich" %}</h2>
 {% if compare %}
-<p>{% translate "Korrektur in Grad" %} {{ compare.correction|floatformat:2 }}</p>
+<p>{% translate "Korrektur in Grad" %} {{ compare.correction|floatformat:2 }} · {{ compare.size_mm.0|floatformat:1 }} × {{ compare.size_mm.1|floatformat:1 }} mm</p>
+{% if compare.frame %}
+<p>{% translate "Vorgeschlagene Papiergrenze. Koordinaten nur nach Vergleich mit dem Original übernehmen oder anpassen." %} <code>{{ compare.frame }}</code></p>
+{% else %}
+<p>{% translate "Keine eindeutige Papiergrenze erkannt. Die Vorschau verwendet die eingestellten Grenzen." %}</p>
+{% endif %}
 {% for warning in compare.warnings %}<p role="status">{{ warning }}</p>{% endfor %}
 <div class="review-columns">
     <figure><figcaption>{% translate "Original" %}</figcaption><img class="ocr-evidence-image" src="data:image/png;base64,{{ compare.before }}" alt="{% translate 'Originalseite' %}"></figure>
