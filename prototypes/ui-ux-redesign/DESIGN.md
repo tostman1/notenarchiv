@@ -62,7 +62,7 @@ brought into view after generating a PDF.
 ## Local validation
 
 Chrome rendered the prototype at 1366 × 768 and 1920 × 1080. The archive's
-horizontal overflow was also checked at 780 × 900. Ten browser suites
+horizontal overflow was also checked at 780 × 900. Eleven browser suites
 exercise the workflows above, including both historical PDFs, PDF text and
 thumbnails, keyboard navigation, context and persisted state, review and
 batch gates, actual PDF downloads, layout choices and historical duplex,
@@ -86,6 +86,26 @@ The scanner interaction uses the documented TurboScan sequence of proposing
 paper edges and correcting page geometry as a workflow reference. Its
 controls and processing implementation are specific to this prototype.
 [TurboScan feature description](https://apps.apple.com/us/app/turboscan-document-scanner/id1017559099)
+
+## Region review iteration
+
+The review inbox exposes saved views as buttons. Region cards show local
+source thumbnails and names shared with the overlay. New drawings start as
+evidence. Evidence may overlap any marking and is excluded from the music
+sequence. Notation excerpts must have a valid assignment, pass a conservative
+geometry check, and be visually confirmed one by one in the preview. Two
+notation regions on the same source page cannot overlap. The geometric checks
+are deliberately conservative for demo PDFs and cannot determine whether a
+piece of music is complete. A manual confirmation is still required.
+
+Right-click (or Shift+F10) opens advanced geometry for a selected region.
+Rotation and four-corner rectification apply to the region output. The
+original PDF is unchanged. OCR-style title and voice suggestions are fixture
+data. An unknown title may be explicitly added to the catalog and associated
+with a region. This creates a work record with no available parts and does
+not publish the region or alter the source. Browser coverage exercises the
+expanded viewer, dragged corners, rotated output, named thumbnails, catalog
+confirmation and the overlap and small-region gates.
 
 ## Transfer after owner approval
 

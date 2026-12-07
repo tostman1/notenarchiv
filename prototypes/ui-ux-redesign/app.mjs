@@ -2,7 +2,7 @@ import {demo,id,voices,editions,fixtures,resolve,availableParticipants,orchestra
 import {home,archive,review,settings,launcher,workWorkspace,masterData,openCount,addWork,regionsFor,filteredQueue,archiveRows,archiveColumns,archiveSort,archiveFacets} from "./views.mjs";
 import {projects,projectTabs,exportView,sampleHistory,makeOutput,updateProject,presets} from "./projects.mjs";
 import {renderViewers} from "./viewer.mjs";
-import {scanDefaults,scanProfiles,scanValues} from "./pdf.mjs";
+import {scanDefaults,scanProfiles,scanValues,notationRegions,regionBlockers,regionPoints,validRegionPoints} from "./pdf.mjs";
 import {button,h,icon,input,select,voiceSelect,notationSelect,tool,attr,option,normalized} from "./ui.mjs";
 import {scoreAction,scoreField,scoreModal,scoreSubmit,scoreScenario} from "./scores.mjs";
 
@@ -124,9 +124,15 @@ function restoreFocus(old) {
   match.focus({preventScroll:true});if(Number.isInteger(old.start))match.setSelectionRange(old.start,old.end);
 }
 function render(withFocus=true) {
+  const priorCoordinates=workspace.querySelector(".region-coordinates");
+  const coordinatesOpen=priorCoordinates?.open&&priorCoordinates.querySelector("[data-key]")?.dataset.key;
   const focus=withFocus?focusSnapshot():null;
   for(const el of workspace.querySelectorAll("[data-scroll]"))scroll.set(el.dataset.scroll,[el.scrollTop,el.scrollLeft]);
   generated={};shell();workspace.innerHTML=screen();
+  if(coordinatesOpen){
+    const details=workspace.querySelector(".region-coordinates");
+    if(details?.querySelector("[data-key]")?.dataset.key===coordinatesOpen)details.open=true;
+  }
   for(const el of workspace.querySelectorAll("[data-scroll]")){const p=scroll.get(el.dataset.scroll);if(p){el.scrollTop=p[0];el.scrollLeft=p[1];}}
   for(const el of workspace.querySelectorAll("[data-viewer]"))totals.set(el.dataset.viewer,Number(el.querySelector(".page-count")?.textContent.split("/")[1])||1);
   restoreFocus(focus);save();
@@ -171,6 +177,12 @@ function modalCopy(type,value) {
     const edit=scanDraft(value), existing=s.scanProfiles?.find(p=>p.id===edit.profile);
     return ["Scanprofil speichern",input("Profilname","title",existing?.name||"")+
       (existing?select("Speichern als","profileMode",[["update","Ausgewähltes Profil aktualisieren"],["new","Neues Profil"]],"update"):""),"Speichern"];
+  }
+  if(type==="region-new-work"){
+    const [key,region]=value.split(":"), proposal=s.drafts[key]?.regionProposal;
+    if(!proposal?.title||proposal.region!==region||queueItem(key)?.status==="Freigegeben")return null;
+    return ["Neues Werk zur Bibliothek hinzufügen",input("Werktitel","title",proposal.title)+
+      "<p>Ein Werkdatensatz wird angelegt. Eine Stimme wird erst durch eine eigene Freigabe verfügbar.</p>","Werk anlegen und zuordnen"];
   }
   if(type==="participant-clear")return ["Alle Teilnehmenden entfernen","<p>Die gemeinsamen Stückpositionen bleiben erhalten. Persönliche Stimmenzuordnungen dieses Projekts werden entfernt.</p>","Alle entfernen"];
   if(type==="orchestra-edit")return ["Orchestergruppe anlegen",input("Name","title",""),"Speichern"];
@@ -218,6 +230,17 @@ function submit() {
   if(scoreSubmit(kind,value,v,context(),formError))return;
   if(["work-edit","new-project","edit-project","member-edit","guest-edit","template-edit"].includes(kind)&&!v.title.trim())return formError("Bitte einen Namen eingeben.");
   if(kind==="reset"){s=demo();observed.clear();scroll.clear();closeDialog();goto("archiv",true);announce("Demodaten zurückgesetzt.");return;}
+  if(kind==="region-new-work"){
+    const [key,region]=value.split(":"), q=queueItem(key);
+    const title=v.title.trim();
+    if(!title)return formError("Bitte einen Werktitel eingeben.");
+    if(s.works.some(w=>normalized(w.title)===normalized(title)))return formError("Das Werk ist bereits vorhanden. Wähle es aus der Werkliste.");
+    const w=addWork(s,{title,composer:"",arranger:"",genre:"Konzertstück",tags:"",duration:"0:00"});
+    w.missing=voices.map(voice=>voice.id);
+    changeRegions(q,regionsFor(s,q).map(r=>r.id===region?{...r,work:w.id,checked:false}:r));
+    announce("Werk angelegt. Die Noten sind noch nicht freigegeben.");
+    closeDialog();render();return;
+  }
   if(kind==="scan-profile"){
     const name=v.title.trim(), edit=scanDraft(value);
     if(!name)return formError("Bitte einen Profilnamen eingeben.");
@@ -312,45 +335,78 @@ function changeRegions(q,next){
 }
 function regionActions(action,value){
   const [key,regionKey,n]=value.split(":"),q=queueItem(key);if(!q)return;
-  const d=draft(key),all=regionsFor(s,q), current=page("review-"+key).page||1;
-  const index=all.findIndex(r=>r.id===regionKey);
-  if(q.status==="Freigegeben"&&!["region-select","region-preview"].includes(action)){announce("Für eine bestätigte Quelle wird ein neuer Entwurf benötigt.");return;}
-  const make=(values={})=>({id:id(),page:current,x:0,y:0,w:100,h:100,label:"Ganze Seite",voice:q.voice,...values});
-  function put(next,r){changeRegions(q,next);d.selected=r?.id||"";}
-  if(action==="region-select"){
-    d.selected=regionKey;page("review-"+key).page=all[index]?.page||1;page("seg-"+key).page=Math.max(1,index+1);
+  const d=draft(key),all=regionsFor(s,q),sequence=notationRegions(all),current=page("review-"+key).page||1;
+  const region=all.find(r=>r.id===regionKey);
+  if(q.status==="Freigegeben"&&!["region-select","region-preview"].includes(action))return;
+  function replace(next){changeRegions(q,all.map(r=>r.id===regionKey?{...next,checked:false}:r));}
+  if(action==="region-select"&&region){
+    d.selected=regionKey;d.regionMenu=null;page("review-"+key).page=region.page;
+    if(region.purpose==="evidence")d.segmentPreview=false;
+    else page("seg-"+key).page=sequence.indexOf(region)+1;
   }
-  if(action==="region-recognize"&&all[index]){
-    const r=all[index];
-    const voice=r.role==="Partitur"?null:
-      q.pdf==="combined"?(r.x+r.w/2<50?0:30):q.pdf==="scoreMixed"?(r.x+r.w/2>=50?0:null):q.truth??q.voice;
-    d.regionProposal={region:regionKey,voice:voices[voice]?.id??null};
+  if(action==="region-recognize"&&region){
+    const hits=(x,y)=>x>=region.x&&x<=region.x+region.w&&y>=region.y&&y<=region.y+region.h;
+    const left=region.x+region.w/2<50;
+    const title=q.pdf==="combined"&&hits(left?25:75,9)?(left?"Feldzeichen · Satz I":"Alpenfanfare · Satz II"):
+      q.pdf==="scoreMixed"&&hits(75,9)?"Alpenfanfare":hits(50,9)?s.works.find(w=>w.id===q.work)?.title:"";
+    const voice=q.pdf==="combined"?(hits(6,5)?0:hits(56,5)?30:null):
+      q.pdf==="scoreMixed"?(hits(56,5)?0:null):hits(10,5)?q.truth??q.voice:null;
+    d.regionProposal={region:regionKey,title,voice:region.role==="Partitur"?null:voices[voice]?.id??null};
   }
-  if(action==="region-accept"&&d.regionProposal?.region===regionKey&&d.regionProposal.voice!==null){
-    const voice=d.regionProposal.voice;
-    changeRegions(q,all.map(r=>r.id===regionKey?{...r,voice}:r));
+  if(action==="region-accept"&&region&&d.regionProposal?.region===regionKey&&d.regionProposal.voice!==null){
+    const proposal=d.regionProposal;
+    replace({...region,voice:proposal.voice});
+    d.regionProposal=proposal;
     announce("Stimmenvorschlag in den Entwurf übernommen.");
   }
-  if(action==="region-draw"){d.drawing=!d.drawing;d.segmentPreview=false;page("review-"+key).rotation=0;}
-  if(action==="region-full"){const r=make();put([...all,r],r);}
-  if(action==="region-order"){
-    const j=index+Number(n);if(index>=0&&j>=0&&j<all.length){const next=[...all];[next[index],next[j]]=[next[j],next[index]];put(next,all[index]);if(d.segmentPreview)page("seg-"+key).page=j+1;}
+  if(action==="region-draw"){d.drawing=!d.drawing;d.segmentPreview=false;d.regionMenu=null;page("review-"+key).rotation=0;}
+  if(action==="region-full"){
+    const r={id:id(),page:current,x:0,y:0,w:100,h:100,label:"Ganze Seite",voice:"",work:""};
+    changeRegions(q,[...all,r]);d.selected=r.id;d.segmentPreview=false;
   }
-  if(action==="region-remove")put(all.filter(r=>r.id!==regionKey));
-  if(action==="region-undo"&&d.undo?.length){d.regions=d.undo.pop();d.selected="";d.segmentPreview=false;invalidate(q);}
+  if(action==="region-order"&&region){
+    const i=sequence.indexOf(region),other=sequence[i+Number(n)];
+    if(i>=0&&other){
+      const next=[...all],from=all.indexOf(region),to=all.indexOf(other);
+      [next[from],next[to]]=[next[to],next[from]];changeRegions(q,next);
+      if(d.segmentPreview)page("seg-"+key).page=i+Number(n)+1;
+    }
+  }
+  if(action==="region-remove"){changeRegions(q,all.filter(r=>r.id!==regionKey));d.selected="";d.regionMenu=null;}
+  if(action==="region-undo"&&d.undo?.length){
+    d.regions=d.undo.pop().map(r=>({...r,checked:false}));d.selected="";d.segmentPreview=false;
+    d.segmentApproved=false;d.regionProposal=null;invalidate(q);
+  }
   if(action==="region-preview"){
     if(d.segmentPreview){
-      const region=all[(page("seg-"+key).page||1)-1];
-      if(region){d.selected=region.id;page("review-"+key).page=region.page;}
+      const item=sequence[(page("seg-"+key).page||1)-1];
+      if(item){d.selected=item.id;page("review-"+key).page=item.page;}
     } else {
-      const i=all.findIndex(r=>r.id===d.selected&&r.page===current);
-      const first=all.findIndex(r=>r.page===current);
+      const i=sequence.findIndex(r=>r.id===d.selected&&r.page===current);
+      const first=sequence.findIndex(r=>r.page===current);
       page("seg-"+key).page=Math.max(0,i>=0?i:first)+1;
     }
-    d.segmentPreview=!d.segmentPreview;d.drawing=false;
+    d.segmentPreview=!d.segmentPreview;d.drawing=false;d.regionMenu=null;
   }
-  if(action==="region-save"&&d.segmentPreview&&all.length&&all.every(r=>(r.work||q.work)&&(r.role==="Partitur"?r.scoreType:r.voice!==""))){
-    d.segmentApproved=true;d.savedRegions=structuredClone(all);announce("Logische Seitenfolge als lokale Demo-Revision gespeichert.");
+  if(action==="region-check"&&region&&d.segmentPreview&&region.purpose!=="evidence"&&!regionBlockers(region,all,q).length){
+    const viewer=workspace.querySelector('[data-viewer="seg-'+key+'"]');
+    const actual=Math.min(page("seg-"+key).page||1,sequence.length);
+    if(sequence[actual-1]!==region||!viewer?.querySelector(".paper-frame.ready"))return;
+    d.regions=all.map(r=>r.id===regionKey?{...r,checked:!r.checked}:r);d.segmentApproved=false;
+  }
+  if(action==="region-save"&&d.segmentPreview&&sequence.length&&
+      sequence.every(r=>r.checked&&!regionBlockers(r,all,q).length)){
+    d.segmentApproved=true;d.savedRegions=structuredClone(sequence);announce("Logische Seitenfolge als lokale Demo-Revision gespeichert.");
+  }
+  if(action==="region-geometry"&&region){
+    d.geometryRegion=d.geometryRegion===regionKey?null:regionKey;d.regionMenu=null;
+  }
+  if(action==="region-rotate"&&region){
+    replace({...region,rotation:((region.rotation||0)+Number(n)+360)%360});
+    d.regionMenu=null;announce("Drehung gilt für den Notenausschnitt in der Folge.");
+  }
+  if(action==="region-reset-geometry"&&region){
+    replace({...region,points:null,rotation:0});d.regionMenu=null;d.geometryRegion=null;
   }
 }
 function pdfAction(action,value){
@@ -544,6 +600,7 @@ function act(action,value,el) {
     }
     case "download-fixture":{const a=document.createElement("a");a.href="/media/"+value+".pdf";a.download=value+".pdf";a.click();return;}
     case "download-generated":if(generated[value])download(value+".pdf",generated[value].bytes);return;
+    case "review-filter":s.reviewFilter=value;syncReviewRoute();break;
     case "review-open":s.reviewId=value;syncReviewRoute();break;
     case "queue-step":{
       const list=filteredQueue(s),next=list[list.findIndex(q=>q.id===currentQ()?.id)+Number(value)];
@@ -639,7 +696,7 @@ function setField(key,value) {
   if(name==="pdfQuery"){page(a).query=value;return;}
   if(key.startsWith("pieceFacet:")){(s.forms.pieceFacets||={})[a]=value;return;}
   if(["query","sort",...archiveFacets].includes(key)){s.filter[key]=value;return;}
-  if(["mode","reviewFilter","matrixQuery"].includes(key)){s[key]=value;if(key==="matrixQuery")s.matrixPage=0;if(key==="reviewFilter")syncReviewRoute();return;}
+  if(["mode","matrixQuery"].includes(key)){s[key]=value;if(key==="matrixQuery")s.matrixPage=0;return;}
   if(key==="archiveVoice"){
     if(value!=="")s.archiveVoice=Number(value);
     if(s.works.find(w=>w.id===s.archiveId)?.pdf==="booklet")page("arc-"+s.archiveId).page=1;
@@ -650,11 +707,16 @@ function setField(key,value) {
     const q=queueItem(a);
     if(q.status!=="Freigegeben"){q[name==="reviewVoice"?"voice":"work"]=name==="reviewVoice"&&value!==""?Number(value):value;invalidate(q);}return;
   }
-  if(name==="region"||name==="regionVoice"||name==="regionWork"){
+  if(["region","regionVoice","regionWork","regionName","regionPurpose"].includes(name)){
     const q=queueItem(a);if(q.status==="Freigegeben")return;
     const next=regionsFor(s,q).map(r=>({...r})),r=next.find(r=>r.id===b);
     if(!r)return;
-    if(name==="regionVoice")r.voice=value===""?"":Number(value);
+    if(name==="regionName"){
+      if(r.label===value)return;
+      r.label=value.slice(0,100);
+    } else if(name==="regionPurpose"){
+      r.purpose=value;draft(a).segmentPreview=false;draft(a).selected=b;
+    } else if(name==="regionVoice")r.voice=value===""?"":Number(value);
     else if(name==="regionWork")r.work=value;
     else {
       const n=Number(value);if(!Number.isFinite(n))return;
@@ -663,6 +725,7 @@ function setField(key,value) {
       if(c==="w")r.w=Math.max(2,Math.min(100-r.x,n));
       if(c==="h")r.h=Math.max(2,Math.min(100-r.y,n));
     }
+    r.checked=false;
     changeRegions(q,next);return;
   }
   if(Object.hasOwn(scanDefaults,name)||name==="profile"){
@@ -705,12 +768,16 @@ document.addEventListener("change",event=>{
 document.addEventListener("input",event=>{
   const el=event.target;
   if(el.closest("dialog")||!el.dataset.key)return;
-  if(el.type==="search"){setField(el.dataset.key,el.value);render();}
+  if(el.type==="search"||el.dataset.key.startsWith("regionName:")){setField(el.dataset.key,el.value);render();}
   if(el.type==="range")el.parentElement.querySelector("output").value=el.value;
   if(el.dataset.key==="bookletNumber"){s.forms.bookletNumber=el.value;save();}
 });
 document.addEventListener("keydown",event=>{
   if(dialog.open)return;
+  if(event.key==="Escape"&&workspace.querySelector(".region-context")){
+    const menu=workspace.querySelector(".region-context");
+    draft(menu.closest("[data-region-frame]").dataset.regionFrame).regionMenu=null;render();return;
+  }
   if(event.key==="Escape"&&s.expanded){s.expanded="";render();return;}
   if(event.key==="Enter"&&event.target.matches("input[data-key=bookletNumber]")){event.preventDefault();act("booklet-go",s.archiveId);return;}
   if(event.altKey&&route[0]==="eingang"&&["ArrowLeft","ArrowRight"].includes(event.key)){
@@ -764,7 +831,7 @@ document.addEventListener("pointerup",event=>{
   if(edited){
     if(updated&&["x","y","w","h"].some(key=>Math.abs(updated[key]-original[key])>.15)){
       const rect=Object.fromEntries(["x","y","w","h"].map(key=>[key,Math.round(updated[key]*10)/10]));
-      changeRegions(edited,regionsFor(s,edited).map(r=>r.id===original.id?{...r,...rect}:r));render();
+      changeRegions(edited,regionsFor(s,edited).map(r=>r.id===original.id?{...r,...rect,checked:false}:r));render();
     }
     return;
   }
@@ -774,8 +841,9 @@ document.addEventListener("pointerup",event=>{
   const w=Math.round(Math.abs(start.x-end.x)),height=Math.round(Math.abs(start.y-end.y));
   if(w<2||height<2){announce("Ziehe eine Fläche von mindestens 2 % des Notenblatts auf.");return;}
   const r={id:id(),page:page("review-"+q.id).page||1,x:Math.floor(Math.min(start.x,end.x)),y:Math.floor(Math.min(start.y,end.y)),w,h:height,
-    label:"Region "+(regionsFor(s,q).length+1),voice:q.voice};
+    label:"Region "+(regionsFor(s,q).length+1),purpose:"evidence",voice:"",work:""};
   changeRegions(q,[...regionsFor(s,q),r]);Object.assign(draft(q.id),{selected:r.id,drawing:false});render();
+  workspace.querySelector('[data-key="regionName:'+q.id+':'+r.id+'"]')?.select();
 });
 let layoutResize, transfer;
 const clampNumber=(value,min,max)=>Math.max(min,Math.min(max,value));
@@ -889,4 +957,82 @@ document.addEventListener("drop",event=>{
   render();
 });
 document.addEventListener("dragend",()=>{transfer=null;clearDropMarks();});
+function openRegionMenu(box,x,y){
+  const [key,regionKey]=box.dataset.regionBox.split(":"), q=queueItem(key);
+  if(!q||q.status==="Freigegeben")return;
+  const d=draft(key);
+  d.selected=regionKey;d.drawing=false;d.regionMenu={id:regionKey,x,y};
+  render();
+  workspace.querySelector(".region-context button")?.focus({preventScroll:true});
+}
+document.addEventListener("contextmenu",event=>{
+  const box=event.target.closest("[data-region-box]");
+  if(!box||!box.closest(".region-overlay"))return;
+  event.preventDefault();
+  const {x,y}=dragPoint(event,box.closest(".region-overlay"));
+  openRegionMenu(box,x,y);
+});
+document.addEventListener("click",event=>{
+  const menu=workspace.querySelector(".region-context");
+  if(menu&&!event.target.closest(".region-context,[data-region-box]")){
+    const key=menu.closest("[data-region-frame]").dataset.regionFrame;
+    draft(key).regionMenu=null;menu.remove();
+  }
+});
+let cornerDrag;
+function pointEdit(address,x,y){
+  const [key,id,rawIndex]=address.split(":"), q=queueItem(key);
+  const region=q&&regionsFor(s,q).find(r=>r.id===id);
+  if(!region||q.status==="Freigegeben")return null;
+  const points=regionPoints(region).map(([a,b],i)=>i===Number(rawIndex)?
+    [x===undefined?a:Math.round(clampNumber(x,0,100)*10)/10,y===undefined?b:Math.round(clampNumber(y,0,100)*10)/10]:[a,b]);
+  return validRegionPoints(points)?{q,region,points}:null;
+}
+function savePoint(edit){
+  if(edit)changeRegions(edit.q,regionsFor(s,edit.q).map(r=>r.id===edit.region.id?{...r,points:edit.points,checked:false}:r));
+}
+document.addEventListener("pointerdown",event=>{
+  const handle=event.target.closest("[data-region-point]");
+  if(!handle||event.button!==0)return;
+  handle.setPointerCapture(event.pointerId);
+  cornerDrag={handle,overlay:handle.closest(".region-overlay"),address:handle.dataset.regionPoint};
+});
+document.addEventListener("pointermove",event=>{
+  if(!cornerDrag)return;
+  const {handle,overlay,address}=cornerDrag, {x,y}=dragPoint(event,overlay);
+  const edit=pointEdit(address,x,y);if(!edit)return;
+  cornerDrag.edit=edit;
+  const i=Number(address.split(":").at(-1)),[left,top]=edit.points[i];
+  handle.style.left=left+"%";handle.style.top=top+"%";
+  const polygon=[...overlay.querySelectorAll("polygon")].find(p=>p.dataset.regionBox===address.slice(0,address.lastIndexOf(":")));
+  polygon?.setAttribute("points",edit.points.map(p=>p.join(",")).join(" "));
+});
+document.addEventListener("pointerup",()=>{
+  if(!cornerDrag)return;
+  savePoint(cornerDrag.edit);cornerDrag=null;render();
+});
+document.addEventListener("pointercancel",()=>{if(cornerDrag){cornerDrag=null;render();}});
+document.addEventListener("keydown",event=>{
+  if(dialog.open)return;
+  const box=event.target.closest("[data-region-box]");
+  if(box&&(event.key==="ContextMenu"||event.shiftKey&&event.key==="F10")){
+    event.preventDefault();
+    const rect=box.getBoundingClientRect();
+    const {x,y}=dragPoint({clientX:rect.left,clientY:rect.top},box.closest(".region-overlay"));
+    openRegionMenu(box,x,y);return;
+  }
+  const corner=event.target.closest("[data-region-point]");
+  if(!corner||!event.key.startsWith("Arrow"))return;
+  event.preventDefault();
+  const address=corner.dataset.regionPoint;
+  const [key,id,i]=address.split(":");
+  const r=regionsFor(s,queueItem(key)).find(r=>r.id===id);
+  if(!r)return;
+  const [x,y]=regionPoints(r)[Number(i)];
+  const movement={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[event.key];
+  if(!movement)return;
+  savePoint(pointEdit(address,x+movement[0],y+movement[1]));
+  render();
+  [...workspace.querySelectorAll("[data-region-point]")].find(el=>el.dataset.regionPoint===address)?.focus({preventScroll:true});
+});
 readRoute();

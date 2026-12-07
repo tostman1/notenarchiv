@@ -216,6 +216,31 @@
   .region { position: absolute; padding: 3px 5px; background: #2d978b22; border: 2px solid #216e65; color: #103f3b; font-weight: 740; text-align: left; }
   .region[aria-pressed="true"], .region[data-selected="true"] { border: 2px dashed #8c4d20; background: #dc8b4230; }
   .region-select { position:absolute; inset:0; border:0; background:transparent; color:inherit; font-weight:inherit; text-align:left; cursor:move; }
+  .region-label { display:inline-block; max-width:100%; overflow-wrap:anywhere; padding:2px 6px; border:1px solid #264d54;
+    border-radius:4px; background:#fff; color:#152b32; box-shadow:0 1px 3px #14263855; }
+  .region-select { display:flex; align-items:flex-start; padding:4px; }
+  .region.cue, .region-shape .cue { border-style:dotted; background:#f5dc8a26; }
+  .region-shape { position:absolute; inset:0; height:100%; width:100%; pointer-events:none; }
+  .region-shape polygon { fill:#38898628; stroke:#216e65; stroke-width:2px; vector-effect:non-scaling-stroke; pointer-events:all; cursor:pointer; }
+  .region-shape polygon[data-selected="true"] { fill:#ef9c5329; stroke:#8c4d20; stroke-dasharray:6 3; }
+  .region-overlay.draw .region-shape polygon { pointer-events:none; }
+  .region-shape-label { position:absolute; background:none; border:0; padding:4px; max-width:45%; }
+  .region-overlay.draw .region-shape-label, .region-overlay.draw .geometry-corner { pointer-events:none; }
+  .geometry-corner { position:absolute; transform:translate(-50%,-50%); width:15px; height:15px; border:2px solid #8c4d20;
+    background:#fff; border-radius:2px; cursor:move; z-index:3; touch-action:none; }
+  .region-context { position:absolute; z-index:4; display:grid; gap:4px; padding:8px; border:1px solid var(--line); border-radius:6px;
+    background:#fff; box-shadow:0 6px 20px #14263844; }
+  .region-context strong { font-size:12px; }
+  .region-cards { display:grid; gap:5px; }
+  .region-card { display:grid; grid-template-columns:52px minmax(0,1fr); align-items:center; gap:9px; text-align:left; color:var(--ink);
+    padding:5px; border:1px solid var(--line); border-radius:6px; background:#fff; }
+  .region-card[aria-pressed="true"] { border-color:#4c857d; background:#eaf5f3; }
+  .region-card small { display:block; color:var(--quiet); margin-top:3px; }
+  .region-card-image { display:grid; place-items:center; background:#e5e9ec; min-height:46px; }
+  .region-card-image canvas { max-width:48px; max-height:48px; object-fit:contain; }
+  .region-help { font-size:12px; color:var(--quiet); }
+  .region-help p { margin-top:5px; }
+  .region-coordinates > .setting-grid { margin-top:6px; }
   .region-corner { position:absolute; right:-4px; bottom:-4px; width:15px; height:15px; background:#fff; border:2px solid #8c4d20; cursor:nwse-resize; }
   .region.drawing { pointer-events: none; z-index: 2; }
   .region-overlay.draw .region { pointer-events: none; }

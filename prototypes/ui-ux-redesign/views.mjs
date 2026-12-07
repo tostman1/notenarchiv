@@ -1,5 +1,5 @@
 import {fixtures, voices, editions, scenarios, id, orchestraNames} from "./data.mjs";
-import {encode, crop, source, scanPreview, scanValues, scanBoundary} from "./pdf.mjs";
+import {encode, source, scanPreview, scanValues, scanBoundary, notationRegions, regionBlockers, regionPoints, regionPage} from "./pdf.mjs";
 import {viewer} from "./viewer.mjs";
 import {archiveScores,reviewRole,regionRole,mixedRegions} from "./scores.mjs";
 import {h, icon, button, tool, link, status, tabs, select, input, search, voiceSelect, notationSelect, empty, heading, normalized, duration, attr} from "./ui.mjs";
@@ -224,7 +224,9 @@ export function review(s, generated) {
   const projectReturn=s.reviewReturn ? link(s.reviewReturn.endsWith("/partituren")?"Zu den Projektpartituren":"Zur Projektmatrix",s.reviewReturn,"left","btn") : "";
   const top = heading("Bearbeitung", "Eingang und Prüfung", "Quellen sichten, musikalisch zuordnen und für das Demo-Archiv freigeben.",
     (s.forms.printReturn?.queue===q?.id?button("Zur Druckvorschau","print-return","",{glyph:"left"}):projectReturn) + button("Importverlauf","sessions","",{glyph:"list"}) + button("RAW-Quellen indizieren","import","",{kind:"primary",glyph:"inbox"}));
-  const filter = select("Warteschlange","reviewFilter",["Offen","Alle","Unklar","Probleme","Freigegeben"].map(x=>[x,x]),s.reviewFilter);
+  const filter=`<div class="actions" role="group" aria-label="Ansicht"><strong>Ansicht</strong>
+    ${[["Offen","Offene Warteschlange"],["Alle","Alle Dokumente"],["Unklar","Unklare Zuordnung"],["Probleme","Probleme"],["Freigegeben","Freigegeben"]].map(([key,label])=>
+      button(label,"review-filter",key,{pressed:s.reviewFilter===key})).join("")}</div>`;
   const batch=s.checked.filter(key=>s.queue.find(v=>v.id===key && v.inspected && v.status!=="Freigegeben")).length;
   return top + guide + `<div class="toolbar">${filter}${s.mode==="Experte"?'<span class="chip">Alt + ← / → · Dokument wechseln</span>':""}${batch ? button(batch+" geprüfte Dokumente bestätigen","batch-confirm","",{kind:"primary",glyph:"check"}) : ""}</div>
   <div class="stage review-stage">
@@ -240,43 +242,86 @@ export function regionsFor(s,q) {
     {id:"right",page:1,x:52,y:3,w:44,h:90,label:"Rechte Hälfte",voice:27},
   ] : []);
 }
+function regionOverlay(q,regions,draft,selected,page) {
+  const menu=draft.regionMenu;
+  return `<div class="region-overlay ${draft.drawing?"draw":""}" data-region-frame="${h(q.id)}">
+    ${regions.filter(r=>r.page===page).map(r=>{
+      const key=q.id+":"+r.id, active=selected===r.id, editable=q.status!=="Freigegeben";
+      const corners=regionPoints(r);
+      const advanced=active&&draft.geometryRegion===r.id&&editable;
+      const title=`<span class="region-label">${h(r.label||"Unbenannte Region")}${r.rotation?` <small title="Drehung in der Notenfolge">${r.rotation}°</small>`:""}</span>`;
+      return r.points||advanced?`<svg class="region-shape" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+        <polygon points="${corners.map(p=>p.join(",")).join(" ")}" data-region-box="${h(key)}" ${attr("region-select",key)} data-selected="${active}" class="${r.purpose==="evidence"?"cue":""}"/></svg>
+        <button class="region-shape-label" style="left:${corners[0][0]}%;top:${corners[0][1]}%" ${attr("region-select",key)} data-region-box="${h(key)}" aria-pressed="${active}">${title}</button>
+        ${advanced?corners.map(([x,y],i)=>`<button type="button" class="geometry-corner" style="left:${x}%;top:${y}%"
+          data-region-point="${h(key+":"+i)}" aria-label="Eckpunkt ${i+1} · Pfeiltasten zum Verschieben"></button>`).join(""):""}`:
+        `<div class="region ${r.purpose==="evidence"?"cue":""}" style="left:${r.x}%;top:${r.y}%;width:${r.w}%;height:${r.h}%"
+          data-region-box="${h(key)}" data-selected="${active}">
+          <button type="button" class="region-select" ${attr("region-select",key)} aria-pressed="${active}" aria-label="${h(r.label)} auswählen" ${editable?'aria-haspopup="true"':""}>${title}</button>
+          ${active&&editable?'<span class="region-corner" title="Größe ziehen"></span>':""}</div>`;
+    }).join("")}
+    ${menu&&regions.some(r=>r.id===menu.id&&r.page===page)?`<div class="region-context" role="group" aria-label="Erweiterte Geometrie"
+      style="left:${Math.min(51,menu.x)}%;top:${Math.min(57,menu.y)}%">
+      <strong>Erweiterte Geometrie</strong>
+      ${button("90° links drehen","region-rotate",q.id+":"+menu.id+":-90")}
+      ${button("90° rechts drehen","region-rotate",q.id+":"+menu.id+":90")}
+      ${button(draft.geometryRegion===menu.id?"Eckpunkte ausblenden":"Eckpunkte ziehen","region-geometry",q.id+":"+menu.id)}
+      ${button("Geometrie zurücksetzen","region-reset-geometry",q.id+":"+menu.id)}
+    </div>`:""}
+  </div>`;
+}
 function reviewDetail(s,q,list,generated) {
   const ix=list.findIndex(a=>a.id===q.id), f=fixtures[q.pdf], tab=s.tabs["review:"+q.id] || "Zuordnung";
   const draft=s.drafts[q.id] || {}, regions=regionsFor(s,q);
   const page=s.pages["review-"+q.id]?.page || 1;
-  const logicalIndex=Math.min(s.pages["seg-"+q.id]?.page||1,regions.length)-1;
-  const region=draft.segmentPreview?regions[logicalIndex]:regions.find(r=>r.id===draft.selected&&r.page===page)||regions.find(r=>r.page===page);
+  const sequence=notationRegions(regions);
+  const showingPreview=!!draft.segmentPreview&&sequence.length>0;
+  const logicalIndex=Math.min(s.pages["seg-"+q.id]?.page||1,sequence.length)-1;
+  const region=showingPreview?sequence[logicalIndex]:regions.find(r=>r.id===draft.selected&&r.page===page)||regions.find(r=>r.page===page);
   const selected=region?.id;
-  const proposal=draft.regionProposal?.region===selected?draft.regionProposal:null;
+  const proposal=selected&&draft.regionProposal?.region===selected?draft.regionProposal:null;
   const evidence=draft.evidence && page===1 ? '<div class="region-overlay"><div class="region" style="left:7%;top:3%;width:86%;height:13%;pointer-events:none">Kopfzeile</div></div>' : "";
-  const overlay=tab==="Regionen" ? `<div class="region-overlay ${draft.drawing?"draw":""}" data-region-frame="${h(q.id)}">${regions.filter(r=>r.page===page).map(r=>
-    `<div class="region" style="left:${r.x}%;top:${r.y}%;width:${r.w}%;height:${r.h}%"
-      data-region-box="${h(q.id+":"+r.id)}" data-selected="${selected===r.id}">
-      <button class="region-select" ${attr("region-select",q.id+":"+r.id)} aria-pressed="${selected===r.id}" aria-label="${h(r.label)} auswählen">${h(r.label)}</button>
-      ${selected===r.id&&q.status!=="Freigegeben"?'<span class="region-corner" title="Größe ziehen"></span>':""}</div>`).join("")}</div>` : evidence;
+  const overlay=tab==="Regionen" ? regionOverlay(q,regions,draft,selected,page) : evidence;
   const inspectable=q.pdf && !f?.broken && !errors.includes(q.status) && q.status!=="Freigegeben";
   const ready=inspectable && Boolean(q.work) && q.role!=="Unklar" && (q.role==="Partitur"?Boolean(q.scoreType):q.voice!=="");
   let panel, center, footer="";
   if (tab==="Regionen" && f && !f.broken) {
-    const chosen=region ? `<div class="stack"><strong>${h(region.label)} · Originalseite ${region.page}${draft.segmentPreview?" · Vorschauseite "+(logicalIndex+1):""}</strong>
-      ${!draft.segmentPreview?button("Bereich erkennen","region-recognize",q.id+":"+region.id,{glyph:"search",disabled:q.status==="Freigegeben"}):""}
-      ${proposal?`<div class="info stack"><p>Demo-Vorschlag: ${h(voices[proposal.voice]?.name||"Keine eindeutige Stimme")}. Prüfe die Beschriftung im markierten Ausschnitt.</p>
-        ${proposal.voice===null?"":button("Stimmenvorschlag übernehmen","region-accept",q.id+":"+region.id)}</div>`:""}
-      ${select("Werk der Region","regionWork:"+q.id+":"+region.id,workOptions(s),region.work||q.work)}
+    const key=region?q.id+":"+region.id:"";
+    const isEvidence=region?.purpose==="evidence";
+    const issues=region&&!isEvidence?regionBlockers(region,regions,q):[];
+    const chosen=region ? `<div class="stack region-inspector">
+      <strong>Originalseite ${region.page}${showingPreview?" · Vorschauseite "+(logicalIndex+1):""}</strong>
+      ${input("Regionsname","regionName:"+key,region.label)}
+      ${select("Verwendung","regionPurpose:"+key,[["notation","Notenausschnitt"],["evidence","Nur Erkennungsbeleg"]],isEvidence?"evidence":"notation",inspectable?"":"disabled")}
+      ${!showingPreview?button("Bereich erkennen","region-recognize",key,{glyph:"search",disabled:!inspectable}):""}
+      ${proposal?`<div class="info stack"><p>Demo-Vorschlag: ${h([proposal.title,voices[proposal.voice]?.name].filter(Boolean).join(" · ")||"Kein eindeutiger Beleg in dieser Markierung")}. Prüfe die Beschriftung.</p>
+        ${!isEvidence&&proposal.voice!==null?button("Stimmenvorschlag übernehmen","region-accept",key):""}
+        ${proposal.title&&!s.works.some(w=>normalized(w.title)===normalized(proposal.title))?button("Neues Werk zur Bibliothek hinzufügen…","region-new-work",key):""}</div>`:""}
+      ${!isEvidence?`${select("Werk der Region","regionWork:"+key,workOptions(s),region.work??q.work)}
       ${regionRole(q,region)}
-      ${region.role!=="Partitur"?voiceSelect("regionVoice:"+q.id+":"+region.id,region.voice,"Musikalische Stimme"):""}
-      <div class="setting-grid">${[["x","Links"],["y","Oben"],["w","Breite"],["h","Höhe"]].map(([key,l])=>input(l+" (%)","region:"+q.id+":"+region.id+":"+key,region[key],{type:"number",min:0,max:100})).join("")}</div>
-      <div class="actions">${button("Nach oben","region-order",q.id+":"+region.id+":-1")}${button("Nach unten","region-order",q.id+":"+region.id+":1")}${button("Entfernen","region-remove",q.id+":"+region.id,{kind:"danger"})}</div></div>` : "<p>Zeichne eine Region oder füge die ganze Seite hinzu.</p>";
-    panel=`<h3>Stimmenbereiche und Seitenfolge</h3><p class="info">Markiere eine vollständige Teilstimme, etwa die Posaune in einem Sammelscan. „Bereich erkennen“ schlägt anhand der Beschriftung eine Stimme vor (Demo). Die Seitenfolge legt fest, welche Ausschnitte in die Ausgabe kommen. Das Original bleibt erhalten.</p>
-      <div class="actions">${button(draft.drawing?"Zeichnen beenden":"Region zeichnen","region-draw",q.id,{pressed:!!draft.drawing})}
-      ${button("Ganze Seite","region-full",q.id,{glyph:"plus"})}</div>
-      ${regions.map((r,i)=>button((i+1)+". "+r.label+" · S. "+r.page,"region-select",q.id+":"+r.id,{pressed:selected===r.id})).join("")}
+      ${region.role!=="Partitur"?voiceSelect("regionVoice:"+key,region.voice,"Musikalische Stimme"):""}
+      ${issues.map(issue=>`<p class="warning-box">${h(issue)}</p>`).join("")}
+      ${showingPreview?button(region.checked?"Sichtprüfung bestätigt":"Geprüft: vollständige Notenseite",
+        "region-check",key,{glyph:"check",pressed:!!region.checked,disabled:!!issues.length||!inspectable}):""}`:"<p>Dieser Bereich liefert Hinweise und bleibt außerhalb der Seitenfolge.</p>"}
+      ${!showingPreview&&!region.points?`<details class="region-coordinates"><summary>Position und Größe</summary>
+      <div class="setting-grid">${[["x","Links"],["y","Oben"],["w","Breite"],["h","Höhe"]].map(([key,l])=>input(l+" (%)","region:"+q.id+":"+region.id+":"+key,region[key],{type:"number",min:0,max:100})).join("")}</div></details>`:""}
+      <div class="actions">${!isEvidence?button("Nach oben","region-order",key+":-1")+button("Nach unten","region-order",key+":1"):""}${button("Entfernen","region-remove",key,{kind:"danger"})}</div></div>` : "<p>Ziehe eine Markierung auf der angezeigten Seite.</p>";
+    const card=(r,i)=>`<button type="button" class="region-card" ${attr("region-select",q.id+":"+r.id)} aria-pressed="${selected===r.id}">
+      <span class="region-card-image"><canvas data-region-thumb="${h(q.pdf)}" data-source-page="${r.page}" data-bounds="${[r.x,r.y,r.w,r.h].join(",")}" aria-hidden="true"></canvas></span>
+      <span><strong>${h(r.label||"Unbenannte Region")}</strong><small>${i===null?"Erkennungsbeleg":"Ausschnitt "+(i+1)} · S. ${r.page}${r.checked&&i!==null?" · Geprüft":""}</small></span></button>`;
+    panel=`<h3>Notenausschnitte und Belege</h3><details class="region-help"><summary>Wann sind mehrere Markierungen sinnvoll?</summary>
+      <p>Auf einem Sammelscan bilden getrennte Ausschnitte einzelne Stimmen oder Abschnitte. Belege wie Titel und Instrumentenname dürfen sich mit Notenausschnitten überschneiden. Zwei Notenausschnitte derselben Seite dürfen sich nicht überschneiden, damit Musik nicht doppelt in der Folge landet.</p></details>
+      <div class="actions">${button(draft.drawing?"Zeichnen beenden":"Region zeichnen","region-draw",q.id,{pressed:!!draft.drawing,disabled:!inspectable})}
+      ${button("Ganze Seite","region-full",q.id,{glyph:"plus",disabled:!inspectable})}</div>
+      <div class="region-cards" aria-label="Notenfolge">${sequence.map(card).join("")}</div>
+      ${!showingPreview&&regions.some(r=>r.purpose==="evidence")?`<div class="region-cards" aria-label="Erkennungsbelege">${regions.filter(r=>r.purpose==="evidence").map(r=>card(r,null)).join("")}</div>`:""}
       ${chosen}<div class="actions">${button("Rückgängig","region-undo",q.id,{glyph:"undo",disabled:!draft.undo?.length})}
-      ${button(draft.segmentPreview?"Original ansehen":"Folge vorschauen","region-preview",q.id,{glyph:"book",disabled:!regions.length})}</div>
+      ${button(showingPreview?"Original ansehen":"Folge vorschauen","region-preview",q.id,{glyph:"book",disabled:!sequence.length})}</div>
       ${draft.segmentApproved?status("Demo-Revision gespeichert","good"):""}
-      ${draft.segmentPreview ? button("Folge als Demo-Revision speichern","region-save",q.id,{kind:"primary",glyph:"check",disabled:regions.some(r=>!(r.work||q.work)||(r.role==="Partitur"?!r.scoreType:r.voice===""))}) : ""}`;
-    if(draft.segmentPreview && regions.length) {
-      const key="segments-"+q.id, pages=regions.map(r=>crop(source(q.pdf,r.page),[r.x,r.y,r.w,r.h]));
+      ${showingPreview?button("Folge als Demo-Revision speichern","region-save",q.id,{kind:"primary",glyph:"check",
+        disabled:!inspectable||sequence.some(r=>!r.checked||regionBlockers(r,regions,q).length)}):""}`;
+    if(showingPreview) {
+      const key="segments-"+q.id, pages=sequence.map(r=>regionPage(source(q.pdf,r.page),r));
       generated[key]={bytes:encode(pages)};
       const segId="seg-"+q.id;
       center=viewer(key,segId,s,{label:"Entwurf · logische Seiten",total:pages.length,expanded:s.expanded===segId});
@@ -331,7 +376,7 @@ function reviewDetail(s,q,list,generated) {
   center ||= viewer(q.pdf,viewerId,s,{label:f?.label || "Originalquelle",total:f?.pages,canRotate:tab!=="Regionen",overlay,expanded:s.expanded===viewerId,footer:"Originalquelle · unverändert"});
   return `<section class="review-center"><div class="panel-head flex"><div><h2>${h(q.name)}</h2><div class="detail-meta">${status(q.status)}</div></div>
     <div class="actions">${tool("Vorheriges Dokument","left","queue-step","-1",ix<=0)}${tool("Nächstes Dokument","right","queue-step","1",ix>=list.length-1)}</div></div>${center}</section>
-  <section class="review-tools" aria-label="Prüfwerkzeuge">${tabs(reviewTabs,tab,"review-tab:"+q.id)}<div class="panel-body stack">${panel}</div>${footer?`<div class="review-actions">${footer}</div>`:""}</section>`;
+  <section class="review-tools" aria-label="Prüfwerkzeuge">${tabs(reviewTabs,tab,"review-tab:"+q.id)}<div class="panel-body stack" data-scroll="review-inspector-${h(q.id)}">${panel}</div>${footer?`<div class="review-actions">${footer}</div>`:""}</section>`;
 }
 export function settings(s) {
   const items=["Benutzeroberfläche","Archiv und Dateiverarbeitung","Erkennung und Scanaufbereitung","Instrumente und Notation","Druckvorlagen","Benutzer und Berechtigungen","Sicherung und Betrieb","Technische Diagnose"];

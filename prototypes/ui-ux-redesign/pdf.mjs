@@ -143,6 +143,66 @@ export function crop(p, bounds) {
   const originY = -p.height * (100 - y - h) / 100;
   return {width, height, ops: `q\n0 0 ${width} ${height} re W n\n1 0 0 1 ${originX} ${originY} cm\n${p.ops}Q\n`};
 }
+export function regionPoints(r) {
+  return r.points || [[r.x,r.y],[r.x+r.w,r.y],[r.x+r.w,r.y+r.h],[r.x,r.y+r.h]];
+}
+const cross=(a,b,c)=>(b[0]-a[0])*(c[1]-a[1])-(b[1]-a[1])*(c[0]-a[0]);
+export function validRegionPoints(points) {
+  return points.every((p,i)=>p.every(n=>n>=0&&n<=100) && cross(p,points[(i+1)%4],points[(i+2)%4])>1);
+}
+export function notationRegions(regions) {
+  return regions.filter(r=>r.purpose!=="evidence");
+}
+function projection(points,a,b) {
+  const values=points.map(p=>p[0]*a+p[1]*b);
+  return [Math.min(...values),Math.max(...values)];
+}
+export function regionOverlap(a,b) {
+  if(a.page!==b.page)return false;
+  const left=regionPoints(a),right=regionPoints(b);
+  return [left,right].every(points=>points.every((p,i)=>{
+    const q=points[(i+1)%4], x=q[1]-p[1], y=p[0]-q[0], len=Math.hypot(x,y);
+    const l=projection(left,x/len,y/len), r=projection(right,x/len,y/len);
+    return Math.min(l[1],r[1])-Math.max(l[0],r[0])>.05;
+  }));
+}
+export function regionBlockers(r,regions,q) {
+  const points=regionPoints(r);
+  const area=points.reduce((sum,p,i)=>sum+p[0]*points[(i+1)%4][1]-p[1]*points[(i+1)%4][0],0)/2;
+  const [x0,x1]=projection(points,1,0),[y0,y1]=projection(points,0,1);
+  const issues=[];
+  if(!validRegionPoints(points)||area<120||x1-x0<8||y1-y0<7||y1<16)issues.push("Zu klein für die Notenfolge. Als Erkennungsbeleg verwendbar.");
+  if(notationRegions(regions).some(other=>other.id!==r.id&&regionOverlap(r,other)))issues.push("Überlappt einen anderen Notenausschnitt auf dieser Seite.");
+  if(!(r.work??q.work)||(r.role==="Partitur"?!r.scoreType:r.voice===""||r.voice==null))issues.push("Werk und Stimme oder Partiturart zuordnen.");
+  return issues;
+}
+export function regionPage(original,r) {
+  let page;
+  if(r.points&&validRegionPoints(r.points)){
+    const [tl,tr,br,bl]=r.points.map(([x,y])=>[x*original.width/100,(100-y)*original.height/100]);
+    const length=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
+    const width=Math.max(1,Math.round((length(tl,tr)+length(bl,br))/2));
+    const height=Math.max(1,Math.round((length(tl,bl)+length(tr,br))/2));
+    function from(u,v){
+      return [0,1].map(k=>(tl[k]*(1-u)+tr[k]*u)*(1-v)+(bl[k]*(1-u)+br[k]*u)*v);
+    }
+    const to=(u,v)=>[width*u,height*(1-v)];
+    let ops="";
+    const divisions=4;
+    for(let x=0;x<divisions;x++)for(let y=0;y<divisions;y++){
+      const u=x/divisions,v=y/divisions,n=(x+1)/divisions,m=(y+1)/divisions;
+      for(const grid of [[[u,v],[n,v],[u,m]],[[n,v],[n,m],[u,m]]]){
+        ops+=mappedTriangle(original,grid.map(p=>from(...p)),grid.map(p=>to(...p)));
+      }
+    }
+    page={width,height,ops};
+  } else page=crop(original,[r.x,r.y,r.w,r.h]);
+  const turn=(r.rotation||0)%360;
+  if(!turn)return page;
+  const {width:w,height:h}=page;
+  const [width,height]=turn%180===0?[w,h]:[h,w];
+  return {width,height,ops:place({...page,placement:{rotation:turn}},0,0,width,height)};
+}
 export const scanDefaults={deskew:0,border:0,contrast:100,black:0,scale:100,shiftX:0,shiftY:0,
   topLeft:0,topRight:0,bottomLeft:0,bottomRight:0,curve:0,edgeTop:0,edgeBottom:0};
 export const scanProfiles={
