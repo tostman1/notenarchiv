@@ -27,7 +27,7 @@ export function viewer(key, id, state, opts = {}) {
         <span class="page-count" aria-label="Seite">${page} / ${total}</span>
         ${tool("Nächste Seite","right","pdf-step",id + ":1",page >= total)}
         ${select("Darstellung","zoom:" + id,[["page","Ganze Seite"],["reading","Lesebreite"],["width","Seitenbreite"],["125","125 %"],["175","175 %"]],v.zoom || opts.fit || "page")}
-        ${tool("Ansicht drehen","rotate","pdf-rotate",id)}
+        ${opts.canRotate===false?"":tool("Ansicht im Uhrzeigersinn drehen","rotate","pdf-rotate",id)}
         ${tool("Seitenübersicht","list","pdf-thumbs",id,total < 2)}
         ${tool("PDF-Text durchsuchen","search","pdf-text",id)}
         ${tool(opts.expanded ? "Vorschau verkleinern" : "Vorschau vergrößern","expand","pdf-expand",id)}

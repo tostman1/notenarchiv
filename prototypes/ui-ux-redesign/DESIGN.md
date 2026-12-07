@@ -62,14 +62,30 @@ brought into view after generating a PDF.
 ## Local validation
 
 Chrome rendered the prototype at 1366 × 768 and 1920 × 1080. The archive's
-horizontal overflow was also checked at 780 × 900. Seven browser suites
+horizontal overflow was also checked at 780 × 900. Ten browser suites
 exercise the workflows above, including both historical PDFs, PDF text and
 thumbnails, keyboard navigation, context and persisted state, review and
 batch gates, actual PDF downloads, layout choices and historical duplex,
 and feedback export/reset. Their console error assertion passed. Source
 preservation is checked against the same fixture bytes before and after the
 demo reset. Screenshots are local in `screenshots/`, including the two
-historical sources and the generated conductor print preview.
+historical sources and the generated conductor print preview. The feedback iteration checks rail bounds at 1278 × 1299 and compares a stored historical PDF byte for byte after saving an adjusted version.
+
+## Browser feedback iteration
+
+| Comments | Change and acceptance boundary |
+| --- | --- |
+| 1–9, 21–22 | Constrain navigation to the rail. Archive sort buttons cycle ascending, descending and none while synchronizing the menu. Both catalogs expose additional facets. Archive pane width and column width/order persist. Project rows can be reordered or inserted by drag, with the original button actions retained. |
+| 10–14, 27–29 | Scans have a per-page editor, editable profiles and a pixel-based automatic edge proposal with an explicit confirmation gate. The curve model is a bounded single-bow estimate with adjustable corners. Recognition within a selected region uses labelled demo evidence. Source and logical-preview paging share the region identity. The selected rectangle can be moved and resized in place. |
+| 15–18, 30 | Align the view-rotation icon with clockwise rotation. Print previews identify project kind, work and person/part where known. Add a work workspace with an archive matrix and an explicit no-score policy. This policy removes a false missing-score warning and leaves the shared position in the contents. |
+| 19–20, 25 | Add Stammdaten for orchestra groups, members and alternate voices. Participant selection supports whole groups and confirmed bulk removal. Use “Musikalische Funktion” for the optional role field. The alternate voice remains separate from the single regular assignment. |
+| 23, 26 | Workflows contains one guided job with project choice and per-project progress, plus independent exercises. Feedback stays local with JSON export. Product delivery should use an explicitly configured recipient and show the destination before submission. |
+| 24, 31–32 | Adjust size, content rotation and single-page A4 override for the selected logical music page. Save as a new export version. Link to the exact approved scan when available, or open the work and offer a direct return to the print context. |
+
+The scanner interaction uses the documented TurboScan sequence of proposing
+paper edges and correcting page geometry as a workflow reference. Its
+controls and processing implementation are specific to this prototype.
+[TurboScan feature description](https://apps.apple.com/us/app/turboscan-document-scanner/id1017559099)
 
 ## Transfer after owner approval
 

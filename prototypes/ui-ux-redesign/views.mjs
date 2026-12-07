@@ -1,11 +1,11 @@
-import {fixtures, voices, editions, scenarios, id} from "./data.mjs";
-import {encode, crop, source} from "./pdf.mjs";
+import {fixtures, voices, editions, scenarios, id, orchestraNames} from "./data.mjs";
+import {encode, crop, source, scanPreview, scanValues, scanBoundary} from "./pdf.mjs";
 import {viewer} from "./viewer.mjs";
 import {archiveScores,reviewRole,regionRole,mixedRegions} from "./scores.mjs";
 import {h, icon, button, tool, link, status, tabs, select, input, search, voiceSelect, notationSelect, empty, heading, normalized, duration, attr} from "./ui.mjs";
 
 const workOptions = s => [["","Werk auswählen"], ...s.works.map(w => [w.id,w.title])];
-const archiveTabs = ["Stimmen", "Partituren", "Werk & Metadaten", "Herkunft", "Verwendung"];
+const archiveTabs = ["Stimmen", "Matrix", "Partituren", "Werk & Metadaten", "Herkunft", "Verwendung"];
 const reviewTabs = ["Zuordnung", "Regionen", "Scanaufbereitung"];
 export const openCount = s => s.queue.filter(q => q.status !== "Freigegeben").length;
 
@@ -29,53 +29,118 @@ export function home(s) {
       <section class="surface"><h2>Arbeitsabläufe ausprobieren</h2><p style="margin-top:7px">Beispieldaten und zwölf Einstiege für die Durchsicht des Prototyps.</p><div style="margin-top:12px">${link("Szenarien öffnen","szenarien","bolt","btn")}</div></section>
     </div>`;
 }
-export function launcher() {
-  return heading("Prototyp", "Szenarien", "Jedes Szenario öffnet einen Arbeitsstand. Änderungen wirken in der gesamten Demo.") +
+const guidedSteps=[
+  ["01","Quelle prüfen","Neues Notenblatt sichten, Stimme prüfen und die Zuordnung bestätigen.","szenario/A"],
+  ["02","Stückliste aufbauen","Stücke und Reserven in eine gemeinsame Reihenfolge bringen.","projekte/summer/liste"],
+  ["03","Besetzung prüfen","Teilnehmende übernehmen und fehlende Stimmen in der Matrix auflösen.","projekte/summer/matrix"],
+  ["04","Ausgabe vorbereiten","Besetzung und Layout prüfen und eine Fassung erzeugen.","projekte/summer/ausgabe"],
+];
+export function launcher(s) {
+  const idx=Math.min(guidedSteps.length-1,s.forms.workflowStep||0);
+  const [step,title,description,path]=guidedSteps[idx];
+  const options=s.projects.filter(p=>!p.archived);
+  const project=options.find(p=>p.id===s.forms.workflowProject)||options.find(p=>p.id==="summer")||options[0];
+  const route=path.startsWith("projekte/")?(project?path.replace("projekte/summer","projekte/"+project.id):"projekte"):path;
+  const done=s.forms.workflowDone?.[project?.id||"demo"]||[];
+  return heading("Prototyp", "Workflows", "Geführte Abläufe und freie Übungen für die wichtigsten Aufgaben.")+
+    `<section class="surface stack" style="margin-bottom:14px"><h2>Geführter Ablauf · Vom Eingang zur Mappe</h2>
+      ${select("Projekt für den Ablauf","workflowProject",options.map(p=>[p.id,p.title]),project?.id)}
+      <div class="actions">${guidedSteps.map(([n,label],i)=>button((done.includes(n)?"✓ ":n+" ")+label,"workflow-step",String(i),{pressed:idx===i})).join("")}</div>
+      <p>${h(description)}</p><div class="actions">${link(title,route,"right","btn primary")}
+      ${button(done.includes(step)?"Erledigt ✓":"Als erledigt markieren","workflow-done",String(project?.id||"demo")+":"+step,{pressed:done.includes(step)})}
+      ${button("Zurück","workflow-step",idx-1,{disabled:idx===0})}
+      ${button("Weiter","workflow-step",idx+1,{disabled:idx===guidedSteps.length-1})}</div></section>
+    <h2 class="section-head">Übungen und Sonderfälle</h2>` +
     `<div class="scenario-grid">${scenarios.map(([key,title,desc])=>`<a href="#szenario/${key}" class="surface" id="szenario-${key}"><span class="eyebrow">Szenario ${key}</span><strong>${h(title)}</strong><p>${h(desc)}</p><span class="inline">Öffnen ${icon("right")}</span></a>`).join("")}</div>`;
 }
+export const archiveFacets=["genre","availability","duration","composer","arranger","tag","scoreFilter"];
+const facetOptions=values=>[["","Alle"],...[...new Set(values.filter(Boolean))].sort((a,b)=>a.localeCompare(b,"de")).map(v=>[v,v])];
+export const scoreStock=w=>w.noScore?"none":w.scores?.some(e=>e.confirmed)?"available":"missing";
+export function matchingWorks(works,f){
+  const query=normalized(f.query);
+  return works.filter(w=>(!query||normalized([w.title,w.genre,w.tags,w.composer,w.arranger].join(" ")).includes(query)) &&
+    (!f.genre||w.genre===f.genre) && (!f.availability||(f.availability==="missing")===Boolean(w.missing.length)) &&
+    (!f.duration||(f.duration==="short")===(duration(w.duration)<180)) &&
+    (!f.composer||w.composer===f.composer) && (!f.arranger||w.arranger===f.arranger) &&
+    (!f.tag||w.tags===f.tag) && (!f.scoreFilter||scoreStock(w)===f.scoreFilter));
+}
+export function catalogFilters(works,f,prefix="",full=false){
+  return [
+    select("Gattung",prefix+"genre",facetOptions(works.map(w=>w.genre)),f.genre),
+    select("Bestand",prefix+"availability",[["","Alle"],["complete","Vollständig"],["missing","Teilstimmen fehlen"]],f.availability),
+    ...(full?[
+      select("Spieldauer",prefix+"duration",[["","Alle"],["short","Unter 3 min"],["long","Ab 3 min"]],f.duration),
+      select("Komponist",prefix+"composer",facetOptions(works.map(w=>w.composer)),f.composer),
+      select("Arrangeur",prefix+"arranger",facetOptions(works.map(w=>w.arranger)),f.arranger),
+      select("Schlagwort",prefix+"tag",facetOptions(works.map(w=>w.tags)),f.tag),
+      select("Partitur",prefix+"scoreFilter",[["","Alle"],["available","Vorhanden"],["missing","Fehlt"],["none","Keine vorgesehen"]],f.scoreFilter),
+    ]:[]),
+  ].join("");
+}
+const columnLabels={title:"Werk / Komponist",genre:"Gattung",duration:"Dauer",availability:"Bestand"};
+export function archiveColumns(s){
+  const all=Object.keys(columnLabels), saved=s.filter.columnOrder||[];
+  return [...saved.filter(key=>all.includes(key)),...all.filter(key=>!saved.includes(key))];
+}
+const sortLabels={...columnLabels,title:"Werktitel",composer:"Komponist"};
+export function archiveSort(s){
+  const persisted=s.filter.sort==="title"?"":s.filter.sort;
+  const [key,direction="asc"]=(persisted||"").split(":");
+  return sortLabels[key]?{key,direction}:{key:"",direction:""};
+}
+function sortHeader(s,key,showDuration){
+  const sort=archiveSort(s);
+  const marker=sort.key===key?(sort.direction==="asc"?" ↑":" ↓"):"";
+  return `<th scope="col" data-column="${key}" aria-sort="${sort.key===key?(sort.direction==="asc"?"ascending":"descending"):"none"}"
+    class="${key==="duration"?"optional-col "+(showDuration?"force":""):""}">
+    <button class="sort-head" draggable="true" data-drag-column="${key}" ${attr("archive-sort",key)}>${columnLabels[key]}${marker}</button>
+    <button class="resize-column" type="button" aria-label="Spaltenbreite ${columnLabels[key]} ändern" data-resize-column="${key}"
+      title="Ziehen oder Pfeiltasten · Doppelklick für automatische Breite"></button></th>`;
+}
 export function archiveRows(s) {
-  const f = s.filter;
-  const query = normalized(f.query);
-  return s.works.filter(w => (!query || normalized([w.title,w.genre,w.tags,w.composer,w.arranger].join(" ")).includes(query)) &&
-    (!f.genre || w.genre === f.genre) && (!f.availability || (f.availability === "missing") === Boolean(w.missing.length)) &&
-    (!f.duration || (f.duration === "short") === (duration(w.duration) < 180)))
-    .sort((a,b) => f.sort === "duration" ? duration(a.duration)-duration(b.duration) :
-      f.sort === "composer" ? a.composer.localeCompare(b.composer,"de") : a.title.localeCompare(b.title,"de",{numeric:true}));
+  const rows=matchingWorks(s.works,s.filter), {key,direction}=archiveSort(s);
+  if(!key)return rows;
+  const sign=direction==="desc"?-1:1;
+  return rows.sort((a,b)=>sign*(key==="duration"?duration(a.duration)-duration(b.duration):
+    key==="availability"?a.missing.length-b.missing.length:
+      String(a[key]||"").localeCompare(String(b[key]||""),"de",{numeric:true})));
 }
 export function archive(s) {
   const rows=archiveRows(s), current=s.works.find(w=>w.id===s.archiveId);
-  const f=s.filter, genres=[...new Set(s.works.map(w=>w.genre))].sort();
+  const f=s.filter, order=archiveColumns(s), sort=archiveSort(s);
+  const sorting=[["","Keine Sortierung"],...Object.entries(sortLabels).flatMap(([key,label])=>
+    [[key+":asc",label+" aufsteigend"],[key+":desc",label+" absteigend"]])];
   const columns = f.columns || s.mode === "Experte";
   const selected = rows.filter(w=>s.chosen.includes(w.id));
   const top = heading("", "Notenarchiv", "Werke, Ausgaben und vorhandene Stimmen an einem Ort.",
-    button("Ansicht", "archive-options","",{glyph:"settings",pressed: f.options || false}) +
+    button("Filter", "archive-options","",{glyph:"settings",pressed: f.options || false}) +
     button("Werk anlegen","work-edit","",{kind:"primary",glyph:"plus"}));
   const tools = `<div class="toolbar">
     ${search("Archiv durchsuchen","query",f.query,"Titel, Komponist oder Stichwort …")}
-    ${select("Gattung","genre",[["","Alle Gattungen"],...genres.map(g=>[g,g])],f.genre)}
-    ${select("Bestand","availability",[["","Alle Bestände"],["complete","Vollständig"],["missing","Teilstimmen fehlen"]],f.availability)}
-    ${f.options || s.mode === "Experte" ? select("Spieldauer","duration",[["","Beliebig"],["short","Unter 3 min"],["long","Ab 3 min"]],f.duration) : ""}
-    ${f.options ? button(columns ? "Weniger Spalten" : "Mehr Spalten","archive-columns","",{glyph:"list"}) : ""}
-    ${(f.query || f.genre || f.availability || f.duration) ? button("Filter zurücksetzen","filter-reset","",{kind:"ghost"}) : ""}
+    ${f.options ? catalogFilters(s.works,f,"",Boolean(f.allFilters)) : ""}
+    ${f.options ? button("Alle Filter","archive-all-filters","",{glyph:"list",pressed:Boolean(f.allFilters)}) : ""}
+    ${(f.query || archiveFacets.some(key=>f[key])) ? button("Filter zurücksetzen","filter-reset","",{kind:"ghost"}) : ""}
     ${button(s.showPdf ? "Vorschau ausblenden" : "Vorschau einblenden","toggle-preview","",{glyph:"panel",kind:"push"})}
     </div>`;
   return top + `<p class="simple-guide info">Suche zuerst ein Werk. Wähle anschließend im Detail die Stimme, deren Noten du sehen möchtest.</p>` + tools +
-    `<div class="stage ${s.showPdf ? "" : "stage-no-viewer"}">
+    `<div class="stage archive-stage ${s.showPdf ? "" : "stage-no-viewer"}" style="--archive-split:${Number(f.split)||46}%">
       <section class="list-panel" aria-label="Werkliste">
         <header class="panel-head flex results-header"><div><h2>Werke <span class="chip">${rows.length}</span></h2></div>
-        ${select("Sortierung","sort",[["title","Titel A–Z"],["composer","Komponist"],["duration","Spieldauer"]],f.sort)}</header>
+        ${select("Sortierung","sort",sorting,sort.key?sort.key+":"+sort.direction:"")}</header>
         <div class="table-wrap" data-scroll="archive-results">
-        ${rows.length ? `<table class="data-table"><thead><tr><th><input type="checkbox" data-act="archive-all" aria-label="Alle sichtbaren Werke auswählen" ${selected.length===rows.length?"checked":""}></th>
-        <th scope="col">Werk / Komponist</th><th scope="col">Gattung</th><th scope="col" class="optional-col ${columns?"force":""}">Dauer</th><th scope="col">Bestand</th></tr></thead><tbody>
+        ${rows.length ? `<table class="data-table archive-table"><colgroup><col style="width:39px">${order.map(key=>`<col data-width-column="${key}" class="${key==="duration"?"optional-col "+(columns?"force":""):""}" style="width:${Number(f.columnWidths?.[key])||({title:160,genre:86,duration:60,availability:124}[key])}px">`).join("")}</colgroup><thead><tr><th><input type="checkbox" data-act="archive-all" aria-label="Alle sichtbaren Werke auswählen" ${selected.length===rows.length?"checked":""}></th>
+        ${order.map(key=>sortHeader(s,key,columns)).join("")}</tr></thead><tbody>
         ${rows.map(w=>`<tr class="${w.id===s.archiveId?"active":""}">
           <td><input type="checkbox" ${attr("archive-check",w.id)} aria-label="${h(w.title)} auswählen" ${s.chosen.includes(w.id)?"checked":""}></td>
-          <td><button class="record" ${attr("archive-work",w.id)}>${h(w.title)}</button><small>${h(w.composer)}</small></td>
-          <td>${h(w.genre)}</td><td class="optional-col ${columns?"force":""}">${h(w.duration)}</td>
-          <td>${status(w.missing.length ? "Teilstimmen fehlen" : "Vollständig")}</td>
+          ${order.map(key=>`<td data-archive-cell="${key}" class="${key==="duration"?"optional-col "+(columns?"force":""):""}">${key==="title"?
+            `<button class="record" ${attr("archive-work",w.id)}>${h(w.title)}</button><small>${h(w.composer)}</small>`:
+            key==="availability"?status(w.missing.length?"Teilstimmen fehlen":"Vollständig"):h(w[key])}</td>`).join("")}
         </tr>`).join("")}</tbody></table>` : empty("Keine passenden Werke","Passe Suchbegriff oder Filter an.",button("Filter zurücksetzen","filter-reset"))}
         </div><footer class="panel-foot"><span>${rows.length} von ${s.works.length} Werken${selected.length ? " · " + selected.length + " ausgewählt":""}</span>
         ${selected.length ? button("Zum Projekt hinzufügen","archive-add",selected.map(w=>w.id).join(","),{glyph:"plus"}) : `<span class="expert-callout"><kbd class="key">/</kbd> Suche</span>`}</footer>
       </section>
+      <div class="archive-divider" role="separator" aria-label="Breite der Werkliste" aria-orientation="vertical"
+        aria-valuemin="28" aria-valuemax="72" aria-valuenow="${Number(f.split)||46}" tabindex="0" data-archive-divider></div>
       ${current ? archiveDetail(s,current) : `<div class="detail-panel">${empty("Kein Werk gewählt","Wähle ein Werk aus der Liste.")}</div>`}
     </div>`;
 }
@@ -87,7 +152,9 @@ function archiveDetail(s,w) {
   const collection=w.pdf==="booklet";
   const indexed=w.bookletEntries?.[(voice.id>=27?"bass":"upper")+":"+Number(s.forms.bookletNumber||87)];
   let detail;
-  if (s.archiveTab==="Partituren") {
+  if (s.archiveTab==="Matrix") {
+    detail=`<div class="panel-body">${workMatrix(w,true)}</div>`;
+  } else if (s.archiveTab==="Partituren") {
     detail=archiveScores(s,w);
   } else if (s.archiveTab==="Werk & Metadaten") {
     detail=`<div class="panel-body stack"><h3>Werkdaten</h3><div class="setting-grid"><p>Komponist<br><strong>${h(w.composer)}</strong></p><p>Arrangeur<br><strong>${h(w.arranger || "–")}</strong></p><p>Gattung<br><strong>${h(w.genre)}</strong></p><p>Effektive Dauer<br><strong>${h(w.duration)}</strong></p><p>Stichwörter<br><strong>${h(w.tags)}</strong></p><p>${collection?"Enthaltene Werke":"Sätze / Werkbezug"}<br><strong>${collection?"125 selbstständige Stücke":"Einzelsatz im Demo-Katalog"}</strong></p></div>${button("Werk bearbeiten","work-edit",w.id,{glyph:"settings"})}</div>`;
@@ -107,12 +174,42 @@ function archiveDetail(s,w) {
       ${button("Zum Projekt", "archive-add",w.id,{glyph:"plus"})}</div></footer>`;
   }
   return `<section class="detail-panel" aria-label="Werkdetails"><header class="panel-head">
-    <div class="section-head"><h2>${h(w.title)}</h2>${tool("Werkdaten bearbeiten","more","work-edit",w.id)}</div>
+    <div class="section-head"><h2>${h(w.title)}</h2>${link("Werk bearbeiten","archiv/"+w.id+"/bearbeiten","settings","btn")}</div>
     <p>${h(w.composer)}${w.arranger?" · Arr. "+h(w.arranger):""} · ${h(w.genre)}</p>
     <div class="detail-meta">${status(w.missing.length ? "Teilstimmen fehlen" : "Vollständig")}${collection ? '<span class="chip">Sammlung</span>' : '<span class="chip">Blasorchester</span>'}<span class="chip">${h(w.duration)} min</span></div></header>
     ${tabs(archiveTabs,s.archiveTab,"archive-tab")}${detail}</section>`;
 }
 const errors = ["Fehler","Quelle fehlt","Unterbrochen"];
+function workMatrix(w,interactive=false){
+  return `<div class="stack"><h2>Stimmenbestand</h2>
+    <p>${w.missing.length?"Fehlende Teilstimmen: "+w.missing.map(i=>voices[i]?.name).filter(Boolean).join(", "):"Alle vorgesehenen Teilstimmen sind im Demo-Bestand vorhanden."}</p>
+    <div class="table-wrap"><table><thead><tr><th>Teilstimme</th><th>Notensatz</th><th>Bestand</th></tr></thead><tbody>
+      ${[...voices].sort((a,b)=>Number(w.missing.includes(b.id))-Number(w.missing.includes(a.id))).map(v=>`<tr><th scope="row">
+        ${interactive?button(v.name,"matrix-voice",String(v.id)):h(v.name)}</th><td>${h(v.variant)}</td>
+        <td>${status(w.missing.includes(v.id)?"Fehlt":"Bereit")}</td></tr>`).join("")}</tbody></table></div></div>`;
+}
+export function workWorkspace(s,w){
+  if(!w)return empty("Werk fehlt","Wähle ein Werk aus dem Archiv.",link("Zum Archiv","archiv","left","btn"));
+  return heading("Notenarchiv / Werk bearbeiten",w.title,[w.composer,w.arranger,w.genre,w.duration].filter(Boolean).join(" · "),
+    (s.forms.printReturn?.work===w.id?button("Zur Druckvorschau","print-return","",{glyph:"left"}):link("Zurück zum Werk","archiv/"+w.id,"left","btn"))+button("Werkdaten bearbeiten","work-edit",w.id,{glyph:"settings"}))+
+    `<div class="split"><section class="surface">${workMatrix(w)}</section>
+      <section class="surface stack"><h2>Werkeinstellungen</h2>
+        <label class="inline"><input type="checkbox" ${attr("work-score-toggle",w.id)} ${w.noScore?"checked":""}> Keine Partitur vorgesehen</label>
+        <p>Diese Entscheidung gilt für das Werk. Bei Dirigiermappen wird die Position als „Nicht vorgesehen“ angezeigt.</p>
+        <h3>Verwendung in Projekten</h3>${s.projects.filter(p=>p.positions.some(slot=>slot.work===w.id)).map(p=>link(p.title,"projekte/"+p.id,"projects","btn")).join("")||"<p>Noch keinem Projekt zugeordnet.</p>"}
+      </section></div>`;
+}
+export function masterData(s){
+  return heading("Musikalische Organisation","Stammdaten","Mitglieder, Instrumentenzuordnungen und Orchestergruppen.",
+    button("Mitglied anlegen","member-edit","",{glyph:"plus",kind:"primary"}))+
+    `<div class="split"><section class="surface stack"><h2>Mitglieder und Stimmen</h2>
+      <div class="table-wrap" style="max-height:68vh"><table class="data-table"><thead><tr><th>Mitglied</th><th>Orchestergruppe</th><th>Reguläre Stimme</th><th>Alternative Stimme</th></tr></thead><tbody>
+      ${s.members.map(m=>`<tr><td><button class="record" ${attr("member-edit",m.id)}>${h(m.name)}</button><small>${m.active?"Aktiv":"Inaktiv"}</small></td>
+        <td>${h(m.ensemble)}</td><td>${h(voices[m.voice]?.name)}<small>${h(m.notation)}</small></td><td>${h(voices[m.alternateVoice]?.name||"–")}</td></tr>`).join("")}
+      </tbody></table></div></section>
+      <section class="surface stack"><h2>Orchestergruppen</h2>${orchestraNames(s).map(group=>`<p><strong>${h(group)}</strong> · ${s.members.filter(m=>m.ensemble===group&&m.active).length} aktive Mitglieder</p>`).join("")}
+      ${button("Gruppe anlegen","orchestra-edit","",{glyph:"plus"})}</section></div>`;
+}
 export function filteredQueue(s) {
   return s.queue.filter(q=>s.reviewFilter === "Alle" ||
     (s.reviewFilter === "Offen" && q.status !== "Freigegeben") ||
@@ -126,7 +223,7 @@ export function review(s, generated) {
     '<p class="simple-guide info">Notenblatt ansehen, Vorschlag prüfen und bei Bedarf berichtigen. Danach die Sichtprüfung festhalten und die Zuordnung bestätigen.</p>';
   const projectReturn=s.reviewReturn ? link(s.reviewReturn.endsWith("/partituren")?"Zu den Projektpartituren":"Zur Projektmatrix",s.reviewReturn,"left","btn") : "";
   const top = heading("Bearbeitung", "Eingang und Prüfung", "Quellen sichten, musikalisch zuordnen und für das Demo-Archiv freigeben.",
-    projectReturn + button("Importverlauf","sessions","",{glyph:"list"}) + button("RAW-Quellen indizieren","import","",{kind:"primary",glyph:"inbox"}));
+    (s.forms.printReturn?.queue===q?.id?button("Zur Druckvorschau","print-return","",{glyph:"left"}):projectReturn) + button("Importverlauf","sessions","",{glyph:"list"}) + button("RAW-Quellen indizieren","import","",{kind:"primary",glyph:"inbox"}));
   const filter = select("Warteschlange","reviewFilter",["Offen","Alle","Unklar","Probleme","Freigegeben"].map(x=>[x,x]),s.reviewFilter);
   const batch=s.checked.filter(key=>s.queue.find(v=>v.id===key && v.inspected && v.status!=="Freigegeben")).length;
   return top + guide + `<div class="toolbar">${filter}${s.mode==="Experte"?'<span class="chip">Alt + ← / → · Dokument wechseln</span>':""}${batch ? button(batch+" geprüfte Dokumente bestätigen","batch-confirm","",{kind:"primary",glyph:"check"}) : ""}</div>
@@ -145,26 +242,34 @@ export function regionsFor(s,q) {
 }
 function reviewDetail(s,q,list,generated) {
   const ix=list.findIndex(a=>a.id===q.id), f=fixtures[q.pdf], tab=s.tabs["review:"+q.id] || "Zuordnung";
-  const draft=s.drafts[q.id] || {}, selected=draft.selected || regionsFor(s,q)[0]?.id;
-  const regions=regionsFor(s,q);
-  const region=regions.find(r=>r.id===selected);
+  const draft=s.drafts[q.id] || {}, regions=regionsFor(s,q);
   const page=s.pages["review-"+q.id]?.page || 1;
-  const evidence=draft.evidence ? '<div class="region-overlay"><div class="region" style="left:7%;top:3%;width:86%;height:13%;pointer-events:none">Kopfzeile</div></div>' : "";
+  const logicalIndex=Math.min(s.pages["seg-"+q.id]?.page||1,regions.length)-1;
+  const region=draft.segmentPreview?regions[logicalIndex]:regions.find(r=>r.id===draft.selected&&r.page===page)||regions.find(r=>r.page===page);
+  const selected=region?.id;
+  const proposal=draft.regionProposal?.region===selected?draft.regionProposal:null;
+  const evidence=draft.evidence && page===1 ? '<div class="region-overlay"><div class="region" style="left:7%;top:3%;width:86%;height:13%;pointer-events:none">Kopfzeile</div></div>' : "";
   const overlay=tab==="Regionen" ? `<div class="region-overlay ${draft.drawing?"draw":""}" data-region-frame="${h(q.id)}">${regions.filter(r=>r.page===page).map(r=>
-    `<button class="region" style="left:${r.x}%;top:${r.y}%;width:${r.w}%;height:${r.h}%" ${attr("region-select",q.id+":"+r.id)} aria-pressed="${selected===r.id}" aria-label="${h(r.label)} auswählen">${h(r.label)}</button>`).join("")}</div>` : evidence;
+    `<div class="region" style="left:${r.x}%;top:${r.y}%;width:${r.w}%;height:${r.h}%"
+      data-region-box="${h(q.id+":"+r.id)}" data-selected="${selected===r.id}">
+      <button class="region-select" ${attr("region-select",q.id+":"+r.id)} aria-pressed="${selected===r.id}" aria-label="${h(r.label)} auswählen">${h(r.label)}</button>
+      ${selected===r.id&&q.status!=="Freigegeben"?'<span class="region-corner" title="Größe ziehen"></span>':""}</div>`).join("")}</div>` : evidence;
   const inspectable=q.pdf && !f?.broken && !errors.includes(q.status) && q.status!=="Freigegeben";
   const ready=inspectable && Boolean(q.work) && q.role!=="Unklar" && (q.role==="Partitur"?Boolean(q.scoreType):q.voice!=="");
   let panel, center, footer="";
   if (tab==="Regionen" && f && !f.broken) {
-    const chosen=region ? `<div class="stack"><strong>${h(region.label)} · Seite ${region.page}</strong>
+    const chosen=region ? `<div class="stack"><strong>${h(region.label)} · Originalseite ${region.page}${draft.segmentPreview?" · Vorschauseite "+(logicalIndex+1):""}</strong>
+      ${!draft.segmentPreview?button("Bereich erkennen","region-recognize",q.id+":"+region.id,{glyph:"search",disabled:q.status==="Freigegeben"}):""}
+      ${proposal?`<div class="info stack"><p>Demo-Vorschlag: ${h(voices[proposal.voice]?.name||"Keine eindeutige Stimme")}. Prüfe die Beschriftung im markierten Ausschnitt.</p>
+        ${proposal.voice===null?"":button("Stimmenvorschlag übernehmen","region-accept",q.id+":"+region.id)}</div>`:""}
       ${select("Werk der Region","regionWork:"+q.id+":"+region.id,workOptions(s),region.work||q.work)}
       ${regionRole(q,region)}
       ${region.role!=="Partitur"?voiceSelect("regionVoice:"+q.id+":"+region.id,region.voice,"Musikalische Stimme"):""}
       <div class="setting-grid">${[["x","Links"],["y","Oben"],["w","Breite"],["h","Höhe"]].map(([key,l])=>input(l+" (%)","region:"+q.id+":"+region.id+":"+key,region[key],{type:"number",min:0,max:100})).join("")}</div>
       <div class="actions">${button("Nach oben","region-order",q.id+":"+region.id+":-1")}${button("Nach unten","region-order",q.id+":"+region.id+":1")}${button("Entfernen","region-remove",q.id+":"+region.id,{kind:"danger"})}</div></div>` : "<p>Zeichne eine Region oder füge die ganze Seite hinzu.</p>";
-    panel=`<h3>Logische Seitenfolge</h3><p class="info">Regionen sind ein lokaler Entwurf. Die Quelldatei bleibt vollständig erhalten.</p>
+    panel=`<h3>Stimmenbereiche und Seitenfolge</h3><p class="info">Markiere eine vollständige Teilstimme, etwa die Posaune in einem Sammelscan. „Bereich erkennen“ schlägt anhand der Beschriftung eine Stimme vor (Demo). Die Seitenfolge legt fest, welche Ausschnitte in die Ausgabe kommen. Das Original bleibt erhalten.</p>
       <div class="actions">${button(draft.drawing?"Zeichnen beenden":"Region zeichnen","region-draw",q.id,{pressed:!!draft.drawing})}
-      ${button("Ganze Seite","region-full",q.id,{glyph:"plus"})}${button("Halbieren","region-split",q.id)}${button("Auswahl vereinen","region-merge",q.id,{disabled:regions.filter(r=>r.page===page).length<2})}</div>
+      ${button("Ganze Seite","region-full",q.id,{glyph:"plus"})}</div>
       ${regions.map((r,i)=>button((i+1)+". "+r.label+" · S. "+r.page,"region-select",q.id+":"+r.id,{pressed:selected===r.id})).join("")}
       ${chosen}<div class="actions">${button("Rückgängig","region-undo",q.id,{glyph:"undo",disabled:!draft.undo?.length})}
       ${button(draft.segmentPreview?"Original ansehen":"Folge vorschauen","region-preview",q.id,{glyph:"book",disabled:!regions.length})}</div>
@@ -177,27 +282,40 @@ function reviewDetail(s,q,list,generated) {
       center=viewer(key,segId,s,{label:"Entwurf · logische Seiten",total:pages.length,expanded:s.expanded===segId});
     }
   } else if (tab==="Scanaufbereitung" && f && !f.broken) {
-    const contrast=draft.contrast || 100, deskew=draft.deskew || 0, border=draft.border || 0;
+    const edit=draft.scanPages?.[page]||draft, values=scanValues(edit);
     const processed="enh-"+q.id;
-    const p0=source(q.pdf,page), p={...p0};
-    const rad=deskew * Math.PI / 180, co=Math.cos(rad), si=Math.sin(rad);
-    const tx=p.width/2-(p.width/2*co-p.height/2*si), ty=p.height/2-(p.width/2*si+p.height/2*co);
-    p.ops=`q\n${co} ${si} ${-si} ${co} ${tx} ${ty} cm\n${p.ops}Q\n`.replace(/(-?\d+(?:\.\d+)?)\s+g/g,(m,g)=>Math.max(0,Math.min(1,.5+(Number(g)-.5)*contrast/100)).toFixed(3)+" g");
-    generated[processed]={bytes:encode([border ? crop(p,[border,border,100-2*border,100-2*border]) : p])};
+    generated[processed]={bytes:encode([scanPreview(source(q.pdf,page),values)])};
+    const outline=Array.from({length:9},(_,i)=>i/8);
+    const points=[...outline.map(t=>[scanBoundary(values,t)[0],values.edgeTop+(100-values.edgeTop-values.edgeBottom)*t]),
+      ...outline.slice().reverse().map(t=>[scanBoundary(values,t)[1],values.edgeTop+(100-values.edgeTop-values.edgeBottom)*t])].map(p=>p.join(",")).join(" ");
+    const boundary=`<svg class="scan-edge" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><polygon points="${points}"/></svg>`;
+    const ranges=(fields)=>fields.map(([key,label,min,max,step=1])=>
+      `<label class="range">${label}<input type="range" min="${min}" max="${max}" step="${step}" value="${values[key]}" data-key="${key}:${q.id}"><output>${values[key]}</output></label>`).join("");
     const after=viewer(processed,processed,s,{label:"Nachher · Entwurf",total:1,expanded:s.expanded===processed});
-    center=`<div class="preview-pair">${viewer(q.pdf,"review-"+q.id,s,{label:"Vorher",total:f.pages,expanded:s.expanded==="review-"+q.id})}${after}</div>`;
-    panel=`<h3>Vorher / Nachher</h3><p class="info">Drehen, Randbeschnitt und Schwarzwert ändern die Vorschau tatsächlich. Schatten- und Rauschkorrektur werden in dieser Demo erläutert.</p>
-      ${select("Profil","profile:"+q.id,[["","Manuell"],["soft","Schonend"],["scan","Leicht schiefer Scan"]],draft.profile || "")}
-      ${[["deskew","Ausrichtung",deskew,-3,3],["border","Randbeschnitt",border,0,9],["contrast","Schwarzwert",contrast,75,150]].map(([key,lab,v,min,max])=>
-        `<label class="range">${lab}<input type="range" min="${min}" max="${max}" value="${v}" data-key="${key}:${q.id}"><output>${v}</output></label>`).join("")}
-      <p class="warning-box">Kontrolliere Taktstriche und Vorzeichen am Rand vor der Freigabe eines Derivats.</p>
-      ${button("Derivat erzeugen","derivative-create",q.id,{kind:"primary",glyph:"layers"})}
-      ${draft.derivative ? `<p>Derivat lokal erzeugt. Die Sichtprüfung ist separat.</p>${button("Derivat visuell freigeben","derivative-approve",draft.derivative,{disabled:!!s.derivatives.find(d=>d.id===draft.derivative)?.approved})}`:""}`;
+    center=`<div class="preview-pair">${viewer(q.pdf,"review-"+q.id,s,{label:"Vorher · Originalseite "+page,total:f.pages,overlay:edit.showEdges||edit.autoPending?boundary:"",canRotate:false,expanded:s.expanded==="review-"+q.id})}${after}</div>`;
+    panel=`<h3>Scan bearbeiten · Seite ${page}</h3>
+      <div class="actions">${button("Automatisch","scan-auto",q.id,{glyph:"bolt"})}
+      ${button("Kanten zeigen","scan-edges",q.id,{pressed:!!edit.showEdges})}</div>
+      ${edit.autoPending?`<div class="warning-box stack"><p>${h(edit.autoMessage)}</p>
+      <div class="actions">${button("Vorschlag bestätigen","scan-auto-confirm",q.id,{glyph:"check"})}${button("Verwerfen","scan-auto-discard",q.id)}</div></div>`:""}
+      ${select("Profil","profile:"+q.id,[["","Manuell"],["soft","Schonend"],["scan","Leicht schiefer Scan"],...(s.scanProfiles||[]).map(p=>[p.id,p.name])],edit.profile||"")}
+      ${edit.profileModified?'<small>Profilwerte für diese Seite angepasst.</small>':""}
+      ${button("Profil speichern","scan-profile",q.id,{glyph:"settings"})}
+      <h3>Ausrichtung und Tonwerte</h3>
+      ${ranges([["deskew","Rotation (°)",-15,15,.1],["scale","Skalierung (%)",75,125],["shiftX","X-Verschiebung (%)",-12,12,.5],
+        ["shiftY","Y-Verschiebung (%)",-12,12,.5],["contrast","Kontrast (%)",60,160],["black","Schwarzwert (%)",-18,18],["border","Beschnitt (%)",0,10,.5]])}
+      <h3>Papierkanten und Wölbung</h3>
+      ${ranges([["topLeft","Links oben (%)",0,15,.5],["topRight","Rechts oben (%)",0,15,.5],["bottomLeft","Links unten (%)",0,15,.5],
+        ["bottomRight","Rechts unten (%)",0,15,.5],["edgeTop","Oben (%)",0,15,.5],["edgeBottom","Unten (%)",0,15,.5],["curve","Wölbung (%)",-5,5,.25]])}
+      `;
+    footer=`<small>Noten am Rand vor dem Speichern visuell prüfen.</small>
+      ${button("Speichern","derivative-create",q.id,{kind:"primary",disabled:!!edit.autoPending})}
+      ${edit.derivative?button("Bearbeitung visuell freigeben","derivative-approve",edit.derivative,{disabled:!!s.derivatives.find(d=>d.id===edit.derivative)?.approved}):""}`;
   } else {
     panel=`<h3>Erkennungsbelege <span class="chip">Simuliert</span></h3>
       <div class="${["Konflikt","Unklar","Dublette",...errors].includes(q.status)?"warning-box":"doc-meta"}">${h(q.evidence)}</div>
       ${f && !f.broken ? button(draft.evidence?"Beleg ausblenden":"Kopfzeile zeigen","review-evidence",q.id,{glyph:"search"}) : ""}
-      <div class="section-divider stack"><h3>Musikalische Zuordnung</h3>
+      <div class="section-divider stack"><h3>Musikalische Zuordnung · ganze Datei</h3><small>Gerade sichtbar: Originalseite ${page}. Für einzelne Stimmen auf einem Sammelscan den Reiter „Regionen“ nutzen.</small>
       ${select("Werk","reviewWork:"+q.id,workOptions(s),q.work,q.status==="Freigegeben"?"disabled":"")}
       ${reviewRole(q)}
       ${q.role==="Partitur"?"":q.status==="Freigegeben" ? `<p>${h(voices[q.voice]?.name)} · ${h(editions(q.voice)[0])}</p>` : voiceSelect("reviewVoice:"+q.id,q.voice)}
@@ -210,7 +328,7 @@ function reviewDetail(s,q,list,generated) {
     else if(errors.includes(q.status)) footer=button(q.status==="Unterbrochen"?"Verarbeitung wiederaufnehmen (Demo)":"Intakte Demo-Quelle bereitstellen","recover",q.id,{kind:"primary",glyph:"undo"});
   }
   const viewerId="review-"+q.id;
-  center ||= viewer(q.pdf,viewerId,s,{label:f?.label || "Originalquelle",total:f?.pages,overlay,expanded:s.expanded===viewerId,footer:"Originalquelle · unverändert"});
+  center ||= viewer(q.pdf,viewerId,s,{label:f?.label || "Originalquelle",total:f?.pages,canRotate:tab!=="Regionen",overlay,expanded:s.expanded===viewerId,footer:"Originalquelle · unverändert"});
   return `<section class="review-center"><div class="panel-head flex"><div><h2>${h(q.name)}</h2><div class="detail-meta">${status(q.status)}</div></div>
     <div class="actions">${tool("Vorheriges Dokument","left","queue-step","-1",ix<=0)}${tool("Nächstes Dokument","right","queue-step","1",ix>=list.length-1)}</div></div>${center}</section>
   <section class="review-tools" aria-label="Prüfwerkzeuge">${tabs(reviewTabs,tab,"review-tab:"+q.id)}<div class="panel-body stack">${panel}</div>${footer?`<div class="review-actions">${footer}</div>`:""}</section>`;

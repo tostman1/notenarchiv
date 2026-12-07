@@ -17,7 +17,7 @@ const glyphs = {
   help: "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18m-2 6a2 2 0 1 1 3 2c-1 .4-1 1-1 2m0 3h.1",
   note: "M9 17V5l10-2v12 M9 17c0 3-6 4-6 1s6-4 6-1m10-2c0 3-6 4-6 1s6-4 6-1",
   list: "M8 6h12M8 12h12M8 18h12M4 6h.1m-.1 6h.1m-.1 6h.1", menu: "M4 6h16M4 12h16M4 18h16",
-  bell: "M6 10a6 6 0 0 1 12 0v5l2 2H4l2-2z M10 20h4", rotate: "M6 8a7 7 0 1 1-1 7M5 3v5h5",
+  bell: "M6 10a6 6 0 0 1 12 0v5l2 2H4l2-2z M10 20h4", rotate: "M20 12a8 8 0 1 1-2.34-5.66 M18 3v4h-4",
   warning: "M12 4 3 20h18z M12 10v4m0 3h.1", close: "m6 6 12 12M18 6 6 18", print: "M7 8V3h10v5 M7 17H3V8h18v9h-4 M7 14h10v7H7z",
 };
 export const icon = key => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${glyphs[key] || glyphs.file}"/></svg>`;

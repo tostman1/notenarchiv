@@ -62,7 +62,7 @@ export function demo() {
   });
   const members = Array.from({length: 58}, (_, i) => ({
     id: "m" + i, name: first[i % 10] + " " + last[Math.floor(i / 10)], voice: (i + 27) % 36, active: i < 54,
-    ensemble: i % 4 === 0 ? "Kleine Besetzung" : "Blasorchester", notation: editions((i + 27) % 36)[0],
+    ensemble: i < 36 ? "Großes Orchester" : i < 48 ? "Jugendkapelle" : "Kinderkapelle", notation: editions((i + 27) % 36)[0],
   }));
   function project(id, title, workIds, memberIds) {
     return {id, title, type: id === "large" ? "Konzertmappe" : "Marschbuch", revision: 1,
@@ -88,7 +88,7 @@ export function demo() {
   ];
   seedScores({works,queue,projects});
   return {version: 1, mode: "Standard", works, members, projects, queue, exports: [], derivatives: [], feedback: [],
-    forms: {}, drafts: {}, tabs: {}, filter: {query: "", genre: "", sort: "title", availability: "", duration: "", columns: false},
+    forms: {}, drafts: {}, tabs: {}, filter: {query: "", genre: "", sort: "", availability: "", duration: "", columns: false},
     archiveId: "w0", reviewId: "q1", projectId: "summer", archiveTab: "Stimmen", archiveVoice: 0,
     projectTab: "Stückliste", reviewFilter: "Offen", pages: {}, chosen: [], checked: [], matrixPage: 0, matrixCol: 0,
     matrixQuery: "", matrixMissing: false, layout: "Gemischt", selectedCase: "", queueReturn: null, sessions: [],
@@ -106,5 +106,16 @@ export function resolve(project, slot, participant, works) {
   const exact = work.approved?.[voice];
   return {state: "Bereit", work, voice, notation, source, pdf: exact?.pdf ?? work.pdf,
     revision: exact?.revision ?? work.version};
+}
+export const defaultOrchestras=["Kinderkapelle","Jugendkapelle","Großes Orchester"];
+export function orchestraNames(s){
+  return [...new Set([...defaultOrchestras,...(s.orchestras||[]),...s.members.map(m=>m.ensemble).filter(Boolean)])];
+}
+export function availableParticipants(s,p){
+  const normalize=value=>value.normalize("NFD").replace(/\p{Diacritic}/gu,"").toLocaleLowerCase("de");
+  const needle=normalize(String(s.forms.memberQuery||""));
+  const group=s.forms["memberGroup:"+p.id]||"";
+  return s.members.filter(m=>m.active&&!p.participants.some(person=>person.id===m.id)&&
+    (!group||m.ensemble===group)&&normalize(m.name+" "+voices[m.voice]?.name).includes(needle));
 }
 export const pdfSizes = {A4: [595, 842], A3: [1191, 842], A5: [420, 595], Marschbuch: [482, 340], CustomScore: [680, 907]};

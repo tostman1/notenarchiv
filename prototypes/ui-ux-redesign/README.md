@@ -23,8 +23,9 @@ Node 22 or later is recommended. Runtime files and bundled PDF.js come from
 the same worktree. There are no runtime npm installs, CDNs, production
 settings, databases, network listeners outside loopback, or NAS dependencies.
 
-**Erprobung im Browser.** Über [Szenarien](http://127.0.0.1:4177/#szenarien)
-lassen sich A–P einzeln aufrufen. Unter **Ansicht** wechseln Einfach, Standard
+**Erprobung im Browser.** Unter [Workflows](http://127.0.0.1:4177/#workflows)
+gibt es einen geführten Ablauf mit Projektwahl und eigenem Fortschritt.
+Die Übungen A–P lassen sich dort weiterhin einzeln aufrufen. Unter **Ansicht** wechseln Einfach, Standard
 und Experte bei gleichbleibendem Arbeitsstand. **Einstellungen →
 Benutzeroberfläche → Demo zurücksetzen** stellt den Ausgangszustand nach
 Bestätigung wieder her. Exportiere gewünschte Rückmeldungen vor dem
@@ -73,10 +74,12 @@ uses the synthetic, transformable fixtures.
 The viewer supports rasterized canvas rendering from local PDF bytes,
 thumbnail navigation, zoom, fit, temporary rotation, expansion and search
 within readable text layers. Region geometry produces actual cropped PDF
-views and sequences. Scan comparison generates actual preview transforms
-for deskew, crop and black level. Its derivative steps record local demo
-metadata; the production enhancement algorithms and approval storage remain
-simulated here.
+views and sequences. Scan comparison provides per-page preview transforms for
+rotation, scale, translation, contrast, black level, crop and piecewise edge
+correction. The automatic proposal samples local preview pixels and asks
+for manual confirmation before save. User profiles and approval are saved
+as local demo settings. Production-grade edge detection and authorizations
+remain outside this prototype.
 
 ## Verification
 

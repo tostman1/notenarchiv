@@ -38,6 +38,7 @@ export function seedScores({works,queue,projects}) {
 export function resolveScore(project,slot,works){
   const work=works.find(w=>w.id===slot.work);
   if(!work)return {state:"Reserve",source:"Gemeinsame Stückliste"};
+  if(work.noScore)return {work,state:"Nicht vorgesehen",source:"Keine Partitur vorgesehen · Werkentscheidung"};
   const editions=(work.scores||[]).filter(x=>x.confirmed);
   const allowed=project.conductor?.types||scoreTypes;
   const manual=project.scoreOverrides?.[slot.id];

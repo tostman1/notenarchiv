@@ -7,6 +7,7 @@ const options=values=>values.map(x=>[x,x]);
 const available=await fetch("/corpus-manifest.json").then(r=>r.json()).then(rows=>new Set(rows.map(r=>r.id))).catch(()=>new Set());
 
 export function archiveScores(s,w) {
+  if(w.noScore&&!w.scores?.length)return empty("Keine Partitur vorgesehen","Für dieses Werk ist die Partitur als nicht erforderlich eingestellt.",link("Werk bearbeiten","archiv/"+w.id+"/bearbeiten","settings","btn"));
   const versions=(w.scores||[]).filter(e=>e.confirmed);
   const edition=versions.find(e=>e.id===s.tabs["score:"+w.id])||versions.find(e=>e.id===w.scorePreference)||versions[0];
   const real=realCorpus.find(e=>e.id===s.forms.realScore&&available.has(e.id));
@@ -40,7 +41,7 @@ export function regionRole(q,r) {
 }
 export function projectScores(s,p) {
   const rows=p.positions.filter(slot=>slot.work).map(slot=>({slot,number:p.positions.indexOf(slot)+1,...resolveScore(p,slot,s.works)}));
-  const missing=rows.filter(v=>v.state!=="Bereit");
+  const missing=rows.filter(v=>!["Bereit","Nicht vorgesehen"].includes(v.state));
   return `<section class="surface stack"><div class="section-head"><div><h2>Dirigat und Partituren</h2><p>${p.conductor?"Dirigat: "+h(p.conductor.name):"Dirigat noch offen"}</p></div>
   ${button("Dirigat zuweisen","score-conductor","",{glyph:"plus"})}</div>
   <div class="inline">${status(missing.length?missing.length+" offene Partitur(en)":"Partituren vollständig",missing.length?"warn":"good")}
@@ -49,7 +50,7 @@ export function projectScores(s,p) {
   <div class="table-wrap" style="max-height:53vh"><table class="data-table"><thead><tr><th>Position / Werk</th><th>Verfügbarkeit</th><th>Effektive Ausgabe</th><th>Aktionen</th></tr></thead><tbody>
   ${rows.map(v=>`<tr><td>${v.number}. <strong>${h(v.work?.title)}</strong></td><td>${status(v.state)}</td>
     <td>${h(v.edition?.type||"–")}<small>${h(v.edition?.label||v.source)}${v.edition?" · "+h(v.source):""}</small></td>
-    <td><div class="actions">${button("Ausgabe wählen","score-choice",v.slot.id)}${button("Im Archiv ansehen","score-archive",v.work?.id)}${v.work?.id==="w3"&&v.state==="Fehlt"?button("Quelle prüfen","score-review",p.id):""}</div></td></tr>`).join("")}</tbody></table></div></section>`;
+    <td><div class="actions">${button("Ausgabe wählen","score-choice",v.slot.id,{disabled:v.state==="Nicht vorgesehen"})}${button("Im Archiv ansehen","score-archive",v.work?.id)}${v.work?.id==="w3"&&v.state==="Fehlt"?button("Quelle prüfen","score-review",p.id):""}</div></td></tr>`).join("")}</tbody></table></div></section>`;
 }
 export function scoreModal(kind,value,{s,project:p}){
   if(kind==="score-conductor")return ["Dirigat zuweisen",select("Dirigierende Person","person",[["","Bitte auswählen"],...s.members.filter(m=>m.active).map(m=>[m.id,m.name])],p?.conductor?.id)+

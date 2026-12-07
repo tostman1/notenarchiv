@@ -120,8 +120,20 @@ export function fixturePdf(key) {
   return encode(Array.from({length: f.pages}, (_, i) => source(key, i + 1)));
 }
 export function place(p, x, y, width, height, margin = 0) {
-  const zoom = Math.min((width - 2 * margin) / p.width, (height - 2 * margin) / p.height);
-  return `q\n${zoom} 0 0 ${zoom} ${x + (width - p.width * zoom) / 2} ${y + (height - p.height * zoom) / 2} cm\n${p.ops}Q\n`;
+  if(!p.placement){
+    const zoom = Math.min((width - 2 * margin) / p.width, (height - 2 * margin) / p.height);
+    return `q\n${zoom} 0 0 ${zoom} ${x + (width - p.width * zoom) / 2} ${y + (height - p.height * zoom) / 2} cm\n${p.ops}Q\n`;
+  }
+  const rotation=Number(p.placement.rotation||0);
+  const radians=-rotation*Math.PI/180, cos=Math.round(Math.cos(radians)), sin=Math.round(Math.sin(radians));
+  const rotated=rotation%180!==0;
+  const sourceWidth=rotated?p.height:p.width, sourceHeight=rotated?p.width:p.height;
+  const fit=Math.min((width-2*margin)/sourceWidth,(height-2*margin)/sourceHeight);
+  const unbounded=fit*(Number(p.placement?.scale)||100)/100;
+  const zoom=Math.min(unbounded,width/sourceWidth,height/sourceHeight);
+  const a=zoom*cos,b=zoom*sin,c=-b,d=a;
+  const tx=x+width/2-(a*p.width+c*p.height)/2, ty=y+height/2-(b*p.width+d*p.height)/2;
+  return `q\n${a} ${b} ${c} ${d} ${tx} ${ty} cm\n${p.ops}Q\n`;
 }
 export function crop(p, bounds) {
   const [x, y, w, h] = bounds;
@@ -130,6 +142,55 @@ export function crop(p, bounds) {
   const originX = -p.width * x / 100;
   const originY = -p.height * (100 - y - h) / 100;
   return {width, height, ops: `q\n0 0 ${width} ${height} re W n\n1 0 0 1 ${originX} ${originY} cm\n${p.ops}Q\n`};
+}
+export const scanDefaults={deskew:0,border:0,contrast:100,black:0,scale:100,shiftX:0,shiftY:0,
+  topLeft:0,topRight:0,bottomLeft:0,bottomRight:0,curve:0,edgeTop:0,edgeBottom:0};
+export const scanProfiles={
+  soft:{contrast:105},
+  scan:{deskew:-1,border:2,contrast:112},
+};
+export function scanValues(draft){
+  return Object.fromEntries(Object.keys(scanDefaults).map(key=>[key,Number(draft[key]??scanDefaults[key])]));
+}
+function mappedTriangle(p,from,to){
+  const [a,b,c]=from,[u,v,w]=to;
+  const dx=b[0]-a[0],dy=b[1]-a[1],ex=c[0]-a[0],ey=c[1]-a[1],det=dx*ey-dy*ex;
+  if(Math.abs(det)<.01)return "";
+  const xx=((v[0]-u[0])*ey-(w[0]-u[0])*dy)/det, xy=((w[0]-u[0])*dx-(v[0]-u[0])*ex)/det;
+  const yx=((v[1]-u[1])*ey-(w[1]-u[1])*dy)/det, yy=((w[1]-u[1])*dx-(v[1]-u[1])*ex)/det;
+  const tx=u[0]-xx*a[0]-xy*a[1],ty=u[1]-yx*a[0]-yy*a[1];
+  return `q\n${u.join(" ")} m ${v.join(" ")} l ${w.join(" ")} l h W n\n${xx} ${yx} ${xy} ${yy} ${tx} ${ty} cm\n${p.ops}Q\n`;
+}
+export function scanBoundary(v,t) {
+  const bow=v.curve*4*t*(1-t);
+  return [v.topLeft+(v.bottomLeft-v.topLeft)*t+bow,
+    100-v.topRight-(v.bottomRight-v.topRight)*t-bow];
+}
+export function scanPreview(original, drafts){
+  const v=scanValues(drafts), {width,height}=original;
+  const adjust=value=>Math.max(0,Math.min(1,.5+(Number(value)-.5)*v.contrast/100-v.black/100)).toFixed(3);
+  const ink={...original,ops:original.ops.replace(/(-?\d+(?:\.\d+)?)\s+g\b/g,(match,g)=>adjust(g)+" g")};
+  if([v.topLeft,v.topRight,v.bottomLeft,v.bottomRight,v.curve,v.edgeTop,v.edgeBottom].some(Boolean)){
+    const strips=8;
+    let ops="";
+    function edge(t){
+      const [left,right]=scanBoundary(v,t), y=height*(1-(v.edgeTop+(100-v.edgeTop-v.edgeBottom)*t)/100);
+      return [[width*left/100,y],[width*right/100,y]];
+    }
+    for(let i=0;i<strips;i++){
+      const top=1-i/strips,bottom=1-(i+1)/strips;
+      const [leftTop,rightTop]=edge(1-top),[leftBottom,rightBottom]=edge(1-bottom);
+      const tl=[0,height*top],tr=[width,height*top],bl=[0,height*bottom],br=[width,height*bottom];
+      ops+=mappedTriangle(ink,[leftTop,rightTop,leftBottom],[tl,tr,bl]);
+      ops+=mappedTriangle(ink,[rightTop,rightBottom,leftBottom],[tr,br,bl]);
+    }
+    ink.ops=ops;
+  }
+  const theta=v.deskew*Math.PI/180, size=v.scale/100, co=Math.cos(theta)*size, si=Math.sin(theta)*size;
+  const tx=width*(.5+v.shiftX/100)-(width*co-height*si)/2;
+  const ty=height*(.5-v.shiftY/100)-(width*si+height*co)/2;
+  const result={...ink,ops:`q\n${co} ${si} ${-si} ${co} ${tx} ${ty} cm\n${ink.ops}Q\n`};
+  return v.border?crop(result,[v.border,v.border,100-2*v.border,100-2*v.border]):result;
 }
 export function textPage(title, lines, width = 595, height = 842) {
   return {width, height, ops: "0.14 g\n" + text(title, 35, height - 52, 23, "F2") +
@@ -141,11 +202,11 @@ export function printPlan(groups, preset, margin = 14) {
     const rows = Math.ceil(pack.length / cols);
     const x = width / cols, y = height / rows;
     const ops = pack.map((p, i) => place(p, (i % cols) * x, height - (Math.floor(i / cols) + 1) * y, x, y, margin)).join("");
-    pages.push({width, height, label, title: group.title, inputs: pack.length, ops});
+    pages.push({width,height,label,title:group.title,inputs:pack.length,logical:pack.map(p=>p.logical).filter(Boolean),ops});
   }
   for (const group of groups) {
     const content = group.pages;
-    if(content.length>1&&content.every(p=>p.width===420&&p.height===595)&&
+    if(content.length>1&&content.every(p=>p.width===420&&p.height===595&&!p.placement?.a4)&&
       ["A5 · Schnittstapel","A5 · gefalztes Heft"].includes(preset)){
       const blank={width:420,height:595,ops:""};
       const start=pages.length;
@@ -164,11 +225,14 @@ export function printPlan(groups, preset, margin = 14) {
     }
     for (let i = 0; i < content.length;) {
       const p = content[i];
+      if(p.placement?.a4) {
+        sheet(group,[p],595,842,"A4 · Einzelblatt (angepasst)");i++;continue;
+      }
       if (group.score) {
         const target=preset==="Partitur · A4 skaliert" ? [595,842] : preset==="Partitur · Sonderformat 240 × 320" ? [680,907] : [p.width,p.height];
         const scaled=target[0]!==p.width||target[1]!==p.height;
-        if(!scaled)pages.push({...p,label:"Partitur · Originalformat",title:group.title,inputs:1});
-        else sheet(group,[p],...target,"Partitur · proportional skaliert");
+        if(!scaled&&!p.placement)pages.push({...p,label:"Partitur · Originalformat",title:group.title,inputs:1,logical:[p.logical].filter(Boolean)});
+        else sheet(group,[p],...target,scaled?"Partitur · proportional skaliert":"Partitur · Position angepasst");
         i++;continue;
       }
       if (p.width === 1191 && p.height === 842) {
@@ -181,13 +245,13 @@ export function printPlan(groups, preset, margin = 14) {
       const a4 = p.width === 595 && p.height === 842;
       const size = a5 && preset === "A5 · 4 auf A3" ? 4 : a5 && preset === "A5 · 2 auf A4" ? 2 : 1;
       const pack = content.slice(i, i + size);
-      const incompatible=pack.findIndex(q=>q.width!==p.width||q.height!==p.height);
+      const incompatible=pack.findIndex(q=>q.width!==p.width||q.height!==p.height||q.placement?.a4);
       if(incompatible>=0)pack.splice(incompatible);
       if (a5 && size > 1) {
         sheet(group, pack, size === 4 ? 1191 : 842, size === 4 ? 842 : 595, preset, 2); i += pack.length; continue;
       }
       const next = content[i + 1];
-      if (!group.auxiliary && a4 && next?.width === 595 && next.height === 842 && preset === "Gemischt") {
+      if (!group.auxiliary && a4 && next?.width === 595 && next.height === 842 && !next.placement?.a4 && preset === "Gemischt") {
         sheet(group, [p, next], 1191, 842, "A3 · 2 × A4", 2); i += 2; continue;
       }
       sheet(group, [p], p.width, p.height, a4 ? "A4 · Einzelblatt" : a5 ? "A5 · Einzelblatt" : "Originalformat");
