@@ -1011,11 +1011,15 @@ class RecognitionCandidate(Record):
     confidence = models.FloatField(null=True, blank=True)
     rule_version = models.CharField(max_length=80)
     reasons = models.JSONField(default=list, blank=True)
+    score_role_proposal = models.JSONField(default=dict, blank=True)
     sealed = models.BooleanField(default=False)
 
     def clean(self):
         region_metadata(self.region)
         bounded_json(self.reasons, maximum=4096)
+        bounded_json(self.score_role_proposal, maximum=4096)
+        if not isinstance(self.score_role_proposal, dict):
+            raise ValidationError("Score-role evidence must be a bounded object.")
         if not isinstance(self.reasons, list) or any(
             not isinstance(reason, str) or len(reason) > 80 for reason in self.reasons
         ):
@@ -1119,6 +1123,7 @@ from apps.archive.content_models import (  # noqa: E402, F401
     LogicalPageRevision,
     PageRegion,
     PageRegionRevision,
+    ScorePreference,
     SourceDocument,
 )
 from apps.archive.enhancement_models import (  # noqa: E402, F401

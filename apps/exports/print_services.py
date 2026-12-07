@@ -11,6 +11,7 @@ from django.utils.translation import gettext_lazy as _
 from apps.exports.models import (
     GenerationRun,
     GenerationSnapshot,
+    SnapshotConductorInput,
     SnapshotContentInput,
     SnapshotInput,
     SnapshotParticipant,
@@ -129,7 +130,11 @@ def _plan_artifact(artifact, settings):
     )
     snapshot = artifact.run.snapshot
     return impose(
-        pieces, settings, mode=snapshot.kind, maximum_pages=Limits().max_pages, pagination=pagination(snapshot.payload)
+        pieces,
+        settings,
+        mode="FULL" if snapshot.kind == "CONDUCTOR" else snapshot.kind,
+        maximum_pages=Limits().max_pages,
+        pagination=pagination(snapshot.payload),
     )
 
 
@@ -203,6 +208,7 @@ def authorize_print(snapshot_id, authorization, actor):
             (SnapshotInput, "inputs"),
             (SnapshotContentInput, "content_inputs"),
             (SnapshotProjectContentInput, "project_content_inputs"),
+            (SnapshotConductorInput, "conductor_inputs"),
         ):
             for pin in getattr(snapshot, related).all():
                 fields = {

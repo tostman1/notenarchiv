@@ -37,9 +37,10 @@ class ContentInput:
 class ResolvedContentEdition:
     edition_id: UUID
     arrangement_id: UUID
-    part_id: UUID
+    part_id: UUID | None
     inputs: tuple[ContentInput, ...]
     legacy_assignment_id: UUID | None = None
+    score_metadata: dict | None = None
 
 
 @dataclass(frozen=True)
@@ -136,8 +137,8 @@ def confirmed_content_edition(edition_id, *, using="default", verify=True, expec
         (
             edition.arrangement.active,
             edition.arrangement.work.active,
-            edition.part.active,
-            edition.part.instrument.active,
+            edition.part is None or edition.part.active,
+            edition.part is None or edition.part.instrument.active,
         )
     ):
         raise ValidationError("Content catalog identities are inactive.")
@@ -176,4 +177,6 @@ def confirmed_content_edition(edition_id, *, using="default", verify=True, expec
         )
     # Eligibility recheck after external verification; no fallback to older revisions.
     _latest(revision, using)
-    return ResolvedContentEdition(edition.pk, edition.arrangement_id, edition.part_id, tuple(inputs))
+    return ResolvedContentEdition(
+        edition.pk, edition.arrangement_id, edition.part_id, tuple(inputs), score_metadata=edition.score_metadata
+    )

@@ -13,22 +13,94 @@ from apps.archive.preview_services import preview_bytes, preview_file
 from apps.archive.services import ArchiveConflict
 from apps.catalog.models import Arrangement, Part
 
+SCORE_ROLE_CHOICES = {
+    "FULL": "FULL score",
+    "CONDENSED": "Condensed score",
+    "DIRECTION": "Direction part",
+    "STUDY": "Study score",
+    "REDUCTION": "Piano reduction",
+    "OTHER": "Other or unresolved score",
+}
+SCORE_PITCH_CHOICES = {"CONCERT", "TRANSPOSING", "UNKNOWN"}
+SCORE_COMPLETENESS_CHOICES = {"FULL", "REDUCED", "UNKNOWN"}
 
-def create_content_edition(*, arrangement_id, part_id, using="default"):
-    """Create an explicitly chosen edition identity, without inferred content."""
+
+def _score_metadata(*, score_role, notation_completeness, score_pitch, intended_usage, original_designation, movements):
+    """Validate bounded explicit score metadata; never infer or normalize it."""
+    if score_role not in SCORE_ROLE_CHOICES:
+        raise ValidationError("A valid score role is required.")
+    if notation_completeness not in SCORE_COMPLETENESS_CHOICES or score_pitch not in SCORE_PITCH_CHOICES:
+        raise ValidationError("Explicit score notation and pitch states are required.")
+    if not isinstance(intended_usage, str) or len(intended_usage) > 120:
+        raise ValidationError("Intended usage must be a bounded string.")
+    if not isinstance(original_designation, str) or len(original_designation) > 256:
+        raise ValidationError("Original designation must be a bounded string.")
+    if not isinstance(movements, list) or len(movements) > 100:
+        raise ValidationError("Movement coverage must be a bounded ordered list.")
+    if any(not isinstance(item, str) or not item.strip() or len(item) > 256 for item in movements):
+        raise ValidationError("Movement labels must be nonempty bounded strings.")
+    return {
+        "score_role": score_role,
+        "notation_completeness": notation_completeness,
+        "score_pitch": score_pitch,
+        "intended_usage": intended_usage,
+        "original_designation": original_designation,
+        "movement_coverage": list(movements),
+    }
+
+
+def create_content_edition(
+    *,
+    arrangement_id,
+    part_id=None,
+    score_role=None,
+    notation_completeness="UNKNOWN",
+    score_pitch="UNKNOWN",
+    intended_usage="",
+    original_designation="",
+    movement_coverage=None,
+    using="default",
+):
+    """Create an explicitly chosen edition identity, without inferred content.
+
+    Exactly one of a playable part or an explicit score role is selected.
+    Score metadata is stored immutably with the score identity; a playable-part
+    edition never carries score metadata. The arrangement write lock is taken
+    in the same order as the later content-proposal lock.
+    """
+    if (part_id is None) == (not score_role):
+        raise ValidationError("Select exactly one playable part or one score role.")
     with transaction.atomic(using=using):
         if not Arrangement.objects.using(using).filter(pk=arrangement_id).update(revision=F("revision")):
             raise ValidationError("Arrangement does not exist.")
         arrangement = Arrangement.objects.using(using).select_related("work").get(pk=arrangement_id)
+        if not arrangement.active or not arrangement.work.active:
+            raise ValidationError("Select an active arrangement and work.")
+        if part_id is None:
+            kwargs = {
+                "arrangement": arrangement,
+                **_score_metadata(
+                    score_role=score_role,
+                    notation_completeness=notation_completeness,
+                    score_pitch=score_pitch,
+                    intended_usage=intended_usage,
+                    original_designation=original_designation,
+                    movements=movement_coverage or [],
+                ),
+            }
+            return m.ContentEdition.objects.using(using).create(**kwargs)
         part = Part.objects.using(using).select_related("instrument").filter(pk=part_id).first()
-        if (
-            not arrangement.active
-            or not arrangement.work.active
-            or part is None
-            or not part.active
-            or not part.instrument.active
-        ):
+        if part is None or not part.active or not part.instrument.active:
             raise ValidationError("Select an active arrangement and playable part.")
+        if (
+            score_role
+            or notation_completeness != "UNKNOWN"
+            or score_pitch != "UNKNOWN"
+            or intended_usage
+            or original_designation
+            or movement_coverage
+        ):
+            raise ValidationError("Score metadata cannot be attached to a playable-part edition.")
         return m.ContentEdition.objects.using(using).create(arrangement=arrangement, part=part)
 
 

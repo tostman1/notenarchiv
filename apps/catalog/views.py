@@ -15,6 +15,8 @@ from django.utils.translation import gettext as _
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_GET, require_http_methods, require_POST
 
+from apps.archive.models import ContentEdition
+from apps.archive.music_viewer import published_editions
 from apps.catalog.forms import ClassificationBatchForm, DeleteForm, SearchForm, TemplateApplyForm
 from apps.catalog.models import Arrangement, InstrumentationTemplate, InstrumentVariant, Work, normalized
 from apps.catalog.registry import SCREENS
@@ -69,6 +71,14 @@ def record_list(request, entity):
     if not hasattr(screen.model, "active"):
         form.fields.pop("active")
         params.pop("active", None)
+    if entity == "arrangements":
+        from django import forms
+
+        form.fields["score_role"] = forms.ChoiceField(
+            label=_("Bestätigte Partiturart"),
+            required=False,
+            choices=[("", _("Alle")), ("ANY", _("Beliebige Partitur")), *ContentEdition.ScoreRole.choices],
+        )
     if not form.is_valid():
         return render(request, "catalog/list.html", context(entity, form=form), status=400)
     query = screen.model.objects.select_related(*screen.related).order_by(screen.search[0], "pk")
@@ -84,6 +94,11 @@ def record_list(request, entity):
     if form.cleaned_data["q"]:
         value = normalized(form.cleaned_data["q"])
         query = query.filter(reduce(or_, (Q(**{field + "__contains": value}) for field in screen.search))).distinct()
+    if entity == "arrangements" and form.cleaned_data.get("score_role"):
+        scores = published_editions().filter(part__isnull=True)
+        if form.cleaned_data["score_role"] != "ANY":
+            scores = scores.filter(score_role=form.cleaned_data["score_role"])
+        query = query.filter(pk__in=scores.values("arrangement_id"))
     page = Paginator(query, 25).get_page(request.GET.get("page"))
     rows = [(record, cells(record, screen)) for record in page.object_list]
     params.pop("page", None)
@@ -116,6 +131,7 @@ def record_detail(request, entity, record_id):
     if isinstance(record, Arrangement):
         extra["expectations"] = record.expected_parts.select_related("part__instrument").order_by("pk")[:200]
         extra["apply_form"] = TemplateApplyForm(initial={"expected_revision": record.revision})
+        extra["scores"] = published_editions().filter(arrangement=record, part__isnull=True)[:200]
     if isinstance(record, InstrumentationTemplate):
         extra["entries"] = record.entries.select_related("part__instrument").order_by("pk")[:200]
     return render(

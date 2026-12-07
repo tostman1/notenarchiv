@@ -156,6 +156,10 @@ def load_pinned_inputs(snapshot_id, *, checkpoint=lambda: None):
     snapshot.full_clean()
     if fingerprint(snapshot.payload) != snapshot.sha256 or snapshot.preflight_sha256 != snapshot.sha256:
         raise ValidationError("Snapshot fingerprint mismatch")
+    if snapshot.kind == "CONDUCTOR":
+        from apps.exports.conductor_export_services import load_pins
+
+        return snapshot, load_pins(snapshot, checkpoint)
     if snapshot.kind == "ARCHIVE_NOTES":
         if snapshot.payload.get("schema") == 2:
             from apps.exports.content_generation import load_pins

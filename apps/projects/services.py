@@ -89,6 +89,8 @@ def graph_rows(project):
         (m.ProjectRole, 1000),
         (m.ProjectPosition, MAX_POSITIONS * 2),
         (m.ProjectParticipant, MAX_PARTICIPANTS * 2),
+        (m.ProjectConductor, MAX_PARTICIPANTS * 2),
+        (m.ConductorScoreChoice, 4000),
         (m.PartOverride, 50_000),
         (m.ProjectEditionPreference, 10_000),
         (m.PositionEditionPreference, 20_000),
@@ -121,7 +123,7 @@ def duplicate_project(project_id, *, name, actor, expected_revision):
         for _model, records in rows.items():
             for row in records:
                 if isinstance(row, m.Scoped):
-                    for field in ("position", "participant", "role"):
+                    for field in ("position", "participant", "role", "conductor"):
                         if getattr(row, field + "_id", None) and getattr(row, field).project_id != source.pk:
                             raise ValidationError("Cross-project reference in source graph.")
                 if (
@@ -141,6 +143,8 @@ def duplicate_project(project_id, *, name, actor, expected_revision):
                     raise ValidationError("Invalid project edition scope.")
                 if isinstance(row, m.EnsembleMapping) and row.part.instrument_id != row.instrument_id:
                     raise ValidationError("Invalid playable variant mapping.")
+                if isinstance(row, m.ConductorScoreChoice):
+                    row.clean()
         values = {field: getattr(source, field) for field in FIELDS}
         values["name"] = name
         clone = m.Project.objects.create(**values, duplicated_from=source)
@@ -160,7 +164,7 @@ def duplicate_project(project_id, *, name, actor, expected_revision):
                             raise ValidationError("Cross-project reference in source graph.")
                         value = maps[field.related_model][value]
                     data[field.attname] = value
-                if model is m.ProjectParticipant and data["guest_id"]:
+                if model in (m.ProjectParticipant, m.ProjectConductor) and data["guest_id"]:
                     data["guest_id"] = uuid.uuid4()
                 copied.append(model(id=maps[model][row.pk], **data))
             # Existing pinned references may already be withdrawn; retain them
@@ -180,6 +184,8 @@ def save_associated(record, *, actor, expected_revision):
         raise ValidationError("Shared position changes require the list service and history.")
     if isinstance(record, m.ProjectParticipant):
         raise ValidationError("Participant changes require saved-default selection services and history.")
+    if isinstance(record, (m.ProjectConductor, m.ConductorScoreChoice)):
+        raise ValidationError("Conductor edits require the scoped conductor service and history.")
     if isinstance(record, (m.ProjectRole, m.EnsembleMapping)):
         raise ValidationError("Ensemble edits require the scoped ensemble service and history.")
     if isinstance(record, (m.ReplacementRule, m.ProjectEditionPreference, m.PositionEditionPreference)):

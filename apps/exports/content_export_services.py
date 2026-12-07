@@ -107,6 +107,8 @@ def authorize(identifiers, authorization, actor, variant="READING", policy="REGI
         "options": {"layout": "REGULAR", "cover_enabled": False, "cover_title": "", "width_mm": 210, "height_mm": 297},
     }
     with transaction.atomic():
+        if any(entry["content"].get("score_metadata") for entry in entries):
+            payload["score_print_policy"] = "ORIGINAL"
         Arrangement.objects.filter(pk=entries[0]["content"]["arrangement_id"]).update(revision=F("revision"))
         actor = reviewer(actor)
         # Metadata recheck under the SQLite writer lock; no parser/hash work here.

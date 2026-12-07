@@ -24,6 +24,9 @@
 <p><a href="{% url 'catalog_create' 'parts' %}?instrument={{ record.pk }}">{% translate "Stimme hinzufügen" %}</a> · <a href="{% url 'catalog_list' 'parts' %}?instrument={{ record.pk }}">{% translate "Alle Stimmen anzeigen" %}</a></p>
 {% endif %}
 {% if entity == 'arrangements' %}
+<h2>{% translate "Bestätigte Partitur-Inhaltsausgaben" %}</h2>
+<p>{% translate "Partituren sind keine Verfügbarkeit einzelner Instrumentalstimmen. Jede Ausgabe gehört genau zu dieser Bearbeitung." %}</p>
+<ul>{% for score in scores %}<li><a href="{% url 'archive_preview:confirmed' score.pk %}">{{ score.get_score_role_display }} · {{ score.original_designation|default:"—" }}</a> · {{ score.get_notation_completeness_display }} · {{ score.get_score_pitch_display }} · <a href="{% url 'content_preference' score.pk %}">{% translate "Archivpräferenz" %}</a>{% if score.movement_coverage %}<ul>{% for movement in score.movement_coverage %}<li>{{ movement }}</li>{% endfor %}</ul>{% endif %}</li>{% empty %}<li>{% translate "Keine bestätigte Partitur-Inhaltsausgabe." %}</li>{% endfor %}</ul>
 <p><a href="{% url 'archive_library_arrangement' record.pk %}">{% translate "Noten und Vorschauen für dieses Arrangement" %}</a></p>
 <p>{% translate "Spieldauer" %} · {% if record.duration_unknown %}{% translate "Ausdrücklich unbekannt" %}{% elif record.duration_seconds != None %}{{ record.duration_seconds|minutes_seconds }} ({% translate "Arrangement" %}){% else %}{{ record.work.duration_seconds|minutes_seconds|default:_('Unbekannt') }} ({% translate "Vom Werk übernommen" %}){% endif %}</p>
 <dl>

@@ -1,5 +1,46 @@
 # Progress record
 
+## WP-62 — conductor score checkpoint (2026-12-07)
+
+Status: **in progress, not integration-ready**. Production branch
+`feat/wp62-conductor-scores`, base `97cbdf2c8f6f369166da141dcca3412f363a847f`
+(verified PR #130/Main run `47703211729`). No prototype files/runtime changed.
+
+Implemented immutable score identities within ContentEdition (part/score XOR),
+independent role/completeness/usage/pitch/designation/movements, additive historical
+score input schema, unchanged legacy records, conservative role proposals and
+instrument-assignment suppression, append-only archive preferences, separate
+conductor assignments and project/occurrence choices. Conductor preflight uses the
+common list without changing player resolution. Actor-bound exports pin confirmed
+ordered inputs, require missing-score acknowledgements and preserve original
+geometry with one page per sheet by default. Explicit templates remain separate;
+historical print-copy support includes conductor pins. The minimal conductor
+screen is linked from project detail. Score creation/selection reuse content review.
+Catalog arrangement detail exposes confirmed score roles, metadata and archive
+preferences; arrangement search filters confirmed score roles. The shared confirmed
+viewer now accepts score content. Project UI supports optional existing-member
+conductors and explicit project/occurrence choices without altering player parts.
+
+Actual local evidence: 74 focused score/content/layout tests passed; a later
+conductor/preferences/requirements selection passed 10 tests. Actual database
+authorization and isolated PDF subprocess composition/printing were exercised,
+not managed-file publication on Windows. Ruff and Django checks passed; migration
+drift found no changes; requirements checker: 124 definitions/61 aliases/zero errors.
+Later focused migration/conductor checks passed 4 tests, including reversing to the
+legacy schema then upgrading with retained part identity and immutable guards.
+All-repository Ruff check and format check passed (507 files at that check).
+Full pytest is running with a bounded one-hour timeout; no full pass claimed.
+Earlier baseline attempts timed out at 120 and 1200 seconds; the first reported
+failures, the second reached 55% without failures. Intermittent Windows observations
+remain unresolved.
+
+Remaining: independent cumulative security/migration review, broader history tests,
+full local/browser verification,
+historical page/physical-sheet compatibility, broader combined-scan/recognition
+acceptance, exact PR/Main CI. WP-62 and subsequent packages are not complete.
+Docker/Tesseract unavailable locally; container/private/NAS/physical acceptance
+separate. DEC-15 managed Windows writes and DEC-18 printing remain gated/deferred.
+
 ## Archivist workspace — DEC-18
 
 Started from verified Main `96308b327802b8e39ebcf0197756607e6c92b61c`

@@ -153,11 +153,21 @@ def detail(request, file_id):
             try:
                 if not form.is_valid():
                     raise ValidationError("Invalid explicit edition identity.")
+                values = form.cleaned_data
                 create_content_edition(
-                    arrangement_id=form.cleaned_data["arrangement"].pk, part_id=form.cleaned_data["part"].pk
+                    arrangement_id=values["arrangement"].pk,
+                    part_id=values["part"].pk if values["part"] else None,
+                    score_role=values["score_role"] or None,
+                    notation_completeness=values["notation_completeness"] or "UNKNOWN",
+                    score_pitch=values["score_pitch"] or "UNKNOWN",
+                    intended_usage=(values["intended_usage"] or "").strip(),
+                    original_designation=(values["original_designation"] or "").strip(),
+                    movement_coverage=values["movement_coverage"],
                 )
             except (ValidationError, DatabaseError, ValueError):
-                messages.error(request, _("Inhaltsausgabe nicht angelegt. Arrangement und Stimme prüfen."))
+                messages.error(
+                    request, _("Inhaltsausgabe nicht angelegt. Arrangement, Stimme und Notentexttyp prüfen.")
+                )
             else:
                 messages.success(
                     request, _("Neue Inhaltsausgabe angelegt. Noch keine Inhalte, Inspektion oder Freigabe.")

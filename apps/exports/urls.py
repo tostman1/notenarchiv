@@ -1,8 +1,17 @@
 from django.urls import path
 
-from apps.exports import archive_views, content_preference_views, content_views, library_views, selection_views, views
+from apps.exports import (
+    archive_views,
+    conductor_views,
+    content_preference_views,
+    content_views,
+    library_views,
+    selection_views,
+    views,
+)
 
 urlpatterns = [
+    path("projects/<uuid:project_id>/scores/", conductor_views.project_scores, name="project_scores"),
     path("content/<uuid:edition_id>/preference/", content_preference_views.edit, name="content_preference"),
     path("content/generate/", content_views.generate, name="content_generated_export"),
     path("", library_views.library, name="export_library"),

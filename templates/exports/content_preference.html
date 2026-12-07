@@ -1,10 +1,15 @@
 {% extends "base.html" %}{% load i18n %}
 {% block content %}
 <h1>{% translate "Archivweite Inhaltspräferenz" %}</h1>
-<p>{{ edition.arrangement }} · {{ edition.part }}</p>
+<p>{{ edition.arrangement }} · {% if edition.score_role %}{{ edition.get_score_role_display }}{% else %}{{ edition.part }}{% endif %}</p>
+{% if edition.score_role %}
+<p>{% translate "Diese Präferenz gilt nur für die genaue Bearbeitung und Partiturart. Projekt- und Vorkommenswahlen haben Vorrang. Speichern bestätigt keine Musik." %}</p>
+<p>{% translate "Aktuelle Partiturausgabe" %}: {{ preference.edition_id|default:"—" }}</p>
+{% else %}
 <p>{% translate "Die Präferenz gilt nur für diese Bearbeitung und spielbare Stimme. Explizite Ausgabenwahlen haben Vorrang. Das Speichern bestätigt keine Musik. Die vollständige Projektverwendung von Inhaltsausgaben ist noch nicht verfügbar." %}</p>
 {% if error %}<p role="alert">{{ error }}</p>{% endif %}
 <p>{% translate "Aktuelle Inhaltsausgabe" %}: {{ preference.content_edition_id|default:"—" }} · {% translate "Aktuelle Ganzdatei-Ausgabe" %}: {{ preference.assignment_id|default:"—" }}</p>
+{% endif %}
 <form method="post">{% csrf_token %}<input type="hidden" name="revision" value="{{ revision }}"><button name="action" value="set">{% translate "Diese bestätigte Inhaltsausgabe bevorzugen" %}</button><button name="action" value="clear">{% translate "Präferenz für diese Stimme entfernen" %}</button></form>
 <p><a href="{% url 'content_generated_export' %}">{% translate "Zur Inhaltsauswahl" %}</a></p>
 {% endblock %}

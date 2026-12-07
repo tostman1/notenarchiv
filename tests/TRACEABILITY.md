@@ -1,5 +1,22 @@
 # Implemented acceptance traceability
 
+## WP-62 incremental evidence — CAT-10, AR-31, PR-10, EX-16, UI-07
+
+In progress, not complete requirement acceptance. `tests/test_score_content.py`
+exercises six explicit roles, part/score database XOR, inspection/confirmation,
+ordered repeated logical pages, historical score pins, preference selection and
+immutable guards. `tests/test_score_recognition.py` exercises bounded uncertain
+label proposals, instrumental negatives and prevention of filename/label part
+leakage. `tests/test_score_printing.py` exercises original geometry including A3,
+custom sizes, rotations and UserUnit without automatic pairing.
+`tests/test_conductor_projects.py` exercises independent player/conductor identity,
+multiple editions and overrides, missing-score acknowledgement, actor-bound
+database/job snapshots, historical pins after choice changes, authenticated access,
+and real isolated PDF composition/printing. Focused score/content/layout selection:
+74 passed; later conductor/preferences/requirements selection: 10 passed.
+Full suite, supported container publication, cumulative review and exact CI remain
+pending. The 24 scenarios in `docs/SCORE_MANAGEMENT.md` are targets, not all verified.
+
 ## Archivist workspace — UI-01–03 and UI-05, DEC-18
 
 `browser/test_shell.py` exercises the German task navigation, authenticated settings,

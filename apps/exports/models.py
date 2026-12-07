@@ -45,6 +45,7 @@ class GenerationSnapshot(ImmutableRecord):
             ("EXCERPT", "EXCERPT"),
             ("CONTENTS", "CONTENTS"),
             ("ARCHIVE_NOTES", "ARCHIVE_NOTES"),
+            ("CONDUCTOR", "CONDUCTOR"),
         ],
     )
     payload = models.JSONField()
@@ -140,7 +141,7 @@ class SnapshotContentInput(ImmutableRecord):
         constraints = [models.UniqueConstraint(fields=["snapshot", "ordinal"], name="exports_unique_content_ordinal")]
 
     def clean(self):
-        from apps.exports.content_inputs import SCHEMA, load_content
+        from apps.exports.content_inputs import SCHEMA, SCORE_SCHEMA, load_content
 
         entries = self.snapshot.payload.get("content_editions", [])
         if (
@@ -148,13 +149,54 @@ class SnapshotContentInput(ImmutableRecord):
             or self.snapshot.payload.get("schema") != 2
             or self.ordinal >= len(entries)
             or entries[self.ordinal] != self.payload
-            or self.payload.get("schema") != SCHEMA
+            or self.payload.get("schema") not in {SCHEMA, SCORE_SCHEMA}
             or self.payload.get("confirmation_id") != str(self.confirmation_id)
             or self.payload.get("revision_id") != str(self.confirmation.inspection.revision_id)
             or self.payload.get("fingerprint") != self.confirmation.inspection.fingerprint
         ):
             raise ValidationError("Content pin must match its exact versioned authorization payload.")
         load_content(self.payload, using=self._state.db or "default", verify=False)
+
+
+class SnapshotConductorInput(ImmutableRecord):
+    snapshot = models.ForeignKey(GenerationSnapshot, on_delete=models.PROTECT, related_name="conductor_inputs")
+    conductor = models.ForeignKey("projects.ProjectConductor", on_delete=models.PROTECT)
+    position = models.ForeignKey("projects.ProjectPosition", on_delete=models.PROTECT)
+    confirmation = models.ForeignKey("archive.ContentConfirmation", on_delete=models.PROTECT)
+    payload = models.JSONField()
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=["snapshot", "conductor", "position"], name="exports_unique_conductor_input")
+        ]
+
+    def clean(self):
+        from apps.exports.content_inputs import SCORE_SCHEMA, load_content
+
+        cells = self.snapshot.payload.get("cells", [])
+        cell = next(
+            (
+                c
+                for c in cells
+                if c["position_id"] == str(self.position_id) and c["participant_id"] == str(self.conductor_id)
+            ),
+            None,
+        )
+        if (
+            self.snapshot.kind != "CONDUCTOR"
+            or self.snapshot.payload.get("schema") != 4
+            or self.conductor.project_id != self.snapshot.project_id
+            or self.position.project_id != self.snapshot.project_id
+            or cell is None
+            or cell.get("content") != self.payload
+            or self.payload.get("schema") != SCORE_SCHEMA
+            or self.payload.get("confirmation_id") != str(self.confirmation_id)
+        ):
+            raise ValidationError("Conductor input must match its exact authorized score cell.")
+        edition = load_content(self.payload, using=self._state.db or "default", verify=False)
+        position = next(p for p in self.snapshot.payload["positions"] if p["id"] == str(self.position_id))
+        if str(edition.arrangement_id) != position["arrangement"]:
+            raise ValidationError("Pinned score must match its exact historical arrangement.")
 
 
 class SnapshotProjectContentInput(ImmutableRecord):

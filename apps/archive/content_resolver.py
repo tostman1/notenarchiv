@@ -22,6 +22,8 @@ class Candidate:
 
 def resolve_content(arrangement_id, part_id, *, explicit_edition_id=None, using="default"):
     """No unavailable explicit or archived preferred choice silently falls back."""
+    if part_id is None:
+        return ContentResolution("UNAVAILABLE", "EXPLICIT" if explicit_edition_id is not None else "AUTO")
     preference = m.PreferredEdition.objects.using(using).filter(arrangement_id=arrangement_id, part_id=part_id).first()
     preferred = (preference.content_edition_id or preference.assignment_id) if preference else None
     selected = explicit_edition_id if explicit_edition_id is not None else preferred

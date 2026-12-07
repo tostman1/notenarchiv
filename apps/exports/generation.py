@@ -149,7 +149,11 @@ def _existing(publication, root, checkpoint):
 
 
 def _compose(context, snapshot, pins, person, processor, publication, root):
-    if snapshot.kind == "ARCHIVE_NOTES" and snapshot.payload.get("schema") == 2:
+    if snapshot.kind == "CONDUCTOR":
+        from apps.exports.conductor_export_services import pieces as conductor_pieces
+
+        pieces = conductor_pieces(snapshot, pins, person, processor)
+    elif snapshot.kind == "ARCHIVE_NOTES" and snapshot.payload.get("schema") == 2:
         from apps.exports.content_generation import pieces as content_pieces
 
         pieces = content_pieces(snapshot, pins, processor)
@@ -194,7 +198,7 @@ def _compose(context, snapshot, pins, person, processor, publication, root):
     )
     dependencies = snapshot.payload["dependencies"]
     assignment = ""
-    if snapshot.kind not in {"CONTENTS", "ARCHIVE_NOTES"}:
+    if snapshot.kind not in {"CONTENTS", "ARCHIVE_NOTES", "CONDUCTOR"}:
         part = next(p for p in dependencies["parts"] if p["id"] == person["part"])
         instrument = next(p for p in dependencies["instruments"] if p["id"] == part["instrument_id"])
         assignment = f"{instrument['name']} {part['code']}"
@@ -220,7 +224,12 @@ def _compose(context, snapshot, pins, person, processor, publication, root):
         from apps.exports.print_services import pagination
 
         data, print_result = processor.print_pdf(
-            data, composition["origins"], mode=snapshot.kind, template=template, pagination=pagination(snapshot.payload)
+            data,
+            composition["origins"],
+            mode="FULL" if snapshot.kind == "CONDUCTOR" else snapshot.kind,
+            template=template,
+            pagination=pagination(snapshot.payload),
+            preserve_original=snapshot.payload.get("score_print_policy") == "ORIGINAL",
         )
         print_plan = print_result["plan"]
     path = f".staging/{publication.pk.hex}/attempt-{context.attempt_number}.pdf"
@@ -330,7 +339,7 @@ def run(context):
     snapshot, pins = load_pinned_inputs(context.payload["snapshot_id"], checkpoint=context.checkpoint)
     if (
         snapshot.run.job_id != context.job_id
-        or snapshot.kind not in {"FULL", "EXCERPT", "CONTENTS", "ARCHIVE_NOTES"}
+        or snapshot.kind not in {"FULL", "EXCERPT", "CONTENTS", "ARCHIVE_NOTES", "CONDUCTOR"}
         or snapshot.sha256 != context.payload["sha256"]
     ):
         raise ValidationError("Unsupported or foreign generation authorization")

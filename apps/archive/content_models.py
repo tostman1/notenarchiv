@@ -109,8 +109,96 @@ class LogicalPageRevision(ImmutableRecord):
 
 
 class ContentEdition(ImmutableRecord):
+    class ScoreRole(models.TextChoices):
+        FULL = "FULL", "Full score"
+        CONDENSED = "CONDENSED", "Condensed score"
+        DIRECTION = "DIRECTION", "Direction part"
+        STUDY = "STUDY", "Study score"
+        REDUCTION = "REDUCTION", "Piano reduction"
+        OTHER = "OTHER", "Other or unresolved score"
+
     arrangement = models.ForeignKey("catalog.Arrangement", on_delete=models.PROTECT)
-    part = models.ForeignKey("catalog.Part", on_delete=models.PROTECT)
+    part = models.ForeignKey("catalog.Part", on_delete=models.PROTECT, null=True, blank=True)
+    score_role = models.CharField(max_length=16, choices=ScoreRole.choices, blank=True, default="")
+    notation_completeness = models.CharField(
+        max_length=16, choices=[("FULL", "Full"), ("REDUCED", "Reduced"), ("UNKNOWN", "Unknown")], default="UNKNOWN"
+    )
+    intended_usage = models.CharField(max_length=120, blank=True, default="")
+    original_designation = models.CharField(max_length=256, blank=True, default="")
+    score_pitch = models.CharField(
+        max_length=16,
+        choices=[("CONCERT", "Concert"), ("TRANSPOSING", "Transposing"), ("UNKNOWN", "Unknown")],
+        default="UNKNOWN",
+    )
+    movement_coverage = models.JSONField(default=list, blank=True)
+
+    def clean(self):
+        super().clean()
+        if not isinstance(self.movement_coverage, list) or len(self.movement_coverage) > 100:
+            raise ValidationError("Movement coverage must be a bounded ordered list.")
+        if any(not isinstance(item, str) or not item.strip() or len(item) > 256 for item in self.movement_coverage):
+            raise ValidationError("Movement labels must be nonempty bounded strings.")
+        if self.part_id and (
+            self.notation_completeness != "UNKNOWN"
+            or self.score_pitch != "UNKNOWN"
+            or self.intended_usage
+            or self.original_designation
+            or self.movement_coverage
+        ):
+            raise ValidationError("Score metadata cannot be attached to a playable-part edition.")
+
+    @property
+    def score_metadata(self):
+        if not self.score_role:
+            return None
+        return {
+            "role": self.score_role,
+            "completeness": self.notation_completeness,
+            "usage": self.intended_usage,
+            "designation": self.original_designation,
+            "pitch": self.score_pitch,
+            "movements": list(self.movement_coverage),
+        }
+
+    class Meta:
+        constraints = [
+            models.CheckConstraint(
+                condition=(
+                    Q(part__isnull=False, score_role="")
+                    | Q(
+                        part__isnull=True,
+                        score_role__in=["FULL", "CONDENSED", "DIRECTION", "STUDY", "REDUCTION", "OTHER"],
+                    )
+                ),
+                name="archive_content_part_or_score",
+            )
+        ]
+
+
+class ScorePreference(ImmutableRecord):
+    """Append-only archive choice, including explicit clearing of a preference."""
+
+    arrangement = models.ForeignKey("catalog.Arrangement", on_delete=models.PROTECT)
+    score_role = models.CharField(max_length=16, choices=ContentEdition.ScoreRole.choices)
+    edition = models.ForeignKey(ContentEdition, on_delete=models.PROTECT, null=True, blank=True)
+    actor = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT)
+    arrangement_revision = models.PositiveBigIntegerField()
+
+    def clean(self):
+        super().clean()
+        if self.edition_id and (
+            self.edition.arrangement_id != self.arrangement_id
+            or self.edition.part_id is not None
+            or self.edition.score_role != self.score_role
+        ):
+            raise ValidationError("Score preference must match the exact arrangement and role.")
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=["arrangement", "arrangement_revision"], name="archive_score_preference_revision"
+            )
+        ]
 
 
 class ContentEditionRevision(ImmutableRecord):

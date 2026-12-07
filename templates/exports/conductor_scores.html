@@ -1,0 +1,18 @@
+{% extends "base.html" %}{% load i18n %}
+{% block content %}
+<h1>{{ project.name }} · {% translate "Partituren für die musikalische Leitung" %}</h1>
+<p>{% translate "Die gemeinsame Stückliste und Nummerierung bleiben unverändert. Fehlende Partituren blockieren keine Musiker-Ausgabe. Partituren ersetzen keine Instrumentalstimmen. Ohne ausdrückliche Druckvorlage bleiben Größe, Reihenfolge und Ausrichtung erhalten." %}</p>
+{% if error %}<p role="alert">{{ error }}</p>{% endif %}
+<form method="post">{% csrf_token %}{{ form.as_p }}<button name="action" value="add">{% translate "Leitung hinzufügen" %}</button></form>
+{% for conductor in conductors %}<form method="post">{% csrf_token %}<input type="hidden" name="conductor" value="{{ conductor.pk }}">{{ conductor.display_name }} · {{ conductor.get_score_role_display }} <button name="action" value="inspect">{% translate "Partiturauswahl prüfen" %}</button></form>{% endfor %}
+<h2>{% translate "Projekt- oder Vorkommenswahl" %}</h2>
+<p>{% translate "Eine explizite Ausgabe muss zur genauen Bearbeitung und Partiturart passen und bestätigt sein. Ohne explizite Ausgabe gilt die archivweite Präferenz dieser Art; es wird keine reduzierte Partitur als Vollpartitur eingesetzt." %}</p>
+<form method="post">{% csrf_token %}{{ choice_form.as_p }}<button name="action" value="choose">{% translate "Partiturwahl speichern" %}</button></form>
+{% if payload %}
+<ol>{% for position in payload.positions %}<li>{{ position.order }} · {{ position.title }}</li>{% endfor %}</ol>
+<form method="post">{% csrf_token %}<input type="hidden" name="token" value="{{ token }}"><input type="hidden" name="conductor" value="{{ payload.participants.0.id }}">
+{% for cell in payload.cells %}<p>{{ cell.status }} · {{ cell.position_id }}{% if cell.status == "MISSING" %} <label><input type="checkbox" name="acknowledgements" value="{{ cell.position_id }}:{{ cell.participant_id }}">{% translate "Fehlende Partitur anerkennen; Platzhalter ausgeben" %}</label>{% endif %}</p>{% endfor %}
+<select name="variant"><option value="READING">{% translate "Lese-PDF" %}</option><option value="PRINT">{% translate "Druck-PDF in Originalgröße" %}</option></select>
+{% if not payload.blocking %}<button name="action" value="authorize">{% translate "Geprüfte Ausgabe erstellen" %}</button>{% endif %}
+</form>{% endif %}
+{% endblock %}

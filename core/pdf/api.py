@@ -159,10 +159,17 @@ class Processor:
             normalized.append({"input": index, "page": page, "bounds": bounds, "orientation": orientation})
         return self._invoke("logical_pages", list(inputs), selections=normalized)
 
-    def print_pdf(self, data, origins, *, mode="FULL", template=None, pagination=None):
+    def print_pdf(self, data, origins, *, mode="FULL", template=None, pagination=None, preserve_original=False):
         """Render a validated plan in the isolated worker; never infer boundaries."""
         return self._invoke(
-            "print", [data], origins=origins, mode=mode, template=template, pagination=pagination, with_manifest=True
+            "print",
+            [data],
+            origins=origins,
+            mode=mode,
+            template=template,
+            pagination=pagination,
+            preserve_original=preserve_original,
+            with_manifest=True,
         )
 
     def render(self, data: bytes, page=0, *, dpi=144) -> bytes:

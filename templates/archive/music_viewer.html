@@ -1,7 +1,8 @@
 {% extends "base.html" %}{% load static i18n l10n %}
 {% block content %}
 <h1>{{ edition.arrangement.work.title }}</h1>
-<p>{% translate "Bestätigte logische Inhaltsausgabe" %} · {{ edition.part }}</p>
+<p>{% translate "Bestätigte logische Inhaltsausgabe" %} · {% if edition.score_role %}{{ edition.get_score_role_display }} · {{ edition.original_designation }} · {{ edition.get_score_pitch_display }}{% else %}{{ edition.part }}{% endif %}</p>
+{% if edition.movement_coverage %}<p>{% translate "Deklarierte Satzabdeckung (keine automatisch erkannten Seitengrenzen)" %}: {{ edition.movement_coverage|join:" · " }}</p>{% endif %}
 {% include "archive/_pdf_viewer.html" %}
 <p><a href="{{ export_document_url }}">{% translate "Bestätigte Inhaltsausgabe als PDF herunterladen" %}</a> ·
 <a href="{% url 'archive_library_arrangement' edition.arrangement_id %}">{% translate "Arrangement und weitere Stimmen" %}</a></p>

@@ -1,5 +1,20 @@
 # Decisions and validation register
 
+## Conductor material and parallel production development — 2026-12-07
+
+**DEC-19 — Approved by the owner.** Conductor score management is core WP-62.
+Explicit score roles remain distinct from playable parts, with independent optional
+completeness, usage, pitch and geometry metadata. Reuse source/content/publication,
+review, resolver, viewer, template and historical-sheet mechanisms. Do not silently
+reinterpret legacy Direktion records. Separate multiple conductor assignments use
+the common project list independently of musician completeness. Conservative score
+outputs preserve content and dimensions unless explicitly transformed. Acceptance
+obligations are in `docs/SCORE_MANAGEMENT.md`. Production functional development is
+separate from the independent UX prototype: no broad redesign or prototype merge.
+Continue dependency-ready approved packages after the score milestone. DEC-15,
+DEC-17 and DEC-18 physical-printing deferral remain. Private/NAS/physical acceptance,
+deployment and system installations retain their separate authorization gates.
+
 ## Archivist workspace priority — 2026-12-06
 
 **DEC-18 — Approved by the owner.** The next major milestone is the
