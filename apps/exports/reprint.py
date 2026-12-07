@@ -10,6 +10,7 @@ from django.utils.translation import gettext as _
 from core import preview
 from core.locking import ProcessLock
 from core.pdf import Limits, Processor, Selection
+from core.pdf.layout import EPSILON
 
 
 def sheet_pages(manifest, numbers, *, include_shared=False):
@@ -122,12 +123,71 @@ def _replacement_signature(plan, indices):
                     for slot in slots
                 ],
                 [
-                    (ranks[item["page"]], tuple((value > 0) - (value < 0) for value in item["matrix"][:4]))
+                    (
+                        ranks[item["page"]],
+                        item["matrix"],
+                        item["source"],
+                    )
                     for item in placements
                 ],
             )
         )
     return signature
+
+
+def _score_placement_signature(face, item):
+    """One exact original-size placement: full geometry, pure rotation, scale 1."""
+    if item["kind"] != "MUSIC":
+        raise ValueError("Both outputs must contain confirmed music.")
+    source = item["source"]
+    matrix = tuple(item["matrix"])
+    unit = source["user_unit"] / face["user_unit"]
+    # A preserved original page maps its source box by rotation only; no scale,
+    # no shear. UserUnit belongs to the source coordinates, not to fitting.
+    if matrix[:4] not in (
+        (unit, 0, 0, unit),
+        (0, -unit, unit, 0),
+        (-unit, 0, 0, -unit),
+        (0, unit, -unit, 0),
+    ):
+        raise ValueError("Original geometry must be preserved without scaling or shear.")
+    box = tuple(source["crop_box"])
+    a, b, c, d, e, f = matrix
+    xs = [a * x + c * y + e for x in (box[0], box[2]) for y in (box[1], box[3])]
+    ys = [b * x + d * y + f for x in (box[0], box[2]) for y in (box[1], box[3])]
+    # In source coordinates the postimage of the crop box must have exactly
+    # its own extent: scale 1, no shear, no mirror. Quarter turns swap the
+    # axes; /Rotate metadata stays on the page, so physical size is not
+    # compared here (the recorded tuple below binds it to the output face).
+    dx = (box[2] - box[0]) * unit
+    dy = (box[3] - box[1]) * unit
+    expected_x, expected_y = (dy, dx) if (b or c) else (dx, dy)
+    if abs(max(xs) - min(xs) - expected_x) > EPSILON or abs(max(ys) - min(ys) - expected_y) > EPSILON:
+        raise ValueError("Original geometry must be preserved without scaling.")
+    return (
+        tuple(face["media_box"]),
+        tuple(face["crop_box"]),
+        face["rotation"],
+        face["user_unit"],
+        matrix,
+        tuple(source["media_box"]),
+        tuple(source["crop_box"]),
+        source["rotation"],
+        source["user_unit"],
+        source["width_points"],
+        source["height_points"],
+    )
+
+
+def _score_replacement_signature(plan, indices):
+    """Signature of recorded independent original-size faces, never inferred pairs."""
+    if any(len(plan["sheets"][index]["placements"]) != 1 for index in indices):
+        raise ValueError("Original-size replacement requires recorded independent faces.")
+    return tuple(
+        _score_placement_signature(plan["sheets"][index], item)
+        for index in indices
+        for item in plan["sheets"][index]["placements"]
+    )
 
 
 def replacement_pages(original, number, replacement, replacement_number):
@@ -136,13 +196,21 @@ def replacement_pages(original, number, replacement, replacement_number):
         old_indices = sheet_pages(original, [number])
         new_indices = sheet_pages(replacement, [replacement_number])
         old_plan, new_plan = original["print_plan"], replacement["print_plan"]
-        template = old_plan["template"]
-        if (
-            template != new_plan["template"]
-            or template["imposition"] != "SEQUENTIAL"
-            or _replacement_signature(old_plan, old_indices) != _replacement_signature(new_plan, new_indices)
-        ):
+        if old_plan["schema"] != new_plan["schema"]:
             raise ValueError("The physical plans differ.")
+        if old_plan["schema"] == 2:
+            template = old_plan["template"]
+            if (
+                template != new_plan["template"]
+                or template["imposition"] != "SEQUENTIAL"
+                or _replacement_signature(old_plan, old_indices) != _replacement_signature(new_plan, new_indices)
+            ):
+                raise ValueError("The physical plans differ.")
+        else:
+            if _score_replacement_signature(old_plan, old_indices) != _score_replacement_signature(
+                new_plan, new_indices
+            ):
+                raise ValueError("The physical plans differ.")
     except (ValidationError, IndexError, KeyError, TypeError, ValueError):
         raise ValidationError(
             _("Einlegen nicht möglich. Verwenden Sie einen separaten Auszug oder erstellen Sie die Mappe neu.")
@@ -175,6 +243,11 @@ def _music_identity(snapshot, position, participant_id):
 
 
 def replacement_for(original, replacement, number):
+    if original.conductor_id:
+        from apps.exports.score_replacement_services import validate
+
+        updated = validate(original, replacement, number)
+        return replacement_pages(original.manifest, number, replacement.manifest, updated["order"])
     old, new = original.run.snapshot, replacement.run.snapshot
     try:
         if (

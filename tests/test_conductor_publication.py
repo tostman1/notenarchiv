@@ -350,10 +350,92 @@ def test_real_conductor_worker_publishes_confirmed_scores_and_reopens_complete(t
         "assert not ProjectParticipant.objects.filter(project_id=run.snapshot.project_id).exists()\n"
         "if artifact.variant=='PRINT':\n"
         " assert artifact.manifest['print_plan']['schema']==1\n"
-        " assert len(artifact.manifest['print_plan']['sheets'])==artifact.manifest['page_count']\n",
+        " assert len(artifact.manifest['print_plan']['sheets'])==artifact.manifest['page_count']\n"
+        "from io import BytesIO\n"
+        "from pathlib import Path\n"
+        "from django.conf import settings\n"
+        "from pypdf import PdfReader\n"
+        "from apps.exports.reprint import extract,historical_score_pages,sheet_pages\n"
+        "published=Path(settings.EXPORT_DIR)/artifact.relative_path\n"
+        "original=published.read_bytes()\n"
+        "pages=historical_score_pages(artifact.manifest,[1])\n"
+        "excerpt=extract(artifact,pages)\n"
+        "source=PdfReader(BytesIO(original));selected=PdfReader(BytesIO(excerpt))\n"
+        "assert len(selected.pages)==1\n"
+        "assert list(selected.pages[0].mediabox)==list(source.pages[0].mediabox)\n"
+        "assert list(selected.pages[0].cropbox)==list(source.pages[0].cropbox)\n"
+        "assert selected.pages[0].rotation==source.pages[0].rotation\n"
+        "assert published.read_bytes()==original\n"
+        "if artifact.variant=='READING':\n"
+        " from django.contrib.auth import get_user_model\n"
+        " from apps.exports.score_movement_services import record,select\n"
+        " actor=get_user_model().objects.get(pk=run.snapshot.actor_id)\n"
+        " movement=record(artifact.pk,actor=actor,label='Synthetic movement I',pages=[1],visually_reviewed=True)\n"
+        " assert select(artifact.pk,[movement.pk])==(0,)\n"
+        " assert extract(artifact,select(artifact.pk,[movement.pk]))==excerpt\n"
+        " assert published.read_bytes()==original\n"
+        "if artifact.variant=='PRINT':\n"
+        " assert sheet_pages(artifact.manifest,[1])==tuple(range(artifact.manifest['page_count']))\n",
         {},
     )
     installation.worker()
+    if variant == "PRINT":
+        installation.code(
+            "from django.contrib.auth import get_user_model\n"
+            "from apps.archive.models import ContentEdition\n"
+            "from apps.archive.content_services import propose_content,inspect_content,confirm_content\n"
+            "from apps.exports.models import GenerationRun\n"
+            "from apps.exports.conductor_export_services import report,token,authorize\n"
+            "import hashlib,json\n"
+            "from pathlib import Path\n"
+            "from django.conf import settings\n"
+            "old=GenerationRun.objects.get(snapshot__kind='CONDUCTOR')\n"
+            "artifact=old.artifacts.get()\n"
+            "proof={'sha256':artifact.sha256,'bytes_hash':hashlib.sha256((Path(settings.EXPORT_DIR)/artifact.relative_path).read_bytes()).hexdigest(),"
+            "'pins':list(old.snapshot.conductor_inputs.order_by('position_id').values_list('payload',flat=True))}\n"
+            "(Path(settings.EXPORT_DIR)/'history-proof.json').write_text(json.dumps(proof),encoding='utf-8')\n"
+            "actor=get_user_model().objects.get(pk=old.snapshot.actor_id)\n"
+            "edition=ContentEdition.objects.get(pk=old.snapshot.payload['cells'][0]['content']['edition_id'])\n"
+            "latest=edition.revisions.order_by('-number').first()\n"
+            "refs=list(latest.references.order_by('sequence'))\n"
+            "revision=propose_content(edition.pk,expected_number=latest.number,"
+            "inputs=[(ref.logical_page_revision_id,ref.archive_file_id) for ref in refs])\n"
+            "inspection=inspect_content(revision.pk,actor=actor,expected_fingerprint=revision.fingerprint,"
+            "visually_reviewed=True)\n"
+            "confirm_content(inspection.pk,actor=actor)\n"
+            "conductor=old.snapshot.payload['participants'][0]['id']\n"
+            "payload=report(old.snapshot.project_id,conductor)\n"
+            "authorize(old.snapshot.project_id,conductor,token(payload,actor),actor=actor,output_variant='PRINT')\n",
+            {},
+        )
+        installation.worker()
+        installation.code(
+            "from pathlib import Path\n"
+            "from django.conf import settings\n"
+            "from apps.exports.models import GenerationRun\n"
+            "from apps.exports.generation import verified_complete\n"
+            "from apps.exports.reprint import replacement_for,extract\n"
+            "import hashlib,json\n"
+            "runs=list(GenerationRun.objects.filter(snapshot__kind='CONDUCTOR').order_by('created_at','pk'))\n"
+            "assert len(runs)==2 and all(verified_complete(run) for run in runs)\n"
+            "original,newer=[run.artifacts.get() for run in runs]\n"
+            "path=Path(settings.EXPORT_DIR)/original.relative_path\n"
+            "before=path.read_bytes()\n"
+            "proof=json.loads((Path(settings.EXPORT_DIR)/'history-proof.json').read_text(encoding='utf-8'))\n"
+            "assert original.sha256==proof['sha256']\n"
+            "assert hashlib.sha256(before).hexdigest()==proof['bytes_hash']\n"
+            "pins=original.run.snapshot.conductor_inputs.order_by('position_id').values_list('payload',flat=True)\n"
+            "assert list(pins)==proof['pins']\n"
+            "pages=replacement_for(original,newer,1)\n"
+            "assert pages==(0,)\n"
+            "assert extract(newer,pages)\n"
+            "assert path.read_bytes()==before\n"
+            "assert original.run.snapshot.payload['cells'][0]['content']['revision_id']"
+            "!=newer.run.snapshot.payload['cells'][0]['content']['revision_id']\n",
+            {},
+        )
     assert (installation.root / "raw" / "correct.pdf").read_bytes() == before
-    assert len([p for p in (installation.root / "export").rglob("*.pdf") if ".staging" not in p.parts]) == 1
+    assert len([p for p in (installation.root / "export").rglob("*.pdf") if ".staging" not in p.parts]) == (
+        2 if variant == "PRINT" else 1
+    )
     assert not list((installation.root / "export" / ".staging").rglob("*.pdf"))

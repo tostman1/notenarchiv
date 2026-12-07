@@ -7,6 +7,62 @@ documents only. Private association material must not enter Git, CI or external 
 
 ## Automated evidence and remaining coverage
 
+Integrated foundation and compound/page-excerpt milestone: PR #131 candidate
+`1d7c46e5a37ce971ced47e721bbe9c02bdf11fd3`, exact PR run `47810777622`,
+merged Main `358d116c7591a111bbdd8780d8fc7f85d7ee940f`, exact Main run
+`47815529276`: all required checks succeeded. WP-62 remains in progress.
+
+Current unintegrated history batch: replacement planner and existing instrumental
+sheet/score-print regressions passed 54 tests. Full matrix/source geometry replaces
+sign-only scaling comparison; original-size faces are independent and use the
+source-to-output UserUnit ratio. A separate extraction acceptance run passed 26
+tests, including actual hash-verified PDF subprocess extraction of mixed A3/custom
+geometry and rotation, unchanged historical bytes, and rejection after byte changes.
+Conductor replacement service/UI is now wired with exact typed recipient, common
+occurrence, arrangement and notation identity checks. The actual database replacement/
+publication-contract suite passed 19 tests with two POSIX worker skips in 64.38 seconds.
+It covers confirmed/superseded revisions, retained pins, reordered occurrences,
+recipient/arrangement/notation rejection, geometry, authenticated selection and CSRF.
+ Synthetic stage receipts are not managed-worker publication proof. Independent batch
+ review identified two historical-behavior corrections: retained movement selection
+ must survive reviewer deactivation, and available incompatible editions must retain
+ their excerpt/reprint alternative. Both corrections and their regressions are under
+delta verification: 26 passed, two POSIX worker skips in 78.51 seconds. Independent
+correction review cleared the implementation and test changes. The incompatibility alternative opens
+the exact newer conductor artifact for a page excerpt or full reprint; it never
+enters the musician-only historical excerpt route. Two navigation regressions passed.
+An explicit native-A3-to-A4 template regression confirms the actual matrix reduction,
+and the shared print preview now displays the actual per-page scale percentage and
+a readability warning for reductions. Original-size defaults remain unchanged.
+The expanded print-template/workflow/PDF/score/navigation regression run passed
+65 tests in 80.09 seconds in the isolated `wp62-print-preview` root.
+Combined current history acceptance: 70 passed, two POSIX worker cases skipped on
+Windows. The supported worker cases now extract exact historical pages from actual
+published reading/print artifacts, compare geometry/rotation and unchanged artifact
+bytes, and select original-size sheets from the stored manifest. Their new assertions
+have not yet executed locally or in candidate CI; the skip is not a passing result.
+
+The next combined movement/history run passed 62 tests with the same two platform
+skips. `tests/test_score_movements.py` exercises real immutable DB movement records,
+exact artifact hashes, visual attestation, original ordering, overlap/duplicate
+rejection, authenticated POST/viewer and oversized input rejection. Its byte-check
+call is mocked only in the DB test; the supported worker test additionally records
+and extracts a movement from actual published verified bytes. This worker assertion
+still awaits candidate CI. Movement coverage metadata and recognition labels never
+create reviewed boundaries automatically.
+
+The isolated `wp62-history-candidate` run passed 93 tests with two POSIX publication
+skips in 120.75 seconds before the latest review corrections. The supported PRINT
+worker test now captures the original artifact hash, byte hash and relational pins
+before creating/publishing the revised output, then verifies their preservation.
+This strengthened worker assertion still requires supported-runtime CI execution.
+
+The isolated `wp62-history-final` regression run passed 72 tests with two POSIX
+publication cases skipped in 55.49 seconds. It includes retained-history migration,
+score content, reviewed movements, exact extraction, physical replacement planning
+and publication database contracts. These results do not replace supported-worker
+CI execution or independent cumulative review of this unintegrated batch.
+
 - `tests/test_score_content.py`: six explicit roles, independent notation metadata,
   visual inspection/confirmation, repeated ordered references, source verification,
   append-only archive preferences, historical metadata pins and instrumental
@@ -65,8 +121,13 @@ compatibility. Folded/cut-stack uncertainty must offer a separate excerpt/reprin
 Historical score PDF-page selection now validates exact artifact indices and original
 order and extracts only verified historical output, with authenticated POST access.
 Individual print-page excerpts explicitly are not complete duplex-sheet replacements.
-Movement-boundary selection and updated conductor insertion compatibility remain open.
-Do not demonstrate these remaining capabilities as production success.
+Explicit visually reviewed movement-boundary recording and selection are implemented
+in the current feature branch; they are pinned to the exact historical reading
+artifact and never inferred from OCR. Updated conductor insertion service/UI now has
+database-backed regression coverage. Supported-worker verification of reviewed
+movements and updated insertion is added to the POSIX acceptance case, but its new
+assertions still await candidate CI. Do not demonstrate
+unverified functionality as production success.
 
 No physical printer submission/discovery (DEC-18), native Windows managed archive
 write acceptance (DEC-15), private OCR-quality acceptance or production deployment

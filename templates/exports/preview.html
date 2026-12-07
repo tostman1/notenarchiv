@@ -10,6 +10,18 @@
 {% include "archive/_pdf_viewer.html" %}
 {% if artifact.run.snapshot.kind == "CONDUCTOR" %}
 <details><summary>{% translate "Historische Partiturseiten auswählen" %}</summary>
+{% if artifact.variant == 'READING' %}
+<p>{% translate "Satzgrenzen werden nur nach ausdrücklicher visueller Prüfung für genau diese historische Ausgabe gespeichert. OCR-Überschriften legen keine Seiten fest." %}</p>
+<form method="post" action="{% url 'record_score_movement' artifact.pk %}">{% csrf_token %}
+<label>{% translate "Satz / Abschnitt" %}<input name="label" required maxlength="256"></label>
+<label>{% translate "Exakte historische PDF-Seiten" %}<input name="pages" required maxlength="5000" placeholder="1 2 3"></label>
+<label><input type="checkbox" name="visually_reviewed" required>{% translate "Alle ausgewählten Seiten und Satzgrenzen visuell geprüft" %}</label>
+<button>{% translate "Geprüfte Satzgrenze speichern" %}</button></form>
+{% if reviewed_score_movements %}<form method="post" action="{% url 'historical_score_excerpt' artifact.pk %}">{% csrf_token %}
+{% for movement in reviewed_score_movements %}<label><input type="checkbox" name="movement" value="{{ movement.pk }}">{{ movement.label }} · {{ movement.pages }}</label>{% endfor %}
+<button>{% translate "Geprüfte Sätze als historischen Ausschnitt herunterladen" %}</button></form>{% endif %}
+{% if more_score_movements %}<p>{% translate "Die ersten 100 geprüften Satzgrenzen werden angezeigt. Weitere Seiten können über die exakte Seitenauswahl ausgewählt werden." %}</p>{% endif %}
+{% endif %}
     <p>{% translate "Seitenzahlen dieser historischen PDF-Ausgabe, durch Leerzeichen getrennt. Originalreihenfolge beibehalten. Einzelne Druckseiten sind keine vollständigen Duplex-Ersatzblätter; dafür die Blattauswahl verwenden. Satzgrenzen werden nicht automatisch aus Metadaten abgeleitet." %}</p>
     <form method="post" action="{% url 'historical_score_excerpt' artifact.pk %}">
         {% csrf_token %}
@@ -29,7 +41,7 @@
         <label><input type="checkbox" name="include_shared"> {% translate "Ganze Blätter einschließlich weiterer Stücke oder Rückseiten übernehmen" %}</label>
         <button>{% translate "Historische Druckblätter herunterladen" %}</button>
     </form>
-    {% if artifact.participant_id and artifact.run.snapshot.project_id %}<p><a href="{% url 'generation_replacement_sheets' artifact.pk %}">{% translate 'Einlegeblätter aus einer neueren Ausgabe prüfen' %}</a></p>{% endif %}
+    {% if artifact.run.snapshot.project_id %}{% if artifact.participant_id or artifact.conductor_id %}<p><a href="{% url 'generation_replacement_sheets' artifact.pk %}">{% translate 'Einlegeblätter aus einer neueren Ausgabe prüfen' %}</a></p>{% endif %}{% endif %}
 </details>
 {% endif %}
 <a href="{% url 'generation_download' artifact.pk %}">{% if artifact.variant == "PRINT" %}{% translate "Druck-PDF herunterladen" %}{% else %}{% translate "Lese-PDF herunterladen" %}{% endif %}</a>{% endblock %}

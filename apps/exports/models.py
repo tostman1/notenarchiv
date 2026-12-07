@@ -397,6 +397,32 @@ class ExportArtifact(ImmutableRecord):
             raise ValidationError("Artifact must match its exact applied publication receipt.")
 
 
+class ScoreMovementBoundary(ImmutableRecord):
+    """Explicit reviewed movement pages in one exact historical reading artifact."""
+
+    artifact = models.ForeignKey(ExportArtifact, on_delete=models.PROTECT, related_name="score_movements")
+    actor = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT)
+    label = models.CharField(max_length=256)
+    pages = models.JSONField()
+    artifact_sha256 = models.CharField(max_length=64)
+    visually_reviewed = models.BooleanField(default=False)
+
+    def clean(self):
+        from apps.exports.reprint import historical_score_pages
+
+        if (
+            self.artifact.variant != "READING"
+            or self.artifact.run.snapshot.kind != "CONDUCTOR"
+            or self.artifact_sha256 != self.artifact.sha256
+            or (self._state.adding and not self.actor.is_active)
+            or self.visually_reviewed is not True
+            or not self.label.strip()
+            or not isinstance(self.pages, list)
+        ):
+            raise ValidationError("Movement boundaries require explicit review of an exact conductor reading artifact.")
+        historical_score_pages(self.artifact.manifest, self.pages)
+
+
 class ExportPublication(ImmutableRecord):
     run = models.ForeignKey(GenerationRun, on_delete=models.PROTECT, related_name="publications")
     participant = models.ForeignKey("projects.ProjectParticipant", on_delete=models.PROTECT, null=True, blank=True)

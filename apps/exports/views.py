@@ -6,7 +6,7 @@ from django.conf import settings
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import ValidationError
 from django.http import FileResponse, Http404, HttpResponse
-from django.shortcuts import get_object_or_404, render
+from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils.translation import gettext as _
 from django.views.decorators.cache import never_cache
@@ -164,6 +164,8 @@ def viewer(request, artifact_id):
         {
             "artifact": artifact,
             "export_document_url": reverse("generation_download", args=[artifact.pk]),
+            "reviewed_score_movements": list(artifact.score_movements.order_by("created_at", "pk")[:100]),
+            "more_score_movements": artifact.score_movements.count() > 100,
             "position_links": preview_positions(artifact.manifest, variant=artifact.variant),
             "can_reprint_sheets": artifact.variant == "PRINT"
             and (artifact.manifest.get("print_plan") or {}).get("schema") in {1, 2},
@@ -203,6 +205,41 @@ def reprint_sheets(request, artifact_id):
 @never_cache
 @login_required
 @require_POST
+def record_score_movement(request, artifact_id):
+    artifact = get_object_or_404(
+        ExportArtifact.objects.select_related("run__job", "run__snapshot"),
+        pk=artifact_id,
+        run__snapshot__kind="CONDUCTOR",
+        variant="READING",
+    )
+    if not verified_complete(artifact.run):
+        raise Http404
+    from apps.exports.score_movement_services import record
+
+    text = request.POST.get("pages", "")
+    raw = text.split() if len(text) <= 5000 else []
+    if not 1 <= len(raw) <= 1000 or any(
+        not value.isascii() or not value.isdecimal() or len(value) > 4 for value in raw
+    ):
+        return HttpResponse(_("Satzseiten ausdrücklich in Originalreihenfolge auswählen."), status=400)
+    try:
+        record(
+            artifact.pk,
+            actor=request.user,
+            label=request.POST.get("label", ""),
+            pages=[int(value) for value in raw],
+            visually_reviewed=request.POST.get("visually_reviewed") == "on",
+        )
+    except ValidationError as exc:
+        return HttpResponse(" ".join(exc.messages), status=409, content_type="text/plain; charset=utf-8")
+    except (OSError, ValueError):
+        raise Http404 from None
+    return redirect("generation_detail", run_id=artifact.run_id)
+
+
+@never_cache
+@login_required
+@require_POST
 def historical_score_excerpt(request, artifact_id):
     artifact = get_object_or_404(
         ExportArtifact.objects.select_related("run__job", "run__snapshot"),
@@ -211,6 +248,21 @@ def historical_score_excerpt(request, artifact_id):
     )
     if not verified_complete(artifact.run):
         raise Http404
+    movement_ids = request.POST.getlist("movement")
+    if movement_ids:
+        from apps.exports.score_movement_services import select
+
+        try:
+            if request.POST.getlist("page") or request.POST.get("pages", "").strip():
+                raise ValidationError("Select movements or explicit pages, not both.")
+            data = reprint.extract(artifact, select(artifact.pk, movement_ids))
+        except ValidationError as exc:
+            return HttpResponse(" ".join(exc.messages), status=409, content_type="text/plain; charset=utf-8")
+        except (OSError, ValueError):
+            raise Http404 from None
+        response = FileResponse(BytesIO(data), as_attachment=True, filename="Historische-Partitursaetze.pdf")
+        response["Content-Security-Policy"] = "sandbox; default-src 'none'"
+        return preview_headers(response)
     raw = request.POST.getlist("page")
     if not raw:
         text = request.POST.get("pages", "")

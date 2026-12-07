@@ -1,5 +1,72 @@
 # Progress record
 
+History checkpoint `4f5a3f6e3f5e16d91ce7fa9c90c775a85c90adbe` is pushed on
+`feat/wp62-score-history`; it is not an integration candidate yet. The subsequent
+isolated combined history run passed 72 tests with two POSIX publication skips
+in 55.49 seconds. Typed conductor replacement identity validation is now added
+as an unconnected service foundation: five isolated unit regressions passed.
+They mock content adapters and do not establish database/worker acceptance.
+Conductor replacement route wiring and exact-artifact alternatives are now
+implemented in the working branch. Focused planner/identity checks passed 34
+tests; navigation/printing/replacement checks passed 38. Explicit A3-to-A4
+scaling is shown from the actual placement matrix with readability warnings.
+The expanded template/workflow/PDF/score/navigation run passed 65 tests in
+80.09 seconds in an isolated synthetic root.
+Actual eligible-content database coverage is recorded below; exact candidate CI
+remains pending. No WP completion claim.
+
+The typed conductor replacement/database publication-contract run subsequently
+passed 19 tests with two POSIX worker skips in 64.38 seconds. It covers confirmed
+and superseded revisions, original pins after occurrence reorder, incompatible
+identities/geometry, authenticated candidate filtering and CSRF. The synthetic
+artifact receipts do not establish managed publication acceptance. The supported
+worker test now adds a second confirmed score revision, actual second publication
+and verified historical insertion/extraction; its new assertions await CI.
+
+The isolated combined history candidate passed 93 tests with two POSIX worker
+skips in 120.75 seconds. Independent cumulative review identified and the working
+tree corrected historical movement selection after reviewer deactivation and the
+missing alternative for available incompatible notation. Focused delta verification
+passed 26 tests with two POSIX worker skips in 78.51 seconds after fixing the
+pure-test confirmation mock. Independent correction review cleared all identified
+findings. The worker test now preserves a pre-revision proof of the old artifact
+SHA, byte hash and relational pins, then compares it after the second publication.
+Supported-runtime execution, final cumulative verification and PR/Main CI remain
+mandatory. The separate full-suite run began before these review corrections;
+its result cannot be represented as exact-final-candidate verification.
+
+### WP-62 foundation integrated; history acceptance continues (2026-12-07)
+
+PR #131 integrated reviewed candidate `1d7c46e5a37ce971ced47e721bbe9c02bdf11fd3`
+after exact PR CI `47810777622` passed. Main merge
+`358d116c7591a111bbdd8780d8fc7f85d7ee940f` passed exact post-merge run
+`47815529276`, including Foundation, Windows and Container/security/worker/OCR.
+The earlier entries below are historical checkpoints, not current PR status.
+
+Continued independently on `feat/wp62-score-history` from that verified Main.
+Original-size replacement compares recorded independent faces without inferred
+pairing; template replacement now compares full scaling matrices and source
+geometry. Planner/instrumental-sheet/score-print regressions passed 54 tests;
+hash-verified mixed-geometry historical PDF extraction checks passed 26 tests.
+Multi-source confirmed score history retained exact ordered/repeated occurrences
+after a later unconfirmed revision; nine content tests passed. Updated conductor
+replacement service/UI, independent cumulative review and current combined checks
+remain in progress. Added POSIX worker-backed historical extraction acceptance;
+its execution is platform-gated locally and must be verified in supported CI.
+
+The unintegrated history increment now includes append-only, explicitly reviewed
+movement boundaries scoped to a hash-pinned historical conductor reading artifact,
+with authenticated creation/selection, bounded display and overlap rejection.
+Movement/planner/extraction/publication-DB regressions passed 62 tests with two
+POSIX-only worker cases skipped locally; a subsequent movement endpoint/viewer
+check passed. Worker cases now exercise real published movement verification and
+extraction, but those new assertions have not yet run in supported CI.
+
+WP-62 is not complete: final conductor replacement and supported end-to-end
+acceptance remain open. No later work package, deployment or physical acceptance
+is claimed. The unattributed local migration timeout and privilege-limited Windows
+symlink observations remain recorded without weakening safeguards.
+
 ### WP-62 resumed verification and compound/history delta (2026-12-07)
 
 Verified exact PR #131 foundation HEAD `d5e1f6704a7d1d3740646c0cbb926e4b3779bc88`
