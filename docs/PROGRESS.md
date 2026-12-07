@@ -21,6 +21,14 @@ whose scratch fixtures used the default directory permissions on Linux.
 The fixtures now create private directories through the existing parser
 contract. The corrected focused suite passed 25 tests in isolated Ubuntu
 24.04 WSL, including the POSIX enhancement publication workflow.
+Exact PR run 47914470432 then passed Foundation and Windows. The Container
+browser smoke received HTTP 500 while submitting the existing index form,
+before any assessment request. The prior candidate's Container job had
+passed. The log identifies the failed endpoint but does not establish a cause.
+The follow-up comparator downweights shared horizontal staff ink. It
+rejected all 66 synthetic different-note pairs sharing staff layout and
+retained all 24 JPEG and resampled copies plus four public-score samples.
+The refined Windows focused suite passed 19 tests.
 Independent review and exact verification of the corrected
 candidate remain delivery gates. No Main integration window has been assigned.
 WP-59 can start or continue ordinary ingestion independently. Reconcile

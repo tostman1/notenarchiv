@@ -86,6 +86,7 @@ def _observed_pair(left, right, outcome):
         "left": left.page + 1,
         "right": right.page + 1,
         "detail_difference": round(outcome.detail_difference * 100, 1),
+        "notation_difference": round(outcome.notation_difference * 100, 1),
         "left_geometry": left.measurements.get("size_mm", []),
         "right_geometry": right.measurements.get("size_mm", []),
         "left_warnings": [LABELS[code] for code in left.warnings if code in LABELS],

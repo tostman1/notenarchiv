@@ -1,6 +1,7 @@
 """Deterministic synthetic notation used for Track D acceptance and calibration."""
 
 from io import BytesIO
+from itertools import combinations
 from random import Random
 from types import SimpleNamespace
 
@@ -84,6 +85,16 @@ def test_small_changes_retain_measurable_detail_differences():
         assert evidence.detail_difference > 0
 
 
+def test_shared_staff_layout_does_not_make_different_notes_similar():
+    originals = [notation(seed=seed) for seed in range(12)]
+    fingerprints = [assess(image).fingerprint for image in originals]
+    for image, original in zip(originals, fingerprints, strict=True):
+        assert compare(original, assess(jpeg(image)).fingerprint).similar
+        assert compare(original, assess(rescan(image)).fingerprint).similar
+    for left, right in combinations(fingerprints, 2):
+        assert not compare(left, right).similar
+
+
 def test_quality_defects_and_music_density_are_independent():
     dense = assess(notation(count=14))
     sparse = assess(notation(count=1, sparse=True))
@@ -108,8 +119,10 @@ def test_quality_defects_and_music_density_are_independent():
     assert "INK_AT_EDGE" in assess(clipped, crop_box_differs=True).warnings
     assert "PDF_CROP_BOX" in assess(clipped, crop_box_differs=True).warnings
     sharp = assess(notation()).measurements["edge_contrast"]
-    soft = assess(notation().filter(ImageFilter.GaussianBlur(2))).measurements["edge_contrast"]
-    assert soft < sharp
+    blurred = assess(notation().filter(ImageFilter.GaussianBlur(2)))
+    assert blurred.measurements["edge_contrast"] < sharp
+    assert "SOFT_EDGES" in blurred.warnings
+    assert "STAFF_SKEW" not in blurred.warnings
 
 
 def source_pdf(pages):

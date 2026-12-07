@@ -30,13 +30,17 @@ derivatives remain separate from this cache.
   shadows. Local traces measure coverage, edge proximity, margin imbalance,
   contrast and edge softness. Isolated mark measurements downweight connected
   notation. The existing five-line projection provides bounded skew evidence.
+  Soft edges or abundant isolated marks withhold a skew estimate.
   Even a white sample can hide marks too small to render. Density alone does not
   indicate noise, and the measurements never produce a musical-readability score.
 - A 64 × 96 grayscale ink fingerprint normalizes margins, background and
   confident small skew. Indexed ink aspect and position bands narrow the search.
-  A smooth difference estimates structural similarity, and a second comparison
-  retains more detail after a small translation. The displayed percentages are
-  changes in normalized sample pixels. The search uses up to four anchors,
+  A smooth difference estimates structural similarity. A second comparison
+  retains more detail after a small translation. The final gate compares the
+  residual after subtracting the mean ink per horizontal row, keeping dense
+  staff patterns from overwhelming differences in local marks. The displayed
+  percentages are changes in normalized sample pixels. This computation
+  affects only comparison evidence. The search uses up to four anchors,
   32 hits per anchor, eight comparison documents and 16 within-document
   repetition observations per review range. Pages at different positions can
   signal a gap or change in order. Only equal-length documents with all pages
@@ -117,6 +121,13 @@ collection with analysis past page 80. The paired image tests quantify
 changes in small markings. They do not establish reliable detection of
 every single musical change.
 
+An adversarial synthetic check held staff layout and page structure fixed
+while varying the notes. All 66 distinct page pairs passed the original
+structural gate. The additional residual comparison rejected all 66
+while retaining 12 JPEG copies and 12 resampled JPEG copies. A change to
+one small mark can still appear as a proposal. Review of the actual pages
+and authoritative edition metadata remains necessary.
+
 Both optional unmodified public scores in the archived prototype manifest
 matched their pinned SHA-256 values before read-only use. Two sampled pages
 each of the US Marine Band full score of Sousa's *The Loyal Legion* and the
@@ -129,13 +140,13 @@ ink near the edge. This is a spot check, with no files added to Git.
 
 ## Windows development measurements
 
-One 24-page, 1,023,820-byte synthetic JPEG-in-PDF sample took 18.74 s,
+One 24-page, 1,023,820-byte synthetic JPEG-in-PDF sample took 18.83 s,
 including inspection, isolated rendering and measurement. The parent
 Python process peaked at 171.7 MiB working set, including imports and
 the benchmark's in-memory SQLite fixture. The parser is independently
-bounded. A thousand fingerprint comparisons took 0.77 s. In a separate
+bounded. A thousand fingerprint comparisons took 1.76 s. In a separate
 in-memory lookup microbenchmark with the same version/aspect/centroid
-index and range shape, 1,000 lookups took 18 ms at 1,000 rows and 16 ms at
+index and range shape, 1,000 lookups took 18 ms at 1,000 rows and 17 ms at
 100,000 rows. Both capped at 33 rows, including the overflow sentinel.
 This microbenchmark excludes document eligibility joins and PDF rendering
 and does not establish end-to-end scaling across an actual archive.

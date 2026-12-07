@@ -73,7 +73,8 @@
     <ul>{% for pair in candidate.pairs %}
         <li><a href="{% url 'archive_review_detail' file.pk %}?page={{ pair.left }}">{% translate "Quellseite" %} {{ pair.left }}</a> ({{ pair.left_geometry|join:" × " }} mm) ↔
         <a href="{% url 'archive_review_detail' candidate.file.pk %}?page={{ pair.right }}">{% translate "Vergleichsseite" %} {{ pair.right }}</a> ({{ pair.right_geometry|join:" × " }} mm) ·
-        {% translate "Unterschied der normierten Bilddetails" %} {{ pair.detail_difference }} %
+        {% translate "Unterschied der normierten Bilddetails" %} {{ pair.detail_difference }} % ·
+        {% translate "Unterschied bei abgeschwächten horizontalen Linien" %} {{ pair.notation_difference }} %
         {% if pair.left_warnings or pair.right_warnings %}
         <ul><li>{% translate "Quellseite" %} · {{ pair.left_warnings|join:" " }}</li><li>{% translate "Vergleichsseite" %} · {{ pair.right_warnings|join:" " }}</li></ul>
         {% endif %}</li>

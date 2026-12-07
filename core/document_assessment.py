@@ -6,7 +6,7 @@ from PIL import Image, ImageChops, ImageFilter
 
 from core.scan_enhancement import staff_correction
 
-ALGORITHM = "music-page-review-v1"
+ALGORITHM = "music-page-review-v2"
 SAMPLE_EDGE = 960
 FINGERPRINT_SIZE = (64, 96)
 WINDOW_PAGES = 80
@@ -117,7 +117,8 @@ def assess(image, *, rotation=0, crop_box_differs=False):
     if contrast >= 36 and edge_contrast * 6 < contrast:
         warnings.append("SOFT_EDGES")
 
-    angle = staff_correction(gray, 3)
+    # Soft edges and isolated artifacts can produce false staff peaks.
+    angle = staff_correction(gray, 3) if not {"SOFT_EDGES", "ISOLATED_MARKS"}.intersection(warnings) else None
     if angle and abs(angle) >= 0.5:
         values["deskew_degrees"] = angle
         warnings.append("STAFF_SKEW")
