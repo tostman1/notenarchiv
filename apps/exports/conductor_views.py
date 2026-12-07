@@ -71,6 +71,11 @@ def project_scores(request, project_id):
     choice_form = ScoreChoiceForm(project=project, initial={"revision": project.revision})
     error, payload, authorization = "", None, None
     try:
+        if request.method == "GET" and request.GET.get("conductor"):
+            conductor = get_object_or_404(ProjectConductor, pk=request.GET["conductor"], project=project, active=True)
+            choice_form.initial["conductor"] = conductor.pk
+            payload = exports.report(project.pk, conductor.pk)
+            authorization = exports.token(payload, request.user)
         if request.method == "POST":
             action = request.POST.get("action")
             if action == "add":

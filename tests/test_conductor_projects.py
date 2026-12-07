@@ -263,6 +263,9 @@ def test_missing_score_acknowledgement_and_conductor_interface(resolver_inputs, 
     assert client.get(url).status_code == 302
     client.force_login(actor)
     assert client.get(url).status_code == 200
+    selected = client.get(url, {"conductor": str(conductor.pk)})
+    assert selected.status_code == 200
+    assert selected.context["payload"]["participants"][0]["id"] == str(conductor.pk)
     response = client.post(url, {"action": "inspect", "conductor": str(conductor.pk)})
     assert response.status_code == 200
     assert b"MISSING" in response.content

@@ -165,7 +165,8 @@ def viewer(request, artifact_id):
             "artifact": artifact,
             "export_document_url": reverse("generation_download", args=[artifact.pk]),
             "position_links": preview_positions(artifact.manifest, variant=artifact.variant),
-            "can_reprint_sheets": (artifact.manifest.get("print_plan") or {}).get("schema") == 2,
+            "can_reprint_sheets": artifact.variant == "PRINT"
+            and (artifact.manifest.get("print_plan") or {}).get("schema") in {1, 2},
         },
     )
     return preview_headers(response)
