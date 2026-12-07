@@ -12,9 +12,17 @@ their established identities. The [WP-40d record](wp40d-acceptance.md)
 details the prototype clipping reproduction, production geometry tests,
 public score samples and Windows resource measurements.
 
-Local focused regressions and Chrome interaction have been exercised.
-Combined verification, independent review and exact-head CI remain separate
-delivery gates. No Main integration window has been assigned to Track D.
+The combined Windows Python run passed 2,426 cases with 167 platform skips and
+one access-denied error in an existing source-reader directory rename test.
+That test passed isolated reruns on Track D and the verified Main baseline.
+Chrome passed 32 cases with four POSIX skips. The first exact-head PR run
+47906475916 passed Container and Windows. Foundation found three new tests
+whose scratch fixtures used the default directory permissions on Linux.
+The fixtures now create private directories through the existing parser
+contract. The corrected focused suite passed 25 tests in isolated Ubuntu
+24.04 WSL, including the POSIX enhancement publication workflow.
+Independent review and exact verification of the corrected
+candidate remain delivery gates. No Main integration window has been assigned.
 WP-59 can start or continue ordinary ingestion independently. Reconcile
 additive archive/jobs migration numbering with intervening Main changes at
 the eventual integration boundary. Private scan and DS224+ checks are open.

@@ -157,7 +157,7 @@ def _context(file, checkpoint=lambda progress=None: None, *, start=0):
 def test_scan_review_uses_exact_versions_and_never_approves(preview, client, settings, tmp_path):  # noqa: F811
     original, _, _ = preview
     scratch = tmp_path / "parser"
-    scratch.mkdir()
+    scratch.mkdir(mode=0o700)
     processor = Processor(scratch)
     folder = original.source_version.source_file.folder
     a, b = notation(count=5), notation(count=3)
@@ -259,7 +259,7 @@ def get_actor(client):
 def test_interrupted_assessment_reuses_completed_pages(preview, settings, tmp_path):  # noqa: F811
     original, _, _ = preview
     scratch = tmp_path / "processor"
-    scratch.mkdir()
+    scratch.mkdir(mode=0o700)
     processor = Processor(scratch)
     data = source_pdf([(notation(count=1), (450, 600)), (notation(count=2), (450, 600))])
     file, target = _managed(
@@ -284,7 +284,7 @@ def test_interrupted_assessment_reuses_completed_pages(preview, settings, tmp_pa
 def test_large_collection_assesses_reviewed_window_independently(preview, client, settings, tmp_path):  # noqa: F811
     original, _, _ = preview
     scratch = tmp_path / "processor"
-    scratch.mkdir()
+    scratch.mkdir(mode=0o700)
     processor = Processor(scratch)
     data = source_pdf([(notation(count=2), (481.9, 340.2))] * 81)
     file, _ = _managed(
