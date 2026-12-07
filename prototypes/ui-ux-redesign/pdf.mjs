@@ -266,6 +266,21 @@ const cross=(a,b,c)=>(b[0]-a[0])*(c[1]-a[1])-(b[1]-a[1])*(c[0]-a[0]);
 export function validRegionPoints(points) {
   return points.every((p,i)=>p.every(n=>n>=0&&n<=100) && cross(p,points[(i+1)%4],points[(i+2)%4])>1);
 }
+export function shiftScanEdge(corners,index,dx,dy){
+  const next=(index+1)%4, previous=(index+3)%4, after=(index+2)%4;
+  const [a,b]=[corners[index],corners[next]];
+  const edge=[b[0]-a[0],b[1]-a[1]];
+  const displaced=[a[0]+dx,a[1]+dy];
+  function intersection(from,to){
+    const vector=[to[0]-from[0],to[1]-from[1]];
+    const determinant=vector[0]*edge[1]-vector[1]*edge[0];
+    if(Math.abs(determinant)<1e-8)return from;
+    const t=((displaced[0]-from[0])*edge[1]-(displaced[1]-from[1])*edge[0])/determinant;
+    return [from[0]+t*vector[0],from[1]+t*vector[1]];
+  }
+  const points=corners.map((point,i)=>i===index?intersection(corners[previous],a):i===next?intersection(b,corners[after]):point);
+  return validRegionPoints(points)?points:null;
+}
 export function notationRegions(regions) {
   return regions.filter(r=>r.purpose!=="evidence");
 }
@@ -322,6 +337,15 @@ export function regionPage(original,r) {
 }
 export const scanDefaults={deskew:0,border:0,contrast:100,black:0,scale:100,shiftX:0,shiftY:0,
   topLeft:0,topRight:0,bottomLeft:0,bottomRight:0,curve:0,edgeTop:0,edgeBottom:0};
+export const scanRanges={
+  deskew:[-15,15,.1],scale:[75,125,1],shiftX:[-12,12,.5],shiftY:[-12,12,.5],
+  contrast:[60,160,1],black:[-18,18,1],border:[0,10,.5],threshold:[0,100,1],
+};
+export const tonePresets={
+  light:{contrast:110,black:-8,threshold:58},
+  balanced:{contrast:100,black:0,threshold:75},
+  detail:{contrast:110,black:6,threshold:85},
+};
 export const scanProfiles={
   soft:{contrast:105},
   scan:{deskew:-1,border:2,contrast:112},
@@ -333,7 +357,7 @@ export function scanCorners(v){
 }
 export function scanValues(draft){
   const values=Object.fromEntries(Object.keys(scanDefaults).map(key=>[key,Number(draft[key]??scanDefaults[key])]));
-  return {...values,toneMode:["gray","mono"].includes(draft.toneMode)?draft.toneMode:"color",
+  return {...values,toneMode:["gray","mono","photo"].includes(draft.toneMode)?draft.toneMode:"color",
     threshold:clamp(Number(draft.threshold??75)||0,0,100),corners:scanCorners({...values,corners:draft.corners})};
 }
 function mappedTriangle(p,from,to){
@@ -350,7 +374,7 @@ export function scanPreview(original, drafts){
   const adjust=value=>Math.max(0,Math.min(1,.5+(Number(value)-.5)*v.contrast/100-v.black/100)).toFixed(3);
   const number="(-?(?:\\d+(?:\\.\\d*)?|\\.\\d+))";
   const paint=new RegExp(number+"(?:\\s+"+number+"\\s+"+number+")?\\s+(rg|RG|g|G)\\b","g");
-  const ops=v.toneMode==="color"?original.ops.replace(/(-?\d+(?:\.\d+)?)\s+g\b/g,(_match,g)=>adjust(g)+" g"):
+  const ops=v.toneMode==="photo"?original.ops:v.toneMode==="color"?original.ops.replace(/(-?\d+(?:\.\d+)?)\s+g\b/g,(_match,g)=>adjust(g)+" g"):
     original.ops.replace(paint,(match,r,g,b,operator)=>{
       if(operator.length===2&&b===undefined)return match;
       const luminance=b===undefined?Number(r):.2126*Number(r)+.7152*Number(g)+.0722*Number(b);

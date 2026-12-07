@@ -1,8 +1,8 @@
 import {demo,id,voices,editions,fixtures,resolve,availableParticipants,orchestraNames,inspection,selectOutputKind,invalidateOutputAcknowledgement} from "./data.mjs";
-import {home,archive,review,settings,launcher,workWorkspace,masterData,openCount,addWork,regionsFor,filteredQueue,archiveGroups,archiveColumns,archiveSort,archiveFacets} from "./views.mjs";
+import {home,archive,review,settings,launcher,workWorkspace,masterData,openCount,addWork,regionsFor,filteredQueue,archiveGroups,archiveColumns,archiveSort,archiveFacets,regionNameKey,uniqueRegionName} from "./views.mjs";
 import {projects,projectTabs,exportView,sampleHistory,makeOutput,outputPages,printProfileFields,updateProject,presets,matrixRows,matrixColumnSize,matrixRowSize} from "./projects.mjs";
 import {renderViewers,sourceText,sourceCanvas,pageRegionText} from "./viewer.mjs";
-import {scanDefaults,scanProfiles,scanValues,notationRegions,regionBlockers,regionPoints,validRegionPoints,printProfile,encode,zipFiles,preparedPage,regionPage,registerRegionFixtures,isRegionFixture,fixturePdf,contentsOptions,paperKinds} from "./pdf.mjs";
+import {scanDefaults,scanProfiles,scanValues,notationRegions,regionBlockers,regionPoints,validRegionPoints,printProfile,encode,zipFiles,preparedPage,regionPage,registerRegionFixtures,isRegionFixture,fixturePdf,contentsOptions,paperKinds,scanRanges,tonePresets,shiftScanEdge} from "./pdf.mjs";
 import {button,h,icon,input,select,voiceSelect,notationSelect,tool,attr,option,normalized,cycleSort} from "./ui.mjs";
 import {scoreAction,scoreField,scoreModal,scoreSubmit,scoreScenario} from "./scores.mjs";
 
@@ -225,8 +225,8 @@ function modalCopy(type,value) {
   }
   if(type==="region-new-work"){
     const [key,region]=value.split(":"), proposal=s.drafts[key]?.regionProposal;
-    if(!proposal?.title||proposal.region!==region||queueItem(key)?.status==="Freigegeben")return null;
-    return ["Neues Werk zur Bibliothek hinzufügen",input("Werktitel","title",proposal.title)+
+    if(!proposal?.textLayer||!proposal.newTitle||proposal.region!==region||queueItem(key)?.status==="Freigegeben")return null;
+    return ["Neues Werk zur Bibliothek hinzufügen",input("Werktitel","title",proposal.newTitle)+
       "<p>Ein Werkdatensatz wird angelegt. Eine Stimme wird erst durch eine eigene Freigabe verfügbar.</p>","Werk anlegen und zuordnen"];
   }
   if(type==="participant-clear")return ["Alle Teilnehmenden entfernen","<p>Die gemeinsamen Stückpositionen bleiben erhalten. Persönliche Stimmenzuordnungen dieses Projekts werden entfernt.</p>","Alle entfernen"];
@@ -294,7 +294,7 @@ function submit() {
     const [key,region]=value.split(":"), q=queueItem(key);
     const title=v.title.trim();
     if(!title)return formError("Bitte einen Werktitel eingeben.");
-    if(s.works.some(w=>normalized(w.title)===normalized(title)))return formError("Das Werk ist bereits vorhanden. Wähle es aus der Werkliste.");
+    if(headingWorks(title).length)return formError("Das Werk ist bereits vorhanden. Wähle es aus der Werkliste.");
     const w=addWork(s,{title,composer:"",arranger:"",genre:"Konzertstück",tags:"",duration:"0:00"});
     w.missing=voices.map(voice=>voice.id);
     if(region)changeRegions(q,regionsFor(s,q).map(r=>r.id===region?{...r,work:w.id,checked:false}:r));
@@ -463,27 +463,21 @@ function regionActions(action,value){
     if(region.purpose==="evidence")d.segmentPreview=false;
     else page("seg-"+key).page=sequence.indexOf(region)+1;
   }
-  if(action==="region-recognize"&&region&&d.appliedScans?.[region.page]){
-    void recognizePreparedRegion(q,region,d);return;
-  }
   if(action==="region-recognize"&&region){
-    const hits=(x,y)=>x>=region.x&&x<=region.x+region.w&&y>=region.y&&y<=region.y+region.h;
-    const left=region.x+region.w/2<50;
-    const title=q.pdf==="combined"&&hits(left?25:75,9)?(left?"Feldzeichen · Satz I":"Alpenfanfare · Satz II"):
-      q.pdf==="scoreMixed"&&hits(75,9)?"Alpenfanfare":hits(50,9)?s.works.find(w=>w.id===q.work)?.title:"";
-    const voice=q.pdf==="combined"?(hits(6,5)?0:hits(56,5)?30:null):
-      q.pdf==="scoreMixed"?(hits(56,5)?0:null):hits(10,5)?q.truth??q.voice:null;
-    d.regionProposal={region:regionKey,title,voice:region.role==="Partitur"?null:voices[voice]?.id??null};
+    void recognizeRegion(q,region,d);return;
   }
-  if(action==="region-accept"&&region&&d.regionProposal?.region===regionKey&&d.regionProposal.voice!==null){
+  if(action==="region-accept"&&region&&d.regionProposal?.region===regionKey){
     const proposal=d.regionProposal;
-    replace({...region,voice:proposal.voice,notation:region.notation===undefined||editions(proposal.voice).includes(region.notation)?region.notation:""});
+    if(!proposal.textLayer||(!proposal.work&&proposal.voice==null))return;
+    const voice=proposal.voice??region.voice;
+    replace({...region,work:proposal.work??region.work,voice,
+      notation:region.notation===undefined||editions(voice).includes(region.notation)?region.notation:""});
     d.regionProposal=proposal;
-    announce("Stimmenvorschlag in den Entwurf übernommen.");
+    announce("Vorschlag für diese Region übernommen.");
   }
   if(action==="region-draw"){d.drawing=!d.drawing;d.segmentPreview=false;d.regionMenu=null;page("review-"+key).rotation=0;}
   if(action==="region-full"){
-    const r={id:id(),page:current,x:0,y:0,w:100,h:100,label:"Ganze Seite",voice:"",work:""};
+    const r={id:id(),page:current,x:0,y:0,w:100,h:100,label:uniqueRegionName(all,"Ganze Seite"),voice:"",work:""};
     changeRegions(q,[...all,r]);d.selected=r.id;d.segmentPreview=false;
   }
   if(action==="region-order"&&region){
@@ -547,17 +541,39 @@ function regionActions(action,value){
     replace({...region,points:null,rotation:0});d.regionMenu=null;d.geometryRegion=null;
   }
 }
-async function recognizePreparedRegion(q,region,d){
-  const settings=d.appliedScans[region.page], frame=regionPoints(region);
+const movementNumbers=["i","ii","iii","iv","v","vi","vii","viii","ix","x"];
+function canonicalHeading(value){
+  return normalized(value.toLowerCase().replace(/oe/g,"ö").replace(/ae/g,"ä").replace(/ue/g,"ü"))
+    .replace(/[·–—-]+/g," ").replace(/\s+/g," ").trim().replace(/\bsatz ([ivx]+)\b/g,(term,number)=>{
+      const index=movementNumbers.indexOf(number);return index<0?term:"satz "+(index+1);
+    });
+}
+function headingWorks(title){
+  const key=canonicalHeading(title);
+  const matches=s.works.filter(work=>canonicalHeading(work.title)===key);
+  if(matches.length||!key.endsWith(" satz 1"))return matches;
+  return s.works.filter(work=>canonicalHeading(work.title)===key.slice(0,-7));
+}
+async function recognizeRegion(q,region,d){
+  const settings=d.appliedScans?.[region.page], frame=regionPoints(region), sourceKey=q.pdf;
   try{
-    const page=preparedPage(q.pdf,region.page,d.appliedScans);
+    const page=preparedPage(sourceKey,region.page,d.appliedScans);
     const lines=await pageRegionText(encode([page]),frame);
-    if(d.appliedScans[region.page]!==settings||!regionsFor(s,q).some(r=>r.id===region.id&&JSON.stringify(regionPoints(r))===JSON.stringify(frame)))return;
-    const canonical=value=>normalized(value.replace(/oe/g,"ö").replace(/ae/g,"ä").replace(/ue/g,"ü"));
-    const headings=lines.map(canonical);
-    const matches=s.works.filter(w=>headings.some(line=>line===canonical(w.title)||line.startsWith(canonical(w.title)+" - ")));
-    const parts=region.role==="Partitur"?[]:voices.filter(v=>headings.some(line=>line.startsWith(canonical(v.name)+" in ")));
-    d.regionProposal={region:region.id,title:matches.length===1?matches[0].title:"",voice:parts.length===1?parts[0].id:null,prepared:true};
+    const current=regionsFor(s,q).find(r=>r.id===region.id);
+    if(q.pdf!==sourceKey||d.appliedScans?.[region.page]!==settings||!current||current.role!==region.role||
+      JSON.stringify(regionPoints(current))!==JSON.stringify(frame))return;
+    const headings=lines.filter(line=>line.top<=30&&line.height>=15&&/\p{L}{3}/u.test(line.text));
+    const maxHeight=Math.max(0,...headings.map(line=>line.height));
+    const titles=[...new Set(headings.filter(line=>line.height>=.9*maxHeight).map(({text})=>
+      text.replace(/\s+[-·]\s+(.+)$/,(suffix,tail)=>{
+        const key=canonicalHeading(tail);
+        return key==="partitur"||voices.some(v=>canonicalHeading(v.name)===key)?"":suffix;
+      })))];
+    const title=titles.length===1?titles[0]:"", matches=title?headingWorks(title):[];
+    const parts=region.role==="Partitur"?[]:voices.filter(v=>lines.some(line=>
+      canonicalHeading(line.text).startsWith(canonicalHeading(v.name)+" in ")));
+    d.regionProposal={region:region.id,title:matches.length===1?matches[0].title:title,work:matches.length===1?matches[0].id:null,
+      newTitle:title&&!matches.length?title:null,ambiguous:matches.length>1,voice:parts.length===1?parts[0].id:null,prepared:Boolean(settings),textLayer:true};
     render();
   }catch{announce("Die Textschicht dieses Ausschnitts ließ sich nicht auswerten. Zuordnung bitte manuell prüfen.");}
 }
@@ -870,6 +886,12 @@ function act(action,value,el) {
     case "defer":if(q){q.status="Zurückgestellt";invalidate(q);announce("Dokument zurückgestellt. Es bleibt in der Prüfliste.");}break;
     case "recover":
       if(q){if(q.status!=="Unterbrochen")q.pdf="crop";q.status="Neue Datei";q.evidence="Neue Demo-Quelle bereitgestellt. Sichtprüfung und Zuordnung sind erneut erforderlich.";q.reviewRevision=(q.reviewRevision||0)+1;invalidate(q);announce("Wiederaufnahme simuliert. Die Quelle wartet auf Sichtprüfung.");}break;
+    case "scan-tones":{
+      const [key,preset]=value.split(":");
+      const edit=scanDraft(key);
+      if(edit.toneMode!=="photo"&&tonePresets[preset])Object.assign(edit,tonePresets[preset],{derivative:null,profileModified:Boolean(edit.profile)});
+      break;
+    }
     case "scan-edges":{const edit=scanDraft(value);edit.showEdges=edit.showEdges===false;break;}
     case "scan-mode":{
       const [key,mode]=value.split(":");draft(key).scanMode=mode;break;
@@ -966,6 +988,7 @@ function syncReviewRoute(){
   route=["eingang",item?.id].filter(Boolean);
 }
 function setField(key,value) {
+  if(key.startsWith("scanExact:"))key=key.slice("scanExact:".length);
   const [name,a,b,c]=key.split(":");
   if(scoreField(key,value,context(),invalidate,changeRegions))return;
   if(name==="printPlacement"||name==="printExact"){
@@ -1026,8 +1049,12 @@ function setField(key,value) {
     const next=regionsFor(s,q).map(r=>({...r})),r=next.find(r=>r.id===b);
     if(!r)return;
     if(name==="regionName"){
-      if(r.label===value)return;
-      r.label=value.slice(0,100);
+      const label=value.trim().slice(0,100), key=regionNameKey(label);
+      if(r.label===label)return;
+      if(!key||next.some(other=>other.id!==b&&regionNameKey(other.label)===key)){
+        announce(key?"Dieser Regionsname ist im Dokument bereits vergeben.":"Gib einen Namen für die Region ein.");return;
+      }
+      r.label=label;
     } else if(name==="regionPurpose"){
       r.purpose=value;draft(a).segmentPreview=false;draft(a).selected=b;
     } else if(name==="regionVoice"){
@@ -1051,7 +1078,11 @@ function setField(key,value) {
       const profile=s.scanProfiles?.find(p=>p.id===value)?.values||scanProfiles[value];
       if(profile)Object.assign(d,scanValues(profile));
       d.profile=value;d.profileModified=false;
-    } else {d[name]=name==="toneMode"?value:Number(value);d.profileModified=Boolean(d.profile);}
+    } else {
+      if(scanRanges[name]&&(!value||!Number.isFinite(Number(value))))return;
+      d[name]=scanRanges[name]?clampNumber(Number(value),...scanRanges[name]):name==="toneMode"?value:Number(value);
+      d.profileModified=Boolean(d.profile);
+    }
     d.derivative=null;return;
   }
   if(key==="cellVoice"||key==="cellNotation"){
@@ -1092,24 +1123,24 @@ document.addEventListener("change",event=>{
 document.addEventListener("input",event=>{
   const el=event.target;
   if(el.closest("dialog")||!el.dataset.key)return;
-  if(el.type==="search"||el.dataset.key.startsWith("regionName:")){setField(el.dataset.key,el.value);render();}
+  if(el.type==="search"){setField(el.dataset.key,el.value);render();}
   if(el.type==="range"){
     const output=el.parentElement.querySelector("output");
     if(output)output.value=el.value+(el.dataset.unit||"");
-    const exact=el.closest(".print-range")?.querySelector("input[type=number]");
+    const exact=el.closest(".print-range, .scan-range")?.querySelector("input[type=number]");
     if(exact)exact.value=el.value;
   }
   if(el.dataset.key==="bookletNumber"){s.forms.bookletNumber=el.value;save();}
 });
 document.addEventListener("keydown",event=>{
   if(dialog.open)return;
-  if(nudgeScanCorner(event)||nudgePrint(event))return;
+  if(nudgeScanFrame(event)||nudgePrint(event))return;
   if(event.key==="Escape"&&workspace.querySelector(".region-context")){
     const menu=workspace.querySelector(".region-context");
     draft(menu.closest("[data-region-frame]").dataset.regionFrame).regionMenu=null;render();return;
   }
   if(event.key==="Escape"&&s.expanded){s.expanded="";render();return;}
-  if(event.key==="Enter"&&event.target.matches('input[data-key^="printExact:"],input[data-key^="sheetPage:"]')){event.preventDefault();event.target.blur();return;}
+  if(event.key==="Enter"&&event.target.matches('input[data-key^="printExact:"],input[data-key^="sheetPage:"],.scan-exact input,input[data-key^="regionName:"]')){event.preventDefault();event.target.blur();return;}
   if(event.key==="Enter"&&event.target.matches("input[data-key=bookletNumber]")){event.preventDefault();act("booklet-go",s.archiveId);return;}
   if(event.altKey&&route[0]==="eingang"&&["ArrowLeft","ArrowRight"].includes(event.key)){
     event.preventDefault();act("queue-step",event.key==="ArrowLeft"?"-1":"1");return;
@@ -1172,7 +1203,7 @@ document.addEventListener("pointerup",event=>{
   const w=Math.round(Math.abs(start.x-end.x)),height=Math.round(Math.abs(start.y-end.y));
   if(w<2||height<2){announce("Ziehe eine Fläche von mindestens 2 % des Notenblatts auf.");return;}
   const r={id:id(),page:page("review-"+q.id).page||1,x:Math.floor(Math.min(start.x,end.x)),y:Math.floor(Math.min(start.y,end.y)),w,h:height,
-    label:"Region "+(regionsFor(s,q).length+1),purpose:"evidence",voice:"",work:""};
+    label:uniqueRegionName(regionsFor(s,q),"Region "+(regionsFor(s,q).length+1)),purpose:"evidence",voice:"",work:""};
   changeRegions(q,[...regionsFor(s,q),r]);Object.assign(draft(q.id),{selected:r.id,drawing:false});render();
   workspace.querySelector('[data-key="regionName:'+q.id+':'+r.id+'"]')?.select();
 });
@@ -1381,42 +1412,62 @@ document.addEventListener("keydown",event=>{
   render();
   [...workspace.querySelectorAll("[data-region-point]")].find(el=>el.dataset.regionPoint===address)?.focus({preventScroll:true});
 });
-function moveScanCorner(frame,index,point){
-  const edit=scanDraft(frame.dataset.scanBoundary), corners=scanValues(edit).corners.map((corner,i)=>i===index?point:corner);
-  if(!validRegionPoints(corners))return;
-  edit.corners=corners;edit.derivative=null;edit.profileModified=Boolean(edit.profile);
-  const handle=frame.querySelector(`[data-scan-corner="${index}"]`);
-  handle.style.left=point[0]+"%";handle.style.top=point[1]+"%";
+function drawScanFrame(frame,corners){
+  if(!corners||!validRegionPoints(corners))return;
+  scanDraft(frame.dataset.scanBoundary).corners=corners;
+  const move=(selector,x,y)=>{
+    const handle=frame.querySelector(selector);
+    handle.style.left=x+"%";handle.style.top=y+"%";
+  };
+  corners.forEach(([x,y],i)=>{
+    const [nx,ny]=corners[(i+1)%4];
+    move(`[data-scan-corner="${i}"]`,x,y);
+    move(`[data-scan-edge="${i}"]`,(x+nx)/2,(y+ny)/2);
+  });
   frame.querySelector("polygon").setAttribute("points",corners.map(pair=>pair.join(",")).join(" "));
 }
-function nudgeScanCorner(event){
-  const handle=event.target.closest("[data-scan-corner]");
+function finishScanFrame(frame,initial){
+  const edit=scanDraft(frame.dataset.scanBoundary);
+  if(JSON.stringify(scanValues(edit).corners)!==JSON.stringify(initial)){
+    edit.derivative=null;edit.profileModified=Boolean(edit.profile);
+  }
+  render();
+}
+function nudgeScanFrame(event){
+  const handle=event.target.closest("[data-scan-corner], [data-scan-edge]");
   const dir={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[event.key];
   if(!handle||!dir)return false;
   event.preventDefault();
-  const frame=handle.closest("[data-scan-boundary]"), index=Number(handle.dataset.scanCorner);
-  const [x,y]=scanValues(scanDraft(frame.dataset.scanBoundary)).corners[index],step=event.shiftKey?2:.25;
-  moveScanCorner(frame,index,[clampNumber(x+dir[0]*step,0,100),clampNumber(y+dir[1]*step,0,100)]);
-  render();workspace.querySelector(`[data-scan-corner="${index}"]`)?.focus({preventScroll:true});
+  const frame=handle.closest("[data-scan-boundary]"), edge=handle.hasAttribute("data-scan-edge");
+  const index=Number(handle.dataset.scanEdge??handle.dataset.scanCorner),step=event.shiftKey?2:.25;
+  const initial=scanValues(scanDraft(frame.dataset.scanBoundary)).corners;
+  const [x,y]=initial[index], dx=dir[0]*step,dy=dir[1]*step;
+  const corners=edge?shiftScanEdge(initial,index,dx,dy):
+    initial.map((point,i)=>i===index?[clampNumber(x+dx,0,100),clampNumber(y+dy,0,100)]:point);
+  drawScanFrame(frame,corners);finishScanFrame(frame,initial);
+  workspace.querySelector(`[data-scan-${edge?"edge":"corner"}="${index}"]`)?.focus({preventScroll:true});
   return true;
 }
 let scanDrag;
 document.addEventListener("pointerdown",event=>{
-  const handle=event.target.closest("[data-scan-corner]");
+  const handle=event.target.closest("[data-scan-corner], [data-scan-edge]");
   if(!handle||event.button!==0)return;
   handle.setPointerCapture(event.pointerId);
   const frame=handle.closest("[data-scan-boundary]");
-  scanDrag={frame,index:Number(handle.dataset.scanCorner),initial:structuredClone(scanValues(scanDraft(frame.dataset.scanBoundary)).corners)};
+  scanDrag={frame,handle,start:dragPoint(event,frame),initial:scanValues(scanDraft(frame.dataset.scanBoundary)).corners};
 });
 document.addEventListener("pointermove",event=>{
   if(!scanDrag)return;
-  const {frame,index}=scanDrag;
+  const {frame,handle,start,initial}=scanDrag;
   const {x,y}=dragPoint(event,frame);
-  moveScanCorner(frame,index,[Math.round(x*10)/10,Math.round(y*10)/10]);
+  const corners=handle.hasAttribute("data-scan-edge")?shiftScanEdge(initial,Number(handle.dataset.scanEdge),x-start.x,y-start.y):
+    initial.map((point,i)=>i===Number(handle.dataset.scanCorner)?[Math.round(x*10)/10,Math.round(y*10)/10]:point);
+  drawScanFrame(frame,corners);
 });
 document.addEventListener("pointerup",()=>{
   if(!scanDrag)return;
-  scanDrag=null;render();
+  const {frame,initial}=scanDrag;
+  scanDrag=null;finishScanFrame(frame,initial);
 });
 document.addEventListener("pointercancel",()=>{
   if(!scanDrag)return;

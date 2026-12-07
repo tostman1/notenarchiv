@@ -20,3 +20,55 @@ No finding from this review is confirmed against production. The review did
 not identify a WP-58 physical inventory defect or exercise NAS or printer
 acceptance. This file is a handoff reference for triage and does not assign
 integration or authorize a production change.
+
+## Scan geometry and tonal processing follow-up
+
+**Reported in the prototype only.** Browser feedback shows staff lines
+clipped in the processed preview of the synthetic `IMG_0421.pdf` at
+`#eingang/q1?filter=Alle`. The accompanying controls show rotation about
+−2.8°, scale 125%, contrast 112% and crop 2%. Reproduce on the same demo PDF
+in **Scanaufbereitung**, including page 2 if the reported page is unclear.
+Compare Before and After at the same zoom. Repeat with identity settings,
+each transform individually, and the reported combination. Inspect the
+saved derivative and one result cropped from it. Separate an intentional
+tight crop, clipping from the fixed output viewport, and seams or loss from
+the current piecewise-affine preview. The screenshot alone does not establish
+which operation caused the loss.
+
+**Recommended owner:** production scan-processing owner for WP-40a/c/d and
+WP-41 (SC-01/02, AR-23), with WP-56 (SC-05/06, AR-20/21) for region
+coordinates and derived PDFs. Track C only needs the versioned watched-inbox
+input contract (WP-59). Track B should verify that score headings,
+instrument labels and fine notation survive in reviewed conductor material
+(WP-62). Track A keeps the interaction prototype isolated.
+
+- Detect candidate document edges from contrast and topology. Evaluate a
+  grayscale/denoise stage, edge detection such as Canny, line intersection
+  and scoring a closed quadrilateral. Separate paper boundaries from staff
+  lines, shadows and background edges. An uncertain proposal keeps the
+  current frame. Four corners and parallel side adjustments must remain
+  manually reviewable.
+- Evaluate a four-point projective mapping with inverse pixel sampling.
+  Compose frame, deskew, orientation, scale and output canvas before
+  sampling to avoid repeated resampling. When a side moves, recompute its
+  intersections with the adjacent sides and derive the crop's target aspect
+  ratio. Offer a known target aspect ratio when original paper size is
+  established. Validate bounds and explicitly expose anything excluded.
+- Compare bilinear, bicubic and appropriate antialiasing on thin notation.
+  Evaluate undoable presets and adaptive local thresholding for uneven
+  illumination. Check that photo mode preserves tonal values, grayscale
+  preserves faint marks, and any 1-bit export preserves the reviewed
+  geometry. Compression is conditional on visual quality and file metrics.
+- Use synthetic fixtures with edge-adjacent staff lines, ties, accidentals,
+  dynamics, repeat marks and titles. Include skew, perspective, shadows and
+  thin low-contrast lines. Check continuity, aspect ratio, blur, aliasing,
+  halos, moiré, uneven sharpness and accidental clipping at preview, saved
+  derivative and extracted-PDF stages. A doubtful transform should stay a
+  draft and allow manual adjustment or bypass. Evaluate real originals only
+  in the approved private acceptance environment.
+
+Piksoft documents the visible feature set. The processing approaches above
+are implementation candidates for Notenarchiv.
+[TurboScan developer description](https://apps.apple.com/us/app/turboscan-pro-pdf-scanner/id342548956)
+[OpenCV geometry](https://docs.opencv.org/4.13.0/da/d54/group__imgproc__transform.html)
+[OpenCV adaptive thresholding](https://docs.opencv.org/4.13.0/d7/d1b/group__imgproc__misc.html)

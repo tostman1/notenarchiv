@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import {access,mkdir} from "node:fs/promises";
 import {chromium} from "playwright-core";
-import {mmToPt,printPlan,source,contentsPages} from "./pdf.mjs";
+import {mmToPt,printPlan,source,contentsPages,shiftScanEdge} from "./pdf.mjs";
 const geometryProfile={paper:"march",oddleft:7,evenleft:2,oddright:3,evenright:4,binding:"left",clearance:10,mirror:true};
 const geometryPages=printPlan([{title:"Probe",pages:[1,2].map(n=>({...source("a4",n),
   placement:{precise:true,rotation:33,scale:74,anchorX:100,anchorY:0}}))}],"Gemischt",14,geometryProfile);
@@ -27,7 +27,16 @@ assert.ok(marchContents.length>1);
 assert.ok(marchContents.every(p=>p.width===mmToPt(170)&&p.height===mmToPt(120)&&p.columns===2));
 assert.equal(marchContents.map(p=>p.ops).join("").match(/Titel \d+/g).length,96);
 assert.match(marchContents.map(p=>p.ops).join(""),/\(43\.  Titel 43/);
-console.log("PASS geometry: pagination, parity, independent paper, native magnification, arbitrary rotation and exclusions");
+const frame=[[9,9],[88,15],[95,89],[3,82]];
+const shifted=shiftScanEdge(frame,0,0,8);
+assert.ok(shifted);
+assert.deepEqual(shifted.slice(2),frame.slice(2));
+const vector=(a,b)=>[b[0]-a[0],b[1]-a[1]];
+const determinant=(a,b)=>a[0]*b[1]-a[1]*b[0];
+assert.ok(Math.abs(determinant(vector(...frame.slice(0,2)),vector(...shifted.slice(0,2))))<1e-8);
+assert.ok(Math.abs(determinant(vector(frame[0],frame[3]),vector(shifted[0],frame[3])))<1e-8);
+assert.equal(shiftScanEdge(frame,0,0,100),null);
+console.log("PASS geometry: page layout, print exclusions and parallel scan edges");
 
 const base=process.env.NOTENARCHIV_PROTO_URL||"http://127.0.0.1:4177/";
 const candidates=[
@@ -366,7 +375,7 @@ try {
     await page.mouse.down();await page.mouse.move(corner.x-12,corner.y+corner.height/2,{steps:4});await page.mouse.up();
     assert.ok(Number(await field(page,"region:q2:right:w").inputValue())<beforeWidth);
     await action(page,"region-recognize","q2:right").click();
-    await count(page,"· Euphonium 1. Prüfe");
+    await count(page,"Alpenfanfare · Satz 2. Prüfe");
     await action(page,"region-accept","q2:right").click();
     assert.equal(await field(page,"regionVoice:q2:right").inputValue(),"30");
     await action(page,"region-preview","q2").click();
@@ -458,13 +467,23 @@ try {
     assert.ok(await rotated.evaluate(canvas=>canvas.width>canvas.height));
     await action(page,"region-preview","q2").click();await ready(page);
     await field(page,"regionName:q2:right").fill("Euphonium · Satz II");
+    await field(page,"regionName:q2:right").press("Enter");
     await page.locator(".region-label").filter({hasText:"Euphonium · Satz II"}).waitFor();
     await action(page,"region-recognize","q2:right").click();
-    await count(page,"Alpenfanfare · Satz II");
-    await action(page,"region-new-work","q2:right").click();
-    await editor(page).getByRole("button",{name:"Werk anlegen und zuordnen"}).click();
-    const workId=await field(page,"regionWork:q2:right").inputValue();
-    assert.notEqual(workId,"w1");
+    await count(page,"Alpenfanfare · Satz 2. Prüfe");
+    assert.equal(await action(page,"region-new-work","q2:right").count(),0);
+    await action(page,"region-accept","q2:right").click();
+    assert.equal(await field(page,"regionWork:q2:right").inputValue(),"w13");
+    await action(page,"region-select","q2:left").last().click();
+    await action(page,"region-recognize","q2:left").click();
+    await count(page,"Feldzeichen · Flöte 1. Prüfe");
+    assert.equal(await action(page,"region-new-work","q2:left").count(),0);
+    await action(page,"region-accept","q2:left").click();
+    assert.equal(await field(page,"regionWork:q2:left").inputValue(),"w7");
+    await field(page,"regionName:q2:left").fill(" euphonium · satz ii ");
+    await field(page,"regionName:q2:left").press("Enter");
+    await count(page,"Dieser Regionsname ist im Dokument bereits vergeben");
+    assert.equal(await field(page,"regionName:q2:left").inputValue(),"Linke Hälfte");
     await action(page,"region-full","q2").click();
     await count(page,"Überlappt einen anderen Notenausschnitt");
     await page.locator('[data-key^="regionPurpose:q2:"]').selectOption("evidence");
@@ -478,8 +497,7 @@ try {
     await count(page,"Zu klein für die Notenfolge");
     await action(page,"region-preview","q2").click();await ready(page);
     assert.equal(await can(action(page,"region-save","q2")),false);
-    await page.goto(base+"#archiv/"+workId);
-    await count(page,"Teilstimmen fehlen");
+
   });
   await test("Project paper, protected placement, and reusable table controls",async page=>{
     await page.setViewportSize({width:1393,height:1120});
@@ -757,6 +775,33 @@ try {
     assert.equal(await field(page,"toneMode:q1").inputValue(),"mono");
     assert.deepEqual(await sample(),[255,255,255]);
   });
+  await test("Exact scan values, parallel edges, tone presets and workflow order",async page=>{
+    await page.goto(base+"#eingang/q1?filter=Alle");
+    const steps=page.locator(".review-steps button");
+    assert.deepEqual(await steps.evaluateAll(buttons=>buttons.map(b=>b.getAttribute("aria-label"))),["Scanaufbereitung","Regionen","Zuordnung"]);
+    await action(page,"review-tab:q1","Scanaufbereitung").click();
+    await action(page,"scan-mode","q1:before").click();await ready(page);
+    const exact=field(page,"scanExact:deskew:q1");
+    await exact.fill("-2.85");await exact.press("Enter");
+    assert.equal(await exact.inputValue(),"-2.85");
+    const edges=page.locator("[data-scan-edge]");
+    assert.equal(await edges.count(),4);
+    const upper=edges.first();
+    await upper.scrollIntoViewIfNeeded();
+    const box=await upper.boundingBox();
+    await page.mouse.move(box.x+box.width/2,box.y+box.height/2);await page.mouse.down();
+    await page.mouse.move(box.x+box.width/2,box.y+box.height/2+16,{steps:4});await page.mouse.up();
+    const points=await page.locator(".scan-edge polygon").getAttribute("points");
+    const [left,right,bottomRight,bottomLeft]=points.split(" ").map(p=>p.split(",").map(Number));
+    assert.ok(left[1]>0&&Math.abs(left[1]-right[1])<1e-8);
+    assert.deepEqual([bottomRight,bottomLeft],[[100,100],[0,100]]);
+    await field(page,"toneMode:q1").selectOption("mono");
+    await action(page,"scan-tones","q1:light").click();
+    assert.equal(await field(page,"scanExact:threshold:q1").inputValue(),"58");
+    await field(page,"toneMode:q1").selectOption("photo");
+    assert.equal(await field(page,"scanExact:contrast:q1").count(),0);
+    await page.reload();assert.equal(await field(page,"toneMode:q1").inputValue(),"photo");
+  });
   assert.deepEqual(errors,[]);
-  console.log("Browser console: 0 errors; 17 suites passed");
+  console.log("Browser console: 0 errors; 18 suites passed");
 } finally {await browser.close();}

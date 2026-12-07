@@ -75,10 +75,12 @@ The viewer supports rasterized canvas rendering from local PDF bytes,
 thumbnail navigation, zoom, fit, temporary rotation, expansion and search
 within readable text layers. Region geometry produces actual cropped PDF
 views and sequences. Scan preparation offers original, processed and
-side-by-side views, including when expanded. Drag four corners to rectify the
-page. Contrast, black level, rotation, scale, translation and crop remain
-available per source page. Grayscale and black-and-white threshold settings
-change the generated PDF and are stored with the page processing settings. Automatic corner proposals use coherent edges in
+side-by-side views, including when expanded. Drag individual corners or
+move a side in parallel. Each scan slider has an exact numeric field. Color,
+grayscale and black-and-white are available alongside photo mode, which applies
+geometry with the original tonal values. The demo presets change the existing
+global tone controls. The generated PDF and saved page processing use these
+values. Automatic corner proposals use coherent edges in
 a local rendering and require manual confirmation. Inconclusive results
 preserve the current frame. The enlarged view keeps the review tools accessible.
 Saving a processed page makes it the source for matching region previews,
@@ -92,7 +94,9 @@ The compound queue item closes after publication and disposition of every
 source page. Whole-file inspection separately requires each page to be
 explicitly marked by the reviewer before confirming the assignment.
 The assignment panel reads the synthetic PDF text layer and proposes catalog
-matches or a new work for manual approval.
+matches or a new work for manual approval. Region suggestions use text within
+the selected frame and map movement labels such as Satz II to existing catalog
+entries. Region names are unique within each source document.
 
 Archive work rows group their demo movements under a disclosure. Active
 searches show matching movements. Bulk selection applies to visible rows.

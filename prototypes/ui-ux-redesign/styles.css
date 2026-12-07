@@ -265,6 +265,14 @@
   .scan-workbench { display:flex; flex:1; flex-direction:column; min-height:0; background:var(--surface,#fff); }
   .scan-toolbar { padding:8px; margin:0; }
   .scan-boundary { position:absolute; inset:0; pointer-events:none; }
+  .scan-edge-handle { position:absolute; transform:translate(-50%,-50%); width:24px; height:12px; padding:0; border:2px solid #174b47; background:#fff; border-radius:6px; cursor:ns-resize; pointer-events:auto; touch-action:none; }
+  .scan-edge-handle:is([data-scan-edge="1"],[data-scan-edge="3"]) { width:12px; height:24px; cursor:ew-resize; }
+  .scan-range { display:grid; grid-template-columns:minmax(0,1fr) 68px; align-items:end; }
+  .scan-range > label:first-child { display:grid; gap:4px; }
+  .scan-range input { width:100%; min-width:0; }
+  .scan-exact input { padding:4px; min-height:28px; }
+  .review-steps button { flex:1; white-space:normal; }
+  .review-steps button span { padding:0 4px; border:1px solid currentColor; border-radius:4px; }
   .scan-corner { position:absolute; transform:translate(-50%,-50%); width:17px; height:17px; padding:0; border:2px solid #174b47; background:#fff; border-radius:3px; cursor:move; pointer-events:auto; touch-action:none; }
   .project-folder { padding:8px; border:1px solid var(--line); border-radius:5px; }
   .project-folder > summary { cursor:pointer; font-weight:600; }

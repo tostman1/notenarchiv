@@ -35,15 +35,18 @@ export async function pageRegionText(bytes,points){
   try{
     const pdf=await loading.promise, page=await pdf.getPage(1), size=page.getViewport({scale:1});
     const text=await page.getTextContent();
-    return [...new Set(text.items.filter(item=>{
-      if(!item.str?.trim())return false;
-      const [, , , , left,bottom]=item.transform;
-      const x=100*(left+item.width/2)/size.width, y=100*(1-(bottom+item.height/2)/size.height);
-      return points.every(([ax,ay],i)=>{
+    return text.items.flatMap(item=>{
+      if(!item.str?.trim())return [];
+      const [a,b,c,d,left,bottom]=item.transform, advance=Math.hypot(a,b)||1;
+      const top=100*(1-bottom/size.height);
+      const inside=(x,y)=>points.every(([ax,ay],i)=>{
         const [bx,by]=points[(i+1)%points.length];
         return (bx-ax)*(y-ay)-(by-ay)*(x-ax)>=0;
       });
-    }).map(item=>item.str.trim()))];
+      const x=100*left/size.width, y=top-50*item.height/size.height;
+      return inside(x,y)&&inside(x+100*item.width*a/(advance*size.width),y-100*item.width*b/(advance*size.height))?
+        [{text:item.str.trim(),top,height:Math.hypot(c,d)}]:[];
+    });
   }finally{await loading.destroy().catch(()=>{});}
 }
 export function viewer(key, id, state, opts = {}) {
