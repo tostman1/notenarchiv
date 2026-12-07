@@ -50,7 +50,7 @@ def test_rule_set_version_is_stable_and_bounded(catalog):
     rules_a = rec.build_rule_set()
     rules_b = rec.build_rule_set()
     assert rules_a.version == rules_b.version
-    assert rules_a.version.startswith("wp19-v2-")
+    assert rules_a.version.startswith("wp19-v3-")
     # Inactive rows never enter the rule set.
     catalog["posaune"].active = False
     catalog["posaune"].save()

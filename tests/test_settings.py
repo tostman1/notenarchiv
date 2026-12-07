@@ -274,9 +274,9 @@ class TestSessionSettings:
     def test_database_points_into_test_local_root(self) -> None:
         # The Django test runner swaps in a temporary database, so verify the
         # configured (env-derived) path instead of the live DATABASES dict.
-        db_path = str(env.database_path)
-        assert ".dev" in db_path
-        assert "pytest" in db_path
+        from tests.settings import _PROJECT_ROOT, _TEST_RUN_ID
+
+        assert env.database_path.parent == _PROJECT_ROOT / ".dev" / _TEST_RUN_ID
 
     def test_static_and_i18n_configuration(self) -> None:
         assert settings.STATIC_URL == "/static/"

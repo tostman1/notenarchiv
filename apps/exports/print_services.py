@@ -11,6 +11,7 @@ from django.utils.translation import gettext_lazy as _
 from apps.exports.models import (
     GenerationRun,
     GenerationSnapshot,
+    SnapshotConductorInput,
     SnapshotContentInput,
     SnapshotInput,
     SnapshotParticipant,
@@ -58,7 +59,13 @@ def _authorization(snapshot, authorization, actor):
         )
         or (value.get("marchbook") and snapshot.payload["options"]["layout"] != "MARCHBOOK")
         or (snapshot.payload.get("output_variant") == "PRINT") != bool(value.get("reprint"))
-        or (value.get("reprint") and not (snapshot.source_snapshot_id and snapshot.payload.get("print_template")))
+        or (
+            value.get("reprint")
+            and not (
+                (snapshot.source_snapshot_id and snapshot.payload.get("print_template"))
+                or snapshot.payload.get("score_print_policy") == "ORIGINAL"
+            )
+        )
     ):
         raise ValidationError(_("Druckfreigabe passt nicht zu den festen Eingaben; erneut prüfen."))
     try:
@@ -129,7 +136,11 @@ def _plan_artifact(artifact, settings):
     )
     snapshot = artifact.run.snapshot
     return impose(
-        pieces, settings, mode=snapshot.kind, maximum_pages=Limits().max_pages, pagination=pagination(snapshot.payload)
+        pieces,
+        settings,
+        mode="FULL" if snapshot.kind == "CONDUCTOR" else snapshot.kind,
+        maximum_pages=Limits().max_pages,
+        pagination=pagination(snapshot.payload),
     )
 
 
@@ -150,7 +161,7 @@ def authorize_print(snapshot_id, authorization, actor):
     snapshot, pins = load_pinned_inputs(snapshot_id)
     _reading(snapshot)
     reprint = value.get("reprint")
-    reading = snapshot.source_snapshot if reprint else snapshot
+    reading = (snapshot.source_snapshot or snapshot) if reprint else snapshot
     existing = GenerationSnapshot.objects.filter(
         request_id=value["request"], source_snapshot=reading, actor=actor
     ).first()
@@ -203,6 +214,7 @@ def authorize_print(snapshot_id, authorization, actor):
             (SnapshotInput, "inputs"),
             (SnapshotContentInput, "content_inputs"),
             (SnapshotProjectContentInput, "project_content_inputs"),
+            (SnapshotConductorInput, "conductor_inputs"),
         ):
             for pin in getattr(snapshot, related).all():
                 fields = {

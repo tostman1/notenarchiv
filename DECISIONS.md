@@ -1,5 +1,20 @@
 # Decisions and validation register
 
+## Conductor material and parallel production development — 2026-12-07
+
+**DEC-19 — Approved by the owner.** Conductor score management is core WP-62.
+Explicit score roles remain distinct from playable parts, with independent optional
+completeness, usage, pitch and geometry metadata. Reuse source/content/publication,
+review, resolver, viewer, template and historical-sheet mechanisms. Do not silently
+reinterpret legacy Direktion records. Separate multiple conductor assignments use
+the common project list independently of musician completeness. Conservative score
+outputs preserve content and dimensions unless explicitly transformed. Acceptance
+obligations are in `docs/SCORE_MANAGEMENT.md`. Production functional development is
+separate from the independent UX prototype: no broad redesign or prototype merge.
+Continue dependency-ready approved packages after the score milestone. DEC-15,
+DEC-17 and DEC-18 physical-printing deferral remain. Private/NAS/physical acceptance,
+deployment and system installations retain their separate authorization gates.
+
 ## Archivist workspace priority — 2026-12-06
 
 **DEC-18 — Approved by the owner.** The next major milestone is the
@@ -215,7 +230,7 @@ These defaults are used to make the plan concrete. They are reversible design ch
 | D-12 | M3 is useful personal-folder MVP, not a claim of full feature completion. Full product release includes OCR, ensemble, marchbook, printing and operations; if hardware blocks printing, release only explicitly limited scope with owner approval. | WP-53 |
 | D-13 | Minimal common navigation early; use synthetic UI acceptance fixtures and the German mockup as an interaction reference, not as production code or normative behavior. | WP-03a |
 | D-14 | 10 MiB/5 backups per writer, one writer per log file. Deploy preserves existing debug files; no debug GUI. | WP-04a / WP-04b |
-| D-15 | CI waiting defaults: 90 s initial, 60 s normal / 120 s long polling, 30 min max duration, 3 bounded transient retries with exponential backoff, deterministic Retry-After honoring; result file outside Git. Revisit only with actual timing evidence. | docs/standard-checks.md |
+| D-15 | CI waiting defaults: 90 s initial, 60 s normal / 120 s long polling, 45 min max duration (raised from 30 min on 2026-12-07 after observed CI runs exceeded the previous bound; revisit only with actual timing evidence), 3 bounded transient retries with exponential backoff, deterministic Retry-After honoring; result file outside Git. | docs/standard-checks.md |
 
 ## Hardware and evidence still outstanding
 

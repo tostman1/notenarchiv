@@ -1,5 +1,6 @@
 """Reprint exact historical sheet sets, including the original duplex backs."""
 
+from itertools import islice
 from pathlib import Path
 
 from django.conf import settings
@@ -13,10 +14,26 @@ from core.pdf import Limits, Processor, Selection
 
 def sheet_pages(manifest, numbers, *, include_shared=False):
     plan = manifest.get("print_plan")
-    if not isinstance(plan, dict) or plan.get("schema") != 2 or not numbers:
+    if not isinstance(plan, dict) or plan.get("schema") not in {1, 2} or not numbers:
         raise ValidationError(_("Keine passenden historischen Druckblätter ausgewählt."))
     requested = {f"position:{number}" for number in numbers}
     faces = plan["sheets"]
+    if plan["schema"] == 1:
+        # The original-size planner records independent simplex sheets, not
+        # inferred duplex pairs. Each recorded sheet is one output PDF page.
+        if len(faces) != manifest["page_count"]:
+            raise ValidationError(_("Das historische Blattverzeichnis ist unvollständig."))
+        covered = {item["piece"] for face in faces for item in face["placements"]}
+        if not requested <= covered:
+            raise ValidationError(_("Mindestens eine Stückposition fehlt in dieser Druckausgabe."))
+        selected = []
+        for index, face in enumerate(faces):
+            if not any(item["piece"] in requested for item in face["placements"]):
+                continue
+            if not include_shared and any(item["piece"] not in requested for item in face["placements"]):
+                raise ValidationError(_("Ganze Blätter mit weiteren Inhalten ausdrücklich bestätigen."))
+            selected.append(index)
+        return tuple(selected)
     covered = {item["piece"] for face in faces for item in face["placements"]}
     if not requested <= covered:
         raise ValidationError(_("Mindestens eine Stückposition fehlt in dieser Druckausgabe."))
@@ -49,6 +66,21 @@ def extract(artifact, pages):
         scratch.mkdir(mode=0o700, exist_ok=True)
         processor = Processor(scratch, limits=Limits(max_bytes=min(settings.PDF_MAX_BYTES, 104_857_600)))
         return processor.merge((Selection(file, pages),))
+
+
+def historical_score_pages(manifest, numbers):
+    """Select exact artifact pages, never current editions or inferred sheets."""
+    if manifest.get("kind") != "CONDUCTOR":
+        raise ValidationError(_("Diese Auswahl ist nur für historische Dirigentenausgaben verfügbar."))
+    count = manifest.get("page_count")
+    if type(count) is not int or not 1 <= count <= 1000:
+        raise ValidationError(_("Das historische Seitenverzeichnis ist ungültig."))
+    values = list(islice(numbers, count + 1))
+    if not 1 <= len(values) <= count or any(type(value) is not int or not 1 <= value <= count for value in values):
+        raise ValidationError(_("Historische Seiten liegen außerhalb dieser Ausgabe."))
+    if len(set(values)) != len(values) or values != sorted(values):
+        raise ValidationError(_("Historische Seiten einmalig in Originalreihenfolge auswählen."))
+    return tuple(value - 1 for value in values)
 
 
 def _replacement_signature(plan, indices):

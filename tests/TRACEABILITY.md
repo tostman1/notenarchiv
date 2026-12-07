@@ -1,5 +1,30 @@
 # Implemented acceptance traceability
 
+## WP-62 incremental evidence — CAT-10, AR-31, PR-10, EX-16, UI-07
+
+The resumed delta adds `tests/test_score_observations.py` for spatial label
+provenance, full/short score transitions, repeated movement/work headers, page
+gaps/duplicates, late independent PDF role signals and authenticated read-only
+review without instrumental group context. `tests/test_score_printing.py` adds
+exact historical artifact-page bounds/order and login/POST/oversized-selection
+rejection. Latest combined score-observation/printing/raster checks: 71 passed.
+Historical movement selection and updated conductor insertion remain open.
+
+In progress, not complete requirement acceptance. `tests/test_score_content.py`
+exercises six explicit roles, part/score database XOR, inspection/confirmation,
+ordered repeated logical pages, historical score pins, preference selection and
+immutable guards. `tests/test_score_recognition.py` exercises bounded uncertain
+label proposals, instrumental negatives and prevention of filename/label part
+leakage. `tests/test_score_printing.py` exercises original geometry including A3,
+custom sizes, rotations and UserUnit without automatic pairing.
+`tests/test_conductor_projects.py` exercises independent player/conductor identity,
+multiple editions and overrides, missing-score acknowledgement, actor-bound
+database/job snapshots, historical pins after choice changes, authenticated access,
+and real isolated PDF composition/printing. Focused score/content/layout selection:
+74 passed; later conductor/preferences/requirements selection: 10 passed.
+Full suite, supported container publication, cumulative review and exact CI remain
+pending. The 24 scenarios in `docs/SCORE_MANAGEMENT.md` are targets, not all verified.
+
 ## Archivist workspace — UI-01–03 and UI-05, DEC-18
 
 `browser/test_shell.py` exercises the German task navigation, authenticated settings,

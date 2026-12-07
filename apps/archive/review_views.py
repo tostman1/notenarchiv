@@ -153,11 +153,21 @@ def detail(request, file_id):
             try:
                 if not form.is_valid():
                     raise ValidationError("Invalid explicit edition identity.")
+                values = form.cleaned_data
                 create_content_edition(
-                    arrangement_id=form.cleaned_data["arrangement"].pk, part_id=form.cleaned_data["part"].pk
+                    arrangement_id=values["arrangement"].pk,
+                    part_id=values["part"].pk if values["part"] else None,
+                    score_role=values["score_role"] or None,
+                    notation_completeness=values["notation_completeness"] or "UNKNOWN",
+                    score_pitch=values["score_pitch"] or "UNKNOWN",
+                    intended_usage=(values["intended_usage"] or "").strip(),
+                    original_designation=(values["original_designation"] or "").strip(),
+                    movement_coverage=values["movement_coverage"],
                 )
             except (ValidationError, DatabaseError, ValueError):
-                messages.error(request, _("Inhaltsausgabe nicht angelegt. Arrangement und Stimme prüfen."))
+                messages.error(
+                    request, _("Inhaltsausgabe nicht angelegt. Arrangement, Stimme und Notentexttyp prüfen.")
+                )
             else:
                 messages.success(
                     request, _("Neue Inhaltsausgabe angelegt. Noch keine Inhalte, Inspektion oder Freigabe.")
@@ -551,6 +561,15 @@ def detail(request, file_id):
     automatic_groups = []
     cover_instrument_hint = None
     raster_review_rows = selected_rows(file)
+    from apps.archive.recognition import build_rule_set
+    from apps.archive.score_observations import score_sequence
+
+    score_hints = []
+    with suppress(ValueError):
+        score_hints = score_sequence(
+            (row.evidence_row.evidence for row in raster_review_rows if row.evidence_row is not None),
+            build_rule_set(),
+        )
     from apps.archive.proposal_dismissal_services import current_dismissal, proposal_set
 
     dismissal_fingerprint = None
@@ -731,6 +750,7 @@ def detail(request, file_id):
             )[:10],
             "cover_instrument_hint": cover_instrument_hint,
             "raster_hints": raster_hints,
+            "score_hints": score_hints,
             "classification_forms": classification_forms,
             "raster_conflicts": raster_conflicts,
             "repeated_rasters": repeated_rasters,

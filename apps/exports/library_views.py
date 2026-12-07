@@ -26,7 +26,7 @@ def selection(request):
                 raise Http404 from None
     for field, choices in (
         ("variant", {"READING", "PRINT"}),
-        ("kind", {"FULL", "EXCERPT", "CONTENTS", "ARCHIVE_NOTES"}),
+        ("kind", {"FULL", "EXCERPT", "CONTENTS", "ARCHIVE_NOTES", "CONDUCTOR"}),
     ):
         if request.GET.get(field):
             if request.GET[field] not in choices:
@@ -105,7 +105,21 @@ def library(request):
 def regenerate(request, artifact_id):
     artifact = get_object_or_404(ExportArtifact.objects.select_related("run__snapshot"), pk=artifact_id)
     snapshot = artifact.run.snapshot
+    if snapshot.kind == "CONDUCTOR":
+        return redirect(
+            reverse("project_scores", args=[snapshot.project_id])
+            + "?conductor="
+            + snapshot.payload["participants"][0]["id"]
+        )
     if snapshot.kind == "ARCHIVE_NOTES":
+        if snapshot.payload.get("schema") == 2:
+            return redirect(
+                reverse("content_generated_export")
+                + "?variant="
+                + artifact.variant
+                + "&"
+                + "&".join("editions=" + c["edition_id"] for c in snapshot.payload["content_editions"])
+            )
         return redirect(
             reverse("archive_generated_export")
             + "?variant="

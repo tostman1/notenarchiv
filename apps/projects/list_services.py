@@ -146,6 +146,7 @@ def replace(project_id, position_id, arrangement_id, *, actor, expected_revision
         if row.arrangement_id != old:
             row.overrides.filter(active=True).update(needs_revalidation=True)
             row.edition_preferences.update(needs_revalidation=True)
+            row.conductorscorechoice_set.update(needs_revalidation=True)
         _history(project, row, actor, "REPLACED", before_arrangement=old, before_order=row.order, before_active=True)
         return row
 
@@ -172,6 +173,7 @@ def remove(project_id, position_id, *, actor, expected_revision):
         row.save()
         row.overrides.filter(active=True).update(needs_revalidation=True)
         row.edition_preferences.update(needs_revalidation=True)
+        row.conductorscorechoice_set.update(needs_revalidation=True)
         _renumber(project, rows)
         _history(
             project,

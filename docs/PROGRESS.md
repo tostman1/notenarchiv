@@ -1,5 +1,129 @@
 # Progress record
 
+### WP-62 resumed verification and compound/history delta (2026-12-07)
+
+Verified exact PR #131 foundation HEAD `d5e1f6704a7d1d3740646c0cbb926e4b3779bc88`
+against successful Actions run `47797893297`; all required jobs passed, including
+browser, actual worker and native synthetic OCR. No Main merge/deployment yet.
+Bounded local recovery: both independent persistence cases passed; the earlier
+subprocess timeout remains unattributed. Both Windows symlink fixtures still fail
+before assertions with WinError 1314 and no symbolic-link privilege in this token.
+No elevation, system-wide change or weakened assertions.
+
+Current reviewed-candidate work adds bounded spatial score-label and ordered compound
+review hints, movement/header and page-number uncertainty, and suppression of score
+instrument context in automatic group/region proposals. Source/evidence remain
+unchanged. A newly introduced conditional-import GET error was identified and fixed;
+the combined compound/raster/score regression batch then passed 85 tests.
+Historical conductor artifact page excerpts preserve exact artifact order/geometry;
+the UI distinguishes individual print pages from full duplex sheet replacements.
+Score/history/waiter focused checks passed 109 tests; waiter default 45 minutes only,
+without changing Actions job timeouts. Independent delta review is pending.
+
+WP-62 remains in progress: movement-boundary selection, updated-score insertion
+compatibility and remaining end-to-end acceptance are open. No subsequent WP is
+claimed complete. See `docs/wp62-acceptance.md` for evidence and unavailable scope.
+
+### WP-62 verification stop (2026-12-07)
+
+Draft PR #131 remains unmerged. The SHA-bound waiter for
+`c14c3a20ebf332148efcaaa59b1e6c0499723d19` reached its maximum duration:
+Container and Windows checks succeeded, but Foundation was still in progress.
+This is **not successful CI verification**; no repeated wait or merge was attempted.
+
+The isolated combined suite completed with **2334 passed, 170 skipped, 4 failed**
+in 1491.89 seconds. It began before the final three-file viewer delta (that delta
+separately passed 23 focused tests). Failures were a test assuming the synthetic
+root was always named `pytest`, a 30-second independent migration subprocess
+timeout, and two Windows symlink fixtures failing with `WinError 1314` before
+reader assertions. The root assertion now checks the exact selected synthetic
+root. The timeout and privilege findings remain unresolved; no passing rerun is
+treated as their resolution. WP-62 remains incomplete and not integration-ready.
+
+Next action: inspect the completed Foundation result/diagnostics for the frozen
+candidate when available, verify the checkpoint correction, and resume remaining
+score acceptance only with reliable isolated verification. No Main merge/CI,
+production deployment, physical acceptance, or subsequent work package is claimed.
+
+## WP-62 — conductor score checkpoint (2026-12-07)
+
+Status: **in progress, not integration-ready**. Production branch
+`feat/wp62-conductor-scores`, base `97cbdf2c8f6f369166da141dcca3412f363a847f`
+(verified PR #130/Main run `47703211729`). No prototype files/runtime changed.
+
+Implemented immutable score identities within ContentEdition (part/score XOR),
+independent role/completeness/usage/pitch/designation/movements, additive historical
+score input schema, unchanged legacy records, conservative role proposals and
+instrument-assignment suppression, append-only archive preferences, separate
+conductor assignments and project/occurrence choices. Conductor preflight uses the
+common list without changing player resolution. Actor-bound exports pin confirmed
+ordered inputs, require missing-score acknowledgements and preserve original
+geometry with one page per sheet by default. Explicit templates remain separate;
+historical print-copy support includes conductor pins. The minimal conductor
+screen is linked from project detail. Score creation/selection reuse content review.
+Catalog arrangement detail exposes confirmed score roles, metadata and archive
+preferences; arrangement search filters confirmed score roles. The shared confirmed
+viewer now accepts score content. Project UI supports optional existing-member
+conductors and explicit project/occurrence choices without altering player parts.
+
+Actual local evidence: 74 focused score/content/layout tests passed; a later
+conductor/preferences/requirements selection passed 10 tests. Actual database
+authorization and isolated PDF subprocess composition/printing were exercised,
+not managed-file publication on Windows. Ruff and Django checks passed; migration
+drift found no changes; requirements checker: 124 definitions/61 aliases/zero errors.
+Later focused migration/conductor checks passed 4 tests, including reversing to the
+legacy schema then upgrading with retained part identity and immutable guards.
+All-repository Ruff check and format check passed (507 files at that check).
+Full pytest completed on the earlier moving candidate: **2321 passed, 168 skipped,
+4 failed** in 1497.32 seconds; this is not exact-final-candidate verification.
+Failures: the catalog persistence test used an inconsistent historical migration
+ target (corrected targets subsequently passed), global-rule persistence exceeded its
+30-second migration subprocess limit, and two source-reader fixtures could not
+create Windows symlinks (`WinError 1314`, before reader assertions).
+Earlier baseline attempts timed out at 120 and 1200 seconds; the first reported
+failures, the second reached 55% without failures. Intermittent Windows observations
+remain unresolved.
+
+Remote checkpoint: `9ce296790033b7901af9ffdf2a9b75cbf9cbb7ee` (feature push,
+not PR CI). Independent cumulative review found two blocking selection defects:
+stale conductor occurrence overrides after arrangement replacement, and automatic
+full-score selection of explicitly reduced notation. Corrections now invalidate
+and explicitly revalidate occurrence choices, fail closed for stale/reserve scope,
+and exclude known reduced notation from automatic full-score selection. Regression
+tests passed in the isolated delta run. Focused delta review cleared the identified defects, including
+an actor/revision-gated clearing action for stale choices on reserves which retains
+the choice row and project revision history. The new review-form fixture shape was corrected. A concurrent targeted
+run reported four existing print-authorization failures (`UNREADABLE_PDF` before
+authorization); lock contention is only a hypothesis, not an established cause.
+Those print-authorization cases subsequently passed with isolated test roots; this
+does not establish the cause or resolve the retained intermittent observation. The retained-history migration
+test now also captures confirmed repeated content and checks historical reload.
+The isolated delta suite passed 53 tests with one test-only unannotated-form-label
+failure; correcting that fixture produced 2 passing score-review tests. The
+validated `NOTENARCHIV_TEST_RUN_ID` selector separates synthetic roots and locks.
+Original-size historical simplex sheet extraction passed with existing marchbook
+tests (22 passed, 1 POSIX publication skip). A later persistence/conductor/library
+selection passed 28 tests, including corrected catalog persistence and unchanged
+global-rule persistence, with one test-only missing verification-cache initialization.
+Correcting that test produced 6 passing conductor tests. The earlier rule timeout
+remains recorded; its passing isolated execution does not establish its cause.
+
+An additional real-boundary gap was found: publication/artifact models still tied
+output ownership exclusively to musician participants. Separate conductor output
+ownership and worker publication plumbing are implemented with exclusive recipient
+constraints, namespaced intents, typed manifests and immutable migration guards.
+The isolated publication/model regression selection passed **30 tests, 2 POSIX-only
+worker cases skipped** on Windows. Actual managed-file publication remains pending
+supported POSIX execution; PDF composition alone is not evidence of it. Independent
+delta review and a fresh isolated combined suite are running against this candidate.
+
+Remaining: focused review clearance and isolated regression verification, broader history tests,
+full local/browser verification,
+historical page/physical-sheet compatibility, broader combined-scan/recognition
+acceptance, exact PR/Main CI. WP-62 and subsequent packages are not complete.
+Docker/Tesseract unavailable locally; container/private/NAS/physical acceptance
+separate. DEC-15 managed Windows writes and DEC-18 printing remain gated/deferred.
+
 ## Archivist workspace — DEC-18
 
 Started from verified Main `96308b327802b8e39ebcf0197756607e6c92b61c`

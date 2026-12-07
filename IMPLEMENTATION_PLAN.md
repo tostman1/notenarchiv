@@ -1,6 +1,20 @@
 # Notenarchiv & Marschbuch-Generator — Implementation plan
 
 **Revision:** 2.0 — 2026-11-19  
+
+### WP-62 — Conductor score management (core, planned)
+
+Requirements: CAT-10, AR-31, PR-10, EX-16, UI-07. Decision: DEC-19.
+Reuse WP-54/55/56 content, shared resolver/viewer, templates and PR-129 history.
+Increments: explicit roles/legacy compatibility; bounded recognition and part-leak
+prevention; archive review/catalog/selection; separate conductor assignments and
+preflight/exports; conservative printing and historical pins/sheet replacement.
+Acceptance: 24 scenarios in `docs/SCORE_MANAGEMENT.md`, actual DB/worker/PDF/export
+boundaries, immutable sources and historical compatibility; independent cumulative
+review, combined local verification and exact PR/Main CI under DEC-17. Private,
+NAS and physical validation remain separate. No parallel archive, OMR, prototype
+integration or physical submission. Continue dependency-ready approved historical,
+inbox, assessment, template, inventory and folder-import work after this milestone.
 **Status:** Ready for owner review; no work package is represented as implemented.  
 **Scope:** Independent development on the basis of `REQUIREMENTS.md`, `ARCHITECTURE.md`, `DECISIONS.md` and `AGENTS.md`.
 

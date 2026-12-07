@@ -16,7 +16,17 @@ import os
 from pathlib import Path
 
 _PROJECT_ROOT = Path(__file__).resolve().parent.parent
-_TEST_LOCAL_ROOT = _PROJECT_ROOT / ".dev" / "pytest"
+_TEST_RUN_ID = os.environ.get("NOTENARCHIV_TEST_RUN_ID", "pytest")
+if (
+    not _TEST_RUN_ID
+    or len(_TEST_RUN_ID) > 80
+    or any(
+        character not in "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-_"
+        for character in _TEST_RUN_ID
+    )
+):
+    raise ValueError("Invalid isolated synthetic test run identity")
+_TEST_LOCAL_ROOT = _PROJECT_ROOT / ".dev" / _TEST_RUN_ID
 
 os.environ["NOTENARCHIV_PROFILE"] = "local"
 os.environ["NOTENARCHIV_LOCAL_ROOT"] = str(_TEST_LOCAL_ROOT)

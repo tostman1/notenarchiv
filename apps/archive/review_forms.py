@@ -126,13 +126,55 @@ class RegionRevisionForm(forms.Form):
 
 class ContentEditionCreationForm(forms.Form):
     arrangement = forms.ModelChoiceField(label=_("Arrangement / Ausgabe"), queryset=Arrangement.objects.none())
-    part = forms.ModelChoiceField(label=_("Musikalische Stimme"), queryset=Part.objects.none())
+    part = forms.ModelChoiceField(label=_("Musikalische Stimme"), queryset=Part.objects.none(), required=False)
+    score_role = forms.TypedChoiceField(
+        label=_("Art des Notenmaterials (Stimme oder Notentext, nicht beides)"),
+        choices=[],
+        required=False,
+    )
+    notation_completeness = forms.TypedChoiceField(
+        label=_("Notenvollständigkeit"),
+        choices=[
+            ("FULL", _("Vollständige Notation")),
+            ("REDUCED", _("Reduzierte Notation")),
+            ("UNKNOWN", _("Unbekannt")),
+        ],
+        initial="UNKNOWN",
+        required=False,
+    )
+    score_pitch = forms.TypedChoiceField(
+        label=_("Tonhöhenlage"),
+        choices=[
+            ("CONCERT", _("Klingende Notation / Konzerttonhöhe")),
+            ("TRANSPOSING", _("Transponierende Lage")),
+            ("UNKNOWN", _("Unbekannt")),
+        ],
+        initial="UNKNOWN",
+        required=False,
+    )
+    intended_usage = forms.CharField(label=_("Verwendungszweck"), max_length=120, required=False)
+    original_designation = forms.CharField(label=_("Originalbezeichnung (gedruckt)"), max_length=256, required=False)
+    movement_coverage = forms.CharField(
+        label=_("Sätze / Abschnitte, in dieser Reihenfolge durch Kommas getrennt"),
+        max_length=2000,
+        required=False,
+        help_text=_(
+            "Bis zu 100 kurze, nicht leere Bezeichnungen durch Kommas trennen. "
+            "Bleibt bei unbekannter Bewegungszuordnung leer."
+        ),
+    )
     explicit = forms.BooleanField(
-        label=_("Neue eigenständige Inhaltsausgabe für dieses Arrangement und diese Stimme anlegen")
+        label=(
+            "Neue eigenständige Inhaltsausgabe für dieses Arrangement ausdrücklich anlegen. "
+            "Nur genau eine Stimme oder genau ein Notentexttyp wird festgelegt; "
+            "keine Inhalte, keine Inspektion und keine Freigabe."
+        )
     )
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
+        from apps.archive import models as m
+
         self.fields["arrangement"].queryset = (
             Arrangement.objects.filter(active=True, work__active=True)
             .select_related("work")
@@ -143,6 +185,49 @@ class ContentEditionCreationForm(forms.Form):
             .select_related("instrument")
             .order_by("instrument__name_key", "instrument__transposition_key", "instrument__clef", "code_key")
         )
+        self.fields["part"].empty_label = _("Keine Stimme: Notentext / Dirigat anlegen")
+        self.fields["score_role"].choices = [("", _("—"))] + [
+            (value, label) for value, label in m.ContentEdition.ScoreRole.choices
+        ]
+        self.fields["score_role"].empty_label = None
+
+    def clean(self):
+        cleaned = super().clean()
+        part = cleaned.get("part")
+        role = cleaned.get("score_role")
+        if part and role:
+            raise forms.ValidationError(_("Genau eine Stimme oder genau ein Notentexttyp auswählen, nicht beides."))
+        if not part and not role:
+            raise forms.ValidationError(
+                _("Entweder eine spielbare Stimme oder ausdrücklich ein Notentexttyp auswählen.")
+            )
+        if role:
+            if cleaned.get("notation_completeness") not in ("FULL", "REDUCED", "UNKNOWN"):
+                raise forms.ValidationError(_("Notenvollständigkeit ausdrücklich auswählen."))
+            if cleaned.get("score_pitch") not in ("CONCERT", "TRANSPOSING", "UNKNOWN"):
+                raise forms.ValidationError(_("Tonhöhenlage ausdrücklich auswählen."))
+            movements = []
+            raw = (cleaned.get("movement_coverage") or "").strip()
+            if raw:
+                movements = [item.strip() for item in raw.split(",")]
+                if not 1 <= len(movements) <= 100 or any(not item or len(item) > 256 for item in movements):
+                    raise forms.ValidationError(
+                        _("Bis zu 100 kurze, nicht leere Bewegungsbezeichnungen durch Kommas trennen.")
+                    )
+            cleaned["movement_coverage"] = movements
+        else:
+            if (
+                (cleaned.get("notation_completeness") or "UNKNOWN") != "UNKNOWN"
+                or (cleaned.get("score_pitch") or "UNKNOWN") != "UNKNOWN"
+                or (cleaned.get("intended_usage") or "").strip()
+                or (cleaned.get("original_designation") or "").strip()
+                or (cleaned.get("movement_coverage") or "").strip()
+            ):
+                raise forms.ValidationError(
+                    _("Spielbare Stimmen erhalten keine Notentext-Metadaten; diese Felder bleiben leer.")
+                )
+            cleaned["movement_coverage"] = []
+        return cleaned
 
 
 class RegionContentForm(forms.Form):
@@ -155,7 +240,7 @@ class RegionContentForm(forms.Form):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        from django.db.models import Max
+        from django.db.models import Max, Q
 
         from apps.archive import models as m
 
@@ -163,15 +248,15 @@ class RegionContentForm(forms.Form):
             m.ContentEdition.objects.filter(
                 arrangement__active=True,
                 arrangement__work__active=True,
-                part__active=True,
-                part__instrument__active=True,
             )
+            .filter(Q(part=None) | Q(part__active=True, part__instrument__active=True))
             .select_related("arrangement__work", "part__instrument")
             .annotate(current_number=Max("revisions__number"))
             .order_by("arrangement__work__title_key", "pk")
         )
         self.fields["edition"].label_from_instance = lambda edition: (
-            f"{edition.arrangement} / {edition.part} (Revision {edition.current_number or 0})"
+            f"{edition.arrangement} / {edition.part if edition.part_id else edition.get_score_role_display()} "
+            f"(Revision {edition.current_number or 0})"
         )
 
 

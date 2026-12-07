@@ -189,9 +189,11 @@ def validate_pieces(pieces, mode, maximum_pages):
         raise LayoutError("EMPTY_OUTPUT")
 
 
-def plan(pieces, *, mode="FULL", maximum_pages=1000):
+def plan(pieces, *, mode="FULL", maximum_pages=1000, preserve_original=False):
     """Preserve every page once, pairing exact physical A4 only within one piece."""
     validate_pieces(pieces, mode, maximum_pages)
+    if preserve_original:
+        return PrintPlan(mode, pieces, tuple(_single(piece, page) for piece in pieces for page in piece.pages))
     sheets = []
     for piece in pieces:
         pending = None

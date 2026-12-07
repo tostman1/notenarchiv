@@ -22,6 +22,7 @@ from django.db import transaction
 from apps.archive import models as m
 from apps.catalog.models import Arrangement, InstrumentAlias, InstrumentVariant, Part, Work, WorkAlias
 from core import recognition as rec
+from core.score_recognition import propose_score_role
 
 #: Bounded rule-set caps; the local catalog is small, these fail closed.
 MAX_ROWS = 20_000
@@ -453,7 +454,9 @@ def record_candidate(version_id, *, filename, text_lines=(), using="default", oc
     Re-analysis under the same rule set is idempotent; a rule change keeps the
     old candidate and records a new one. This never approves or reassigns.
     """
-    text_lines = tuple(str(line) for line in text_lines)[:MAX_TEXT_LINES]
+    from itertools import islice
+
+    text_lines = tuple(str(line)[:1024] for line in islice(text_lines, MAX_TEXT_LINES))
     method = "TEXT_LAYER" if any(line.strip() for line in text_lines) else "FILENAME"
     if ocr_evidence is not None:
         method = "OCR"
@@ -513,6 +516,16 @@ def record_candidate(version_id, *, filename, text_lines=(), using="default", oc
             if layer_lines:
                 reasons.append("sources:pdf_text_layer")
             reasons = list(dict.fromkeys(reasons))
+        role_lines = list(text_lines)
+        if ocr_evidence is not None:
+            role_lines.extend(layer_lines)
+        role_proposal = propose_score_role(
+            role_lines, instrument_ids=(variant for line in role_lines for variant in match_instrument(line, rules)[0])
+        )
+        if role_proposal["suppress_part_assignment"]:
+            parts = []
+            reasons.append("score_role_requires_review")
+            confidence = None
         arrangement_id = _arrangement_for(work_id, using) if work_id else None
         region = {}
         excerpt = _excerpt(filename_evidence, text_evidence)
@@ -536,6 +549,7 @@ def record_candidate(version_id, *, filename, text_lines=(), using="default", oc
             confidence=confidence,
             rule_version=rule_version,
             reasons=reasons,
+            score_role_proposal=role_proposal,
         )
         candidate_parts = [
             m.CandidatePart.objects.using(using).create(candidate=candidate, part_id=part_id) for part_id in parts

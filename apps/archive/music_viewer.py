@@ -26,7 +26,9 @@ def published_editions():
     latest = ContentEditionRevision.objects.filter(edition_id=OuterRef("pk")).order_by("-number")
     return (
         ContentEdition.objects.filter(
-            arrangement__active=True, arrangement__work__active=True, part__active=True, part__instrument__active=True
+            Q(part__isnull=True) | Q(part__active=True, part__instrument__active=True),
+            arrangement__active=True,
+            arrangement__work__active=True,
         )
         .annotate(view_revision=Subquery(latest.values("pk")[:1]))
         .filter(Exists(ContentConfirmation.objects.filter(inspection__revision_id=OuterRef("view_revision"))))

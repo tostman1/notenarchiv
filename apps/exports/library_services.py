@@ -5,7 +5,7 @@ from dataclasses import dataclass
 from uuid import UUID
 
 from django.conf import settings
-from django.core.exceptions import ValidationError
+from django.core.exceptions import ObjectDoesNotExist, ValidationError
 from django.db import transaction
 from django.utils.translation import gettext_lazy as _
 
@@ -17,6 +17,8 @@ from apps.projects.resolution_services import ResolutionSession
 from core import preview
 
 REASONS = {
+    "CONDUCTOR_SELECTION_UNAVAILABLE": _("Aktuelle Dirigierauswahl nicht verfügbar."),
+    "CONDUCTOR_SELECTION_CHANGED": _("Aktuelle Dirigierauswahl oder gemeinsame Stückliste geändert."),
     "PIECE_LIST_CHANGED": _("Gemeinsame Stückliste, Nummern oder Titel geändert."),
     "PARTICIPANT_REMOVED": _("Diese Person ist nicht mehr aktiv im Projekt ausgewählt."),
     "POSITION_REMOVED": _("Eine exportierte Position wurde entfernt oder ersetzt."),
@@ -101,6 +103,18 @@ def stale_reasons(artifact):
     payload = snapshot.payload
     if snapshot.kind == "ARCHIVE_NOTES":
         return ()  # Exact archive selections do not inherit current preferences.
+    if snapshot.kind == "CONDUCTOR":
+        from apps.exports.conductor_export_services import report
+
+        try:
+            current = report(snapshot.project_id, payload["participants"][0]["id"], verify=False)
+        except (ValidationError, ObjectDoesNotExist, ValueError):
+            return ("CONDUCTOR_SELECTION_UNAVAILABLE",)
+        return (
+            ()
+            if all(current[key] == payload[key] for key in ("positions", "participants", "cells"))
+            else ("CONDUCTOR_SELECTION_CHANGED",)
+        )
     reasons = set()
     try:
         with transaction.atomic():
@@ -296,6 +310,13 @@ def _historical_inputs_available(artifact, cache):
 
     def verify_whole_file(file):
         return verify_file(file, verify_source=verify_source)
+
+    if snapshot.kind == "CONDUCTOR":
+        from apps.exports.conductor_export_services import load_pins
+
+        snapshot.full_clean()
+        load_pins(snapshot, verify_source=verify_source)
+        return True
 
     if snapshot.kind == "ARCHIVE_NOTES" and snapshot.payload.get("schema") == 2:
         from apps.exports.content_generation import load_pins, shared_page_plan

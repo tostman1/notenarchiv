@@ -53,6 +53,30 @@ OCR installation or service management is required.
 ## 3. Users and navigation
 
 - **UI-01:** Only archivists use the application. Individual authenticated accounts with identical functional rights are sufficient; no musician self-service, differentiated business roles or public sharing links.
+- **CAT-10:** Core conductor editions have explicit full, condensed, direction,
+  study/miniature, piano-reduction or other/unresolved roles and independent optional
+  completeness, usage, original designation, pitch and movement metadata. Preserve
+  exact arrangement, edition, geometry/provenance and legacy part/Direktion identity.
+  A score never satisfies an individual playable part.
+- **AR-31:** Core score-aware bounded PDF-text/local OCR combines evidence and
+  preserves uncertainty/provenance. No first-instrument assignment, false part
+  availability, work per staff, automatic score splitting or voice extraction.
+  Combined scans reuse reviewed ordered logical content; gaps/duplicates/order
+  conflicts are hints, not automatic mutations. Explicit visual approval remains.
+- **PR-10:** Core separate multiple conductor assignments support dual musician
+  participation without instrument changes, common project positions/numbering,
+  saved type/edition preferences and project/occurrence overrides. Conductor
+  completeness/preflight/missing acknowledgements are independent; missing scores
+  never block musicians. Never silently substitute reduced/unrelated material or
+  an unavailable explicit choice.
+- **EX-16:** Core conductor reading/printing/excerpts preserve complete original
+  order/geometry by default, without implicit pairing, reduction, crop or native-A3
+  splitting. Explicit compatible templates expose actual scaling. Pin revisions,
+  hashes, geometry, templates and manifests for historical replay and physical-sheet
+  replacement with original duplex backs. Updated insertion requires existing
+  compatibility contracts; otherwise offer an explicit excerpt/reprint. DEC-18
+  submission deferral remains. The 24 acceptance obligations and manual limitations
+  are in `docs/SCORE_MANAGEMENT.md`.
 - **UI-02:** Organize the German interface around Übersicht, Notenarchiv, Eingang und Bearbeitung, Projekte, Ausgaben and Einstellungen or equivalent archivist tasks. Keep the library, indexing, review, enhancement, members, instruments, jobs and settings discoverable. Debug / Logs is available only in Debug mode. The dashboard links to actual review counts, active and recent projects and processing status.
 - **UI-03:** Prioritize practical desktop browser workflows, keyboard-accessible controls, clear labels and error states, few clicks and immediate feedback. Do not rely on color alone for status. Browser reload restores saved state. Show progress, cancellation and actionable errors for long-running jobs.
 - **UI-04:** Use controlled instrument/part/notation dropdowns everywhere assignments are made. Free text is permitted for descriptive master data and aliases, not as an alternative to a valid reference.
@@ -64,6 +88,12 @@ OCR installation or service management is required.
   offline packages, personal/shared annotations, performance navigation and
   synchronized page turning. A comprehensive performance application is outside
   the initial core release.
+
+- **UI-07:** Core conductor score access reuses the shared library, catalog,
+  project matrix, viewer, preflight and export history. Show role/availability,
+  original designation, notation completeness, movement coverage, effective edition
+  and provenance; support edition/movement navigation, authorized downloads and
+  actual scaling warnings without a separate production UI redesign.
 
 ## 4. Central archive
 

@@ -116,6 +116,7 @@ def main(stage):
                             stream,
                             request.get("template"),
                             request.get("pagination"),
+                            request.get("preserve_original", False),
                         )
                     }
                 else:

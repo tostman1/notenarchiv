@@ -96,10 +96,11 @@ class Scoped(Record):
                 "PositionEditionPreference": ("position_id", "part_id"),
                 "EnsembleMapping": ("role_id", "instrument_id", "position_id"),
                 "ReplacementRule": ("position_id", "desired_part_id"),
+                "ConductorScoreChoice": ("conductor_id", "position_id"),
             }.get(type(self).__name__, ())
             if any(getattr(self, name) != getattr(old, name) for name in immutable):
                 raise ValidationError("Associated scope identity is immutable.")
-        for name in ("position", "participant", "role"):
+        for name in ("position", "participant", "role", "conductor"):
             field = getattr(self, name + "_id", None)
             if field and getattr(self, name).project_id != self.project_id:
                 raise ValidationError("Related identity belongs to another project.")
@@ -157,6 +158,106 @@ class ProjectRole(Scoped):
 
     def __str__(self):
         return f"{self.code} · {self.label or '—'} · {str(self.pk)[:8]}"
+
+
+class ProjectConductor(Scoped):
+    """Independent saved assignment; a regular participant can also conduct."""
+
+    project = models.ForeignKey(Project, on_delete=models.PROTECT, related_name="conductors")
+    member = models.ForeignKey("members.Member", on_delete=models.PROTECT, null=True, blank=True)
+    guest_id = models.UUIDField(null=True, blank=True)
+    display_name = models.CharField(max_length=160)
+    score_role = models.CharField(
+        max_length=16,
+        default="FULL",
+        choices=[
+            ("FULL", "Full score"),
+            ("CONDENSED", "Condensed score"),
+            ("DIRECTION", "Direction part"),
+            ("STUDY", "Study score"),
+            ("REDUCTION", "Piano reduction"),
+            ("OTHER", "Other score"),
+        ],
+    )
+    active = models.BooleanField(default=True)
+
+    def clean(self):
+        super().clean()
+        if not normalized(self.display_name):
+            raise ValidationError("Conductor display name is required.")
+        if not self._state.adding:
+            old = type(self).objects.using(self._state.db or "default").get(pk=self.pk)
+            if (self.member_id, self.guest_id) != (old.member_id, old.guest_id):
+                raise ValidationError("Conductor identity is immutable.")
+
+    class Meta:
+        constraints = [
+            models.CheckConstraint(
+                condition=Q(member__isnull=False, guest_id__isnull=True)
+                | Q(member__isnull=True, guest_id__isnull=False),
+                name="projects_conductor_identity",
+            ),
+            models.UniqueConstraint(fields=["project", "member"], name="projects_unique_conductor_member"),
+            models.UniqueConstraint(fields=["project", "guest_id"], name="projects_unique_conductor_guest"),
+            models.CheckConstraint(
+                condition=Q(score_role__in=["FULL", "CONDENSED", "DIRECTION", "STUDY", "REDUCTION", "OTHER"]),
+                name="projects_conductor_score_role",
+            ),
+        ]
+
+
+class ConductorScoreChoice(Scoped):
+    """Per-conductor project default or common-list occurrence override."""
+
+    conductor = models.ForeignKey(ProjectConductor, on_delete=models.PROTECT, related_name="score_choices")
+    arrangement = models.ForeignKey("catalog.Arrangement", on_delete=models.PROTECT)
+    position = models.ForeignKey(ProjectPosition, on_delete=models.PROTECT, null=True, blank=True)
+    score_role = models.CharField(max_length=16, blank=True)
+    edition = models.ForeignKey("archive.ContentEdition", on_delete=models.PROTECT, null=True, blank=True)
+    needs_revalidation = models.BooleanField(default=False)
+
+    active = models.BooleanField(default=True)
+
+    def clean(self):
+        super().clean()
+        from apps.archive.models import ContentEdition
+
+        if self.conductor.project_id != self.project_id:
+            raise ValidationError("Conductor belongs to another project.")
+        if not self._state.adding:
+            old = type(self).objects.get(pk=self.pk)
+            if self.arrangement_id != old.arrangement_id and not (old.needs_revalidation and self.position_id):
+                raise ValidationError("Score arrangement scope is immutable until occurrence revalidation.")
+        if (
+            self.active
+            and self.position_id
+            and not self.needs_revalidation
+            and self.position.arrangement_id != self.arrangement_id
+        ):
+            raise ValidationError("Score choice must match the common project position.")
+        role = self.score_role or self.conductor.score_role
+        if role not in ContentEdition.ScoreRole.values:
+            raise ValidationError("Select a supported score role.")
+        if self.edition_id and (
+            self.edition.arrangement_id != self.arrangement_id
+            or self.edition.part_id is not None
+            or self.edition.score_role != role
+        ):
+            raise ValidationError("Explicit score edition must match the exact arrangement and role.")
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=["conductor", "arrangement"],
+                condition=Q(position__isnull=True),
+                name="projects_unique_conductor_default",
+            ),
+            models.UniqueConstraint(
+                fields=["conductor", "position"],
+                condition=Q(position__isnull=False),
+                name="projects_unique_conductor_position",
+            ),
+        ]
 
 
 class ProjectParticipant(Scoped):

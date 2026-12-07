@@ -3,6 +3,7 @@
 from django import forms
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import ObjectDoesNotExist, ValidationError
+from django.db.models import Q
 from django.shortcuts import redirect, render
 from django.utils.translation import gettext_lazy as _
 from django.views.decorators.cache import never_cache
@@ -33,11 +34,22 @@ class ContentSelection(forms.Form):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         editions = (
-            ContentEdition.objects.filter(arrangement__active=True, arrangement__work__active=True, part__active=True)
+            ContentEdition.objects.filter(arrangement__active=True, arrangement__work__active=True)
+            .filter(Q(part=None) | Q(part__active=True, part__instrument__active=True))
             .select_related("arrangement__work", "part__instrument")
             .order_by("arrangement__work__title", "pk")[:501]
         )
-        self.fields["editions"].choices = [(str(e.pk), f"{e.arrangement} · {e.part} · {e.pk}") for e in editions]
+        self.fields["editions"].choices = [
+            (
+                str(e.pk),
+                (
+                    f"{e.arrangement} · {e.part} · {e.pk}"
+                    if e.part_id
+                    else f"{e.arrangement} · {e.get_score_role_display()} · {e.pk}"
+                ),
+            )
+            for e in editions
+        ]
 
 
 @never_cache

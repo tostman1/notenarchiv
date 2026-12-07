@@ -45,6 +45,7 @@ class GenerationSnapshot(ImmutableRecord):
             ("EXCERPT", "EXCERPT"),
             ("CONTENTS", "CONTENTS"),
             ("ARCHIVE_NOTES", "ARCHIVE_NOTES"),
+            ("CONDUCTOR", "CONDUCTOR"),
         ],
     )
     payload = models.JSONField()
@@ -140,7 +141,7 @@ class SnapshotContentInput(ImmutableRecord):
         constraints = [models.UniqueConstraint(fields=["snapshot", "ordinal"], name="exports_unique_content_ordinal")]
 
     def clean(self):
-        from apps.exports.content_inputs import SCHEMA, load_content
+        from apps.exports.content_inputs import SCHEMA, SCORE_SCHEMA, load_content
 
         entries = self.snapshot.payload.get("content_editions", [])
         if (
@@ -148,13 +149,54 @@ class SnapshotContentInput(ImmutableRecord):
             or self.snapshot.payload.get("schema") != 2
             or self.ordinal >= len(entries)
             or entries[self.ordinal] != self.payload
-            or self.payload.get("schema") != SCHEMA
+            or self.payload.get("schema") not in {SCHEMA, SCORE_SCHEMA}
             or self.payload.get("confirmation_id") != str(self.confirmation_id)
             or self.payload.get("revision_id") != str(self.confirmation.inspection.revision_id)
             or self.payload.get("fingerprint") != self.confirmation.inspection.fingerprint
         ):
             raise ValidationError("Content pin must match its exact versioned authorization payload.")
         load_content(self.payload, using=self._state.db or "default", verify=False)
+
+
+class SnapshotConductorInput(ImmutableRecord):
+    snapshot = models.ForeignKey(GenerationSnapshot, on_delete=models.PROTECT, related_name="conductor_inputs")
+    conductor = models.ForeignKey("projects.ProjectConductor", on_delete=models.PROTECT)
+    position = models.ForeignKey("projects.ProjectPosition", on_delete=models.PROTECT)
+    confirmation = models.ForeignKey("archive.ContentConfirmation", on_delete=models.PROTECT)
+    payload = models.JSONField()
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=["snapshot", "conductor", "position"], name="exports_unique_conductor_input")
+        ]
+
+    def clean(self):
+        from apps.exports.content_inputs import SCORE_SCHEMA, load_content
+
+        cells = self.snapshot.payload.get("cells", [])
+        cell = next(
+            (
+                c
+                for c in cells
+                if c["position_id"] == str(self.position_id) and c["participant_id"] == str(self.conductor_id)
+            ),
+            None,
+        )
+        if (
+            self.snapshot.kind != "CONDUCTOR"
+            or self.snapshot.payload.get("schema") != 4
+            or self.conductor.project_id != self.snapshot.project_id
+            or self.position.project_id != self.snapshot.project_id
+            or cell is None
+            or cell.get("content") != self.payload
+            or self.payload.get("schema") != SCORE_SCHEMA
+            or self.payload.get("confirmation_id") != str(self.confirmation_id)
+        ):
+            raise ValidationError("Conductor input must match its exact authorized score cell.")
+        edition = load_content(self.payload, using=self._state.db or "default", verify=False)
+        position = next(p for p in self.snapshot.payload["positions"] if p["id"] == str(self.position_id))
+        if str(edition.arrangement_id) != position["arrangement"]:
+            raise ValidationError("Pinned score must match its exact historical arrangement.")
 
 
 class SnapshotProjectContentInput(ImmutableRecord):
@@ -286,10 +328,31 @@ class SnapshotInput(ImmutableRecord):
             raise ValidationError("Pinned input identity does not match its source.")
 
 
+def validate_output_identity(record):
+    """Authorize exactly one typed recipient, or a genuinely shared output."""
+    snapshot = record.run.snapshot
+    if snapshot.kind == "CONDUCTOR":
+        if (
+            record.participant_id is not None
+            or record.conductor_id is None
+            or snapshot.payload.get("schema") != 4
+            or record.conductor.project_id != snapshot.project_id
+            or str(record.conductor_id) not in {p["id"] for p in snapshot.payload.get("participants", [])}
+        ):
+            raise ValidationError("Publication conductor is not authorized by this snapshot.")
+    elif (
+        record.conductor_id is not None
+        or ((snapshot.kind in {"CONTENTS", "ARCHIVE_NOTES"}) != (record.participant_id is None))
+        or (record.participant_id and not snapshot.participants.filter(participant_id=record.participant_id).exists())
+    ):
+        raise ValidationError("Publication participant is not authorized by this snapshot.")
+
+
 class ExportArtifact(ImmutableRecord):
     variant = models.CharField(max_length=8, choices=[("READING", "READING"), ("PRINT", "PRINT")], default="READING")
     run = models.ForeignKey(GenerationRun, on_delete=models.PROTECT, related_name="artifacts")
     participant = models.ForeignKey("projects.ProjectParticipant", on_delete=models.PROTECT, null=True, blank=True)
+    conductor = models.ForeignKey("projects.ProjectConductor", on_delete=models.PROTECT, null=True, blank=True)
     relative_path = models.CharField(max_length=512, unique=True)
     sha256 = models.CharField(max_length=64)
     byte_size = models.PositiveBigIntegerField()
@@ -299,24 +362,34 @@ class ExportArtifact(ImmutableRecord):
     class Meta:
         constraints = [
             models.UniqueConstraint(fields=["run", "participant"], name="exports_unique_person_artifact"),
+            models.UniqueConstraint(fields=["run", "conductor"], name="exports_unique_conductor_artifact"),
+            models.CheckConstraint(
+                condition=models.Q(participant__isnull=True) | models.Q(conductor__isnull=True),
+                name="exports_artifact_exclusive_recipient",
+            ),
             models.UniqueConstraint(
-                fields=["run"], condition=models.Q(participant__isnull=True), name="exports_unique_contents_artifact"
+                fields=["run"],
+                condition=models.Q(participant__isnull=True, conductor__isnull=True),
+                name="exports_unique_contents_artifact",
             ),
         ]
 
     def clean(self):
+        validate_output_identity(self)
         try:
             publication = ExportPublication.objects.get(pk=self.intent.payload["publication"])
             stage = publication.stages.get(attempt=self.intent.attempt)
         except (KeyError, ValueError, ExportPublication.DoesNotExist, ExportStage.DoesNotExist):
             raise ValidationError("Artifact publication identity is invalid.") from None
+        stage.full_clean()
         if (
             self.intent.state != "APPLIED"
             or self.intent.job_id != self.run.job_id
-            or self.intent.key != "artifact:" + (self.participant_id.hex if self.participant_id else "contents")
+            or self.intent.key != publication.effect_key
             or self.variant != self.run.snapshot.payload.get("output_variant", "READING")
             or publication.run_id != self.run_id
             or publication.participant_id != self.participant_id
+            or publication.conductor_id != self.conductor_id
             or publication.relative_path != self.relative_path
             or (stage.sha256, stage.byte_size, stage.manifest) != (self.sha256, self.byte_size, self.manifest)
             or self.intent.result != stage.receipt
@@ -327,26 +400,36 @@ class ExportArtifact(ImmutableRecord):
 class ExportPublication(ImmutableRecord):
     run = models.ForeignKey(GenerationRun, on_delete=models.PROTECT, related_name="publications")
     participant = models.ForeignKey("projects.ProjectParticipant", on_delete=models.PROTECT, null=True, blank=True)
+    conductor = models.ForeignKey("projects.ProjectConductor", on_delete=models.PROTECT, null=True, blank=True)
     relative_path = models.CharField(max_length=512, unique=True)
 
     class Meta:
         constraints = [
             models.UniqueConstraint(fields=["run", "participant"], name="exports_unique_person_publication"),
+            models.UniqueConstraint(fields=["run", "conductor"], name="exports_unique_conductor_publication"),
+            models.CheckConstraint(
+                condition=models.Q(participant__isnull=True) | models.Q(conductor__isnull=True),
+                name="exports_publication_exclusive_recipient",
+            ),
             models.UniqueConstraint(
-                fields=["run"], condition=models.Q(participant__isnull=True), name="exports_unique_contents_publication"
+                fields=["run"],
+                condition=models.Q(participant__isnull=True, conductor__isnull=True),
+                name="exports_unique_contents_publication",
             ),
         ]
 
     def clean(self):
         from core.paths import relative_path
 
-        if (self.run.snapshot.kind in {"CONTENTS", "ARCHIVE_NOTES"}) != (self.participant_id is None) or (
-            self.participant_id
-            and not self.run.snapshot.participants.filter(participant_id=self.participant_id).exists()
-        ):
-            raise ValidationError("Publication participant is not authorized by this snapshot.")
+        validate_output_identity(self)
         if relative_path(self.relative_path) != self.relative_path or self.relative_path.startswith(".staging/"):
             raise ValidationError("Invalid publication path.")
+
+    @property
+    def effect_key(self):
+        if self.conductor_id:
+            return "artifact:conductor:" + self.conductor_id.hex
+        return "artifact:" + (self.participant_id.hex if self.participant_id else "contents")
 
 
 class ExportStage(ImmutableRecord):
@@ -365,14 +448,17 @@ class ExportStage(ImmutableRecord):
         if not re.fullmatch(r"[0-9a-f]{64}", self.sha256) or not 0 < self.byte_size <= 104_857_600:
             raise ValidationError("Invalid bounded stage identity.")
         snapshot = self.publication.run.snapshot
+        self.publication.full_clean()
         if (
             self.manifest.get("snapshot_id"),
             self.manifest.get("snapshot_sha256"),
             self.manifest.get("participant_id"),
+            self.manifest.get("conductor_id"),
         ) != (
             str(snapshot.pk),
             snapshot.sha256,
             str(self.publication.participant_id) if self.publication.participant_id else None,
+            str(self.publication.conductor_id) if self.publication.conductor_id else None,
         ):
             raise ValidationError("Stage manifest does not identify its exact snapshot and participant.")
         if snapshot.payload.get("output_variant") == "PRINT":

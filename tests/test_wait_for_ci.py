@@ -351,7 +351,7 @@ def test_cli_argument_parsing_defaults():
     assert args.initial_delay == 90.0
     assert args.interval == 60.0
     assert args.long_interval == 120.0
-    assert args.max_duration == 1800.0
+    assert args.max_duration == 2700.0
     assert args.transient_retries == 3
 
 

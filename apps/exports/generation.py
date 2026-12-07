@@ -63,11 +63,18 @@ def output_path(snapshot, person):
     if snapshot.kind == "CONTENTS":
         filename = "Druck-PDF.pdf" if snapshot.payload.get("output_variant") == "PRINT" else "Inhaltsverzeichnis.pdf"
         return f"Projekte/{project}/run-{snapshot.run.pk.hex}/Inhaltsverzeichnis/{filename}"
-    name = "Person-" + component(person["name"], maximum=64) + "--" + person["id"].replace("-", "")
+    conductor = snapshot.kind == "CONDUCTOR"
+    name = (
+        ("Dirigent-" if conductor else "Person-")
+        + component(person["name"], maximum=64)
+        + "--"
+        + person["id"].replace("-", "")
+    )
     filename = "Auszug.pdf" if snapshot.kind == "EXCERPT" else "Lese-PDF.pdf"
     if snapshot.payload.get("output_variant") == "PRINT":
         filename = "Druck-PDF.pdf"
-    return f"Projekte/{project}/run-{snapshot.run.pk.hex}/Personen/{name}/{filename}"
+    directory = "Dirigenten" if conductor else "Personen"
+    return f"Projekte/{project}/run-{snapshot.run.pk.hex}/{directory}/{name}/{filename}"
 
 
 def targets(snapshot):
@@ -79,7 +86,11 @@ def targets(snapshot):
 
 
 def effect_key(publication):
-    return "artifact:" + (publication.participant_id.hex if publication.participant_id else "contents")
+    return publication.effect_key
+
+
+def recipient_lookup(record):
+    return {"participant_id": record.participant_id, "conductor_id": record.conductor_id}
 
 
 def _roots(stack, using="default"):
@@ -111,7 +122,10 @@ def _processor(data_root, checkpoint):
 def _plan(context, snapshot, person):
     publication, _ = context.commit_metadata(
         lambda: ExportPublication.objects.get_or_create(
-            run=snapshot.run, participant_id=person["id"], defaults={"relative_path": output_path(snapshot, person)}
+            run=snapshot.run,
+            participant_id=None if snapshot.kind == "CONDUCTOR" else person["id"],
+            conductor_id=person["id"] if snapshot.kind == "CONDUCTOR" else None,
+            defaults={"relative_path": output_path(snapshot, person)},
         )
     )
     return publication
@@ -129,7 +143,7 @@ def _cleanup(context, publication, root):
 
 
 def _existing(publication, root, checkpoint):
-    artifact = ExportArtifact.objects.filter(run=publication.run, participant_id=publication.participant_id).first()
+    artifact = ExportArtifact.objects.filter(run=publication.run, **recipient_lookup(publication)).first()
     if not artifact:
         return None
     artifact.full_clean()
@@ -149,7 +163,11 @@ def _existing(publication, root, checkpoint):
 
 
 def _compose(context, snapshot, pins, person, processor, publication, root):
-    if snapshot.kind == "ARCHIVE_NOTES" and snapshot.payload.get("schema") == 2:
+    if snapshot.kind == "CONDUCTOR":
+        from apps.exports.conductor_export_services import pieces as conductor_pieces
+
+        pieces = conductor_pieces(snapshot, pins, person, processor)
+    elif snapshot.kind == "ARCHIVE_NOTES" and snapshot.payload.get("schema") == 2:
         from apps.exports.content_generation import pieces as content_pieces
 
         pieces = content_pieces(snapshot, pins, processor)
@@ -194,7 +212,7 @@ def _compose(context, snapshot, pins, person, processor, publication, root):
     )
     dependencies = snapshot.payload["dependencies"]
     assignment = ""
-    if snapshot.kind not in {"CONTENTS", "ARCHIVE_NOTES"}:
+    if snapshot.kind not in {"CONTENTS", "ARCHIVE_NOTES", "CONDUCTOR"}:
         part = next(p for p in dependencies["parts"] if p["id"] == person["part"])
         instrument = next(p for p in dependencies["instruments"] if p["id"] == part["instrument_id"])
         assignment = f"{instrument['name']} {part['code']}"
@@ -220,7 +238,12 @@ def _compose(context, snapshot, pins, person, processor, publication, root):
         from apps.exports.print_services import pagination
 
         data, print_result = processor.print_pdf(
-            data, composition["origins"], mode=snapshot.kind, template=template, pagination=pagination(snapshot.payload)
+            data,
+            composition["origins"],
+            mode="FULL" if snapshot.kind == "CONDUCTOR" else snapshot.kind,
+            template=template,
+            pagination=pagination(snapshot.payload),
+            preserve_original=snapshot.payload.get("score_print_policy") == "ORIGINAL",
         )
         print_plan = print_result["plan"]
     path = f".staging/{publication.pk.hex}/attempt-{context.attempt_number}.pdf"
@@ -233,7 +256,7 @@ def _compose(context, snapshot, pins, person, processor, publication, root):
             "kind": snapshot.kind,
             "snapshot_id": str(snapshot.pk),
             "snapshot_sha256": snapshot.sha256,
-            "participant_id": person["id"],
+            "participant_id": None if snapshot.kind == "CONDUCTOR" else person["id"],
             "participant_name": person["name"]
             or ("Einzelnoten" if snapshot.kind == "ARCHIVE_NOTES" else "Inhaltsverzeichnis"),
             "positions": logical,
@@ -246,6 +269,8 @@ def _compose(context, snapshot, pins, person, processor, publication, root):
             "print_plan": print_plan,
         }
         manifest = json.loads(json.dumps(manifest))
+        if snapshot.kind == "CONDUCTOR":
+            manifest["conductor_id"] = person["id"]
         if snapshot.kind == "ARCHIVE_NOTES" and "shared_page_policy" in snapshot.payload:
             manifest["shared_page_policy"] = snapshot.payload["shared_page_policy"]
             manifest["shared_page_plan"] = snapshot.payload["shared_page_plan"]
@@ -278,10 +303,10 @@ def _compose(context, snapshot, pins, person, processor, publication, root):
 
 
 def inventory(run):
-    artifacts = list(run.artifacts.select_related("intent").order_by("participant_id"))
-    if {str(a.participant_id) if a.participant_id else None for a in artifacts} != {
-        p["id"] for p in targets(run.snapshot)
-    }:
+    artifacts = list(run.artifacts.select_related("intent").order_by("participant_id", "conductor_id"))
+    if len(artifacts) != len(targets(run.snapshot)) or {
+        str(a.conductor_id or a.participant_id) if (a.conductor_id or a.participant_id) else None for a in artifacts
+    } != {p["id"] for p in targets(run.snapshot)}:
         raise ValidationError("Incomplete participant artifact inventory")
     for artifact in artifacts:
         artifact.full_clean()
@@ -289,6 +314,7 @@ def inventory(run):
         {
             "artifact": str(a.pk),
             "participant": str(a.participant_id) if a.participant_id else None,
+            **({"conductor": str(a.conductor_id)} if a.conductor_id else {}),
             "path": a.relative_path,
             "sha256": a.sha256,
             "size": a.byte_size,
@@ -330,7 +356,7 @@ def run(context):
     snapshot, pins = load_pinned_inputs(context.payload["snapshot_id"], checkpoint=context.checkpoint)
     if (
         snapshot.run.job_id != context.job_id
-        or snapshot.kind not in {"FULL", "EXCERPT", "CONTENTS", "ARCHIVE_NOTES"}
+        or snapshot.kind not in {"FULL", "EXCERPT", "CONTENTS", "ARCHIVE_NOTES", "CONDUCTOR"}
         or snapshot.sha256 != context.payload["sha256"]
     ):
         raise ValidationError("Unsupported or foreign generation authorization")
@@ -388,7 +414,7 @@ def acknowledge(context, intent):
         raise ValidationError("Invalid output receipt")
     artifact, _ = ExportArtifact.objects.get_or_create(
         run=publication.run,
-        participant_id=publication.participant_id,
+        **recipient_lookup(publication),
         defaults={
             "relative_path": publication.relative_path,
             "sha256": stage.sha256,

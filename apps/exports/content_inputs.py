@@ -15,11 +15,12 @@ from apps.archive.library_services import verify_publication
 from apps.catalog.models import Arrangement
 
 SCHEMA = "confirmed-content-inputs-v1"
+SCORE_SCHEMA = "confirmed-score-inputs-v1"
 
 
-def capture_content(edition_id, *, using="default"):
+def capture_content(edition_id, *, using="default", verify=True):
     """Verify outside the writer lock, then pin the exact confirmation and ordered inputs."""
-    resolved = confirmed_content_edition(edition_id, using=using)
+    resolved = confirmed_content_edition(edition_id, using=using, verify=verify)
     with transaction.atomic(using=using):
         if (
             not Arrangement.objects.using(using)
@@ -51,16 +52,19 @@ def capture_content(edition_id, *, using="default"):
                 elif isinstance(value, tuple):
                     entry[key] = list(value)
             inputs.append(entry)
-        return {
-            "schema": SCHEMA,
+        payload = {
+            "schema": SCORE_SCHEMA if resolved.score_metadata is not None else SCHEMA,
             "edition_id": str(resolved.edition_id),
             "arrangement_id": str(resolved.arrangement_id),
-            "part_id": str(resolved.part_id),
+            "part_id": str(resolved.part_id) if resolved.part_id is not None else None,
             "revision_id": str(revision.pk),
             "fingerprint": revision.fingerprint,
             "confirmation_id": str(confirmation.pk),
             "inputs": inputs,
         }
+        if resolved.score_metadata is not None:
+            payload["score_metadata"] = resolved.score_metadata
+        return payload
 
 
 def load_content(payload, *, using="default", verify=True, verify_source=None):
@@ -75,7 +79,10 @@ def load_content(payload, *, using="default", verify=True, verify_source=None):
         "confirmation_id",
         "inputs",
     }
-    if not isinstance(payload, dict) or set(payload) != keys or payload["schema"] != SCHEMA:
+    score = isinstance(payload, dict) and payload.get("schema") == SCORE_SCHEMA
+    if score:
+        keys.add("score_metadata")
+    if not isinstance(payload, dict) or set(payload) != keys or payload["schema"] not in {SCHEMA, SCORE_SCHEMA}:
         raise ValidationError("Invalid content input schema.")
     confirmation = (
         ContentConfirmation.objects.using(using)
@@ -96,7 +103,9 @@ def load_content(payload, *, using="default", verify=True, verify_source=None):
         or manifest_fingerprint(revision.manifest) != revision.fingerprint
         or str(edition.pk) != payload["edition_id"]
         or str(edition.arrangement_id) != payload["arrangement_id"]
-        or str(edition.part_id) != payload["part_id"]
+        or (str(edition.part_id) if edition.part_id is not None else None) != payload["part_id"]
+        or score != bool(edition.score_role)
+        or (score and payload["score_metadata"] != edition.score_metadata)
     ):
         raise ValidationError("Historical content identity mismatch.")
     references = list(
@@ -143,4 +152,6 @@ def load_content(payload, *, using="default", verify=True, verify_source=None):
                 raise ValidationError("Historical publication integrity failed.")
             verified.add(file.pk)
         inputs.append(item)
-    return ResolvedContentEdition(edition.pk, edition.arrangement_id, edition.part_id, tuple(inputs))
+    return ResolvedContentEdition(
+        edition.pk, edition.arrangement_id, edition.part_id, tuple(inputs), score_metadata=edition.score_metadata
+    )

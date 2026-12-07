@@ -11,8 +11,10 @@ from apps.archive.group_proposal_services import _evidence_digest
 from apps.archive.ocr_services import validate
 from apps.archive.preview_services import preview_bytes, preview_file
 from apps.archive.raster_review import selected_rows
+from apps.archive.recognition import build_rule_set
 from apps.archive.region_editor_services import _save_verified
 from apps.archive.region_observations import region_boxes
+from apps.archive.score_observations import score_page
 from apps.archive.services import ArchiveConflict
 
 FINGERPRINT_RE = re.compile(r"\Aregion1-[0-9a-f]{64}\Z")
@@ -39,8 +41,13 @@ def region_choices(file, rows, *, using="default"):
     intent = operation.intent
     if intent is None:
         return
+    rules = build_rule_set(using)
     for row in rows:
         evidence = row.evidence_row
+        if evidence is not None and score_page(evidence.evidence, rules)["proposal"]["suppress_part_assignment"]:
+            # Staff-aligned material is not a partition into playable voices.
+            # Explicit manual region editing remains available after review.
+            continue
         boxes = region_boxes(evidence.evidence) if evidence is not None else ()
         page = pages.get(row.page)
         if not boxes or page is None or page.original_crop_box is None:

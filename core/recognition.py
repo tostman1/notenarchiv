@@ -19,7 +19,7 @@ from dataclasses import dataclass
 # instrument aliases by normalized name, and labels carrying abbreviations
 # (trailing dot tokens such as "Pos.", "Trb.") are flagged so callers can keep
 # them visible as uncertain observations instead of guessing an instrument.
-RULE_VERSION = "v2"
+RULE_VERSION = "v3"
 
 _WHITESPACE = re.compile(r"\s+")
 

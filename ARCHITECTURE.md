@@ -1,5 +1,20 @@
 # Notenarchiv & Marschbuch-Generator — Architecture
 
+## Conductor material amendment (DEC-19, target)
+
+Extend immutable ContentEdition with nullable part and an explicit score role:
+database constraints require exactly instrumental identity or score identity.
+Independent optional completeness, usage, pitch, original label and movement
+coverage do not change source geometry. Existing editions retain their part and
+empty score role; no automatic legacy reclassification. Reuse reviewed logical
+sequences, confirmations, publication and hash recovery. Score resolution must be
+separate from playable-part resolution but use the shared selection semantics.
+Separate conductor assignments/preferences use common project positions; score
+completeness cannot alter musician availability. Versioned historical score pins
+retain metadata/content and use the existing worker and physical-sheet manifests.
+Original-size print planning is additive, not a change to instrumental pairing.
+See `docs/SCORE_MANAGEMENT.md`; this describes the target, not delivered behavior.
+
 **Revision:** 2.0 — 2026-11-19  
 **Status:** Target design, not a deployed or tested implementation.  
 **Normative product requirements:** [REQUIREMENTS.md](REQUIREMENTS.md).  
