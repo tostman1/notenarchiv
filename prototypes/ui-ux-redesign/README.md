@@ -79,8 +79,15 @@ side-by-side views, including when expanded. Drag four corners to rectify the
 page. Contrast, black level, rotation, scale, translation and crop remain
 available per source page. Automatic corner proposals use coherent edges in
 a local rendering and require manual confirmation. Inconclusive results
-preserve the current frame. The assignment panel reads the synthetic PDF text
-layer and proposes catalog matches or a new work for manual approval.
+preserve the current frame. The enlarged view keeps the review tools accessible.
+Saving a processed page makes it the source for matching region previews,
+text-layer suggestions and cropping. Reviewed regions are grouped by work,
+role and part or score type. For example, the mixed Alpenfanfare fixture can
+produce a full score and a separate flute PDF. Each demo revision pins the
+processing settings and region geometry in browser storage. The files are
+rendered when downloaded. Saving the revision does not publish to the archive.
+The assignment panel reads the synthetic PDF text layer and proposes catalog
+matches or a new work for manual approval.
 
 Project settings include a folder path, emoji, optional contents and a
 project-wide no-score option. Batch export downloads a local ZIP containing

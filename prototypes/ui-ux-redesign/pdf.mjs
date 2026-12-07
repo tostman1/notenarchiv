@@ -333,6 +333,10 @@ export function scanPreview(original, drafts){
   const result={...ink,ops:`q\n${co} ${si} ${-si} ${co} ${tx} ${ty} cm\n${ink.ops}Q\n`};
   return v.border?crop(result,[v.border,v.border,100-2*v.border,100-2*v.border]):result;
 }
+export function preparedPage(pdf,number,settings){
+  const original=source(pdf,number);
+  return settings?.[number]?scanPreview(original,settings[number]):original;
+}
 export function textPage(title, lines, width = 595, height = 842) {
   return {width, height, ops: "0.14 g\n" + text(title, 35, height - 52, 23, "F2") +
     lines.slice(0, Math.floor((height - 100) / 17)).map((item, i) => text(item, 35, height - 85 - i * 17, 11)).join("")};

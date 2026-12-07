@@ -1,5 +1,5 @@
 import {fixtures, voices, editions, scenarios, id, orchestraNames} from "./data.mjs";
-import {encode, source, scanPreview, scanValues, notationRegions, regionBlockers, regionPoints, regionPage} from "./pdf.mjs";
+import {encode, source, scanPreview, scanValues, preparedPage, notationRegions, regionBlockers, regionPoints, regionPage} from "./pdf.mjs";
 import {viewer} from "./viewer.mjs";
 import {archiveScores,reviewRole,regionRole,mixedRegions} from "./scores.mjs";
 import {h, icon, button, tool, link, status, tabs, select, input, search, voiceSelect, notationSelect, empty, heading, normalized, duration, attr, tableGrid, splitAttrs, splitDivider} from "./ui.mjs";
@@ -286,7 +286,12 @@ function reviewDetail(s,q,list,generated) {
   const ix=list.findIndex(a=>a.id===q.id), f=fixtures[q.pdf], tab=s.tabs["review:"+q.id] || "Zuordnung";
   const draft=s.drafts[q.id] || {}, regions=regionsFor(s,q);
   const page=s.pages["review-"+q.id]?.page || 1;
-  const sequence=notationRegions(regions);
+  const sequence=notationRegions(regions), applied=draft.appliedScans;
+  const hasPrepared=Boolean(Object.keys(applied||{}).length);
+  const reviewPdf=hasPrepared&&(tab==="Regionen"||tab==="Zuordnung")?"prepared-"+q.id:q.pdf;
+  if(reviewPdf!==q.pdf&&f&&!f.broken){
+    generated[reviewPdf]={bytes:encode(Array.from({length:f.pages},(_,i)=>preparedPage(q.pdf,i+1,applied)))};
+  }
   const showingPreview=!!draft.segmentPreview&&sequence.length>0;
   const logicalIndex=Math.min(s.pages["seg-"+q.id]?.page||1,sequence.length)-1;
   const region=showingPreview?sequence[logicalIndex]:regions.find(r=>r.id===draft.selected&&r.page===page)||regions.find(r=>r.page===page);
@@ -296,7 +301,7 @@ function reviewDetail(s,q,list,generated) {
   const overlay=tab==="Regionen" ? regionOverlay(q,regions,draft,selected,page) : evidence;
   const duplicateOf=q.status==="Dublette"?s.queue.find(item=>item!==q&&item.pdf===q.pdf&&item.status!=="Dublette ignoriert"):null;
   const inspectable=q.pdf && !f?.broken && !errors.includes(q.status) && !["Freigegeben","Dublette ignoriert"].includes(q.status);
-  const ready=inspectable && Boolean(q.work) && q.role!=="Unklar" && (q.role==="Partitur"?Boolean(q.scoreType):q.voice!=="");
+  const ready=inspectable && !f?.scoreMixed && Boolean(q.work) && q.role!=="Unklar" && (q.role==="Partitur"?Boolean(q.scoreType):q.voice!=="");
   let panel, center, footer="";
   if (tab==="Regionen" && f && !f.broken) {
     const key=region?q.id+":"+region.id:"";
@@ -307,7 +312,7 @@ function reviewDetail(s,q,list,generated) {
       ${input("Regionsname","regionName:"+key,region.label)}
       ${select("Verwendung","regionPurpose:"+key,[["notation","Notenausschnitt"],["evidence","Nur Erkennungsbeleg"]],isEvidence?"evidence":"notation",inspectable?"":"disabled")}
       ${!showingPreview?button("Bereich erkennen","region-recognize",key,{glyph:"search",disabled:!inspectable}):""}
-      ${proposal?`<div class="info stack"><p>Demo-Vorschlag: ${h([proposal.title,voices[proposal.voice]?.name].filter(Boolean).join(" · ")||"Kein eindeutiger Beleg in dieser Markierung")}. Prüfe die Beschriftung.</p>
+      ${proposal?`<div class="info stack"><p>${proposal.prepared?"Textschicht der aufbereiteten Seite":"Demo-Vorschlag"}: ${h([proposal.title,voices[proposal.voice]?.name].filter(Boolean).join(" · ")||"Kein eindeutiger Beleg in dieser Markierung")}. Prüfe die Beschriftung.</p>
         ${!isEvidence&&proposal.voice!==null?button("Stimmenvorschlag übernehmen","region-accept",key):""}
         ${proposal.title&&!s.works.some(w=>normalized(w.title)===normalized(proposal.title))?button("Neues Werk zur Bibliothek hinzufügen…","region-new-work",key):""}</div>`:""}
       ${!isEvidence?`${select("Werk der Region","regionWork:"+key,workOptions(s),region.work??q.work)}
@@ -320,21 +325,29 @@ function reviewDetail(s,q,list,generated) {
       <div class="setting-grid">${[["x","Links"],["y","Oben"],["w","Breite"],["h","Höhe"]].map(([key,l])=>input(l+" (%)","region:"+q.id+":"+region.id+":"+key,region[key],{type:"number",min:0,max:100})).join("")}</div></details>`:""}
       <div class="actions">${!isEvidence?button("Nach oben","region-order",key+":-1")+button("Nach unten","region-order",key+":1"):""}${button("Entfernen","region-remove",key,{kind:"danger"})}</div></div>` : "<p>Ziehe eine Markierung auf der angezeigten Seite.</p>";
     const card=(r,i)=>`<button type="button" class="region-card" ${attr("region-select",q.id+":"+r.id)} aria-pressed="${selected===r.id}">
-      <span class="region-card-image"><canvas data-region-thumb="${h(q.pdf)}" data-source-page="${r.page}" data-bounds="${[r.x,r.y,r.w,r.h].join(",")}" aria-hidden="true"></canvas></span>
+      <span class="region-card-image"><canvas data-region-thumb="${h(reviewPdf)}" data-source-page="${r.page}" data-bounds="${[r.x,r.y,r.w,r.h].join(",")}" aria-hidden="true"></canvas></span>
       <span><strong>${h(r.label||"Unbenannte Region")}</strong><small>${i===null?"Erkennungsbeleg":"Ausschnitt "+(i+1)} · S. ${r.page}${r.checked&&i!==null?" · Geprüft":""}</small></span></button>`;
-    panel=`<h3>Notenausschnitte und Belege</h3><details class="region-help"><summary>Wann sind mehrere Markierungen sinnvoll?</summary>
+    const files=(draft.regionRevisions||[]).slice().reverse().map((revision,i)=>{
+      const downloads=revision.assets.map(asset=>{
+        return button(asset.title+" · "+asset.material+" · "+asset.regions.length+" S.","region-download",q.id+":"+revision.id+":"+asset.id,{glyph:"export"});
+      }).join("");
+      return `<details class="region-help" ${i===0?"open":""}><summary>Demo-Revision ${draft.regionRevisions.length-i} · ${revision.assets.length} PDF-Datei(en)</summary><div class="stack">${downloads}</div></details>`;
+    }).join("");
+    panel=`<h3>Notenausschnitte und Belege</h3>
+      <p class="info">${hasPrepared?"Regionen verwenden die gespeicherte Aufbereitung der jeweiligen Seite. Prüfe die Lage vorhandener Markierungen nach jeder Bearbeitung.":"Regionen verwenden die Originalseiten. Gespeicherte Scanaufbereitung wird seitenweise übernommen."}</p><details class="region-help"><summary>Wann sind mehrere Markierungen sinnvoll?</summary>
       <p>Auf einem Sammelscan bilden getrennte Ausschnitte einzelne Stimmen oder Abschnitte. Belege wie Titel und Instrumentenname dürfen sich mit Notenausschnitten überschneiden. Zwei Notenausschnitte derselben Seite dürfen sich nicht überschneiden, damit Musik nicht doppelt in der Folge landet.</p></details>
       <div class="actions">${button(draft.drawing?"Zeichnen beenden":"Region zeichnen","region-draw",q.id,{pressed:!!draft.drawing,disabled:!inspectable})}
       ${button("Ganze Seite","region-full",q.id,{glyph:"plus",disabled:!inspectable})}</div>
       <div class="region-cards" aria-label="Notenfolge">${sequence.map(card).join("")}</div>
       ${!showingPreview&&regions.some(r=>r.purpose==="evidence")?`<div class="region-cards" aria-label="Erkennungsbelege">${regions.filter(r=>r.purpose==="evidence").map(r=>card(r,null)).join("")}</div>`:""}
       ${chosen}<div class="actions">${button("Rückgängig","region-undo",q.id,{glyph:"undo",disabled:!draft.undo?.length})}
-      ${button(showingPreview?"Original ansehen":"Folge vorschauen","region-preview",q.id,{glyph:"book",disabled:!sequence.length})}</div>
-      ${draft.segmentApproved?status("Demo-Revision gespeichert","good"):""}
-      ${showingPreview?button("Folge als Demo-Revision speichern","region-save",q.id,{kind:"primary",glyph:"check",
-        disabled:!inspectable||sequence.some(r=>!r.checked||regionBlockers(r,regions,q).length)}):""}`;
+      ${button(showingPreview?"Dokument ansehen":"Folge vorschauen","region-preview",q.id,{glyph:"book",disabled:!sequence.length})}</div>
+      ${draft.segmentApproved&&files?status("Demo-Revision gespeichert","good"):""}
+      ${showingPreview?button("Getrennte PDFs speichern","region-save",q.id,{kind:"primary",glyph:"check",
+        disabled:!inspectable||Boolean(draft.segmentApproved&&files)||sequence.some(r=>!r.checked||regionBlockers(r,regions,q).length)}):""}
+      ${files?`<h3>Gespeicherte Demo-PDFs</h3><p>Die Revisionen bleiben in diesem Browser. Lade die PDFs herunter, um Dateien auf deinem Gerät zu speichern.</p>${files}`:""}`;
     if(showingPreview) {
-      const key="segments-"+q.id, pages=sequence.map(r=>regionPage(source(q.pdf,r.page),r));
+      const key="segments-"+q.id, pages=sequence.map(r=>regionPage(preparedPage(q.pdf,r.page,applied),r));
       generated[key]={bytes:encode(pages)};
       const segId="seg-"+q.id;
       center=viewer(key,segId,s,{label:"Entwurf · logische Seiten",total:pages.length,expanded:s.expanded===segId});
@@ -373,8 +386,8 @@ function reviewDetail(s,q,list,generated) {
       <h3>Papierrahmen</h3><p>Ziehe die vier Ecken im Original auf die Papierecken. Die Vorschau richtet den Ausschnitt gerade.</p>
       ${button("Papierrahmen zurücksetzen","scan-reset-frame",q.id)}
       `;
-    footer=`<small>Noten am Rand vor dem Speichern visuell prüfen.</small>
-      ${button("Speichern","derivative-create",q.id,{kind:"primary",disabled:!!edit.autoPending})}
+    footer=`<small>Noten am Rand visuell prüfen. Beim Speichern wird die aufbereitete Seite zur Grundlage für die Regionen.</small>
+      ${button("Seite speichern und für Regionen übernehmen","derivative-create",q.id,{kind:"primary",disabled:!!edit.autoPending})}
       ${edit.derivative?button("Bearbeitung visuell freigeben","derivative-approve",edit.derivative,{disabled:!!s.derivatives.find(d=>d.id===edit.derivative)?.approved}):""}`;
   } else {
     panel=`<h3>Erkennungsbelege <span class="chip">Simuliert</span></h3>
@@ -389,6 +402,8 @@ function reviewDetail(s,q,list,generated) {
         ${link(duplicateOf.name+" ansehen","eingang/"+duplicateOf.id+"?filter=Alle","left","btn")}${button("Zweitdatei ignorieren","review-skip-duplicate",q.id)}</div>`:""}
       ${q.status==="Dublette ignoriert"?button("Zweitdatei erneut prüfen","review-restore-duplicate",q.id):""}
       <div class="section-divider stack"><h3>Musikalische Zuordnung · ganze Datei</h3><small>Gerade sichtbar: Originalseite ${page}. Für einzelne Stimmen auf einem Sammelscan den Reiter „Regionen“ nutzen.</small>
+      ${hasPrepared?'<p class="info">Die Vorschau verwendet die gespeicherte Scanaufbereitung.</p>':""}
+      ${f?.scoreMixed?button("Partitur und Stimme trennen","review-tab:"+q.id,"Regionen",{glyph:"layers"}):""}
       ${select("Werk","reviewWork:"+q.id,workOptions(s),q.work,!inspectable?"disabled":"")}
       ${reviewRole(q)}
       ${q.role==="Partitur"?"":!inspectable ? `<p>${h(voices[q.voice]?.name)} · ${h(editions(q.voice)[0])}</p>` : voiceSelect("reviewVoice:"+q.id,q.voice)}
@@ -401,7 +416,7 @@ function reviewDetail(s,q,list,generated) {
     else if(errors.includes(q.status)) footer=button(q.status==="Unterbrochen"?"Verarbeitung wiederaufnehmen (Demo)":"Intakte Demo-Quelle bereitstellen","recover",q.id,{kind:"primary",glyph:"undo"});
   }
   const viewerId="review-"+q.id;
-  center ||= viewer(q.pdf,viewerId,s,{label:f?.label || "Originalquelle",total:f?.pages,canRotate:tab!=="Regionen",overlay,expanded:s.expanded===viewerId,footer:"Originalquelle · unverändert"});
+  center ||= viewer(reviewPdf,viewerId,s,{label:hasPrepared?"Dokument · mit Scanaufbereitung":f?.label || "Originalquelle",total:f?.pages,canRotate:tab!=="Regionen",overlay,expanded:s.expanded===viewerId,footer:hasPrepared?"Gespeicherte Aufbereitung je Seite":"Originalquelle · unverändert"});
   return `<section class="review-center"><div class="panel-head flex"><div><h2>${h(q.name)}</h2><div class="detail-meta">${status(reviewStatus(q),q.status==="Unklar"?"warn":undefined)}</div></div>
     <div class="actions">${tool("Vorheriges Dokument","left","queue-step","-1",ix<=0)}${tool("Nächstes Dokument","right","queue-step","1",ix>=list.length-1)}</div></div>${center}</section>
   <section class="review-tools" aria-label="Prüfwerkzeuge">${tabs(reviewTabs,tab,"review-tab:"+q.id)}<div class="panel-body stack" data-scroll="review-inspector-${h(q.id)}">${panel}</div>${footer?`<div class="review-actions">${footer}</div>`:""}</section>`;

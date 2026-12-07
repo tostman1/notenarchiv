@@ -29,6 +29,22 @@ export async function sourceText(key){
   const pdf=await documentFor(key).promise;
   return (await (await pdf.getPage(1)).getTextContent()).items.map(item=>item.str).filter(Boolean);
 }
+export async function pageRegionText(bytes,points){
+  const loading=documentFor("",bytes);
+  try{
+    const pdf=await loading.promise, page=await pdf.getPage(1), size=page.getViewport({scale:1});
+    const text=await page.getTextContent();
+    return [...new Set(text.items.filter(item=>{
+      if(!item.str?.trim())return false;
+      const [, , , , left,bottom]=item.transform;
+      const x=100*(left+item.width/2)/size.width, y=100*(1-(bottom+item.height/2)/size.height);
+      return points.every(([ax,ay],i)=>{
+        const [bx,by]=points[(i+1)%points.length];
+        return (bx-ax)*(y-ay)-(by-ay)*(x-ax)>=0;
+      });
+    }).map(item=>item.str.trim()))];
+  }finally{await loading.destroy().catch(()=>{});}
+}
 export function viewer(key, id, state, opts = {}) {
   const v = state.pages[id] || {};
   const page = v.page || 1, total = opts.total || v.numPages || 1;
@@ -84,11 +100,13 @@ async function drawExtras(section,doc,settings,id) {
   results.innerHTML=matches.length ? matches.map(n=>button("Seite "+n,"pdf-page",id+":"+n)).join("") :
     "Keine Treffer in der PDF-Textschicht.";
 }
-async function renderRegionThumbnails(root) {
+async function renderRegionThumbnails(root,generated) {
   for(const canvas of root.querySelectorAll("[data-region-thumb]")){
     if(!canvas.isConnected)continue;
+    const bytes=generated[canvas.dataset.regionThumb]?.bytes;
+    const loading=documentFor(canvas.dataset.regionThumb,bytes);
     try {
-      const doc=await documentFor(canvas.dataset.regionThumb).promise;
+      const doc=await loading.promise;
       const page=await doc.getPage(Number(canvas.dataset.sourcePage));
       if(!canvas.isConnected)continue;
       const [x,y,w,h]=canvas.dataset.bounds.split(",").map(n=>Number(n)/100);
@@ -100,11 +118,13 @@ async function renderRegionThumbnails(root) {
       canvas.dataset.thumbReady="true";
     } catch {
       canvas.hidden=true;
+    } finally {
+      if(bytes)await loading.destroy().catch(()=>{});
     }
   }
 }
 export async function renderViewers(root, state, generated) {
-  void renderRegionThumbnails(root);
+  void renderRegionThumbnails(root,generated);
   for (const section of root.querySelectorAll("[data-viewer]")) {
     const id = section.dataset.viewer, key = section.dataset.pdf, settings = state.pages[id] || {};
     const area = section.querySelector(".paper-area"), frame = section.querySelector(".paper-frame");

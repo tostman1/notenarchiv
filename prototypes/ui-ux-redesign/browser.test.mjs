@@ -590,6 +590,42 @@ try {
     await page.locator('[data-viewer="enh-q1"] .paper-frame.ready canvas').waitFor();
     await capture(page,"14-scan-papierrahmen");
   });
+  await test("Expanded scan preparation flows into separate persistent score and part PDFs",async page=>{
+    await page.goto(base+"#eingang/q10?filter=Unklar");await ready(page);
+    await action(page,"review-tab:q10","Scanaufbereitung").click();
+    await action(page,"scan-mode","q10:before").click();
+    await action(page,"pdf-expand","scan-q10").click();
+    assert.equal(await page.locator(".review-stage:has(.viewer-expanded)").evaluate(el=>getComputedStyle(el).position),"fixed");
+    await field(page,"deskew:q10").fill("1.2");
+    await field(page,"profile:q10").selectOption("scan");
+    await action(page,"derivative-create","q10").click();
+    await action(page,"review-tab:q10","Regionen").click();
+    await count(page,"Regionen verwenden die gespeicherte Aufbereitung");
+    await page.locator('[data-pdf="prepared-q10"] .paper-frame.ready').waitFor();
+    await action(page,"region-select","q10:part-right").filter({hasText:"Ausschnitt 2"}).click();
+    await action(page,"region-recognize","q10:part-right").click();
+    await count(page,"Textschicht der aufbereiteten Seite: Alpenfanfare · Flöte 1");
+    await action(page,"region-select","q10:score-left").filter({hasText:"Ausschnitt 1"}).click();
+    await action(page,"region-preview","q10").click();
+    await ready(page);await action(page,"region-check","q10:score-left").click();
+    await page.locator('[data-viewer="seg-q10"]').getByRole("button",{name:"Nächste Seite",exact:true}).click();
+    await ready(page);await action(page,"region-check","q10:part-right").click();
+    await action(page,"region-save","q10").click();
+    await count(page,"Demo-Revision 1 · 2 PDF-Datei(en)");
+    const names=[];
+    for(const button of await action(page,"region-download").all()){
+      const event=page.waitForEvent("download");
+      await button.click();
+      const file=await event;
+      names.push(file.suggestedFilename());
+      const stream=await file.createReadStream(), chunks=[];
+      for await(const chunk of stream)chunks.push(chunk);
+      assert.match(Buffer.concat(chunks).toString("ascii"),/^%PDF/);
+    }
+    assert.deepEqual(names,["Alpenfanfare - Vollpartitur.pdf","Alpenfanfare - Flöte 1.pdf"]);
+    await page.reload();await count(page,"Demo-Revision 1 · 2 PDF-Datei(en)");
+    assert.equal(await action(page,"region-download").count(),2);
+  });
   assert.deepEqual(errors,[]);
-  console.log("Browser console: 0 errors; 14 suites passed");
+  console.log("Browser console: 0 errors; 15 suites passed");
 } finally {await browser.close();}

@@ -287,6 +287,19 @@
   @media (max-width:790px) {
     .print-workbench.with-editor { grid-template-columns:1fr; }
   }
+  #workspace > .review-stage:has(.viewer-expanded) {
+    position:fixed; inset:12px; z-index:9; min-height:0; height:auto;
+    grid-template-columns:minmax(0,1fr) minmax(270px,330px);
+    box-shadow:0 0 0 20px #0e223bab;
+  }
+  .review-stage:has(.viewer-expanded) .review-queue { display:none; }
+  .review-stage:has(.viewer-expanded) .review-center .panel-head { display:none; }
+  .review-stage .viewer-expanded { position:static; inset:auto; border:0; border-radius:0; box-shadow:none; z-index:auto; }
+  @media (max-width:740px) {
+    #workspace > .review-stage:has(.viewer-expanded) {
+      grid-template-columns:minmax(0,1fr); grid-template-rows:minmax(0,3fr) minmax(0,2fr);
+    }
+  }
   .sheet-nav { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 5px; }
   .sheet-nav .btn { flex: none; max-width: 240px; overflow: hidden; text-overflow: ellipsis; }
   .skip { position: fixed; z-index: 40; top: -50px; left: 10px; background: #fff; padding: 9px; }
