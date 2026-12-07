@@ -128,6 +128,27 @@ def test_unsafe_empty_and_oversized_never_queue(setup_inbox, settings):
 
 
 @pytest.mark.django_db
+def test_disappeared_unbound_file_is_missing_and_return_requires_fresh_stability(setup_inbox):
+    source, watch, now = setup_inbox
+    source.entries["one.pdf"] = info()
+    observer = inbox.Observer()
+    observer.tick(now=now)
+    source.entries.clear()
+    observer.tick(now=now + timedelta(seconds=2))
+    row = m.InboxObservation.objects.get()
+    assert row.state == "MISSING" and row.bound_job_id is None and not Job.objects.exists()
+    source.entries["one.pdf"] = info()
+    observer.tick(now=now + timedelta(seconds=4))
+    row.refresh_from_db()
+    assert not row.current
+    assert m.InboxObservation.objects.get(current=True).observation_count == 1
+    assert not Job.objects.exists()
+    observer.tick(now=now + timedelta(seconds=6))
+    assert m.InboxObservation.objects.get(current=True).state == "QUEUED"
+    observer.close()
+
+
+@pytest.mark.django_db
 def test_subset_summary_preserves_sibling_presence_and_folder_status():
     from apps.archive.services import observe_version
 
