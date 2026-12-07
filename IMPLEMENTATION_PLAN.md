@@ -13,13 +13,17 @@ Acceptance: 24 scenarios in `docs/SCORE_MANAGEMENT.md`, actual DB/worker/PDF/exp
 boundaries, immutable sources and historical compatibility; independent cumulative
 review, combined local verification and exact PR/Main CI under DEC-17. Private,
 NAS and physical validation remain separate. No parallel archive, OMR, prototype
-integration or physical submission. Continue dependency-ready approved historical,
-inbox, assessment, template, inventory and folder-import work after this milestone.
+integration or physical submission. Track B remains assigned to WP-62; Track C owns
+WP-59/WP-58. Recommend an unassigned milestone after completion rather than taking
+over another track's packages.
 Integrated foundation, bounded compound observations and historical page excerpts:
 PR #131, Main `358d116c7591a111bbdd8780d8fc7f85d7ee940f`, exact Main CI
-`47815529276` passed. Updated-score sheet compatibility and remaining movement
-selection/acceptance are continuing in a separate coherent history batch. This
-does not close WP-62. Current evidence and limitations: `docs/wp62-acceptance.md`.
+`47815529276` passed. Reviewed movement selection and updated-score replacement
+integrated through PR #132, Main `6106576e125568531fc157d2ce7469881fe80d7b`,
+exact Main CI `47855168411` passed, including supported worker preservation tests.
+The final bounded production workflow assessment, mixed-download-scope guards and
+dedicated conductor browser regression remain under verification. This does not
+yet close WP-62. Evidence and limitations: `docs/wp62-acceptance.md`.
 **Status:** Ready for owner review; no work package is represented as implemented.  
 **Scope:** Independent development on the basis of `REQUIREMENTS.md`, `ARCHITECTURE.md`, `DECISIONS.md` and `AGENTS.md`.
 

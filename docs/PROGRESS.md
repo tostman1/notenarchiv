@@ -1,5 +1,31 @@
 # Progress record
 
+### WP-62 history integration verified; final workflow assessment (2026-12-07)
+
+PR #132 candidate `7fce75b512eb9c19561c730c4477693572b3f026` passed exact
+PR run `47847867762` and was integrated under Track B's exclusive integration
+window. Main `6106576e125568531fc157d2ce7469881fe80d7b` passed exact run
+`47855168411`: Foundation/Python/browser, Windows, Container/security/synthetic
+worker and change classification all succeeded. Supported worker tests exercised
+reviewed movements, historical extraction and the before/after revised-publication
+byte/hash/relational-pin proof. Earlier checkpoint notes below are historical.
+
+Final additive work is isolated on `test/wp62-workflow-scope`. Reopening production
+preparation is read-only and has no persisted layout-draft model; prototype reset
+behavior has not been reproduced as a production defect. Crafted mixed download
+scopes previously discarded unrelated selections silently; bounded fail-closed
+guards now reject mixed and repeated scalar selections before extraction.
+Independent review cleared the correction and populated-state reopen regression.
+Combined workflow checks passed 52 tests; final scope/movement/printing delta
+checks passed 33 tests. Ruff, formatting, Django, migration drift and requirement
+structure checks passed. A dedicated conductor browser test
+is added and collected/linted, but is not yet browser-executed locally. WP-62 remains
+in progress until this final reviewed candidate's applicable gates are satisfied.
+
+Track C owns WP-59/WP-58. No changes to its worktree/data/processes or the prototype
+are included. The exclusive integration window remains held until final WP-62
+integration and exact post-merge CI, then must be explicitly released.
+
 History checkpoint `4f5a3f6e3f5e16d91ce7fa9c90c775a85c90adbe` is pushed on
 `feat/wp62-score-history`; it is not an integration candidate yet. The subsequent
 isolated combined history run passed 72 tests with two POSIX publication skips

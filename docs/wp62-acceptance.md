@@ -7,6 +7,42 @@ documents only. Private association material must not enter Git, CI or external 
 
 ## Automated evidence and remaining coverage
 
+### Current integrated history milestone
+
+PR #132 integrated candidate `7fce75b512eb9c19561c730c4477693572b3f026`
+after exact PR run `47847867762` passed all required checks, including supported
+worker/publication cases and browser verification. Merge Main is
+`6106576e125568531fc157d2ce7469881fe80d7b`; exact post-merge run
+`47855168411` passed all required checks. The historical test results below describe earlier checkpoints, not
+remaining implementation failures. Supported candidate CI has now exercised the
+reviewed-movement and updated-publication preservation assertions previously
+skipped locally.
+
+The final workflow assessment is a separate additive batch: assess reopening
+without mutating saved selections/templates/snapshots, reject ambiguous mixed
+download scopes, and add a dedicated conductor browser regression. No prototype
+implementation or WP-59/WP-58 work is included.
+
+### Target-scenario evidence map
+
+| Target scenarios | Production software evidence |
+| --- | --- |
+| 1–5: full, transposing, concert, condensed, ambiguous direction | `test_score_recognition.py`, `test_score_content.py`, `test_score_observations.py`: explicit independent metadata and uncertain role proposals; no automatic classification |
+| 6–7: small study and instrumental multi-staff negatives | Study metadata and original geometry tests; piano/organ/duet/percussion/format negatives |
+| 8–10: combined scans, movements, repeated headers, gaps/duplicates | Ordered observation hints, persisted read-only review, explicit multi-source content and reviewed movement boundaries; no inferred segmentation/reordering/deletion |
+| 11–13: exact arrangements, multiple editions, preferences/overrides | `test_conductor_projects.py`, `test_conductor_replacement.py`, `test_score_content.py`: arrangement/role scope, explicit availability, archive and occurrence preferences |
+| 14–15: missing material and dual musician/conductor | Separate musician resolution, explicit missing acknowledgements/placeholders and unchanged saved instrument |
+| 16–18: native A3, explicit reduction, custom geometry | Actual PDF subprocess/layout tests, actual matrix-derived preview percentages and original-size defaults |
+| 19: historical replay after preference change | Retained relational pins and exact historical metadata/source identities; independent of current preferences |
+| 20–21: duplex replacement and incompatible updates | Recorded sheet/front/back compatibility, full geometry/matrix/binding signatures; available incompatible artifact alternatives; folded/cut-stack insertion fails closed |
+| 22–23: no individual-part availability and unchanged sources | Candidate/group/region suppression, resolver isolation, hash-verified extraction, supported worker before/after byte and relational-pin proof |
+| 24: legacy compatibility | Actual retained-confirmation migration/reload, immutable guards, existing instrumental replacement and export regressions |
+
+These are synthetic software contracts. Representative private notation quality,
+readability and physical-sheet testing remain postponed, not implicitly passed.
+
+### Historical checkpoint evidence
+
 Integrated foundation and compound/page-excerpt milestone: PR #131 candidate
 `1d7c46e5a37ce971ced47e721bbe9c02bdf11fd3`, exact PR run `47810777622`,
 merged Main `358d116c7591a111bbdd8780d8fc7f85d7ee940f`, exact Main run

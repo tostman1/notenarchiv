@@ -2,6 +2,16 @@
 
 ## WP-62 incremental evidence — CAT-10, AR-31, PR-10, EX-16, UI-07
 
+History integration: PR #132 exact candidate `7fce75b512eb9c19561c730c4477693572b3f026`
+passed run `47847867762`; Main `6106576e125568531fc157d2ce7469881fe80d7b`
+passed run `47855168411`. Supported worker assertions for reviewed movements and
+revised publication preserving original bytes/hashes/relational pins are now
+verified, not merely the local platform skips described in older notes below.
+Final additive `test_wp62_workflow_scope.py` checks reopening saved state and exact
+single download scopes; `browser/test_conductor_scores.py` exercises the conductor
+preparation/viewer/signed authorization. Final candidate browser/CI results remain
+pending. The cross-track distinction is recorded in `docs/wp62-workflow-assessment.md`.
+
 The resumed delta adds `tests/test_score_observations.py` for spatial label
 provenance, full/short score transitions, repeated movement/work headers, page
 gaps/duplicates, late independent PDF role signals and authenticated read-only
