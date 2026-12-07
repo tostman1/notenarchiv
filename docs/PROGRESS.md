@@ -1,5 +1,14 @@
 # Progress record
 
+History checkpoint `4f5a3f6e3f5e16d91ce7fa9c90c775a85c90adbe` is pushed on
+`feat/wp62-score-history`; it is not an integration candidate yet. The subsequent
+isolated combined history run passed 72 tests with two POSIX publication skips
+in 55.49 seconds. Typed conductor replacement identity validation is now added
+as an unconnected service foundation: five isolated unit regressions passed.
+They mock content adapters and do not establish database/worker acceptance.
+Conductor replacement route wiring, actual eligible-content regression coverage,
+independent review and exact candidate CI remain pending. No WP completion claim.
+
 ### WP-62 foundation integrated; history acceptance continues (2026-12-07)
 
 PR #131 integrated reviewed candidate `1d7c46e5a37ce971ced47e721bbe9c02bdf11fd3`

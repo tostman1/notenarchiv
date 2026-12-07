@@ -34,6 +34,12 @@ and extracts a movement from actual published verified bytes. This worker assert
 still awaits candidate CI. Movement coverage metadata and recognition labels never
 create reviewed boundaries automatically.
 
+The isolated `wp62-history-final` regression run passed 72 tests with two POSIX
+publication cases skipped in 55.49 seconds. It includes retained-history migration,
+score content, reviewed movements, exact extraction, physical replacement planning
+and publication database contracts. These results do not replace supported-worker
+CI execution or independent cumulative review of this unintegrated batch.
+
 - `tests/test_score_content.py`: six explicit roles, independent notation metadata,
   visual inspection/confirmation, repeated ordered references, source verification,
   append-only archive preferences, historical metadata pins and instrumental
@@ -92,8 +98,11 @@ compatibility. Folded/cut-stack uncertainty must offer a separate excerpt/reprin
 Historical score PDF-page selection now validates exact artifact indices and original
 order and extracts only verified historical output, with authenticated POST access.
 Individual print-page excerpts explicitly are not complete duplex-sheet replacements.
-Movement-boundary selection and updated conductor insertion compatibility remain open.
-Do not demonstrate these remaining capabilities as production success.
+Explicit visually reviewed movement-boundary recording and selection are implemented
+in the current feature branch; they are pinned to the exact historical reading
+artifact and never inferred from OCR. Updated conductor insertion service/UI and
+supported-worker verification of the current batch remain open. Do not demonstrate
+unverified functionality as production success.
 
 No physical printer submission/discovery (DEC-18), native Windows managed archive
 write acceptance (DEC-15), private OCR-quality acceptance or production deployment
