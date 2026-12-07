@@ -427,11 +427,12 @@ function reviewDetail(s,q,list,generated) {
     }).join("");
     const mode=draft.scanMode||"compare", expandId="scan-"+q.id, expanded=s.expanded===expandId;
     const before=viewer(q.pdf,"review-"+q.id,s,{label:"Vorher · Originalseite "+page,total:f.pages,overlay:edit.showEdges!==false?boundary:"",canRotate:false,expandId});
-    const after=viewer(processed,processed,s,{label:"Nachher · Entwurf",total:1,expandId});
+    const after=viewer(processed,processed,s,{label:"Nachher · Entwurf",total:1,expandId,hidePaging:mode==="compare",
+      paging:{page,total:f.pages,action:"scan-page",target:q.id}});
     center=`<div class="scan-workbench ${expanded?"viewer-expanded":""}">
       <div class="toolbar scan-toolbar" role="group" aria-label="Scanvorschau">
         ${[["before","Vorher"],["after","Nachher"],["compare","Nebeneinander"]].map(([key,label])=>button(label,"scan-mode",q.id+":"+key,{pressed:mode===key})).join("")}
-        ${mode==="after"?`${tool("Vorherige Originalseite","left","scan-page",q.id+":-1",page<=1)}<span>${page} / ${f.pages}</span>${tool("Nächste Originalseite","right","scan-page",q.id+":1",page>=f.pages)}`:""}
+
         ${expanded?button("Vorschau verkleinern","pdf-expand",expandId):""}
       </div><div class="preview-pair ${mode==="compare"?"":"single"}">${mode!=="after"?before:""}${mode!=="before"?after:""}</div></div>`;
     panel=`<h3>Scan bearbeiten · Seite ${page}</h3>

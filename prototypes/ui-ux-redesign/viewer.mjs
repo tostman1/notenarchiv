@@ -52,13 +52,14 @@ export async function pageRegionText(bytes,points){
 export function viewer(key, id, state, opts = {}) {
   const v = state.pages[id] || {};
   const page = v.page || 1, total = opts.total || v.numPages || 1;
+  const paging=opts.paging||{page,total,action:"pdf-step",target:id};
   if (!key) return `<div class="document-error"><strong>Quelle fehlt</strong><p>Die Vorschau ist erst nach erneuter Bereitstellung verfügbar.</p></div>`;
-  return `<section class="viewer ${opts.expanded ? "viewer-expanded" : ""}" aria-label="PDF-Vorschau" data-viewer="${h(id)}" data-pdf="${h(key)}" data-fit="${h(opts.fit || "page")}" data-can-rotate="${opts.canRotate!==false}">
+  return `<section class="viewer ${opts.expanded ? "viewer-expanded" : ""}" aria-label="PDF-Vorschau" data-viewer="${h(id)}" data-pdf="${h(key)}" data-fit="${h(opts.fit || "page")}" data-can-rotate="${opts.canRotate!==false}" ${opts.paging?`data-page-action="${h(paging.action)}" data-page-target="${h(paging.target)}"`:""}>
     <div class="viewer-bar"><span class="viewer-label">${h(opts.label || "Notenblatt")}</span>
       <div class="viewer-controls">
-        ${tool("Vorherige Seite","left","pdf-step",id + ":-1",page <= 1)}
-        <span class="page-count" aria-label="Seite">${page} / ${total}</span>
-        ${tool("Nächste Seite","right","pdf-step",id + ":1",page >= total)}
+        ${opts.hidePaging?"":`${tool("Vorherige Seite","left",paging.action,paging.target+":-1",paging.page<=1)}
+        <span class="page-count" aria-label="Seite">${paging.page} / ${paging.total}</span>
+        ${tool("Nächste Seite","right",paging.action,paging.target+":1",paging.page>=paging.total)}`}
         ${select("Darstellung","zoom:" + id,[["page","Ganze Seite"],["reading","Lesebreite"],["width","Seitenbreite"],["125","125 %"],["175","175 %"]],v.zoom || opts.fit || "page")}
         ${opts.canRotate===false?"":tool("Ansicht im Uhrzeigersinn drehen","rotate","pdf-rotate",id)}
         ${tool("Seitenübersicht","list","pdf-thumbs",id,total < 2)}
@@ -76,7 +77,7 @@ export function viewer(key, id, state, opts = {}) {
         ${Math.abs(n-page)<=2?`<canvas data-thumbnail="${n}" aria-hidden="true"></canvas>`:""}<span>${n}</span></button>`;
     }).join("")}</div>` : ""}
     <div class="paper-area" tabindex="0" aria-label="Dokumentfläche, Pfeiltasten zum Blättern">
-      <div class="paper-frame"><canvas role="img" aria-label="Gerendertes Notenblatt, Seite ${page}"></canvas>${opts.overlay || ""}</div>
+      <div class="paper-frame"><canvas role="img" aria-label="Gerendertes Notenblatt, Seite ${paging.page}"></canvas>${opts.overlay || ""}</div>
       <p class="pdf-message" role="status">PDF wird geladen …</p>
     </div>
     ${opts.footer ? `<div class="viewer-foot">${opts.footer}</div>` : ""}
@@ -142,8 +143,12 @@ export async function renderViewers(root, state, generated) {
       if (!section.isConnected || pending.get(section) !== token) continue;
       const controls=section.querySelector(".viewer-controls");
       const number = Math.max(1, Math.min(doc.numPages, settings.page || 1));
-      controls.querySelector(".page-count").textContent=number+" / "+doc.numPages;
-      controls.querySelector('[aria-label="Nächste Seite"]').disabled=number>=doc.numPages;
+      const count=controls.querySelector(".page-count");
+      if(count&&!section.dataset.pageAction){
+        count.textContent=number+" / "+doc.numPages;
+        controls.querySelector('[aria-label="Vorherige Seite"]').disabled=number<=1;
+        controls.querySelector('[aria-label="Nächste Seite"]').disabled=number>=doc.numPages;
+      }
       controls.querySelector('[aria-label="Seitenübersicht"]').disabled=doc.numPages<2;
       if(state.pages[id])state.pages[id].numPages=doc.numPages;
       else state.pages[id]={numPages:doc.numPages};

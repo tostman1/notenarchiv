@@ -1150,7 +1150,7 @@ document.addEventListener("keydown",event=>{
   if(["ArrowLeft","ArrowRight"].includes(event.key)){
     const direction=event.key==="ArrowLeft"?"-1":"1";
     const v=event.target.closest("[data-viewer]");
-    if(v){event.preventDefault();act("pdf-step",v.dataset.viewer+":"+direction);}
+    if(v){event.preventDefault();act(v.dataset.pageAction||"pdf-step",(v.dataset.pageTarget||v.dataset.viewer)+":"+direction);}
   }
 });
 function dragPoint(event,element){

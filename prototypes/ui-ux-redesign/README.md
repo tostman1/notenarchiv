@@ -8,6 +8,11 @@ the PDF.js distribution pinned by that checkout. Its only server is a
 dependency-free Node loopback file service. The production application uses
 Django, HTMX and its own archive, approval, storage and generation contracts.
 
+## Delivery checkpoint
+
+Start with the [design handoff](HANDOFF.md). The [feedback ledger](FEEDBACK.md)
+records owner dispositions, and [TODO.md](TODO.md) holds the remaining work.
+
 ## Start and stop
 
 Open CMD or PowerShell in this directory and run:
@@ -35,9 +40,8 @@ Zurücksetzen. Browserprofile und Ports speichern ihre Demodaten getrennt.
 Arbeitsbereich, Modus, Bezug und Kommentar lokal erfassen. Unter
 **Einstellungen → Benutzeroberfläche** als JSON exportieren. Die Vorschau
 hat stabile Hash-Routen und Bedienfelder mit stabilen Aktionskennungen.
-Der integrierte Codex-Browser war in dieser Desktop-Sitzung wegen fehlendem
-Zugriff auf die Windows-Zeigerposition nicht verfügbar. Die lokale
-Rückmeldefunktion ist deshalb der überprüfbare Weg für Anmerkungen.
+Die Rückmeldung bleibt im Browserprofil. Der Export ermöglicht die lokale
+Weitergabe als JSON.
 
 ## Scenarios and review order
 
@@ -124,7 +128,8 @@ The test dependency is pinned separately from production. The script uses an
 installed Chrome or Edge on Windows, or `NOTENARCHIV_BROWSER` for another
 Chromium executable path. The current host used the pinned registry
 archive and its verified integrity record because npm was unavailable.
-Screenshot output is written to the ignored `screenshots/` directory.
+Screenshot output is written to the ignored `screenshots/` directory. The
+handoff links a curated synthetic subset committed under `handoff-images/`.
 See [production follow-up](PRODUCTION-FOLLOW-UP.md) for prototype findings that
 may warrant independent production verification. See
 [coverage and limitations](DESIGN.md) for what the tests and screens
