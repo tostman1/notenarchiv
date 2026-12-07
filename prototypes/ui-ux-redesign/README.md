@@ -1,0 +1,100 @@
+# Notenarchiv UX prototype
+
+Phase A is a local, independent UX laboratory. It is based on Main
+`97cbdf2c8f6f369166da141dcca3412f363a847f` (PR #130). Remote Main and
+completed GitHub Actions run `47703211729` were checked against this exact SHA.
+The prototype uses semantic markup, shared CSS tokens, JavaScript modules and
+the PDF.js distribution pinned by that checkout. Its only server is a
+dependency-free Node loopback file service. The production application uses
+Django, HTMX and its own archive, approval, storage and generation contracts.
+
+## Start and stop
+
+Open CMD or PowerShell in this directory and run:
+
+```powershell
+node server.mjs
+```
+
+Open [the local prototype](http://127.0.0.1:4177/). Press **Ctrl+C** in the
+server terminal to stop. If port 4177 is in use, set
+`$env:NOTENARCHIV_PROTO_PORT = '4181'` before starting and use that port.
+Node 22 or later is recommended. Runtime files and bundled PDF.js come from
+the same worktree. There are no runtime npm installs, CDNs, production
+settings, databases, network listeners outside loopback, or NAS dependencies.
+
+**Erprobung im Browser.** Über [Szenarien](http://127.0.0.1:4177/#szenarien)
+lassen sich A–P einzeln aufrufen. Unter **Ansicht** wechseln Einfach, Standard
+und Experte bei gleichbleibendem Arbeitsstand. **Einstellungen →
+Benutzeroberfläche → Demo zurücksetzen** stellt den Ausgangszustand nach
+Bestätigung wieder her. Exportiere gewünschte Rückmeldungen vor dem
+Zurücksetzen. Browserprofile und Ports speichern ihre Demodaten getrennt.
+
+**Rückmeldung.** Über **Rückmeldung** in der Seitenleiste lassen sich
+Arbeitsbereich, Modus, Bezug und Kommentar lokal erfassen. Unter
+**Einstellungen → Benutzeroberfläche** als JSON exportieren. Die Vorschau
+hat stabile Hash-Routen und Bedienfelder mit stabilen Aktionskennungen.
+Der integrierte Codex-Browser war in dieser Desktop-Sitzung wegen fehlendem
+Zugriff auf die Windows-Zeigerposition nicht verfügbar. Die lokale
+Rückmeldefunktion ist deshalb der überprüfbare Weg für Anmerkungen.
+
+## Scenarios and review order
+
+| Scenario | Entry | Goal |
+| --- | --- | --- |
+| A / C / K | [New scan](http://127.0.0.1:4177/#szenario/A), [Batch](http://127.0.0.1:4177/#szenario/C), [Mode change](http://127.0.0.1:4177/#szenario/K) | Correct a voice, explicitly mark visual inspection, approve the demo assignment, and resume the same draft in another mode. |
+| B / J / L | [Regions](http://127.0.0.1:4177/#szenario/B), [Booklet](http://127.0.0.1:4177/#szenario/J), [Recovery](http://127.0.0.1:4177/#szenario/L) | Edit and preview a source region, reach piece 87 by instrumental part, and recover damaged or missing demo inputs. |
+| D / E / F / H | [New project](http://127.0.0.1:4177/#szenario/D), [Notation](http://127.0.0.1:4177/#szenario/E), [Missing part](http://127.0.0.1:4177/#szenario/F), [Replacement](http://127.0.0.1:4177/#szenario/H) | Assemble one shared list, add reserves, pick participants and compatible variants, recover a missing voice, and replace a work at its existing position. |
+| G / I | [Historical excerpt](http://127.0.0.1:4177/#szenario/G), [Print preview](http://127.0.0.1:4177/#szenario/I) | Download one historical passage and inspect mixed A3, A4, A5 or alternative print layouts. |
+| M / N / O / P | [Score workspace](http://127.0.0.1:4177/#szenario/M), [Ambiguous score](http://127.0.0.1:4177/#szenario/N), [Mixed scan](http://127.0.0.1:4177/#szenario/O), [Conductor folder](http://127.0.0.1:4177/#szenario/P) | Compare editions, reclassify score evidence, keep region roles separate and replay a historical two-sided sheet. Scenario N supplies the missing score in P. |
+
+## Corpus and PDF controls
+
+At startup the server generates 20 deterministic fixture PDFs, including one
+intentionally invalid input. The fixtures cover multi-page digitally drawn
+notation, page formats A3/A4/A5/170×120 mm/240×320 mm, tinted and skewed
+scan approximations, repeated byte-identical input, mixed-format scores and
+parts, and two intact 125-piece booklet versions. The bass booklet places
+piece 87 on page 19 and the other version on page 18.
+
+Two historical wind-band PDFs are optional, local and kept outside the
+tracked tree: Sousa's `The Loyal Legion` full score (US Marine Band public-domain
+edition) and the historical John Church `El Capitan` condensed score (scan
+provided by BandMusic PDF Library). The local copy of each PDF is checked
+against a pinned SHA-256 before it is served. Both are currently prepared in
+this worktree. To reproduce them, run `node prepare-corpus.mjs`, then restart
+the server. The [machine-readable corpus manifest](http://127.0.0.1:4177/corpus-manifest.json)
+includes source, edition, rights basis, retrieval date, hash and transformations.
+Rights evidence includes the [publisher statement][publisher], [historical edition
+record][condensed] and [Austrian general term][austria]. The external originals
+are available under **Partituren → Vergleichsdokument**. The project composer
+uses the synthetic, transformable fixtures.
+
+The viewer supports rasterized canvas rendering from local PDF bytes,
+thumbnail navigation, zoom, fit, temporary rotation, expansion and search
+within readable text layers. Region geometry produces actual cropped PDF
+views and sequences. Scan comparison generates actual preview transforms
+for deskew, crop and black level. Its derivative steps record local demo
+metadata; the production enhancement algorithms and approval storage remain
+simulated here.
+
+## Verification
+
+Run the browser checks against the running server:
+
+```powershell
+npm ci
+npm test
+```
+
+The test dependency is pinned separately from production. The script uses an
+installed Chrome or Edge on Windows, or `NOTENARCHIV_BROWSER` for another
+Chromium executable path. The current host used the pinned registry
+archive and its verified integrity record because npm was unavailable.
+Screenshot output is written to the ignored `screenshots/` directory.
+See [coverage and limitations](DESIGN.md) for what the tests and screens
+demonstrate. Owner acceptance remains open.
+
+[publisher]: https://www.marineband.marines.mil/Portals/175/Docs/Audio/Complete%20Marches%20of%20JPS/Sousa%20Marches_Public%20Domain%20letter.pdf?ver=2019-08-27-092217-827
+[condensed]: https://imslp.org/wiki/El_Capitan_March_(Sousa,_John_Philip)
+[austria]: https://www.ris.bka.gv.at/eli/bgbl/1936/111/P60/NOR40173325

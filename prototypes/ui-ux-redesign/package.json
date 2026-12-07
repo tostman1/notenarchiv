@@ -1,0 +1,14 @@
+{
+  "name": "notenarchiv-ux-prototype",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node server.mjs",
+    "test": "node browser.test.mjs",
+    "corpus": "node prepare-corpus.mjs"
+  },
+  "devDependencies": {
+    "playwright-core": "1.56.1"
+  }
+}

@@ -1,0 +1,124 @@
+import * as pdfjs from "/vendor/build/pdf.mjs";
+import {button, h, tool, select, search, normalized, attr} from "./ui.mjs";
+
+pdfjs.GlobalWorkerOptions.workerSrc = "/vendor/build/pdf.worker.mjs";
+const cache = new Map(), pending = new WeakMap(), scroll = new Map();
+const urlFor = key => "/media/" + encodeURIComponent(key) + ".pdf";
+function documentFor(key, bytes) {
+  if (bytes) return pdfjs.getDocument({data: bytes.slice(), standardFontDataUrl: "/vendor/standard_fonts/", wasmUrl: "/vendor/wasm/"});
+  if (!cache.has(key)) {
+    if (cache.size >= 6) {
+      const oldest = cache.keys().next().value;
+      cache.get(oldest).destroy().catch(() => {});
+      cache.delete(oldest);
+    }
+    cache.set(key,pdfjs.getDocument({url: urlFor(key), standardFontDataUrl: "/vendor/standard_fonts/", wasmUrl: "/vendor/wasm/"}));
+  }
+  return cache.get(key);
+}
+export function viewer(key, id, state, opts = {}) {
+  const v = state.pages[id] || {};
+  const page = v.page || 1, total = opts.total || v.numPages || 1;
+  if (!key) return `<div class="document-error"><strong>Quelle fehlt</strong><p>Die Vorschau ist erst nach erneuter Bereitstellung verfügbar.</p></div>`;
+  return `<section class="viewer ${opts.expanded ? "viewer-expanded" : ""}" aria-label="PDF-Vorschau" data-viewer="${h(id)}" data-pdf="${h(key)}" data-fit="${h(opts.fit || "page")}">
+    <div class="viewer-bar"><span class="viewer-label">${h(opts.label || "Notenblatt")}</span>
+      <div class="viewer-controls">
+        ${tool("Vorherige Seite","left","pdf-step",id + ":-1",page <= 1)}
+        <span class="page-count" aria-label="Seite">${page} / ${total}</span>
+        ${tool("Nächste Seite","right","pdf-step",id + ":1",page >= total)}
+        ${select("Darstellung","zoom:" + id,[["page","Ganze Seite"],["reading","Lesebreite"],["width","Seitenbreite"],["125","125 %"],["175","175 %"]],v.zoom || opts.fit || "page")}
+        ${tool("Ansicht drehen","rotate","pdf-rotate",id)}
+        ${tool("Seitenübersicht","list","pdf-thumbs",id,total < 2)}
+        ${tool("PDF-Text durchsuchen","search","pdf-text",id)}
+        ${tool(opts.expanded ? "Vorschau verkleinern" : "Vorschau vergrößern","expand","pdf-expand",id)}
+      </div>
+    </div>
+    ${v.textSearch ? `<div class="pdf-text-search">
+      ${search("PDF-Text","pdfQuery:"+id,v.query,"Text in dieser PDF …")}
+      <span class="pdf-text-results" role="status">${v.query?"Text wird geprüft …":"Textsuche über die lesbare PDF-Textschicht"}</span>
+      </div>` : ""}
+    ${v.thumbs ? `<div class="thumb-strip" aria-label="Seitenübersicht">${Array.from({length: total},(_, i) => {
+      const n=i+1;
+      return `<button class="btn page-thumb" ${attr("pdf-page",id+":"+n)} aria-label="Seite ${n}" aria-pressed="${n===page}">
+        ${Math.abs(n-page)<=2?`<canvas data-thumbnail="${n}" aria-hidden="true"></canvas>`:""}<span>${n}</span></button>`;
+    }).join("")}</div>` : ""}
+    <div class="paper-area" tabindex="0" aria-label="Dokumentfläche, Pfeiltasten zum Blättern">
+      <div class="paper-frame"><canvas role="img" aria-label="Gerendertes Notenblatt, Seite ${page}"></canvas>${opts.overlay || ""}</div>
+      <p class="pdf-message" role="status">PDF wird geladen …</p>
+    </div>
+    ${opts.footer ? `<div class="viewer-foot">${opts.footer}</div>` : ""}
+  </section>`;
+}
+async function drawExtras(section,doc,settings,id) {
+  for(const canvas of section.querySelectorAll("[data-thumbnail]")){
+    if(!canvas.isConnected)break;
+    const page=await doc.getPage(Number(canvas.dataset.thumbnail));
+    const natural=page.getViewport({scale:1});
+    const viewport=page.getViewport({scale:Math.min(46/natural.width,58/natural.height)});
+    canvas.width=Math.ceil(viewport.width);canvas.height=Math.ceil(viewport.height);
+    await page.render({canvas,viewport}).promise;
+  }
+  const results=section.querySelector(".pdf-text-results");
+  if(!results||!settings.query)return;
+  const query=normalized(settings.query.trim());
+  if(!query){results.textContent="Suchbegriff eingeben.";return;}
+  const matches=[];
+  for(let n=1;n<=Math.min(doc.numPages,36)&&section.isConnected;n++){
+    const page=await doc.getPage(n);
+    const text=await page.getTextContent();
+    if(normalized(text.items.map(item=>item.str||"").join(" ")).includes(query))matches.push(n);
+  }
+  results.innerHTML=matches.length ? matches.map(n=>button("Seite "+n,"pdf-page",id+":"+n)).join("") :
+    "Keine Treffer in der PDF-Textschicht.";
+}
+export async function renderViewers(root, state, generated) {
+  for (const section of root.querySelectorAll("[data-viewer]")) {
+    const id = section.dataset.viewer, key = section.dataset.pdf, settings = state.pages[id] || {};
+    const area = section.querySelector(".paper-area"), frame = section.querySelector(".paper-frame");
+    const canvas = frame.querySelector("canvas"), status = section.querySelector(".pdf-message");
+    const bytes = generated[key]?.bytes;
+    const token = {};
+    pending.set(section, token);
+    const loading = documentFor(key, bytes);
+    try {
+      const doc = await loading.promise;
+      if (!section.isConnected || pending.get(section) !== token) continue;
+      const controls=section.querySelector(".viewer-controls");
+      const number = Math.max(1, Math.min(doc.numPages, settings.page || 1));
+      controls.querySelector(".page-count").textContent=number+" / "+doc.numPages;
+      controls.querySelector('[aria-label="Nächste Seite"]').disabled=number>=doc.numPages;
+      controls.querySelector('[aria-label="Seitenübersicht"]').disabled=doc.numPages<2;
+      if(state.pages[id])state.pages[id].numPages=doc.numPages;
+      else state.pages[id]={numPages:doc.numPages};
+      section.dispatchEvent(new CustomEvent("pdfrenderdata",{bubbles:true,detail:{id,total:doc.numPages}}));
+      const page = await doc.getPage(number);
+      const rotation = settings.rotation || 0;
+      const natural = page.getViewport({scale: 1, rotation});
+      const width = Math.max(area.clientWidth - 40, 100), height = Math.max(area.clientHeight - 36, 100);
+      const fit=settings.zoom || section.dataset.fit;
+      const base=fit==="width" ? width/natural.width : fit==="reading" ? Math.min(width,365)/natural.width :
+        Math.min(width/natural.width,height/natural.height);
+      const scale = base * (Number(settings.zoom) ? Number(settings.zoom) / 100 : 1);
+      const viewport = page.getViewport({scale, rotation});
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = Math.ceil(viewport.width * dpr);
+      canvas.height = Math.ceil(viewport.height * dpr);
+      frame.style.width = viewport.width + "px";
+      frame.style.height = viewport.height + "px";
+      await page.render({canvas, viewport, transform: [dpr,0,0,dpr,0,0]}).promise;
+      if (!section.isConnected || pending.get(section) !== token) continue;
+      status.hidden = true;
+      frame.classList.add("ready");
+      await drawExtras(section,doc,settings,id);
+      const position = scroll.get(id + ":" + key + ":" + number);
+      if (position) { area.scrollTop = position.top; area.scrollLeft = position.left; }
+      area.addEventListener("scroll", () => scroll.set(id + ":" + key + ":" + number,{top:area.scrollTop,left:area.scrollLeft}),{passive:true});
+    } catch (error) {
+      if (!section.isConnected || pending.get(section) !== token) continue;
+      status.textContent = "Diese PDF kann nicht geöffnet werden. Prüfe, ob die Quelle vollständig und lesbar ist.";
+      status.classList.add("error");
+    } finally {
+      if (bytes) await loading.destroy().catch(() => {});
+    }
+  }
+}

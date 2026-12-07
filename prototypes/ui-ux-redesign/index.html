@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Notenarchiv · UX-Prototyp</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="/styles.css">
+  <script type="module" src="/app.mjs"></script>
+</head>
+<body>
+  <a class="skip" href="#workspace">Zum Arbeitsbereich</a>
+  <div id="shell">
+    <aside id="rail" aria-label="Hauptnavigation"></aside>
+    <div id="body">
+      <header id="bar"></header>
+      <main id="workspace" tabindex="-1"></main>
+    </div>
+  </div>
+  <dialog id="dialog"></dialog>
+  <div id="notice" role="status" aria-live="polite"></div>
+</body>
+</html>
