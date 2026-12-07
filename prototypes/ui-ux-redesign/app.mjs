@@ -1,8 +1,8 @@
-import {demo,id,voices,editions,fixtures,resolve,availableParticipants,orchestraNames} from "./data.mjs";
+import {demo,id,voices,editions,fixtures,resolve,availableParticipants,orchestraNames,inspection,selectOutputKind,invalidateOutputAcknowledgement} from "./data.mjs";
 import {home,archive,review,settings,launcher,workWorkspace,masterData,openCount,addWork,regionsFor,filteredQueue,archiveRows,archiveColumns,archiveSort,archiveFacets} from "./views.mjs";
-import {projects,projectTabs,exportView,sampleHistory,makeOutput,outputPages,printProfileFields,updateProject,presets} from "./projects.mjs";
+import {projects,projectTabs,exportView,sampleHistory,makeOutput,outputPages,printProfileFields,updateProject,presets,matrixRows,matrixColumnSize,matrixRowSize} from "./projects.mjs";
 import {renderViewers,sourceText,sourceCanvas,pageRegionText} from "./viewer.mjs";
-import {scanDefaults,scanProfiles,scanValues,notationRegions,regionBlockers,regionPoints,validRegionPoints,printProfile,encode,zipFiles,preparedPage,regionPage} from "./pdf.mjs";
+import {scanDefaults,scanProfiles,scanValues,notationRegions,regionBlockers,regionPoints,validRegionPoints,printProfile,encode,zipFiles,preparedPage,regionPage,registerRegionFixtures,isRegionFixture,fixturePdf} from "./pdf.mjs";
 import {button,h,icon,input,select,voiceSelect,notationSelect,tool,attr,option,normalized,cycleSort} from "./ui.mjs";
 import {scoreAction,scoreField,scoreModal,scoreSubmit,scoreScenario} from "./scores.mjs";
 
@@ -12,8 +12,9 @@ const nav=[["übersicht","Übersicht","home"],["archiv","Notenarchiv","archive"]
   ["projekte","Projekte","projects"],["ausgaben","Ausgaben","export"],["stammdaten","Stammdaten","list"],["einstellungen","Einstellungen","settings"]];
 let s;
 try {const saved=JSON.parse(localStorage.getItem(storage));s=saved?.version===1?saved:demo();} catch {s=demo();}
-let route=[], generated={}, modal=null, noticeTimer, baseHash, redrawToken, drag;
-const scroll=new Map(), totals=new Map(), observed=new Set();
+let route=[], generated={}, modal=null, noticeTimer, baseHash, drag;
+registerRegionFixtures(s.drafts);
+const scroll=new Map(), totals=new Map();
 document.addEventListener("pdfrenderdata",event=>totals.set(event.detail.id,event.detail.total));
 const save=()=>localStorage.setItem(storage,JSON.stringify(s));
 const project=()=>s.projects.find(p=>p.id===s.projectId);
@@ -22,7 +23,7 @@ const currentQ=()=>filteredQueue(s).find(q=>q.id===s.reviewId)??filteredQueue(s)
 const draft=key=>s.drafts[key]||={};
 const page=key=>s.pages[key]||={};
 const toggle=(array,value)=>array.includes(value)?array.filter(x=>x!==value):[...array,value];
-const context=()=>({s,project:project(),generated,route,announce,goto,openDialog,closeDialog,render,draft,page,observed});
+const context=()=>({s,project:project(),generated,route,announce,goto,openDialog,closeDialog,render,draft,page});
 function announce(text) {
   $("#notice").textContent=text;clearTimeout(noticeTimer);
   noticeTimer=setTimeout(()=>{$("#notice").textContent="";},4800);
@@ -36,19 +37,50 @@ function goto(path,replace=false) {
   if(replace){history.replaceState(null,"","#"+path);readRoute();}
   else location.hash=path;
 }
+const matrixDefaults={matrixCell:"",matrixPage:0,matrixCol:0,matrixQuery:"",matrixMissing:false,matrixPerson:"",
+  matrixBatch:[],matrixBatchMode:false,matrixFromPreflight:false,matrixPinned:""};
+function openMatrixCell(p,key){
+  const [slotId,personId]=key.split(":");
+  const index=p.participants.findIndex(member=>member.id===personId);
+  if(index<0||!p.positions.some(slot=>slot.id===slotId&&slot.work))return;
+  s.matrixCell=key;s.matrixBatchMode=false;s.matrixPerson=personId;
+  s.matrixCol=Math.floor(index/matrixColumnSize(s));
+  s.matrixPinned="";
+  if(!matrixRows(s,p).some(slot=>slot.id===slotId))s.matrixPinned=slotId;
+  const row=matrixRows(s,p).findIndex(slot=>slot.id===slotId);
+  s.matrixPage=Math.floor(row/matrixRowSize);
+}
 function readRoute() {
   const [path,query]=(location.hash.slice(1)||"archiv").split("?");
   route=path.split("/").map(part=>{try{return decodeURIComponent(part);}catch{return part;}});
   const [locationName,key,tab]=route, params=new URLSearchParams(query);
   if(locationName==="szenario"){startScenario(key);return;}
-  if(locationName==="archiv"&&s.works.some(w=>w.id===key))s.archiveId=key;
+  if(locationName==="archiv"&&s.works.some(w=>w.id===key)){
+    s.archiveId=key;
+    if(params.has("result")){
+      const work=s.works.find(w=>w.id===key), pdf=params.get("result");
+      const score=work.scores?.find(item=>item.pdf===pdf);
+      const part=Object.entries(work.publishedParts||{}).find(([,item])=>item.pdf===pdf);
+      if(score){s.archiveTab="Partituren";s.forms.realScore="";s.tabs["score:"+key]=score.id;}
+      if(part){
+        const [voice,notation]=part[0].split(":");
+        s.archiveTab="Stimmen";s.archiveVoice=Number(voice);s.tabs["notation:"+key]=notation;page("arc-"+key).page=1;
+      }
+    }
+  }
   if(locationName==="eingang"){if(params.has("filter"))s.reviewFilter=params.get("filter");if(queueItem(key))s.reviewId=key;}
   if(locationName==="projekte"&&s.projects.some(p=>p.id===key)){
-    if(s.projectId!==key)Object.assign(s,{matrixCell:"",matrixPage:0,matrixCol:0,matrixQuery:"",matrixMissing:false,matrixBatch:[]});
+    if(s.projectId!==key){
+      const saved=s.forms.matrixWorkspaces||={};
+      saved[s.projectId]=Object.fromEntries(Object.keys(matrixDefaults).map(field=>[field,s[field]]));
+      Object.assign(s,matrixDefaults,saved[key]);
+    }
     s.projectId=key;
     const i=["liste","personen","matrix","ausgabe","partituren"].indexOf(tab);
     if(i>=0)s.projectTab=projectTabs[i];
     if(params.has("missing"))s.matrixMissing=true;
+    if(params.has("preflight"))s.matrixFromPreflight=true;
+    if(tab==="matrix"&&params.has("cell"))openMatrixCell(project(),params.get("cell"));
   }
   if(locationName==="einstellungen"&&key)s.settingsTab=key;
   if(baseHash!==location.hash){s.expanded="";baseHash=location.hash;window.scrollTo(0,0);}
@@ -71,7 +103,7 @@ function startScenario(key) {
       let output=s.exports.find(o=>o.demoHistory);
       if(!output){output=sampleHistory(s);if(output){output.demoHistory=true;s.exports.unshift(output);}}
       if(output){s.forms.historyId=output.id;s.forms.historySlot=output.assignments[0]?.slot||"";}
-      s.forms.historySheet="";return goto("ausgaben",true);
+      s.forms.historySheet="";s.forms.historyMode="work";return goto("ausgaben",true);
     }
     case "H":s.forms.replace="summer-s1";return goto("projekte/summer/liste",true);
     case "I":return goto("ausgaben/druckvorschau",true);
@@ -136,10 +168,7 @@ function render(withFocus=true) {
   for(const el of workspace.querySelectorAll("[data-scroll]")){const p=scroll.get(el.dataset.scroll);if(p){el.scrollTop=p[0];el.scrollLeft=p[1];}}
   for(const el of workspace.querySelectorAll("[data-viewer]"))totals.set(el.dataset.viewer,Number(el.querySelector(".page-count")?.textContent.split("/")[1])||1);
   restoreFocus(focus);save();
-  const token={};redrawToken=token;
-  renderViewers(workspace,s,generated).then(()=>{
-    if(token===redrawToken)for(const frame of workspace.querySelectorAll("[data-viewer^=review-] .paper-frame.ready"))observed.add(frame.closest("[data-viewer]").dataset.viewer);
-  });
+  void renderViewers(workspace,s,generated);
 }
 let resize;
 window.addEventListener("resize",()=>{clearTimeout(resize);resize=setTimeout(render,180);});
@@ -253,7 +282,7 @@ function submit() {
   v.feedbackText=dialog.querySelector("textarea")?.value||"";
   if(scoreSubmit(kind,value,v,context(),formError))return;
   if(["work-edit","new-project","edit-project","member-edit","guest-edit","template-edit"].includes(kind)&&!v.title.trim())return formError("Bitte einen Namen eingeben.");
-  if(kind==="reset"){s=demo();observed.clear();scroll.clear();closeDialog();goto("archiv",true);announce("Demodaten zurückgesetzt.");return;}
+  if(kind==="reset"){s=demo();registerRegionFixtures(s.drafts);scroll.clear();closeDialog();goto("archiv",true);announce("Demodaten zurückgesetzt.");return;}
   if(kind==="region-new-work"||kind==="review-new-work"){
     const [key,region]=value.split(":"), q=queueItem(key);
     const title=v.title.trim();
@@ -300,7 +329,7 @@ function submit() {
     if(!target)return formError("Lege zuerst ein aktives Projekt an.");
     target.positions.push(...value.split(",").map(key=>({id:id(),work:key})));
     target.revision++;s.chosen=[];
-    if(s.forms["output:"+target.id])s.forms["output:"+target.id].ack=false;
+    invalidateOutputAcknowledgement(s,target.id);
     closeDialog();s.projectTab="Stückliste";goto("projekte/"+target.id+"/liste");announce("Gemeinsame Stückliste ergänzt.");return;
   } else if(kind==="new-project"||kind==="edit-project"){
     const settings={title:v.title.trim(),type:v.type,emoji:v.emoji,folder:v.folder.split("/").map(x=>x.trim()).filter(Boolean).join("/"),
@@ -310,7 +339,9 @@ function submit() {
       if(p.type==="Marschbuch")s.forms["output:"+p.id]={layout:"Marschbuch 170 × 120",profile:printProfile({paper:"march"})};
       s.projects.unshift(p);s.forms.replace="";closeDialog();goto("projekte/"+p.id+"/liste");announce("Projekt angelegt.");return;
     }
-    updateProject(s,p=>Object.assign(p,settings));s.forms.outputPreview="";
+    updateProject(s,p=>Object.assign(p,settings));
+    if(p.noScores&&s.forms["output:"+p.id]?.kind==="Dirigiermappe")selectOutputKind(s,p,"Persönliche Mappe");
+    s.forms.outputPreview="";
   }
   else if(kind==="import"){
     s.sessions.unshift({scope:v.scope,result:openCount(s)+" offene Demobelege · "+v.recognition,time:new Date().toLocaleString("de-AT")});
@@ -353,19 +384,26 @@ function submit() {
 document.addEventListener("submit",event=>{if(event.target.id==="modal-form"){event.preventDefault();submit();}});
 
 function invalidate(q){q.inspected=false;s.checked=s.checked.filter(key=>key!==q.id);}
-function reviewReady(q){return q?.work && q.pdf && !fixtures[q.pdf].broken && !fixtures[q.pdf].scoreMixed && q.role!=="Unklar" &&
+function reviewReady(q){return q?.work && q.pdf && !fixtures[q.pdf].broken && !fixtures[q.pdf].scoreMixed && !fixtures[q.pdf].combined && q.role!=="Unklar" &&
   (q.role==="Partitur" ? !!q.scoreType : q.voice!=="") && !["Freigegeben","Dublette ignoriert","Fehler","Quelle fehlt","Unterbrochen"].includes(q.status);}
 function confirm(items){
-  if(!items.length||items.some(q=>!reviewReady(q)||!q.inspected)){announce("Nur gültige, einzeln gesichtete Dokumente können bestätigt werden.");return;}
+  if(!items.length||items.some(q=>!reviewReady(q)||!q.inspected||!inspection(s,q).complete)){announce("Nur gültige, einzeln gesichtete Dokumente können bestätigt werden.");return;}
   for(const q of items){
     const w=s.works.find(w=>w.id===q.work);w.version++;
+    const d=draft(q.id), settings=d.appliedScans;
+    let pdf=q.pdf;
+    if(Object.keys(settings||{}).length){
+      pdf="prepared-release-"+id();
+      d.wholePublication={key:pdf,pdf:q.pdf,settings:structuredClone(settings)};
+    }
     if(q.role==="Partitur"){
-      w.scores||=[];w.scores.push({id:id(),label:q.name,type:q.scoreType,pdf:q.pdf,revision:w.version,confirmed:true});
+      w.scores||=[];w.scores.push({id:id(),label:q.name,type:q.scoreType,pdf,revision:w.version,confirmed:true});
     } else {
-      w.missing=w.missing.filter(v=>v!==q.voice);w.approved||={};w.approved[q.voice]={pdf:q.pdf,source:q.name,revision:w.version};
+      w.missing=w.missing.filter(v=>v!==q.voice);w.approved||={};w.approved[q.voice]={pdf,source:q.name,revision:w.version};
     }
     q.status="Freigegeben";
   }
+  registerRegionFixtures(s.drafts);
   s.checked=s.checked.filter(key=>!items.some(q=>q.id===key));
   for(const f of Object.values(s.forms))if(f&&typeof f==="object"&&"ack" in f)f.ack=false;
   announce(items.length+" geprüfte Zuordnung(en) im Demo-Archiv freigegeben.");
@@ -382,6 +420,32 @@ function regionActions(action,value){
     const revision=d.regionRevisions?.find(entry=>entry.id===regionKey);
     const asset=revision?.assets.find(entry=>entry.id===n);
     if(asset)download(asset.name,encode(asset.regions.map(r=>regionPage(preparedPage(revision.pdf,r.page,revision.settings),r))));
+    return;
+  }
+  if(action==="region-finish"){
+    const revision=d.regionRevisions?.at(-1), check=inspection(s,q);
+    if(!d.segmentApproved||!revision?.assets.every(asset=>asset.published))return;
+    const covered=new Set(revision.assets.flatMap(asset=>asset.regions.map(r=>r.page)).concat(check.pages));
+    if(Array.from({length:check.total},(_,i)=>i+1).some(number=>!covered.has(number)))return;
+    q.status="Freigegeben";s.reviewFilter="Alle";s.reviewId=q.id;syncReviewRoute();
+    announce("Sammelscan im Demo-Eingang abgeschlossen.");return;
+  }
+  if(action==="region-publish"){
+    const revision=d.regionRevisions?.at(-1), asset=revision?.id===regionKey?revision.assets.find(entry=>entry.id===n):null;
+    const work=asset&&s.works.find(entry=>entry.id===asset.work);
+    if(!d.segmentApproved||!asset||asset.published||!work)return;
+    const pdf="region-"+asset.id;
+    asset.published={pdf,revision:++work.version};
+    const output={pdf,revision:work.version,source:q.name};
+    if(asset.role==="Partitur"){
+      (work.scores||=[]).push({...output,id:asset.id,type:asset.edition,label:asset.name,confirmed:true});
+    }else{
+      (work.publishedParts||={})[asset.edition+":"+asset.notation]=output;
+    }
+    registerRegionFixtures(s.drafts);
+
+    for(const form of Object.values(s.forms))if(form&&typeof form==="object"&&"ack" in form)form.ack=false;
+    announce(asset.material+" im Demo-Archiv freigegeben.");
     return;
   }
   if(q.status==="Freigegeben"&&!["region-select","region-preview"].includes(action))return;
@@ -405,7 +469,7 @@ function regionActions(action,value){
   }
   if(action==="region-accept"&&region&&d.regionProposal?.region===regionKey&&d.regionProposal.voice!==null){
     const proposal=d.regionProposal;
-    replace({...region,voice:proposal.voice});
+    replace({...region,voice:proposal.voice,notation:region.notation===undefined||editions(proposal.voice).includes(region.notation)?region.notation:""});
     d.regionProposal=proposal;
     announce("Stimmenvorschlag in den Entwurf übernommen.");
   }
@@ -445,17 +509,18 @@ function regionActions(action,value){
     if(sequence[actual-1]!==region||!viewer?.querySelector(".paper-frame.ready"))return;
     d.regions=all.map(r=>r.id===regionKey?{...r,checked:!r.checked}:r);d.segmentApproved=false;
   }
-  if(action==="region-save"&&d.segmentPreview&&!(d.segmentApproved&&d.regionRevisions?.length)&&sequence.length&&
+  if(action==="region-save"&&d.segmentPreview&&!(d.segmentApproved&&d.regionRevisions?.at(-1)?.assets.every(asset=>asset.work))&&sequence.length&&
       sequence.every(r=>r.checked&&!regionBlockers(r,all,q).length)){
     const assets=new Map();
     for(const r of sequence){
       const work=r.work||q.work, role=r.role||"Einzelstimme", edition=role==="Partitur"?r.scoreType:r.voice;
-      const group=JSON.stringify([work,role,edition]);
+      const notation=role==="Einzelstimme"?r.notation??editions(edition)[0]:undefined;
+      const group=JSON.stringify([work,role,edition,notation]);
       if(!assets.has(group)){
         const title=s.works.find(w=>w.id===work)?.title||"Werk";
         const material=role==="Partitur"?edition:voices[edition]?.name||"Einzelstimme";
         const name=(title+" - "+material).replace(/[<>:"/\\|?*]/g,"_")+".pdf";
-        assets.set(group,{id:id(),title,material,name,regions:[]});
+        assets.set(group,{id:id(),work,role,edition,notation,title,material,name,regions:[]});
       }
       assets.get(group).regions.push(structuredClone(r));
     }
@@ -627,9 +692,14 @@ function projectAction(action,value) {
   }
   else if(action==="participant-remove")
     updateProject(s,p=>{p.participants=p.participants.filter(m=>m.id!==value);Object.keys(p.overrides).filter(key=>key.endsWith(":"+value)).forEach(key=>delete p.overrides[key]);});
-  else if(action==="matrix-missing"){s.matrixMissing=!s.matrixMissing;s.matrixPage=0;}
+  else if(action==="matrix-missing"){s.matrixMissing=!s.matrixMissing;s.matrixPinned="";s.matrixPage=0;}
   else if(action==="matrix-page")s.matrixPage=Math.max(0,s.matrixPage+Number(value));
-  else if(action==="matrix-col")s.matrixCol=Math.max(0,s.matrixCol+Number(value));
+  else if(action==="matrix-col"){s.matrixCol=Math.max(0,s.matrixCol+Number(value));s.matrixPerson="";}
+  else if(action==="matrix-cell-jump")openMatrixCell(p,value);
+  else if(action==="preflight-all")f["all-preflight:"+p.id]=!f["all-preflight:"+p.id];
+  else if(action==="preflight-cell"){
+    goto("projekte/"+p.id+"/matrix?preflight=1&cell="+encodeURIComponent(value));return "navigation";
+  }
   else if(action==="matrix-cell"){if(s.matrixBatchMode)s.matrixBatch=toggle(s.matrixBatch||[],value);else s.matrixCell=value;}
   else if(action==="matrix-multiselect"){s.matrixBatchMode=!s.matrixBatchMode;if(!s.matrixBatchMode)s.matrixBatch=[];}
   else if(action==="matrix-save"){
@@ -639,10 +709,19 @@ function projectAction(action,value) {
     }
   } else if(action==="matrix-inherit"){updateProject(s,p=>delete p.overrides[s.matrixCell]);delete f["cell:"+s.matrixCell];}
   else if(action==="matrix-recover"){
-    if(value.startsWith("q")){s.reviewReturn="projekte/"+p.id+"/matrix";goto("eingang/"+value+"?filter=Alle");}
-    else {s.archiveTab="Stimmen";goto("archiv/"+value);}
+    const [slotId,personId]=s.matrixCell.split(":");
+    const slot=p.positions.find(entry=>entry.id===slotId), member=p.participants.find(entry=>entry.id===personId);
+    if(!slot||!member)return true;
+    const target="projekte/"+p.id+"/matrix?cell="+encodeURIComponent(s.matrixCell);
+    const v=resolve(p,slot,member,s.works);
+    const context={target,work:slot.work,label:v.work.title+" · "+member.name+" · "+voices[v.voice].name+" · "+v.notation};
+    if(value.startsWith("q")){s.reviewReturn=target;f.reviewMatrixContext={...context,queue:value};goto("eingang/"+value+"?filter=Alle");}
+    else {
+      f.archiveMatrixContext=context;s.archiveTab="Stimmen";s.archiveVoice=v.voice;
+      s.tabs["notation:"+slot.work]=v.notation;goto("archiv/"+slot.work);
+    }
     return "navigation";
-  } else if(action==="to-missing"){s.matrixMissing=true;goto("projekte/"+p.id+"/matrix?missing=1");return "navigation";}
+  } else if(action==="to-missing"){s.matrixMissing=true;goto("projekte/"+p.id+"/matrix?preflight=1&missing=1");return "navigation";}
   else if(action==="output-create"){
     const all=f["output:"+p.id]?.kind==="Alle Teilnehmenden";
     const outputs=all?p.participants.map(member=>makeOutput(s,p,member.id)):[makeOutput(s,p)];
@@ -699,7 +778,7 @@ function act(action,value,el) {
       w.noScore=!w.noScore;
       for(const p of s.projects.filter(p=>p.positions.some(slot=>slot.work===w.id))){
         p.revision++;
-        if(s.forms["output:"+p.id])s.forms["output:"+p.id].ack=false;
+        invalidateOutputAcknowledgement(s,p.id);
       }
       break;
     }
@@ -741,7 +820,7 @@ function act(action,value,el) {
       page("arc-"+value).page=entry?.first||(s.archiveVoice>=27?Math.ceil((number-1)/5)+1:Math.ceil(number/5));
       announce("Fundstelle für Stück "+number+" aufgerufen.");break;
     }
-    case "download-fixture":{const a=document.createElement("a");a.href="/media/"+value+".pdf";a.download=value+".pdf";a.click();return;}
+    case "download-fixture":{if(isRegionFixture(value)){download(value+".pdf",fixturePdf(value));return;}const a=document.createElement("a");a.href="/media/"+value+".pdf";a.download=value+".pdf";a.click();return;}
     case "download-generated":if(generated[value]&&generated[value].downloadable!==false)download(value+".pdf",generated[value].bytes);return;
     case "review-filter":s.reviewFilter=value;syncReviewRoute();break;
     case "review-open":s.reviewId=value;syncReviewRoute();break;
@@ -757,14 +836,24 @@ function act(action,value,el) {
     case "review-restore-duplicate":if(q?.status==="Dublette ignoriert"){q.status="Dublette";invalidate(q);}break;
     case "review-evidence":draft(value).evidence=!draft(value).evidence;break;
     case "review-check":s.checked=toggle(s.checked,value);break;
+    case "inspect-page":{
+      const viewer=workspace.querySelector('[data-viewer="review-'+value+'"] .paper-frame.ready');
+      const number=page("review-"+value).page||1;
+      if(!q||q.status==="Freigegeben")return;
+      if(!viewer){announce("Warte auf die gerenderte Seite und prüfe sie, bevor du sie markierst.");return;}
+      const check=inspection(s,q);
+      if(number<1||number>check.total)return;
+      const pages=check.pages.includes(number)?check.pages.filter(n=>n!==number):[...check.pages,number];
+      draft(value).inspection={revision:check.revision,pages};invalidate(q);
+      break;
+    }
     case "inspect":
-      if(!observed.has("review-"+value)){announce("Warte auf die gerenderte Vorschau und prüfe das Notenblatt.");return;}
-      if(reviewReady(q)){q.inspected=true;announce("Sichtprüfung separat festgehalten. Die Zuordnung kann jetzt bestätigt werden.");}break;
+      if(reviewReady(q)&&inspection(s,q).complete){q.inspected=true;announce("Sichtprüfung festgehalten. Die Zuordnung kann jetzt bestätigt werden.");}break;
     case "confirm-one":if(q)confirm([q]);break;
     case "batch-confirm":confirm(s.queue.filter(q=>s.checked.includes(q.id)));break;
     case "defer":if(q){q.status="Zurückgestellt";invalidate(q);announce("Dokument zurückgestellt. Es bleibt in der Prüfliste.");}break;
     case "recover":
-      if(q){if(q.status!=="Unterbrochen")q.pdf="crop";q.status="Neue Datei";q.evidence="Neue Demo-Quelle bereitgestellt. Sichtprüfung und Zuordnung sind erneut erforderlich.";invalidate(q);observed.delete("review-"+value);announce("Wiederaufnahme simuliert. Die Quelle wartet auf Sichtprüfung.");}break;
+      if(q){if(q.status!=="Unterbrochen")q.pdf="crop";q.status="Neue Datei";q.evidence="Neue Demo-Quelle bereitgestellt. Sichtprüfung und Zuordnung sind erneut erforderlich.";q.reviewRevision=(q.reviewRevision||0)+1;invalidate(q);announce("Wiederaufnahme simuliert. Die Quelle wartet auf Sichtprüfung.");}break;
     case "scan-edges":{const edit=scanDraft(value);edit.showEdges=edit.showEdges===false;break;}
     case "scan-mode":{
       const [key,mode]=value.split(":");draft(key).scanMode=mode;break;
@@ -787,16 +876,18 @@ function act(action,value,el) {
       const d=scanDraft(value);
       if(d.autoPending)return;
       const record={id:id(),source:value,page:page("review-"+value).page||1,approved:false,settings:scanValues(d)};
+      let reset=0;
       s.derivatives.push(record);d.derivative=record.id;
       const documentDraft=draft(value), scans=documentDraft.appliedScans||={};
       if(JSON.stringify(scans[record.page])!==JSON.stringify(record.settings)){
         scans[record.page]=record.settings;
         const item=queueItem(value);
+        reset=notationRegions(regionsFor(s,item)).filter(r=>r.page===record.page&&r.checked).length;
         documentDraft.regions=regionsFor(s,item).map(r=>r.page===record.page?{...r,checked:false}:r);
-        documentDraft.undo=[];documentDraft.regionProposal=null;documentDraft.segmentApproved=false;invalidate(item);
+        documentDraft.undo=[];documentDraft.regionProposal=null;documentDraft.segmentApproved=false;item.reviewRevision=(item.reviewRevision||0)+1;invalidate(item);
         documentDraft.segmentPreview=false;
       }
-      announce("Bearbeitete Seite gespeichert und für die Regionen übernommen.");break;
+      announce(reset?reset+" Ausschnitt(e) auf dieser Seite erneut prüfen. Gespeicherte PDFs bleiben verfügbar.":"Bearbeitete Seite gespeichert und für die Regionen übernommen.");break;
     }
     case "derivative-approve":{
       const d=s.derivatives.find(d=>d.id===value);if(d)d.approved=true;announce("Scanbearbeitung visuell freigegeben.");break;
@@ -825,7 +916,7 @@ function act(action,value,el) {
       const nextKey=value.startsWith("current-")?"current-"+next.id:"history-"+next.id;
       page(nextKey).page=page(value).page||1;
       if(value.startsWith("current-"))f.outputPreview=next.id;
-      else {f.historyId=next.id;f.historySlot="";f.historySheet="";}
+      else {f.historyId=next.id;f.historyMode="complete";f.historySlot="";f.historySheet="";}
       delete f.printEdits[value];
       announce("Neue Ausgabe gespeichert. Der vorherige PDF-Stand bleibt im Verlauf.");
       break;
@@ -839,7 +930,7 @@ function act(action,value,el) {
       const target=f.printReturn?.route||"ausgaben";
       delete f.printReturn;goto(target);return;
     }
-    case "history-open":f.historyId=value;f.historySlot="";f.historySheet="";break;
+    case "history-open":f.historyId=value;f.historyMode="complete";f.historySlot="";f.historySheet="";f.historyReplacement="";break;
     case "settings-tab":goto("einstellungen/"+encodeURIComponent(value));return;
     default:return;
   }
@@ -887,10 +978,26 @@ function setField(key,value) {
   if(name==="pdfQuery"){page(a).query=value;return;}
   if(key.startsWith("pieceFacet:")){(s.forms.pieceFacets||={})[a]=value;return;}
   if(["query","sort",...archiveFacets].includes(key)){s.filter[key]=value;return;}
-  if(["mode","matrixQuery"].includes(key)){s[key]=value;if(key==="matrixQuery")s.matrixPage=0;return;}
+  if(key==="mode"){
+    const current=(s.matrixCol||0)*matrixColumnSize(s);
+    s.mode=value;s.matrixCol=Math.floor(current/matrixColumnSize(s));
+    if(s.matrixPerson){
+      const index=project()?.participants.findIndex(member=>member.id===s.matrixPerson)??-1;
+      if(index>=0)s.matrixCol=Math.floor(index/matrixColumnSize(s));
+    }
+    return;
+  }
+  if(key==="matrixQuery"){s.matrixQuery=value;s.matrixPinned="";s.matrixPage=0;return;}
+  if(key==="matrixPerson"){
+    const index=project()?.participants.findIndex(member=>member.id===value)??-1;
+    if(index>=0)s.matrixCol=Math.floor(index/matrixColumnSize(s));
+    s.matrixPerson=value;return;
+  }
   if(key==="archiveVoice"){
     if(value!=="")s.archiveVoice=Number(value);
-    if(s.works.find(w=>w.id===s.archiveId)?.pdf==="booklet")page("arc-"+s.archiveId).page=1;
+    const notationKey="notation:"+s.archiveId;
+    if(!editions(s.archiveVoice).includes(s.tabs[notationKey]))delete s.tabs[notationKey];
+    page("arc-"+s.archiveId).page=1;
     return;
   }
   if(key==="archiveNotation"){s.tabs["notation:"+s.archiveId]=value;return;}
@@ -898,7 +1005,7 @@ function setField(key,value) {
     const q=queueItem(a);
     if(q.status!=="Freigegeben"){q[name==="reviewVoice"?"voice":"work"]=name==="reviewVoice"&&value!==""?Number(value):value;invalidate(q);}return;
   }
-  if(["region","regionVoice","regionWork","regionName","regionPurpose"].includes(name)){
+  if(["region","regionVoice","regionNotation","regionWork","regionName","regionPurpose"].includes(name)){
     const q=queueItem(a);if(q.status==="Freigegeben")return;
     const next=regionsFor(s,q).map(r=>({...r})),r=next.find(r=>r.id===b);
     if(!r)return;
@@ -907,7 +1014,10 @@ function setField(key,value) {
       r.label=value.slice(0,100);
     } else if(name==="regionPurpose"){
       r.purpose=value;draft(a).segmentPreview=false;draft(a).selected=b;
-    } else if(name==="regionVoice")r.voice=value===""?"":Number(value);
+    } else if(name==="regionVoice"){
+      r.voice=value===""?"":Number(value);
+      if(r.notation!==undefined&&!editions(r.voice).includes(r.notation))r.notation="";
+    } else if(name==="regionNotation")r.notation=value;
     else if(name==="regionWork")r.work=value;
     else {
       const n=Number(value);if(!Number.isFinite(n))return;
@@ -932,27 +1042,34 @@ function setField(key,value) {
     const p=project(),[slot,mem]=s.matrixCell.split(":");
     const current=resolve(p,p.positions.find(v=>v.id===slot),p.participants.find(v=>v.id===mem),s.works);
     const d=s.forms["cell:"+s.matrixCell]||={voice:current.voice,notation:current.notation};
-    if(key==="cellVoice"&&value!==""){d.voice=Number(value);d.notation=editions(d.voice)[0];}
+    if(key==="cellVoice"&&value!==""){d.voice=Number(value);if(!editions(d.voice).includes(d.notation))d.notation="";}
     if(key==="cellNotation")d.notation=value;
     return;
   }
   if(name==="output"){
+    if(a==="kind"){selectOutputKind(s,project(),value);s.forms.outputPreview="";return;}
     const d=s.forms["output:"+project().id]||={};
     if(a==="layout"&&value.startsWith("template:")){
       const t=s.printTemplates.find(t=>t.id===value.split(":")[1]);if(t)Object.assign(d,{layout:t.layout,template:value,margin:t.margin,profile:structuredClone(t.profile)});
     } else {d[a]=value;if(a==="layout"){d.template="";d.margin=14;delete d.profile;}}
-    if(a==="kind"){d.layout=value==="Dirigiermappe"?"Partitur · Originalformat":s.layout;d.template="";}
+
     d.ack=false;d.scaleAck=false;s.forms.outputPreview="";return;
   }
-  if(key==="historySlot"){s.forms.historySheet="";s.forms.historyReplacement="";}
-  if(key==="historySheet")s.forms.historySlot="";
-  if(["historySheet","historySlot"].includes(key)&&s.forms.historyId)page("history-"+s.forms.historyId).page=1;
+  if(key==="historySlot")s.forms.historyReplacement="";
+  if(["historyMode","historySheet","historySlot"].includes(key)&&s.forms.historyId)page("history-"+s.forms.historyId).page=1;
   s.forms[key]=value;
 }
 document.addEventListener("change",event=>{
   const el=event.target;if(!el.dataset.key)return;
   if(el.closest("dialog")){
-    if(el.dataset.key==="voice"){const sel=dialog.querySelector('[data-key="notation"]');if(sel)sel.innerHTML=editions(Number(el.value)).map(n=>option(n,n,n)).join("");}return;
+    if(el.dataset.key==="voice"){
+      const sel=dialog.querySelector('[data-key="notation"]');
+      if(sel){
+        const choices=editions(Number(el.value)), previous=sel.value;
+        const chosen=choices.includes(previous)?previous:"";
+        sel.innerHTML=(chosen?"":option("","Notation auswählen",""))+choices.map(n=>option(n,n,chosen)).join("");
+      }
+    }return;
   }
   setField(el.dataset.key,el.value);if(el.dataset.key==="bookletNumber")save();else render();
 });

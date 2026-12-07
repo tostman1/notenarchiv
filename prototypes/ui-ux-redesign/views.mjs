@@ -1,4 +1,4 @@
-import {fixtures, voices, editions, scenarios, id, orchestraNames} from "./data.mjs";
+import {fixtures, voices, editions, scenarios, id, orchestraNames, inspection, publishedPart, missingVoices} from "./data.mjs";
 import {encode, source, scanPreview, scanValues, preparedPage, notationRegions, regionBlockers, regionPoints, regionPage} from "./pdf.mjs";
 import {viewer} from "./viewer.mjs";
 import {archiveScores,reviewRole,regionRole,mixedRegions} from "./scores.mjs";
@@ -60,7 +60,7 @@ export const scoreStock=w=>w.noScore?"none":w.scores?.some(e=>e.confirmed)?"avai
 export function matchingWorks(works,f){
   const query=normalized(f.query);
   return works.filter(w=>(!query||normalized([w.title,w.genre,w.tags,w.composer,w.arranger].join(" ")).includes(query)) &&
-    (!f.genre||w.genre===f.genre) && (!f.availability||(f.availability==="missing")===Boolean(w.missing.length)) &&
+    (!f.genre||w.genre===f.genre) && (!f.availability||(f.availability==="missing")===Boolean(missingVoices(w).length)) &&
     (!f.duration||(f.duration==="short")===(duration(w.duration)<180)) &&
     (!f.composer||w.composer===f.composer) && (!f.arranger||w.arranger===f.arranger) &&
     (!f.tag||w.tags===f.tag) && (!f.scoreFilter||scoreStock(w)===f.scoreFilter));
@@ -103,7 +103,7 @@ export function archiveRows(s) {
   if(!key)return rows;
   const sign=direction==="desc"?-1:1;
   return rows.sort((a,b)=>sign*(key==="duration"?duration(a.duration)-duration(b.duration):
-    key==="availability"?a.missing.length-b.missing.length:
+    key==="availability"?missingVoices(a).length-missingVoices(b).length:
       String(a[key]||"").localeCompare(String(b[key]||""),"de",{numeric:true})));
 }
 export function archive(s) {
@@ -114,6 +114,7 @@ export function archive(s) {
   const columns = f.columns || s.mode === "Experte";
   const selected = rows.filter(w=>s.chosen.includes(w.id));
   const top = heading("", "Notenarchiv", "Werke, Ausgaben und vorhandene Stimmen an einem Ort.",
+    (current&&s.forms.archiveMatrixContext?.work===current.id?link("Zur Projektmatrix",s.forms.archiveMatrixContext.target,"left","btn"):"")+
     button("Filter", "archive-options","",{glyph:"settings",pressed: f.options || false}) +
     button("Werk anlegen","work-edit","",{kind:"primary",glyph:"plus"}));
   const tools = `<div class="toolbar">
@@ -123,7 +124,7 @@ export function archive(s) {
     ${(f.query || archiveFacets.some(key=>f[key])) ? button("Filter zurücksetzen","filter-reset","",{kind:"ghost"}) : ""}
     ${button(s.showPdf ? "Vorschau ausblenden" : "Vorschau einblenden","toggle-preview","",{glyph:"panel",kind:"push"})}
     </div>`;
-  return top + `<p class="simple-guide info">Suche zuerst ein Werk. Wähle anschließend im Detail die Stimme, deren Noten du sehen möchtest.</p>` + tools +
+  return top + (current&&s.forms.archiveMatrixContext?.work===current.id?`<p class="info">${h(s.forms.archiveMatrixContext.label)}</p>`:"") + `<p class="simple-guide info">Suche zuerst ein Werk. Wähle anschließend im Detail die Stimme, deren Noten du sehen möchtest.</p>` + tools +
     `<div class="stage archive-stage ${s.showPdf ? "" : "stage-no-viewer"}" style="--archive-split:${Number(f.split)||46}%">
       <section class="list-panel" aria-label="Werkliste">
         <header class="panel-head flex results-header"><div><h2>Werke <span class="chip">${rows.length}</span></h2></div>
@@ -135,7 +136,7 @@ export function archive(s) {
           <td><input type="checkbox" ${attr("archive-check",w.id)} aria-label="${h(w.title)} auswählen" ${s.chosen.includes(w.id)?"checked":""}></td>
           ${order.map(key=>`<td data-archive-cell="${key}" class="${key==="duration"?"optional-col "+(columns?"force":""):""}">${key==="title"?
             `<button class="record" ${attr("archive-work",w.id)}>${h(w.title)}</button><small>${h(w.composer)}</small>`:
-            key==="availability"?status(w.missing.length?"Teilstimmen fehlen":"Vollständig"):h(w[key])}</td>`).join("")}
+            key==="availability"?status(missingVoices(w).length?"Teilstimmen fehlen":"Vollständig"):h(w[key])}</td>`).join("")}
         </tr>`).join("")}</tbody></table>` : empty("Keine passenden Werke","Passe Suchbegriff oder Filter an.",button("Filter zurücksetzen","filter-reset"))}
         </div><footer class="panel-foot"><span>${rows.length} von ${s.works.length} Werken${selected.length ? " · " + selected.length + " ausgewählt":""}</span>
         ${selected.length ? button("Zum Projekt hinzufügen","archive-add",selected.map(w=>w.id).join(","),{glyph:"plus"}) : `<span class="expert-callout"><kbd class="key">/</kbd> Suche</span>`}</footer>
@@ -147,9 +148,10 @@ export function archive(s) {
 }
 function archiveDetail(s,w) {
   const voice=voices[s.archiveVoice] || voices[0];
-  const key=w.approved?.[voice.id]?.pdf || (w.pdf==="booklet" && voice.id >= 27 ? "bookletBass" : w.pdf);
-  const fixture=fixtures[key], missing=w.missing.includes(voice.id), viewerId="arc-"+w.id;
   const notation=s.tabs["notation:"+w.id] || w.preferred?.[voice.id] || editions(voice.id)[0];
+  const published=publishedPart(w,voice.id,notation);
+  const key=published?.pdf||w.approved?.[voice.id]?.pdf || (w.pdf==="booklet" && voice.id >= 27 ? "bookletBass" : w.pdf);
+  const fixture=fixtures[key], missing=!published&&w.missing.includes(voice.id), viewerId="arc-"+w.id;
   const collection=w.pdf==="booklet";
   const indexed=w.bookletEntries?.[(voice.id>=27?"bass":"upper")+":"+Number(s.forms.bookletNumber||87)];
   let detail;
@@ -177,15 +179,16 @@ function archiveDetail(s,w) {
   return `<section class="detail-panel" aria-label="Werkdetails"><header class="panel-head">
     <div class="section-head"><h2>${h(w.title)}</h2>${link("Werk bearbeiten","archiv/"+w.id+"/bearbeiten","settings","btn")}</div>
     <p>${h(w.composer)}${w.arranger?" · Arr. "+h(w.arranger):""} · ${h(w.genre)}</p>
-    <div class="detail-meta">${status(w.missing.length ? "Teilstimmen fehlen" : "Vollständig")}${collection ? '<span class="chip">Sammlung</span>' : '<span class="chip">Blasorchester</span>'}<span class="chip">${h(w.duration)} min</span></div></header>
+    <div class="detail-meta">${status(missingVoices(w).length ? "Teilstimmen fehlen" : "Vollständig")}${collection ? '<span class="chip">Sammlung</span>' : '<span class="chip">Blasorchester</span>'}<span class="chip">${h(w.duration)} min</span></div></header>
     ${tabs(archiveTabs,s.archiveTab,"archive-tab")}${detail}</section>`;
 }
 const errors = ["Fehler","Quelle fehlt","Unterbrochen"];
 function workMatrix(s,w,interactive=false){
-  const stock=v=>w.missing.includes(v.id)?"Fehlt":"Bereit";
-  const rows=[...voices].sort((a,b)=>Number(w.missing.includes(b.id))-Number(w.missing.includes(a.id)));
+  const missing=missingVoices(w);
+  const stock=v=>missing.includes(v.id)?"Fehlt":"Bereit";
+  const rows=[...voices].sort((a,b)=>Number(missing.includes(b.id))-Number(missing.includes(a.id)));
   return `<div class="stack"><h2>Stimmenbestand</h2>
-    <p>${w.missing.length?"Fehlende Teilstimmen: "+w.missing.map(i=>voices[i]?.name).filter(Boolean).join(", "):"Alle vorgesehenen Teilstimmen sind im Demo-Bestand vorhanden."}</p>
+    <p>${missing.length?"Fehlende Teilstimmen: "+missing.map(i=>voices[i]?.name).filter(Boolean).join(", "):"Alle vorgesehenen Teilstimmen sind im Demo-Bestand vorhanden."}</p>
     ${tableGrid(s,"work-voices",[
       {id:"part",label:"Teilstimme",value:v=>v.name,cell:v=>interactive?button(v.name,"matrix-voice",String(v.id)):h(v.name)},
       {id:"notation",label:"Notensatz",value:v=>v.variant,facet:true,width:148},
@@ -231,7 +234,7 @@ export function filteredQueue(s) {
 export function review(s, generated) {
   const list=filteredQueue(s);
   const q=list.find(v=>v.id===s.reviewId) ?? list[0];
-  const guide = s.reviewReturn ? `<p class="info" style="margin-bottom:9px">Fehlende Projektstimme ergänzen. Nach der Freigabe kannst du zur bisherigen Projektansicht zurückkehren.</p>` :
+  const guide = s.reviewReturn ? `<p class="info" style="margin-bottom:9px">${s.forms.reviewMatrixContext?.queue===q?.id?h(s.forms.reviewMatrixContext.label):"Projektquelle prüfen"}. Nach der Freigabe kannst du zur bisherigen Projektansicht zurückkehren.</p>` :
     '<p class="simple-guide info">Notenblatt ansehen, Vorschlag prüfen und bei Bedarf berichtigen. Danach die Sichtprüfung festhalten und die Zuordnung bestätigen.</p>';
   const projectReturn=s.reviewReturn ? link(s.reviewReturn.endsWith("/partituren")?"Zu den Projektpartituren":"Zur Projektmatrix",s.reviewReturn,"left","btn") : "";
   const top = heading("Bearbeitung", "Eingang und Prüfung", "Quellen sichten, musikalisch zuordnen und für das Demo-Archiv freigeben.",
@@ -239,7 +242,7 @@ export function review(s, generated) {
   const filter=`<div class="actions" role="group" aria-label="Ansicht"><strong>Ansicht</strong>
     ${[["Offen","Offene Warteschlange"],["Alle","Alle Dokumente"],["Unklar","Unklare Zuordnung"],["Probleme","Probleme"],["Freigegeben","Freigegeben"]].map(([key,label])=>
       button(label,"review-filter",key,{pressed:s.reviewFilter===key})).join("")}</div>`;
-  const batch=s.checked.filter(key=>s.queue.find(v=>v.id===key && v.inspected && v.status!=="Freigegeben")).length;
+  const batch=s.checked.filter(key=>s.queue.some(v=>v.id===key&&v.inspected&&v.status!=="Freigegeben"&&inspection(s,v).complete)).length;
   return top + guide + `<div class="toolbar">${filter}${s.mode==="Experte"?'<span class="chip">Alt + ← / → · Dokument wechseln</span>':""}${batch ? button(batch+" geprüfte Dokumente bestätigen","batch-confirm","",{kind:"primary",glyph:"check"}) : ""}</div>
   <div class="stage review-stage">
     <aside class="review-queue" aria-label="Prüfliste"><header class="panel-head"><h2>Prüfliste <span class="chip">${list.length}</span></h2><p>Sichtprüfung je Version</p></header>
@@ -301,7 +304,7 @@ function reviewDetail(s,q,list,generated) {
   const overlay=tab==="Regionen" ? regionOverlay(q,regions,draft,selected,page) : evidence;
   const duplicateOf=q.status==="Dublette"?s.queue.find(item=>item!==q&&item.pdf===q.pdf&&item.status!=="Dublette ignoriert"):null;
   const inspectable=q.pdf && !f?.broken && !errors.includes(q.status) && !["Freigegeben","Dublette ignoriert"].includes(q.status);
-  const ready=inspectable && !f?.scoreMixed && Boolean(q.work) && q.role!=="Unklar" && (q.role==="Partitur"?Boolean(q.scoreType):q.voice!=="");
+  const ready=inspectable && !f?.scoreMixed && !f?.combined && Boolean(q.work) && q.role!=="Unklar" && (q.role==="Partitur"?Boolean(q.scoreType):q.voice!=="");
   let panel, center, footer="";
   if (tab==="Regionen" && f && !f.broken) {
     const key=region?q.id+":"+region.id:"";
@@ -318,6 +321,8 @@ function reviewDetail(s,q,list,generated) {
       ${!isEvidence?`${select("Werk der Region","regionWork:"+key,workOptions(s),region.work??q.work)}
       ${regionRole(q,region)}
       ${region.role!=="Partitur"?voiceSelect("regionVoice:"+key,region.voice,"Musikalische Stimme"):""}
+      ${region.role!=="Partitur"&&editions(region.voice).length&&(editions(region.voice).length>1||region.notation==="")?select("Notation der Region","regionNotation:"+key,
+        [["","Notation auswählen"],...editions(region.voice).map(n=>[n,n])],region.notation??editions(region.voice)[0]):""}
       ${issues.map(issue=>`<p class="warning-box">${h(issue)}</p>`).join("")}
       ${showingPreview?button(region.checked?"Sichtprüfung bestätigt":"Geprüft: vollständige Notenseite",
         "region-check",key,{glyph:"check",pressed:!!region.checked,disabled:!!issues.length||!inspectable}):""}`:"<p>Dieser Bereich liefert Hinweise und bleibt außerhalb der Seitenfolge.</p>"}
@@ -327,9 +332,19 @@ function reviewDetail(s,q,list,generated) {
     const card=(r,i)=>`<button type="button" class="region-card" ${attr("region-select",q.id+":"+r.id)} aria-pressed="${selected===r.id}">
       <span class="region-card-image"><canvas data-region-thumb="${h(reviewPdf)}" data-source-page="${r.page}" data-bounds="${[r.x,r.y,r.w,r.h].join(",")}" aria-hidden="true"></canvas></span>
       <span><strong>${h(r.label||"Unbenannte Region")}</strong><small>${i===null?"Erkennungsbeleg":"Ausschnitt "+(i+1)} · S. ${r.page}${r.checked&&i!==null?" · Geprüft":""}</small></span></button>`;
+    const currentRevision=draft.regionRevisions?.at(-1);
+    const sourceInspection=inspection(s,q);
+    const covered=new Set((currentRevision?.assets||[]).filter(asset=>asset.published).flatMap(asset=>asset.regions.map(r=>r.page)).concat(sourceInspection.pages));
+    const remaining=Array.from({length:f.pages},(_,i)=>i+1).filter(number=>!covered.has(number));
+    const compound=f.scoreMixed||f.combined;
     const files=(draft.regionRevisions||[]).slice().reverse().map((revision,i)=>{
       const downloads=revision.assets.map(asset=>{
-        return button(asset.title+" · "+asset.material+" · "+asset.regions.length+" S.","region-download",q.id+":"+revision.id+":"+asset.id,{glyph:"export"});
+        const key=q.id+":"+revision.id+":"+asset.id;
+        const publishable=i===0&&draft.segmentApproved&&asset.work&&!asset.published;
+        return `<div class="stack"><div class="inline">${status(asset.published?"Im Demo-Archiv freigegeben":publishable?"Geprüft · zur Demo-Freigabe bereit":asset.work?"Gespeicherter Stand":"Älterer Stand · zum Freigeben erneut speichern",asset.published?"good":"neutral")}</div>
+          <div class="actions">${button(asset.title+" · "+asset.material+" · "+asset.regions.length+" S.","region-download",key,{glyph:"export"})}
+          ${publishable?button("Im Demo-Archiv freigeben","region-publish",key,{glyph:"check"}):""}
+          ${asset.published?link("Im Archiv ansehen","archiv/"+asset.work+"?result="+asset.published.pdf,"archive","btn"):""}</div></div>`;
       }).join("");
       return `<details class="region-help" ${i===0?"open":""}><summary>Demo-Revision ${draft.regionRevisions.length-i} · ${revision.assets.length} PDF-Datei(en)</summary><div class="stack">${downloads}</div></details>`;
     }).join("");
@@ -344,8 +359,12 @@ function reviewDetail(s,q,list,generated) {
       ${button(showingPreview?"Dokument ansehen":"Folge vorschauen","region-preview",q.id,{glyph:"book",disabled:!sequence.length})}</div>
       ${draft.segmentApproved&&files?status("Demo-Revision gespeichert","good"):""}
       ${showingPreview?button("Getrennte PDFs speichern","region-save",q.id,{kind:"primary",glyph:"check",
-        disabled:!inspectable||Boolean(draft.segmentApproved&&files)||sequence.some(r=>!r.checked||regionBlockers(r,regions,q).length)}):""}
-      ${files?`<h3>Gespeicherte Demo-PDFs</h3><p>Die Revisionen bleiben in diesem Browser. Lade die PDFs herunter, um Dateien auf deinem Gerät zu speichern.</p>${files}`:""}`;
+        disabled:!inspectable||Boolean(draft.segmentApproved&&currentRevision?.assets.every(asset=>asset.work))||sequence.some(r=>!r.checked||regionBlockers(r,regions,q).length)}):""}
+      ${files?`<h3>Gespeicherte Demo-PDFs</h3><p>Download und Freigabe sind getrennte Schritte. Freigegebene Ergebnisse sind im lokalen Demo-Archiv und für neue Demo-Ausgaben verfügbar.</p>${files}`:""}
+      ${compound&&inspectable?`<h3>Sammelscan abschließen</h3>
+        <p>${remaining.length?"Auf weitere Ausschnitte prüfen · Seite "+remaining.join(", "):"Alle Quellseiten sind berücksichtigt."}</p>
+        ${!showingPreview&&(!covered.has(page)||sourceInspection.pages.includes(page))?button(sourceInspection.pages.includes(page)?"Vermerk für Seite "+page+" aufheben":"Seite "+page+" geprüft · keine weiteren Ausschnitte","inspect-page",q.id,{pressed:sourceInspection.pages.includes(page)}):""}
+        ${button("Sammelscan abschließen (Demo)","region-finish",q.id,{disabled:!!remaining.length||!draft.segmentApproved||!currentRevision?.assets.every(asset=>asset.published)})}`:""}`;
     if(showingPreview) {
       const key="segments-"+q.id, pages=sequence.map(r=>regionPage(preparedPage(q.pdf,r.page,applied),r));
       generated[key]={bytes:encode(pages)};
@@ -407,12 +426,17 @@ function reviewDetail(s,q,list,generated) {
       ${select("Werk","reviewWork:"+q.id,workOptions(s),q.work,!inspectable?"disabled":"")}
       ${reviewRole(q)}
       ${q.role==="Partitur"?"":!inspectable ? `<p>${h(voices[q.voice]?.name)} · ${h(editions(q.voice)[0])}</p>` : voiceSelect("reviewVoice:"+q.id,q.voice)}
-      <p>Quelle: RAW / Demo / ${h(q.name)} · Version 1</p>
+      <p>Quelle: RAW / Demo / ${h(q.name)} · Prüfstand ${(q.reviewRevision||0)+1}</p>
       ${s.mode==="Experte"?`<p>Belegart: ${q.pdf==="faint"?"OCR-Demobeleg":"PDF-Text / Demobeleg"} · Regelstand Demo-01</p>`:""}
       </div>`;
-    if(inspectable) footer=`<small>Alle Seiten visuell prüfen. Danach Zuordnung bestätigen.</small>${button(q.inspected?"Sichtprüfung festgehalten":"Sichtprüfung festhalten","inspect",q.id,{glyph:"check",disabled:!ready||q.inspected})}
-      ${button("Zuordnung bestätigen (Demo)","confirm-one",q.id,{kind:"primary",disabled:!q.inspected||!ready})}
+    if(inspectable&&!f?.scoreMixed&&!f?.combined){
+      const check=inspection(s,q), marked=check.pages.includes(page);
+      footer=`<small>${check.pages.length} von ${check.total} Seiten als gesichtet markiert · Seite ${page}</small>
+      ${button(marked?"Sichtmarkierung für diese Seite aufheben":"Diese Seite als gesichtet markieren","inspect-page",q.id,{glyph:"check",pressed:marked})}
+      ${button(q.inspected&&check.complete?"Sichtprüfung festgehalten":"Sichtprüfung festhalten","inspect",q.id,{glyph:"check",disabled:!ready||!check.complete||q.inspected})}
+      ${button("Zuordnung bestätigen (Demo)","confirm-one",q.id,{kind:"primary",disabled:!q.inspected||!ready||!check.complete})}
       <div class="actions">${q.inspected?`<label class="inline"><input type="checkbox" ${attr("review-check",q.id)} ${s.checked.includes(q.id)?"checked":""}> Für Stapel</label>`:""}${button("Zurückstellen","defer",q.id,{kind:"ghost",disabled:q.status==="Zurückgestellt"})}</div>`;
+    }
     else if(errors.includes(q.status)) footer=button(q.status==="Unterbrochen"?"Verarbeitung wiederaufnehmen (Demo)":"Intakte Demo-Quelle bereitstellen","recover",q.id,{kind:"primary",glyph:"undo"});
   }
   const viewerId="review-"+q.id;

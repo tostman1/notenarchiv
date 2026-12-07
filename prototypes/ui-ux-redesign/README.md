@@ -84,8 +84,12 @@ Saving a processed page makes it the source for matching region previews,
 text-layer suggestions and cropping. Reviewed regions are grouped by work,
 role and part or score type. For example, the mixed Alpenfanfare fixture can
 produce a full score and a separate flute PDF. Each demo revision pins the
-processing settings and region geometry in browser storage. The files are
-rendered when downloaded. Saving the revision does not publish to the archive.
+processing settings and region geometry in browser storage. The files are rendered when downloaded. Saving creates reviewed results.
+Each result has a separate explicit Demo-Archiv publication action. New demo
+outputs can use published results while earlier revisions remain available.
+The compound queue item closes after publication and disposition of every
+source page. Whole-file inspection separately requires each page to be
+explicitly marked by the reviewer before confirming the assignment.
 The assignment panel reads the synthetic PDF text layer and proposes catalog
 matches or a new work for manual approval.
 
@@ -109,7 +113,9 @@ installed Chrome or Edge on Windows, or `NOTENARCHIV_BROWSER` for another
 Chromium executable path. The current host used the pinned registry
 archive and its verified integrity record because npm was unavailable.
 Screenshot output is written to the ignored `screenshots/` directory.
-See [coverage and limitations](DESIGN.md) for what the tests and screens
+See [production follow-up](PRODUCTION-FOLLOW-UP.md) for prototype findings that
+may warrant independent production verification. See
+[coverage and limitations](DESIGN.md) for what the tests and screens
 demonstrate. Owner acceptance remains open.
 
 [publisher]: https://www.marineband.marines.mil/Portals/175/Docs/Audio/Complete%20Marches%20of%20JPS/Sousa%20Marches_Public%20Domain%20letter.pdf?ver=2019-08-27-092217-827

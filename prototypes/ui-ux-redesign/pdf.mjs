@@ -1,4 +1,4 @@
-import {fixtures, pdfSizes} from "./data.mjs";
+import {fixtures, pdfSizes, editions} from "./data.mjs";
 
 const clean = value => String(value).normalize("NFD").replace(/[\u0300-\u036f]/g, "")
   .replace(/[^\x20-\x7e]/g, "-").replace(/[\\()]/g, "\\$&");
@@ -61,7 +61,30 @@ function scoreMusic(f, page, width, height, title = f.title) {
   }
   return ops;
 }
+const regionFixtures=new Map();
+function addReviewFixture(key,pages,label){
+  regionFixtures.set(key,pages);
+  fixtures[key]={pages:pages.length,format:pages.map(p=>p.width+"×"+p.height).join("/"),label};
+}
+export function registerRegionFixtures(drafts){
+  for(const key of regionFixtures.keys())delete fixtures[key];
+  regionFixtures.clear();
+  for(const draft of Object.values(drafts)){
+    const whole=draft.wholePublication;
+    if(whole)addReviewFixture(whole.key,Array.from({length:fixtures[whole.pdf].pages},(_,i)=>preparedPage(whole.pdf,i+1,whole.settings)),"Freigegebene Demo-Aufbereitung");
+    for(const revision of draft.regionRevisions||[]){
+      for(const asset of revision.assets){
+        if(!asset.published)continue;
+        const key=asset.published.pdf;
+        const pages=asset.regions.map(r=>regionPage(preparedPage(revision.pdf,r.page,revision.settings),r));
+        addReviewFixture(key,pages,"Freigegebener Demo-Ausschnitt");
+      }
+    }
+  }
+}
+export const isRegionFixture=key=>regionFixtures.has(key);
 export function source(key, page = 1, title) {
+  if(regionFixtures.has(key))return {...regionFixtures.get(key)[page-1]};
   const f = fixtures[key];
   const [width, height] = pdfSizes[f.format];
   let ops = "";
@@ -267,6 +290,7 @@ export function regionBlockers(r,regions,q) {
   if(!validRegionPoints(points)||area<120||x1-x0<8||y1-y0<7||y1<16)issues.push("Zu klein für die Notenfolge. Als Erkennungsbeleg verwendbar.");
   if(notationRegions(regions).some(other=>other.id!==r.id&&regionOverlap(r,other)))issues.push("Überlappt einen anderen Notenausschnitt auf dieser Seite.");
   if(!(r.work??q.work)||(r.role==="Partitur"?!r.scoreType:r.voice===""||r.voice==null))issues.push("Werk und Stimme oder Partiturart zuordnen.");
+  if(r.role!=="Partitur"&&r.notation!==undefined&&!editions(r.voice).includes(r.notation))issues.push("Passende Notation für den Ausschnitt auswählen.");
   return issues;
 }
 export function regionPage(original,r) {

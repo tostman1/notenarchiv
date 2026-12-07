@@ -1,5 +1,5 @@
 import {scoreTypes,scoreCases,resolveScore,realCorpus} from "./score-data.mjs";
-import {fixtures,id} from "./data.mjs";
+import {fixtures,id,selectOutputKind,invalidateOutputAcknowledgement} from "./data.mjs";
 import {viewer} from "./viewer.mjs";
 import {heading,h,button,link,select,status,empty,input,attr,tableGrid} from "./ui.mjs";
 export {scoreCases};
@@ -69,7 +69,7 @@ export function scoreModal(kind,value,{s,project:p}){
 }
 function editProject(s,p) {
   p.revision++;
-  if(s.forms["output:"+p.id])s.forms["output:"+p.id].ack=false;
+  invalidateOutputAcknowledgement(s,p.id);
   s.forms.outputPreview="";
 }
 export function scoreSubmit(kind,value,v,{s,project:p,closeDialog,render,announce},reject){
@@ -95,7 +95,8 @@ export function scoreAction(action,value,{s,project:p,goto,render,announce}) {
     render();
   } else if(action==="score-output"){
     if(p.noScores)return true;
-    s.forms["output:"+p.id]={kind:"Dirigiermappe",format:"Druck-PDF",layout:"Partitur · Originalformat",duplex:true};
+    if(s.forms["output:"+p.id]?.kind!=="Dirigiermappe")s.forms.outputPreview="";
+    selectOutputKind(s,p,"Dirigiermappe");
     goto("projekte/"+p.id+"/ausgabe");
   } else if(action==="score-archive"){
     s.archiveTab="Partituren";s.forms.realScore="";goto("archiv/"+value);

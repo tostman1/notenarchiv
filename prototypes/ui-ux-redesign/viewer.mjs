@@ -1,5 +1,6 @@
 import * as pdfjs from "/vendor/build/pdf.mjs";
 import {button, h, tool, select, search, normalized, attr} from "./ui.mjs";
+import {fixturePdf,isRegionFixture} from "./pdf.mjs";
 
 pdfjs.GlobalWorkerOptions.workerSrc = "/vendor/build/pdf.worker.mjs";
 const cache = new Map(), pending = new WeakMap(), scroll = new Map();
@@ -129,7 +130,7 @@ export async function renderViewers(root, state, generated) {
     const id = section.dataset.viewer, key = section.dataset.pdf, settings = state.pages[id] || {};
     const area = section.querySelector(".paper-area"), frame = section.querySelector(".paper-frame");
     const canvas = frame.querySelector("canvas"), status = section.querySelector(".pdf-message");
-    const bytes = generated[key]?.bytes;
+    const bytes = generated[key]?.bytes||(isRegionFixture(key)?fixturePdf(key):null);
     const token = {};
     pending.set(section, token);
     const loading = documentFor(key, bytes);

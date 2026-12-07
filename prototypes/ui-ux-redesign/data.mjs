@@ -94,6 +94,34 @@ export function demo() {
     matrixQuery: "", matrixMissing: false, layout: "Gemischt", selectedCase: "", queueReturn: null, sessions: [],
     printTemplates: [], settingsTab: "Benutzeroberfläche", showPdf: true};
 }
+export function inspection(s,q){
+  const revision=q.pdf+":"+(q.reviewRevision||0);
+  const saved=s.drafts[q.id]?.inspection;
+  const pages=saved?.revision===revision?saved.pages:[];
+  const total=fixtures[q.pdf]?.pages||0;
+  return {revision,pages,total,complete:total>0&&Array.from({length:total},(_,i)=>i+1).every(n=>pages.includes(n))};
+}
+export function invalidateOutputAcknowledgement(s,id){
+  for(const key of ["output:","alternate-output:"]){
+    const setup=s.forms[key+id];
+    if(setup)setup.ack=false;
+  }
+}
+export function selectOutputKind(s,p,kind){
+  const key="output:"+p.id, current=s.forms[key]||{};
+  if(current.kind===kind)return current;
+  const parkedKey="alternate-output:"+p.id;
+  const wasScore=current.kind==="Dirigiermappe", score=kind==="Dirigiermappe";
+  if(wasScore!==score){
+    const parked=s.forms[parkedKey];
+    s.forms[parkedKey]=current;
+    s.forms[key]=parked||(score?{format:"Druck-PDF",layout:"Partitur · Originalformat",duplex:true}:{});
+  }else current.ack=false;
+  (s.forms[key]||=current).kind=kind;
+  return s.forms[key];
+}
+export const publishedPart=(work,voice,notation)=>work.publishedParts?.[voice+":"+notation];
+export const missingVoices=work=>work.missing.filter(voice=>!editions(voice).some(notation=>publishedPart(work,voice,notation)));
 export function resolve(project, slot, participant, works) {
   const work = works.find(w => w.id === slot.work);
   if (!work) return {state: "Reserve", source: "Gemeinsame Stückliste"};
@@ -102,8 +130,9 @@ export function resolve(project, slot, participant, works) {
   const notation = override?.notation ?? (override?.voice === undefined ? participant.notation : editions(voice)[0]);
   const source = override ? "Persönliche Positionswahl" : "Gespeicherte Projektstimme";
   if (!editions(voice).includes(notation)) return {state: "Unvereinbar", work, voice, notation, source};
-  if (work.missing.includes(voice)) return {state: "Fehlt", work, voice, notation, source};
-  const exact = work.approved?.[voice];
+  const published=publishedPart(work,voice,notation);
+  if (!published&&work.missing.includes(voice)) return {state: "Fehlt", work, voice, notation, source};
+  const exact = published||work.approved?.[voice];
   return {state: "Bereit", work, voice, notation, source, pdf: exact?.pdf ?? work.pdf,
     revision: exact?.revision ?? work.version};
 }

@@ -1,4 +1,4 @@
-import {voices, editions, fixtures, id, resolve, availableParticipants, orchestraNames} from "./data.mjs";
+import {voices, editions, fixtures, id, resolve, availableParticipants, orchestraNames, invalidateOutputAcknowledgement} from "./data.mjs";
 import {encode, source, textPage, printPlan, printProfile, paperKinds, printEdges, ptToMm} from "./pdf.mjs";
 import {resolveScore} from "./score-data.mjs";
 import {projectScores} from "./scores.mjs";
@@ -84,13 +84,20 @@ function participants(s,p) {
       {id:"action",label:"Aktion",width:105,cell:m=>button("Übernehmen","participant-add",m.id)},
       ],available,{label:"Verfügbare Mitglieder",searchable:false,maxHeight:"46vh"})}</section></div>`;
 }
+const isOpen=(s,p,slot,member)=>["Fehlt","Unvereinbar"].includes(resolve(p,slot,member,s.works).state);
+export const matrixColumnSize=s=>s.mode==="Experte"?9:s.mode==="Einfach"?4:6;
+export const matrixRowSize=20;
+export function matrixRows(s,p){
+  const q=normalized(s.matrixQuery);
+  return p.positions.filter(slot=>slot.id===s.matrixPinned||((!q||normalized(slotTitle(s,p,slot)).includes(q))&&
+    (!s.matrixMissing||p.participants.some(m=>isOpen(s,p,slot,m)))));
+}
 export function matrix(s,p,generated) {
-  const q=normalized(s.matrixQuery), members=p.participants;
-  const rows=p.positions.filter(slot=>(!q||normalized(slotTitle(s,p,slot)).includes(q)) &&
-    (!s.matrixMissing || members.some(m=>["Fehlt","Unvereinbar"].includes(resolve(p,slot,m,s.works).state))));
-  const rowSize=20,colSize=s.mode==="Experte"?9:s.mode==="Einfach"?4:6;
+  const members=p.participants, rows=matrixRows(s,p);
+  const rowSize=matrixRowSize,colSize=matrixColumnSize(s);
   const row=Math.min(s.matrixPage||0,Math.max(0,Math.ceil(rows.length/rowSize)-1));
   const col=Math.min(s.matrixCol||0, Math.max(0,Math.ceil(members.length/colSize)-1));
+  const visibleMembers=members.slice(col*colSize,(col+1)*colSize);
   const selected=s.matrixCell?.split(":") || [];
   const slot=p.positions.find(slot=>slot.id===selected[0]), person=members.find(m=>m.id===selected[1]);
   const effective = slot && person ? resolve(p,slot,person,s.works) : null;
@@ -98,17 +105,23 @@ export function matrix(s,p,generated) {
   return `<p class="simple-guide info">Wähle eine Zelle, um die Stimme und ihre Ausgabe zu prüfen. Filtere nach offenen Zuordnungen, um fehlende Noten zu ergänzen.</p>
     <div class="toolbar">${search("Position suchen","matrixQuery",s.matrixQuery)}
       ${button("Nur offene Zuordnungen","matrix-missing","",{pressed:s.matrixMissing})}
+      ${select("Zu Person springen","matrixPerson",[["","Person wählen"],...members.map(m=>[m.id,m.name])],s.matrixPerson||"")}
+      ${s.matrixFromPreflight?link("Zur Vorprüfung","projekte/"+p.id+"/ausgabe","left","btn"):""}
       ${button(s.matrixBatchMode?"Mehrfachauswahl beenden":"Mehrfachauswahl","matrix-multiselect","",{pressed:!!s.matrixBatchMode})}
       ${s.matrixBatch?.length?`<span class="chip">${s.matrixBatch.length} gewählt</span>${button("Gemeinsam zuordnen","matrix-batch","",{disabled:s.matrixBatch.length<2})}`:""}
     </div>
     <div class="${edit?"split":""}"><section class="stack" aria-label="Zuordnungsmatrix">
-    ${rows.length && members.length ? `<div class="matrix-wrap" data-scroll="matrix" tabindex="0" role="region" aria-label="Gemeinsame Positionen und persönliche Zuordnungen"><table class="matrix"><thead><tr><th scope="col">Position / Werk</th>
-      ${members.slice(col*colSize,(col+1)*colSize).map(m=>`<th scope="col">${h(m.name)}<small>${h(voices[m.voice].name)}</small></th>`).join("")}</tr></thead>
-      <tbody>${rows.slice(row*rowSize,(row+1)*rowSize).map(slot=>`<tr><th scope="row">${p.positions.indexOf(slot)+1}. ${h(slotTitle(s,p,slot))}</th>
-      ${members.slice(col*colSize,(col+1)*colSize).map(m=>{
+    ${rows.length && members.length ? `<div class="matrix-wrap" data-scroll="matrix-${h(p.id)}" tabindex="0" role="region" aria-label="Gemeinsame Positionen und persönliche Zuordnungen"><table class="matrix"><thead><tr><th scope="col">Position / Werk</th>
+      ${visibleMembers.map(m=>`<th scope="col">${h(m.name)}<small>${h(voices[m.voice].name)}</small></th>`).join("")}</tr></thead>
+      <tbody>${rows.slice(row*rowSize,(row+1)*rowSize).map(slot=>{
+        const outside=s.matrixMissing?members.find(m=>!visibleMembers.includes(m)&&isOpen(s,p,slot,m)):null;
+        return `<tr><th scope="row">${p.positions.indexOf(slot)+1}. ${h(slotTitle(s,p,slot))}
+        ${outside?button("Offen: "+outside.name,"matrix-cell-jump",slot.id+":"+outside.id):""}
+        ${slot.id===s.matrixPinned?'<small>Gezielt geöffnet · außerhalb des Filters</small>':""}</th>
+      ${visibleMembers.map(m=>{
         const v=resolve(p,slot,m,s.works), key=slot.id+":"+m.id;
         return `<td><button ${attr("matrix-cell",key)} data-state="${h(v.state)}" aria-pressed="${s.matrixBatchMode?s.matrixBatch?.includes(key)||false:key===s.matrixCell}" title="${h(m.name+" · "+v.state+" · "+v.source)}" ${v.state==="Reserve"?"disabled":""}>${v.state==="Bereit"?"✓ "+h(voices[v.voice].name):v.state==="Reserve"?"Reserve":"! "+h(v.state)}</button></td>`;
-      }).join("")}</tr>`).join("")}</tbody></table></div>` : empty("Keine passenden Zuordnungen",members.length?"Ändere den Filter oder füge Werke hinzu.":"Übernimm zuerst Teilnehmende.")}
+      }).join("")}</tr>`;}).join("")}</tbody></table></div>` : empty("Keine passenden Zuordnungen",members.length?"Ändere den Filter oder füge Werke hinzu.":"Übernimm zuerst Teilnehmende.")}
     <div class="inline">${tool("Vorherige Positionsgruppe","left","matrix-page","-1",row===0)}<span>Positionen ${rows.length?row*rowSize+1:0}–${Math.min((row+1)*rowSize,rows.length)} / ${rows.length}</span>${tool("Nächste Positionsgruppe","right","matrix-page","1",(row+1)*rowSize>=rows.length)}
     ${tool("Vorherige Personengruppe","left","matrix-col","-1",col===0)}<span>Personen ${members.length?col*colSize+1:0}–${Math.min((col+1)*colSize,members.length)} / ${members.length}</span>${tool("Nächste Personengruppe","right","matrix-col","1",(col+1)*colSize>=members.length)}</div></section>
     ${edit}</div>`;
@@ -117,11 +130,15 @@ function matrixPanel(s,p,slot,person,v) {
   const d=s.forms["cell:"+s.matrixCell] || {voice:v.voice,notation:v.notation};
   const compatible=editions(Number(d.voice)).includes(d.notation) && voices[d.voice]?.family===voices[person.voice]?.family;
   const draftChanged=Number(d.voice)!==v.voice || d.notation!==v.notation;
-  const candidate=s.queue.find(q=>q.work===slot.work && (q.truth ?? q.voice)===v.voice && q.status!=="Freigegeben");
+  const candidate=s.queue.find(q=>{
+    const f=fixtures[q.pdf];
+    return q.work===slot.work&&(q.truth??q.voice)===v.voice&&q.role!=="Partitur"&&f&&!f.score&&!f.scoreMixed&&!f.combined&&!f.broken&&
+      !["Freigegeben","Dublette ignoriert"].includes(q.status);
+  });
   const key="matrix-"+slot.id+"-"+person.id;
   return `<section class="surface stack matrix-panel"><h2>${h(person.name)}</h2><p>${h(slotTitle(s,p,slot))} · Position ${p.positions.indexOf(slot)+1}</p>
     <div class="inline">${status(v.state)}<span class="chip">${h(v.source)}</span></div>
-    ${voiceSelect("cellVoice",d.voice,"Abweichende Stimme")}${notationSelect("cellNotation",Number(d.voice),d.notation)}
+    ${voiceSelect("cellVoice",d.voice,"Abweichende Stimme")}${d.notation?notationSelect("cellNotation",Number(d.voice),d.notation):select("Ausgabe / Notation","cellNotation",[["","Notation auswählen"],...editions(Number(d.voice)).map(n=>[n,n])],"")}
     ${!compatible ? '<p class="warning-box">Diese Stimme oder Notation passt zum gespeicherten Instrument nicht. Wähle eine Ausgabe innerhalb derselben Instrumentenfamilie.</p>':""}
     <div class="actions">${button("Übernehmen","matrix-save","",{kind:"primary",disabled:!compatible||!draftChanged})}${button("Projektstimme übernehmen","matrix-inherit","",{disabled:!p.overrides[s.matrixCell]&&!draftChanged})}</div>
     ${v.state==="Fehlt" ? `<div class="stack"><p>Es fehlt eine bestätigte Stimme für diese Besetzung.</p>${button(candidate?"Passenden Eingang prüfen":"Im Archiv suchen","matrix-recover",candidate?.id||slot.work,{glyph:candidate?"inbox":"search"})}</div>` : ""}
@@ -235,7 +252,7 @@ function placementRange(label,key,value,min,max,unit=""){
   return `<div class="range print-range"><label><span>${h(label)}</span><input type="range" min="${min}" max="${max}" step="${step}" data-key="${h(key)}" value="${value}"></label>
     <label class="print-exact"><input aria-label="${h(label)} genau eingeben" type="number" min="${min}" max="${max}" step=".1" data-key="${h(key.replace("printPlacement:","printExact:"))}" value="${value}"><span>${h(unit)}</span></label></div>`;
 }
-function preview(s,generated,snapshot,key,only=null,physical="") {
+function preview(s,generated,snapshot,key,only=null,physical="",downloadLabel="") {
   const editor=s.forms.printEdits?.[key];
   const draft=Boolean(editor&&snapshot.format==="Druck-PDF"&&!physical);
   const model=draft?{...snapshot,placements:editor.placements,profile:editor.profile}:snapshot;
@@ -258,7 +275,11 @@ function preview(s,generated,snapshot,key,only=null,physical="") {
   const singlePaper=placement.profile?.paper||placement.paper||(placement.a4?"a4":"layout");
   const projectType=snapshot.projectType||s.projects.find(p=>p.id===snapshot.project)?.type;
   const musicalRole=snapshot.score?"Dirigat":voices[note?.voice??snapshot.defaultVoice??snapshot.assignments[0]?.voice]?.name;
-  const review=note&&s.queue.find(q=>q.work===note.work&&q.pdf===note.pdf&&q.status==="Freigegeben");
+  const review=note?.pdf&&s.queue.find(q=>{
+    const draft=s.drafts[q.id];
+    return (q.work===note.work&&q.status==="Freigegeben"&&(q.pdf===note.pdf||draft?.wholePublication?.key===note.pdf))||
+      draft?.regionRevisions?.some(revision=>revision.assets.some(asset=>asset.published?.pdf===note.pdf));
+  });
   const controls=snapshot.format==="Druck-PDF"&&!physical ? draft?`<section class="info stack">
       <strong>Noten auf dem Papier platzieren · Entwurf</strong>
       ${note?`<p><strong>${h(note.title)}</strong>${note.auxiliary?"":" · Notenseite "+note.page}${choices.length>1?" · Andere Fläche im Bogen anklicken":""}</p>`:"<p>Diese leere Rückseite hat keinen platzierbaren Inhalt.</p>"}
@@ -288,10 +309,10 @@ function preview(s,generated,snapshot,key,only=null,physical="") {
   return `<section class="surface stack print-review"><div class="section-head"><div><h2>${snapshot.format==="Lese-PDF"?"Lesefassung":"Bogenvorschau"}</h2>
     <p><strong>${h([projectType,snapshot.title,snapshot.kind,snapshot.person,musicalRole].filter(Boolean).join(" · "))}</strong></p>
     <p>${h(sheet.title)} · ${h(sheet.label)} · ${scale(sheet.width)} × ${scale(sheet.height)} mm · ${sheet.inputs} logische Seite(n)</p></div>
-    ${button(draft?"Entwurf herunterladen":"PDF herunterladen","download-generated",key,{glyph:"export",disabled:invalid})}</div>
+    ${button(draft?"Entwurf herunterladen":downloadLabel||"PDF herunterladen","download-generated",key,{glyph:"export",disabled:invalid})}</div>
     ${draft?"":controls}
     <div class="toolbar" style="margin-bottom:0">${input("Seite aufrufen","sheetPage:"+key,number,{type:"number",min:1,max:pages.length,step:1})}
-    <span class="chip">${pages.length} PDF-Seiten</span>${sheet.sheet?`<span class="chip">Physischer Bogen ${sheet.sheet}</span>`:""}</div>
+    <span class="chip">${pages.length} PDF-Seiten</span>${sheet.sheet?`<span class="chip">${only?"Bogen im Ausschnitt":"Physischer Bogen"} ${sheet.sheet}</span>`:""}</div>
     <div class="sheet-nav" data-scroll="sheet-nav-${h(key)}" aria-label="Druckseiten">${pages.map((page,i)=>({page,i})).map(({page,i})=>button((i+1)+" · "+page.label,"pdf-page",key+":"+(i+1),{pressed:i+1===number})).join("")}</div>
     <div class="print-workbench ${draft?"with-editor":""}">
       ${viewer(key,key,s,{label:snapshot.format,total:pages.length,expanded:s.expanded===key,canRotate:!draft,overlay:draft?printOverlay(sheet,key,note?.key):"",footer:snapshot.format==="Lese-PDF"?"Originalabmessungen der Noten":draft?"Grüne Linie: Druckfläche · orange: gesperrt · Notenrahmen ziehen":"Weiße Fläche: physische Druckseite"})}
@@ -300,7 +321,8 @@ function preview(s,generated,snapshot,key,only=null,physical="") {
 }
 function preflight(s,p,generated) {
   const sel=selection(s,p), {state,kind,person,allowed,score,scaled,all}=sel;
-  const assignments=all?p.participants.flatMap(member=>selection(s,p,member.id).assignments.map(a=>({...a,person:member.name}))):sel.assignments;
+  const assignments=all?p.participants.flatMap(member=>selection(s,p,member.id).assignments.map(a=>({...a,person:member.name,personId:member.id}))):
+    sel.assignments.map(a=>({...a,personId:person?.id}));
   const missing=assignments.filter(a=>!["Bereit","Nicht vorgesehen"].includes(a.state));
   const incompatible=score&&assignments.some(a=>a.state==="Unvereinbar");
   const output=s.exports.find(o=>o.id===s.forms.outputPreview && o.project===p.id);
@@ -321,13 +343,15 @@ function preflight(s,p,generated) {
     </section>`;
   return `<div ${splitAttrs(s,"preflight")}><section class="surface stack"><div class="section-head"><h2>Vorprüfung</h2>${status(missing.length?missing.length+" fehlende Zuordnung(en)":"Keine offene Zuordnung",missing.length?"warn":"good")}</div>
     ${kind==="Inhaltsverzeichnis"?`<p>${p.positions.length} Positionen einschließlich Reserveplätzen. Keine Notenseiten.</p>`:
-      `<p>${assignments.length} angeforderte Positionen. Reserveplätze bleiben in der Stückliste sichtbar.</p>
+      `<p>${assignments.length} angeforderte ${all?"Zuordnungen":"Positionen"}. ${all&&missing.length&&!s.forms["all-preflight:"+p.id]?"Die Tabelle zeigt die offenen Fälle.":"Reserveplätze bleiben in der Stückliste sichtbar."}</p>
       ${tableGrid(s,"preflight",[
       {id:"work",label:"Nr. / Werk",value:a=>a.work.title,width:170,cell:a=>a.position+". "+h(a.work.title)+(a.person?`<small>${h(a.person)}</small>`:"")},
       {id:"edition",label:"Effektive Ausgabe",value:a=>score?(a.notation||"Partitur erforderlich"):voices[a.voice]?.name||"",
         cell:a=>h(score?(a.notation||(a.state==="Nicht vorgesehen"?"Keine Partitur vorgesehen":"Partitur erforderlich")):voices[a.voice]?.name)+`<small>${h(score?a.source:a.notation)}</small>`,width:185},
       {id:"status",label:"Status",value:a=>a.state,facet:true,width:100,cell:a=>status(a.state)},
-      ],assignments,{label:"Vorprüfung",maxHeight:"46vh"})}`}
+        ...score?[]:[{id:"correct",label:"Korrektur",width:145,cell:a=>missing.includes(a)?button("Zuordnung öffnen","preflight-cell",a.slot+":"+a.personId):""}],
+      ],all&&missing.length&&!s.forms["all-preflight:"+p.id]?missing:assignments,{label:"Vorprüfung",maxHeight:"46vh"})}
+      ${all&&missing.length?button(s.forms["all-preflight:"+p.id]?"Nur offene anzeigen":"Alle Zuordnungen anzeigen","preflight-all"):""}`}
     ${incompatible?`<p class="warning-box">Eine explizite Ausgabe ist unvereinbar. Korrigiere zuerst die betroffene Partiturwahl.</p>${link("Projektpartituren","projekte/"+p.id+"/partituren","left","btn")}`:""}
     ${missing.length&&!incompatible ? `<p class="warning-box">Für jede offene Position wird eine Platzhalterseite erzeugt.</p>
       <label class="inline"><input type="checkbox" ${attr("output-ack")} ${state.ack?"checked":""}> Fehlende Noten für diese Auswahl bewusst übernehmen</label>
@@ -344,10 +368,12 @@ export function exportView(s,generated,route) {
       <span class="chip">Ganze A3-Originale bleiben erhalten</span><span class="chip">A4-Paare nur innerhalb eines Werks</span></div>`+
       preview(s,generated,printDemoSnapshot(s),"print-demo");
   }
-  const exact=selected?.assignments.find(a=>a.slot===s.forms.historySlot);
+  const mode=s.forms.historyMode||(s.forms.historySheet?"sheet":s.forms.historySlot?"work":"complete");
+  const exact=mode==="work"?selected?.assignments.find(a=>a.slot===s.forms.historySlot):null;
   const historical=selected?.format==="Druck-PDF"?outputPages(selected):[];
   const sheets=[...new Set(historical.map(p=>p.sheet).filter(Boolean))];
-  const physical=s.forms.historySheet||"";
+  const physical=mode==="sheet"?s.forms.historySheet||"":"";
+  const needsSelection=(mode==="sheet"&&!physical)||(mode==="work"&&!exact);
   const alternatives=exact?.scoreEdition?s.works.find(w=>w.id===exact.work)?.scores?.filter(e=>e.confirmed&&e.id!==exact.scoreEdition)||[]:[];
   const candidate=alternatives.find(e=>e.id===s.forms.historyReplacement);
   return heading("PDF-Bibliothek","Ausgaben","Gespeicherte Lese- und Druckfassungen sowie gezielte Nachdrucke.",
@@ -365,16 +391,20 @@ export function exportView(s,generated,route) {
       ],s.exports,{label:"Exportverlauf",rowAttrs:o=>o.id===selected?.id?'class="active"':""}) : empty("Noch keine Ausgaben","Erstelle eine Ausgabe aus einem Projekt oder öffne das Nachdruckszenario.",link("Nachdruck ausprobieren","szenario/G","print","btn"))}</section>${splitDivider(s,"exports")}
       <section class="surface stack"><h2>Gezielter Nachdruck</h2>
       ${selected?`<p>${h(selected.person||"Gemeinsamer Inhalt")} · gespeicherte Revision ${selected.revision}</p>
-        ${sheets.length?select("Physischer Bogen","historySheet",[["","Alle Bögen"],...sheets.map(i=>[i,"Bogen "+i+" · Vorder- und Rückseite"])],physical):""}
+        ${select("Nachdruckumfang","historyMode",[["complete","Gesamte gespeicherte Ausgabe"],
+          ...sheets.length?[["sheet","Physischer Duplexbogen"]]:[],
+          ...selected.assignments.some(a=>a.state!=="Nicht vorgesehen")?[["work","Werk-Ausschnitt"]]:[]],mode)}
+        ${mode==="sheet"?select("Physischer Bogen","historySheet",[["","Bogen auswählen"],...sheets.map(i=>[i,"Bogen "+i+" · Vorder- und Rückseite"])],physical):""}
         ${physical?'<p class="info">Der Nachdruck enthält beide belichteten Seiten des exakten historischen Bogens einschließlich einer gegebenenfalls leeren Rückseite.</p>':""}
-        ${select("Ausschnitt","historySlot",[["","Gesamte gespeicherte Ausgabe"],...selected.assignments.filter(a=>a.state!=="Nicht vorgesehen").map(a=>[a.slot,a.position+". "+a.title])],s.forms.historySlot||"")}
+        ${mode==="work"?select("Ausschnitt","historySlot",[["","Werk auswählen"],...selected.assignments.filter(a=>a.state!=="Nicht vorgesehen").map(a=>[a.slot,a.position+". "+a.title])],s.forms.historySlot||""):""}
         ${exact?`<p class="info">Exakter historischer Bezug · ${h(exact.notation)} · Ausgaberevision ${h(exact.edition||"–")}.</p><p>Ein Einzelausschnitt ist eine eigenständige Ausgabe. Für einen Austausch am selben Duplex-Bogen muss die Blattstruktur separat geprüft werden.</p>`:""}
         ${alternatives.length?select("Ersatzausgabe vergleichen","historyReplacement",[["","Historische Ausgabe beibehalten"],...alternatives.map(e=>[e.id,e.type+" · "+e.label])],candidate?.id):""}
         ${candidate?`<p class="warning-box">${candidate.type!==exact.notation||fixtures[candidate.pdf].format!==fixtures[exact.pdf].format||fixtures[candidate.pdf].pages!==fixtures[exact.pdf].pages?
           "Unvereinbar für den historischen Bogen: Partiturart, Format oder Seitenzahl weichen ab.":"Gleiche Geometrie, musikalische oder seitenbezogene Übereinstimmung unbestätigt."}
           Historische Vorder- und Rückseiten bleiben unverändert.</p>`:""}
         ${selected.assignments.length?"":'<p>Diese Inhaltsausgabe enthält keine einzelnen Notenblätter.</p>'}`:"<p>Wähle eine gespeicherte Ausgabe aus dem Verlauf.</p>"}</section></div>
-    ${selected?`<div style="margin-top:13px">${preview(s,generated,selected,"history-"+selected.id,exact?.slot || null,physical)}</div>`:""}`;
+    ${selected&&!needsSelection?`<div style="margin-top:13px">${preview(s,generated,selected,"history-"+selected.id,exact?.slot || null,physical,
+      physical?"Bogen "+physical+" · beide Seiten herunterladen":exact?"Werk-Ausschnitt herunterladen":"Gesamte Ausgabe herunterladen")}</div>`:""}`;
 }
 export function sampleHistory(s) {
   const p=s.projects.find(p=>p.id==="summer");
@@ -386,8 +416,7 @@ export function updateProject(s, mutate) {
   const p=s.projects.find(p=>p.id===s.projectId);
   mutate(p);
   p.revision++;
-  const state=s.forms["output:"+p.id];
-  if(state) state.ack=false;
+  invalidateOutputAcknowledgement(s,p.id);
   s.forms.outputPreview="";
   return p;
 }
