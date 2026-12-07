@@ -2,6 +2,14 @@
 
 ## WP-62 incremental evidence — CAT-10, AR-31, PR-10, EX-16, UI-07
 
+The resumed delta adds `tests/test_score_observations.py` for spatial label
+provenance, full/short score transitions, repeated movement/work headers, page
+gaps/duplicates, late independent PDF role signals and authenticated read-only
+review without instrumental group context. `tests/test_score_printing.py` adds
+exact historical artifact-page bounds/order and login/POST/oversized-selection
+rejection. Latest combined score-observation/printing/raster checks: 71 passed.
+Historical movement selection and updated conductor insertion remain open.
+
 In progress, not complete requirement acceptance. `tests/test_score_content.py`
 exercises six explicit roles, part/score database XOR, inspection/confirmation,
 ordered repeated logical pages, historical score pins, preference selection and

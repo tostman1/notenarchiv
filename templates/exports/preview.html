@@ -8,6 +8,16 @@
 </details>
 {% endif %}
 {% include "archive/_pdf_viewer.html" %}
+{% if artifact.run.snapshot.kind == "CONDUCTOR" %}
+<details><summary>{% translate "Historische Partiturseiten auswählen" %}</summary>
+    <p>{% translate "Seitenzahlen dieser historischen PDF-Ausgabe, durch Leerzeichen getrennt. Originalreihenfolge beibehalten. Einzelne Druckseiten sind keine vollständigen Duplex-Ersatzblätter; dafür die Blattauswahl verwenden. Satzgrenzen werden nicht automatisch aus Metadaten abgeleitet." %}</p>
+    <form method="post" action="{% url 'historical_score_excerpt' artifact.pk %}">
+        {% csrf_token %}
+        <label>{% translate "Historische PDF-Seiten" %}<input name="pages" required maxlength="5000" placeholder="1 2 3"></label>
+        <button>{% translate "Historischen Ausschnitt herunterladen" %}</button>
+    </form>
+</details>
+{% endif %}
 {% if can_reprint_sheets and position_links %}
 <details><summary>{% translate "Historische Ersatzblätter auswählen" %}</summary>
     <p>{% translate "Die Ausgabe enthält die ursprünglichen Druckseiten mit der damaligen Bindung und Blattreihenfolge. Für eine geänderte Ausgabe wählen Sie einen neuen Auszug und prüfen Sie die Einlegekompatibilität gesondert." %}</p>

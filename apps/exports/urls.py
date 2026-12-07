@@ -11,6 +11,9 @@ from apps.exports import (
 )
 
 urlpatterns = [
+    path(
+        "artifacts/<uuid:artifact_id>/score-excerpt/", views.historical_score_excerpt, name="historical_score_excerpt"
+    ),
     path("projects/<uuid:project_id>/scores/", conductor_views.project_scores, name="project_scores"),
     path("content/<uuid:edition_id>/preference/", content_preference_views.edit, name="content_preference"),
     path("content/generate/", content_views.generate, name="content_generated_export"),

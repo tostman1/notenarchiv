@@ -85,6 +85,14 @@
 {% endfor %}
 </section>
 {% endif %}
+{% if score_hints %}
+<section><h2>{% translate "Partitur- und Seitenfolgehinweise – unbestätigt" %}</h2>
+<p>{% translate "Instrumentnamen sind keine Einzelstimmen. Keine automatische Teilung, Umordnung oder Entfernung. Positionen beziehen sich auf OCR-Bildpixel, nicht auf PDF-Ausschnitte." %}</p>
+{% for hint in score_hints %}{% if hint.reasons or hint.proposal.roles or hint.movements %}
+<p>{% translate "Quellseite" %} {{ hint.page|add:1 }} · {{ hint.proposal.roles|join:", " }}</p>
+<ul>{% for reason in hint.reason_labels %}<li>{{ reason }}</li>{% endfor %}{% for movement in hint.movements %}<li>{% translate "Satz-/Abschnittsbezeichnung, keine bestätigte Grenze" %}: {{ movement.label }} · {{ movement.provenance }}</li>{% endfor %}</ul>
+{% endif %}{% endfor %}</section>
+{% endif %}
 {% if raster_hints or raster_conflicts or repeated_rasters %}
 <section aria-label="{% translate 'Rasterhinweise – keine Freigabe' %}">
 <h3>{% translate "Rasterhinweise – keine Freigabe" %}</h3>

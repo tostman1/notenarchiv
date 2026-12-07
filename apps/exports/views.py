@@ -200,6 +200,39 @@ def reprint_sheets(request, artifact_id):
     return preview_headers(response)
 
 
+@never_cache
+@login_required
+@require_POST
+def historical_score_excerpt(request, artifact_id):
+    artifact = get_object_or_404(
+        ExportArtifact.objects.select_related("run__job", "run__snapshot"),
+        pk=artifact_id,
+        run__snapshot__kind="CONDUCTOR",
+    )
+    if not verified_complete(artifact.run):
+        raise Http404
+    raw = request.POST.getlist("page")
+    if not raw:
+        text = request.POST.get("pages", "")
+        if len(text) > 5000:
+            return HttpResponse(_("Die Seitenauswahl ist zu lang."), status=400)
+        raw = text.split()
+    if not 1 <= len(raw) <= 1000 or any(
+        not value.isascii() or not value.isdecimal() or len(value) > 4 for value in raw
+    ):
+        return HttpResponse(_("Historische Seiten ausdrücklich auswählen."), status=400)
+    try:
+        pages = reprint.historical_score_pages(artifact.manifest, (int(value) for value in raw))
+        data = reprint.extract(artifact, pages)
+    except ValidationError as exc:
+        return HttpResponse(" ".join(exc.messages), status=409, content_type="text/plain; charset=utf-8")
+    except (OSError, ValueError):
+        raise Http404 from None
+    response = FileResponse(BytesIO(data), as_attachment=True, filename="Historischer-Partiturausschnitt.pdf")
+    response["Content-Security-Policy"] = "sandbox; default-src 'none'"
+    return preview_headers(response)
+
+
 def preview_positions(manifest, *, variant):
     """Resolve each occurrence to its first logical page, even on reordered sheets."""
     starts = {}

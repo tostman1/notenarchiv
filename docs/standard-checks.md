@@ -44,7 +44,7 @@ logs and do not re-download the same logs.
 | Normal polling interval | `--interval` | 60 s |
 | Long-running polling interval | `--long-interval` | 120 s (used after `--long-after`) |
 | Switch to long interval | `--long-after` | 600 s elapsed |
-| Maximum wait duration | `--max-duration` | 1800 s (30 min) |
+| Maximum wait duration | `--max-duration` | 2700 s (45 min) |
 | Transient network failures | `--transient-retries` | 3, exponential backoff from `--interval` |
 | Required checks (both modes) | `--required` | `Foundation (ruff + pytest)` and `Container (amd64 + security + synthetic smoke)`; repeatable additions cannot remove these gates |
 

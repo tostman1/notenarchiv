@@ -13,8 +13,12 @@ documents only. Private association material must not enter Git, CI or external 
   resolver isolation. Real database contracts, not automatic score approval.
 - `tests/test_score_recognition.py`: explicit printed-role proposals, ambiguous
   direction and multi-instrument hints, piano/organ negatives, bounded evidence,
-  real persisted candidate with no instrumental-part assignment. Spatial staff
-  analysis, continuity/gap/duplicate proposals and broad combined scans remain open.
+   real persisted candidate with no instrumental-part assignment.
+- `tests/test_score_observations.py`: spatial catalog-label hints (not staff extraction),
+  ordered full/short-score and score-to-part transitions, repeated work/movement
+  headers, gaps and duplicate-number uncertainty. An authenticated database review
+  retains exact evidence/source bytes and suppresses instrumental group context.
+  Together with compound/raster regression tests: 85 passed locally.
 - `tests/test_score_printing.py`: original A4/A3/custom geometry, rotation and user
   units without two-up pairing. `tests/test_conductor_projects.py` additionally
   exercises actual isolated PDF subprocess composition/printing, separate player
@@ -35,7 +39,16 @@ runtime regressions passed in the isolated delta suite; this is not full accepta
 clearance. The earlier moving-candidate full run had 2321 passed, 168 skipped and
 4 failures (catalog migration target, migration subprocess timeout, two unavailable
 Windows symlink fixtures). Conductor publication ownership was subsequently found
-incomplete and is being corrected with dedicated database/worker-boundary coverage.
+ incomplete and was corrected with typed conductor publication ownership and
+ dedicated database/worker-boundary coverage. Exact foundation HEAD
+ `d5e1f6704a7d1d3740646c0cbb926e4b3779bc88`, PR #131 Actions
+ `47797893297`, passed Foundation (Python/browser), Windows, Container/security,
+ actual worker and native synthetic OCR. This evidence does not cover later deltas.
+ The bounded recovery run passed both independent persistence cases; the prior
+ timeout cause remains unresolved. Both local symlink fixtures still fail before
+ assertions with WinError 1314; the current token lacks symbolic-link privilege.
+ No system settings, elevation or security assertions were changed.
+ The waiter default is now 2700 seconds (45 minutes); 76 regressions passed.
 
 ## Postponed owner/private/physical acceptance
 
@@ -49,8 +62,11 @@ Use an explicitly selected duplex template to validate physical sheet fronts and
 backs from the original manifest, never from consecutive PDF indices. Check updated
 edition count, geometry, parity, binding and shared content before claiming insertion
 compatibility. Folded/cut-stack uncertainty must offer a separate excerpt/reprint.
-Selected historical score pages and updated conductor insertion compatibility are
-not yet fully implemented/verified. Do not demonstrate them as production success.
+Historical score PDF-page selection now validates exact artifact indices and original
+order and extracts only verified historical output, with authenticated POST access.
+Individual print-page excerpts explicitly are not complete duplex-sheet replacements.
+Movement-boundary selection and updated conductor insertion compatibility remain open.
+Do not demonstrate these remaining capabilities as production success.
 
 No physical printer submission/discovery (DEC-18), native Windows managed archive
 write acceptance (DEC-15), private OCR-quality acceptance or production deployment

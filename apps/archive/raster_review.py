@@ -20,6 +20,7 @@ from apps.archive.continuation_proposals import (
 )
 from apps.archive.raster_observations import RasterObservation, raster_observation
 from apps.archive.recognition import build_rule_set
+from apps.archive.score_observations import score_page
 
 #: Maximum serialized evidence bytes processed per request. The crossing row is
 #: loaded/serialized before stopping; this budget is not a hard peak-RAM cap.
@@ -109,6 +110,8 @@ def selected_rows(file, *, using="default"):
                 work_heading_present=bool(found),
                 cover=row.page == 0,
             )
+            if score_page(data, rules)["proposal"]["suppress_part_assignment"]:
+                instrument = None
         except ValueError:
             # Invalid newer rows cannot reserve a page or runtime/profile context.
             continue

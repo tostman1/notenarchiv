@@ -1,5 +1,6 @@
 """Reprint exact historical sheet sets, including the original duplex backs."""
 
+from itertools import islice
 from pathlib import Path
 
 from django.conf import settings
@@ -65,6 +66,21 @@ def extract(artifact, pages):
         scratch.mkdir(mode=0o700, exist_ok=True)
         processor = Processor(scratch, limits=Limits(max_bytes=min(settings.PDF_MAX_BYTES, 104_857_600)))
         return processor.merge((Selection(file, pages),))
+
+
+def historical_score_pages(manifest, numbers):
+    """Select exact artifact pages, never current editions or inferred sheets."""
+    if manifest.get("kind") != "CONDUCTOR":
+        raise ValidationError(_("Diese Auswahl ist nur für historische Dirigentenausgaben verfügbar."))
+    count = manifest.get("page_count")
+    if type(count) is not int or not 1 <= count <= 1000:
+        raise ValidationError(_("Das historische Seitenverzeichnis ist ungültig."))
+    values = list(islice(numbers, count + 1))
+    if not 1 <= len(values) <= count or any(type(value) is not int or not 1 <= value <= count for value in values):
+        raise ValidationError(_("Historische Seiten liegen außerhalb dieser Ausgabe."))
+    if len(set(values)) != len(values) or values != sorted(values):
+        raise ValidationError(_("Historische Seiten einmalig in Originalreihenfolge auswählen."))
+    return tuple(value - 1 for value in values)
 
 
 def _replacement_signature(plan, indices):

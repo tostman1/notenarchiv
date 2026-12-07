@@ -561,6 +561,15 @@ def detail(request, file_id):
     automatic_groups = []
     cover_instrument_hint = None
     raster_review_rows = selected_rows(file)
+    from apps.archive.recognition import build_rule_set
+    from apps.archive.score_observations import score_sequence
+
+    score_hints = []
+    with suppress(ValueError):
+        score_hints = score_sequence(
+            (row.evidence_row.evidence for row in raster_review_rows if row.evidence_row is not None),
+            build_rule_set(),
+        )
     from apps.archive.proposal_dismissal_services import current_dismissal, proposal_set
 
     dismissal_fingerprint = None
@@ -741,6 +750,7 @@ def detail(request, file_id):
             )[:10],
             "cover_instrument_hint": cover_instrument_hint,
             "raster_hints": raster_hints,
+            "score_hints": score_hints,
             "classification_forms": classification_forms,
             "raster_conflicts": raster_conflicts,
             "repeated_rasters": repeated_rasters,

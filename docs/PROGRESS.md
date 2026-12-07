@@ -1,5 +1,29 @@
 # Progress record
 
+### WP-62 resumed verification and compound/history delta (2026-12-07)
+
+Verified exact PR #131 foundation HEAD `d5e1f6704a7d1d3740646c0cbb926e4b3779bc88`
+against successful Actions run `47797893297`; all required jobs passed, including
+browser, actual worker and native synthetic OCR. No Main merge/deployment yet.
+Bounded local recovery: both independent persistence cases passed; the earlier
+subprocess timeout remains unattributed. Both Windows symlink fixtures still fail
+before assertions with WinError 1314 and no symbolic-link privilege in this token.
+No elevation, system-wide change or weakened assertions.
+
+Current reviewed-candidate work adds bounded spatial score-label and ordered compound
+review hints, movement/header and page-number uncertainty, and suppression of score
+instrument context in automatic group/region proposals. Source/evidence remain
+unchanged. A newly introduced conditional-import GET error was identified and fixed;
+the combined compound/raster/score regression batch then passed 85 tests.
+Historical conductor artifact page excerpts preserve exact artifact order/geometry;
+the UI distinguishes individual print pages from full duplex sheet replacements.
+Score/history/waiter focused checks passed 109 tests; waiter default 45 minutes only,
+without changing Actions job timeouts. Independent delta review is pending.
+
+WP-62 remains in progress: movement-boundary selection, updated-score insertion
+compatibility and remaining end-to-end acceptance are open. No subsequent WP is
+claimed complete. See `docs/wp62-acceptance.md` for evidence and unavailable scope.
+
 ### WP-62 verification stop (2026-12-07)
 
 Draft PR #131 remains unmerged. The SHA-bound waiter for

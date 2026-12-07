@@ -104,7 +104,7 @@ class WaitConfig:
     interval: float = 60.0
     long_interval: float = 120.0
     long_after: float = 600.0
-    max_duration: float = 1800.0
+    max_duration: float = 2700.0
     transient_retries: int = 3
     required_checks: tuple = DEFAULT_REQUIRED
     result_file: str | None = None
@@ -517,7 +517,7 @@ def build_arg_parser() -> argparse.ArgumentParser:
     p.add_argument("--interval", type=float, default=60.0)
     p.add_argument("--long-interval", type=float, default=120.0)
     p.add_argument("--long-after", type=float, default=600.0)
-    p.add_argument("--max-duration", type=float, default=1800.0)
+    p.add_argument("--max-duration", type=float, default=2700.0)
     p.add_argument("--transient-retries", type=int, default=3)
     p.add_argument("--required", action="append", default=None, help="required check name (repeatable)")
     p.add_argument("--result-file", default=None, help="path for the JSON result (default under .dev/ci-wait/)")
