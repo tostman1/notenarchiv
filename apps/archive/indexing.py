@@ -35,9 +35,18 @@ def validate_payload(payload):
     return result
 
 
-def queue_index(selected_path="", *, request_ocr=False, using="default"):
+def queue_index(selected_path="", *, request_ocr=False, using="default", subset=None):
     """Backend API. WP-16 adds authenticated selection UI; no client roots."""
     path = relative_path(selected_path, allow_root=True)
+    if subset is not None:
+        if not subset or len(subset) > 100:
+            raise ValueError("Invalid index subset")
+        for item in subset:
+            child = relative_path(item["path"])
+            if path and not child.startswith(path + "/"):
+                raise ValueError("Index subset outside selection")
+            if item["kind"] != "FILE" or len(item["fingerprint"]) != 5:
+                raise ValueError("Invalid index subset entry")
     if type(request_ocr) is not bool:
         raise ValueError("Invalid index OCR selection")
     if request_ocr:
@@ -49,6 +58,8 @@ def queue_index(selected_path="", *, request_ocr=False, using="default"):
         for scan in m.IndexScan.objects.using(using).filter(job__status__in=["QUEUED", "RUNNING", "REVIEW_REQUIRED"]):
             other = scan.selected_path
             if path == other:
+                if subset is not None or scan.subset:
+                    raise s.ArchiveConflict()
                 if scan.job.payload.get("request_ocr", False) != request_ocr:
                     raise s.ArchiveConflict()
                 return scan.job
@@ -59,7 +70,13 @@ def queue_index(selected_path="", *, request_ocr=False, using="default"):
         if request_ocr:
             payload["request_ocr"] = True
         job = queue.enqueue(Job.Kind.INDEX_SCAN, payload, using=using)
-        m.IndexScan.objects.using(using).create(id=identifier, job=job, selected_path=path)
+        scan = m.IndexScan.objects.using(using).create(
+            id=identifier, job=job, selected_path=path, subset=subset is not None
+        )
+        if subset is not None:
+            parents = {str(PurePosixPath(item["path"]).parent) for item in subset}
+            observed = [{"path": "" if parent == "." else parent, "kind": "DIRECTORY"} for parent in parents]
+            _record_inventory(scan, observed + subset, using)
         return job
 
 
@@ -86,7 +103,7 @@ def _scan(context):
 def _record_inventory(scan, observed, using):
     directories = {item["path"] for item in observed if item["kind"] == "DIRECTORY"}
     # Include known disappeared subfolders only after a complete traversal.
-    for folder in m.SourceFolder.objects.using(using).all():
+    for folder in () if scan.subset else m.SourceFolder.objects.using(using).all():
         if (
             not scan.selected_path
             or folder.relative_path == scan.selected_path
@@ -98,7 +115,8 @@ def _record_inventory(scan, observed, using):
         folder, _ = m.SourceFolder.objects.using(using).get_or_create(relative_path=path)
         folders[path] = folder
         m.IndexFolder.objects.using(using).create(scan=scan, folder=folder)
-        m.SourceFolder.objects.using(using).filter(pk=folder.pk).update(index_state="INDEXING")
+        if not scan.subset:
+            m.SourceFolder.objects.using(using).filter(pk=folder.pk).update(index_state="INDEXING")
     for item in observed:
         if item["kind"] == "DIRECTORY":
             continue
@@ -301,7 +319,7 @@ def _summarize(context, scan):
     for record in scan.folders.using(using).select_related("folder"):
         entries = list(scan.entries.using(using).filter(folder=record.folder).annotate(duplicate=Exists(duplicate)))
         paths = {entry.relative_path for entry in entries}
-        for source in record.folder.files.using(using).exclude(relative_path__in=paths):
+        for source in () if scan.subset else record.folder.files.using(using).exclude(relative_path__in=paths):
             s.mark_source_missing(source.pk, expected_revision=source.revision, using=using)
         relevant = [entry for entry in entries if entry.state != "SKIPPED"]
         failed = sum(entry.state == "FAILED" for entry in relevant)
@@ -313,12 +331,14 @@ def _summarize(context, scan):
         folder.index_state = "PARTIAL_FAILURE" if failed else "INDEXED"
         folder.file_count, folder.failed_count, folder.indexed_count = len(relevant), failed, indexed
         folder.inventory_fingerprint = fingerprint
-        folder.save(using=using)
+        if not scan.subset:
+            folder.save(using=using)
         states = {}
         for file in m.ArchiveFile.objects.using(using).filter(source_version__current_sources__folder=folder):
             for value in (file.review_state, file.candidate_state):
                 states[value] = states.get(value, 0) + 1
         record.snapshot = {
+            "subset": scan.subset,
             "folder_id": str(folder.pk),
             "scan_id": str(scan.pk),
             "path": folder.relative_path,
@@ -362,9 +382,14 @@ def run(context):
             if entry.state == "PENDING":
                 _entry(context, entry, roots, processor)
         if not scan.folders.using(context.using).exclude(snapshot={}).exists():
-            current = inventory.scan(roots["RAW"], scan.selected_path, checkpoint=context.checkpoint)
             expected = {entry.relative_path: entry.fingerprint for entry in scan.entries.using(context.using)}
-            actual = {item["path"]: item["fingerprint"] for item in current if item["kind"] != "DIRECTORY"}
+            if scan.subset:
+                # Entry reads already performed pre/post fingerprint checks. No
+                # whole-folder inventory or missing inference for watched imports.
+                actual = expected
+            else:
+                current = inventory.scan(roots["RAW"], scan.selected_path, checkpoint=context.checkpoint)
+                actual = {item["path"]: item["fingerprint"] for item in current if item["kind"] != "DIRECTORY"}
             if actual != expected:
 
                 def incomplete():
@@ -376,8 +401,9 @@ def run(context):
                 context.commit_metadata(incomplete)
                 raise files.FileError("SOURCE_CHANGED")
             context.commit_metadata(lambda: _summarize(context, scan))
-        for record in scan.folders.using(context.using):
-            publish_status(context, status, record)
+        if not scan.subset:
+            for record in scan.folders.using(context.using):
+                publish_status(context, status, record)
         context.commit_metadata(
             lambda: m.IndexScan.objects.using(context.using).filter(pk=scan.pk).update(completed=True)
         )

@@ -88,6 +88,7 @@ class EnvSettings:
     omp_thread_limit: int
     # Feature flags
     print_enabled: bool
+    inbox_enabled: bool
     # The deployment (nas) profile is always served over the private HTTPS
     # reverse proxy, so secure-cookie and SSL-redirect flags are forced on.
     # The local profile is plain HTTP on loopback. This is a data-transport
@@ -284,6 +285,7 @@ def parse_env(env: dict[str, str] | None = None) -> EnvSettings:
         ocr_workers=_int(env, "OCR_WORKERS", default=DEFAULT_OCR_WORKERS),
         omp_thread_limit=_int(env, "OMP_THREAD_LIMIT", default=DEFAULT_OMP_THREAD_LIMIT),
         print_enabled=_bool_flag(env, "PRINT_ENABLED", default=False),
+        inbox_enabled=_bool_flag(env, "INBOX_ENABLED", default=False),
         secure_transport_required=secure_transport_required,
     )
 
