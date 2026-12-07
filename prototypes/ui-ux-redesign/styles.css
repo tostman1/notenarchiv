@@ -78,6 +78,10 @@
   .btn.danger { color: #842d25; }
   .btn svg { width: 16px; height: 16px; }
   .btn.icon-only { padding: 5px; min-width: var(--control); }
+  .archive-work-name { display:flex; align-items:center; gap:5px; }
+  .archive-work-name > div { min-width:0; }
+  .archive-movement .archive-work-name { padding-inline-start:28px; }
+  .archive-movement-toggle.btn.icon-only { min-width:24px; min-height:24px; padding:3px; flex:none; }
   .btn[aria-pressed="true"], .btn.selected { background: var(--brand-soft); border-color: #a9cec8; color: var(--brand-dark); }
   .field { display: grid; gap: 5px; color: var(--quiet); font-size: 12px; font-weight: 560; min-width: 0; }
   input:not([type=checkbox],[type=range]), select, textarea { border: 1px solid #d4dfe6; background: white; color: var(--ink); border-radius: 6px; min-height: var(--control); padding: 5px 9px; min-width: 0; width: 100%; }

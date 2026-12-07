@@ -52,11 +52,18 @@ export const scenarios = [
   ["L", "Einen Fehler im Eingang bearbeiten", "Beschädigte Dateien, fehlende Quellen, Dubletten und unterbrochene Verarbeitung untersuchen."],
 ];
 export const id = () => crypto.randomUUID();
+export function movementParent(work){
+  if(work.parentWork)return work.parentWork;
+  const seed=/^w(\d+)$/.exec(work.id);
+  const index=Number(seed?.[1]);
+  // Browser data from before the demo catalog included explicit parent identifiers.
+  return index>12&&index<96?"w"+index%names.length:undefined;
+}
 export function demo() {
   const works = Array.from({length: 96}, (_, i) => {
     const [title, composer, genre, duration, pdf] = names[i % names.length];
     const actualTitle = i === 12 ? "Kleine Märsche" : i < 12 ? title : title + " · Satz " + (1 + Math.floor(i / 12));
-    return {id: "w" + i, title: actualTitle, composer, arranger: i % 3 === 0 ? "Emil Reiter" : "", genre: i === 12 ? "Sammlung" : genre,
+    return {id: "w" + i, parentWork:i>12?"w"+(i%names.length):undefined, title: actualTitle, composer, arranger: i % 3 === 0 ? "Emil Reiter" : "", genre: i === 12 ? "Sammlung" : genre,
       duration, pdf: i === 12 ? "booklet" : pdf, tags: i % 3 === 0 ? "Festprogramm" : "Blasorchester",
       missing: i === 3 ? [27] : i % 7 === 0 && i > 0 ? [i % 36] : [], version: 1};
   });

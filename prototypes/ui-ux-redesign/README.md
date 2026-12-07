@@ -77,7 +77,8 @@ within readable text layers. Region geometry produces actual cropped PDF
 views and sequences. Scan preparation offers original, processed and
 side-by-side views, including when expanded. Drag four corners to rectify the
 page. Contrast, black level, rotation, scale, translation and crop remain
-available per source page. Automatic corner proposals use coherent edges in
+available per source page. Grayscale and black-and-white threshold settings
+change the generated PDF and are stored with the page processing settings. Automatic corner proposals use coherent edges in
 a local rendering and require manual confirmation. Inconclusive results
 preserve the current frame. The enlarged view keeps the review tools accessible.
 Saving a processed page makes it the source for matching region previews,
@@ -93,8 +94,15 @@ explicitly marked by the reviewer before confirming the assignment.
 The assignment panel reads the synthetic PDF text layer and proposes catalog
 matches or a new work for manual approval.
 
+Archive work rows group their demo movements under a disclosure. Active
+searches show matching movements. Bulk selection applies to visible rows.
+
 Project settings include a folder path, emoji, optional contents and a
-project-wide no-score option. Batch export downloads a local ZIP containing
+project-wide no-score option. Contents have independent paper, orientation,
+column and font controls. The default uses the output paper or project format,
+with 13 pt for marchbooks and two columns on sufficiently wide landscape
+pages. New exports paginate and wrap titles before numbering the music pages.
+Existing snapshots keep their saved layout policy. Batch export downloads a local ZIP containing
 one complete PDF per participant. The print editor can position and rotate
 content, including the first sheet, and override individual paper and margins.
 Edited exports remain separate in the local history.

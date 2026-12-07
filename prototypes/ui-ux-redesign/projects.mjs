@@ -1,5 +1,5 @@
 import {voices, editions, fixtures, id, resolve, availableParticipants, orchestraNames, invalidateOutputAcknowledgement} from "./data.mjs";
-import {encode, source, textPage, printPlan, printProfile, paperKinds, printEdges, ptToMm} from "./pdf.mjs";
+import {encode, source, textPage, printPlan, printProfile, paperKinds, printEdges, ptToMm, contentsOptions, contentsPages} from "./pdf.mjs";
 import {resolveScore} from "./score-data.mjs";
 import {projectScores} from "./scores.mjs";
 import {catalogFilters,matchingWorks} from "./views.mjs";
@@ -40,7 +40,8 @@ function pieces(s,p) {
   return `<p class="simple-guide info">Füge Werke hinzu oder reserviere eine Nummer. Die Liste gilt für alle Teilnehmenden.</p>
     <div ${splitAttrs(s,"piece-list")}><section class="surface stack drop-list" data-drop-list><div class="section-head"><h2>Gemeinsame Stückliste</h2>${button("Reserve einfügen","slot-reserve","",{glyph:"plus"})}</div>
     <details class="project-folder"><summary>Inhaltsverzeichnis · ${p.includeContents===false?"deaktiviert":"aktiv"}</summary>
-      ${button(p.includeContents===false?"Für Mappen aktivieren":"Für Mappen deaktivieren","project-contents")}
+      <div class="actions">${button(p.includeContents===false?"Für Mappen aktivieren":"Für Mappen deaktivieren","project-contents")}
+      ${button("Layout einstellen","contents-settings",p.id)}</div>
       <ol>${p.positions.map(slot=>`<li>${h(slotTitle(s,p,slot))}${slot.work?"":" (frei)"}</li>`).join("")}</ol></details>
     ${p.positions.length ? tableGrid(s,"shared-positions",[
       {id:"number",label:"Nr.",width:64,value:row=>row.i+1,cell:({slot,i})=>`<span class="drag-handle" draggable="true" data-drag-slot="${h(slot.id)}" title="Position ziehen" aria-hidden="true">⠿</span> ${i+1}`},
@@ -173,19 +174,23 @@ export function makeOutput(s,p,personId) {
   const contents=p.positions.map((slot,i)=>({number:i+1,title:slotTitle(s,p,slot),reserve:!slot.work}));
   const output={id:id(),project:p.id, title:p.title, revision:p.revision, kind, person:person?.name||"",
     personId:person?.id, projectType:p.type, defaultVoice:score?undefined:person?.voice, layout:state.layout||(score?scoreLayouts[0]:s.layout), margin:Number(state.margin??14), score, duplex:!!state.duplex,
-    format:state.format||"Druck-PDF", cover:!!state.cover, includeContents:p.includeContents!==false, contents,
+    format:state.format||"Druck-PDF", cover:!!state.cover, includeContents:p.includeContents!==false, contents, contentsLayout:contentsOptions(p.contentsLayout),
     assignments:assignments.map(a=>({position:a.position,slot:a.slot,title:a.work.title,pdf:a.pdf,state:a.state,
       voice:a.voice, notation:a.notation, edition:a.revision, scoreEdition:a.scoreEdition, source:a.source, work:a.work.id, hashKey:a.pdf })),
     created:new Date().toISOString(), profile:state.profile?printProfile(state.profile):undefined};
-  return output.format==="Druck-PDF"&&outputPages(output).some(sheet=>sheet.invalid)?null:output;
+  return outputPages(output).some(sheet=>sheet.invalid)?null:output;
 }
 export function outputPages(snapshot, only=null) {
   const groups=[];
   const auxiliary=(key,title,p)=>({title,auxiliary:true,pages:[{...p,logical:{key,title,page:1,auxiliary:true},placement:snapshot.placements?.[key]}]});
   if(snapshot.cover && snapshot.kind==="Persönliche Mappe") groups.push(auxiliary("cover:0","Deckblatt",textPage(snapshot.title,[snapshot.person])));
   if(snapshot.kind==="Inhaltsverzeichnis" || snapshot.kind!=="Auszug"&&snapshot.includeContents!==false) {
-    for(let i=0;i<snapshot.contents.length || i===0;i+=40) groups.push(auxiliary("contents:"+i,"Inhaltsverzeichnis",textPage("Inhaltsverzeichnis",
-      snapshot.contents.slice(i,i+40).map(row=>row.number+".   "+row.title+(row.reserve?" (frei)":"")))));
+    if(snapshot.contentsLayout){
+      for(const page of contentsPages(snapshot,groups.length))groups.push(auxiliary(page.key,"Inhaltsverzeichnis",page));
+    }else{
+      for(let i=0;i<snapshot.contents.length || i===0;i+=40) groups.push(auxiliary("contents:"+i,"Inhaltsverzeichnis",textPage("Inhaltsverzeichnis",
+        snapshot.contents.slice(i,i+40).map(row=>row.number+".   "+row.title+(row.reserve?" (frei)":"")))));
+    }
   }
   for(const a of snapshot.assignments) {
     if(a.state==="Nicht vorgesehen")continue;
@@ -200,7 +205,7 @@ export function outputPages(snapshot, only=null) {
   let number=0;
   for(const group of groups)for(const p of group.pages)p.logicalNumber=++number;
   const selection=only?groups.filter(group=>group.slot===only):groups;
-  if(snapshot.format==="Lese-PDF")return selection.flatMap(group=>group.pages.map(p=>({...p,title:group.title,label:"Originalformat",inputs:1})));
+  if(snapshot.format==="Lese-PDF")return selection.flatMap(group=>group.pages.map(p=>({...p,title:group.title,label:p.outputPaper?(p.columns===2?"Zweispaltig":"Einspaltig"):"Originalformat",inputs:1,invalid:p.contentsInvalid})));
   const pages=printPlan(selection,snapshot.layout,Math.max(0,Math.min(40,snapshot.margin)),snapshot.profile);
   if(!(snapshot.duplex||snapshot.layout.startsWith("Duplex")||snapshot.layout==="A5 · gefalztes Heft"))return pages;
   const duplex=[];

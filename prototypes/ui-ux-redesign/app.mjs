@@ -1,8 +1,8 @@
 import {demo,id,voices,editions,fixtures,resolve,availableParticipants,orchestraNames,inspection,selectOutputKind,invalidateOutputAcknowledgement} from "./data.mjs";
-import {home,archive,review,settings,launcher,workWorkspace,masterData,openCount,addWork,regionsFor,filteredQueue,archiveRows,archiveColumns,archiveSort,archiveFacets} from "./views.mjs";
+import {home,archive,review,settings,launcher,workWorkspace,masterData,openCount,addWork,regionsFor,filteredQueue,archiveGroups,archiveColumns,archiveSort,archiveFacets} from "./views.mjs";
 import {projects,projectTabs,exportView,sampleHistory,makeOutput,outputPages,printProfileFields,updateProject,presets,matrixRows,matrixColumnSize,matrixRowSize} from "./projects.mjs";
 import {renderViewers,sourceText,sourceCanvas,pageRegionText} from "./viewer.mjs";
-import {scanDefaults,scanProfiles,scanValues,notationRegions,regionBlockers,regionPoints,validRegionPoints,printProfile,encode,zipFiles,preparedPage,regionPage,registerRegionFixtures,isRegionFixture,fixturePdf} from "./pdf.mjs";
+import {scanDefaults,scanProfiles,scanValues,notationRegions,regionBlockers,regionPoints,validRegionPoints,printProfile,encode,zipFiles,preparedPage,regionPage,registerRegionFixtures,isRegionFixture,fixturePdf,contentsOptions,paperKinds} from "./pdf.mjs";
 import {button,h,icon,input,select,voiceSelect,notationSelect,tool,attr,option,normalized,cycleSort} from "./ui.mjs";
 import {scoreAction,scoreField,scoreModal,scoreSubmit,scoreScenario} from "./scores.mjs";
 
@@ -198,12 +198,19 @@ function modalCopy(type,value) {
     select("Projekt","project",s.projects.filter(p=>!p.archived).map(p=>[p.id,p.title]),s.projectId),"Hinzufügen"];
   if(type==="new-project"||type==="edit-project"){
     const w=type==="edit-project"?p:null;
+    const contents=contentsOptions(w?.contentsLayout);
     return [w?"Projekt bearbeiten":"Projekt anlegen",input("Projektname","title",w?.title)+
       select("Projektformat","type",options(["Marschbuch","Konzertmappe"]),w?.type||"Marschbuch")+
       select("Projektsymbol","emoji",[["","Standardsymbol"],...["🎵","🎺","🎼","🥁","🎷","🎶","📁","🎉"].map(x=>[x,x])],w?.emoji||"")+
       input("Projektordner (z. B. 2026/Sommer)","folder",w?.folder||"")+
       `<label class="inline"><input name="noScores" type="checkbox" ${w?.noScores?"checked":""}> Keine Partituren</label>
-      <label class="inline"><input name="includeContents" type="checkbox" ${w?.includeContents!==false?"checked":""}> Inhaltsverzeichnis in Mappen</label>`+
+      <label class="inline"><input name="includeContents" type="checkbox" ${w?.includeContents!==false?"checked":""}> Inhaltsverzeichnis in Mappen</label>
+      <fieldset class="setting-grid"><legend>Inhaltsverzeichnis</legend>
+        ${select("Papierformat","contentsPaper",[["auto","Ausgabeformat übernehmen"],...paperKinds.filter(([key])=>key!=="layout"&&key!=="custom")],contents.paper)}
+        ${select("Ausrichtung","contentsOrientation",[["auto","Papierausrichtung übernehmen"],["portrait","Hochformat"],["landscape","Querformat"]],contents.orientation)}
+        ${select("Spalten","contentsColumns",[["auto","Automatisch"],["1","Eine Spalte"],["2","Zwei Spalten"]],contents.columns)}
+        ${input("Schriftgröße (pt)","contentsFont",contents.fontSize||"",{type:"number",min:8,max:22,step:1,placeholder:"Automatisch"})}
+        <small>Automatisch nutzt bei ausreichender Breite zwei Spalten im Querformat. Für Marschbücher sind 13 pt voreingestellt.</small></fieldset>`+
       (w?`<div class="actions">${button("Duplizieren","project-duplicate",w.id)}${button(w.archived?"Wieder aktivieren":"Archivieren","project-archive",w.id)}</div>`:""),"Speichern"];
   }
   if(type==="scan-profile"){
@@ -333,7 +340,8 @@ function submit() {
     closeDialog();s.projectTab="Stückliste";goto("projekte/"+target.id+"/liste");announce("Gemeinsame Stückliste ergänzt.");return;
   } else if(kind==="new-project"||kind==="edit-project"){
     const settings={title:v.title.trim(),type:v.type,emoji:v.emoji,folder:v.folder.split("/").map(x=>x.trim()).filter(Boolean).join("/"),
-      noScores:Boolean(v.noScores),includeContents:Boolean(v.includeContents)};
+      noScores:Boolean(v.noScores),includeContents:Boolean(v.includeContents),
+      contentsLayout:contentsOptions({paper:v.contentsPaper,orientation:v.contentsOrientation,columns:v.contentsColumns,fontSize:v.contentsFont})};
     if(kind==="new-project"){
       const p={id:id(),...settings,revision:1,positions:[],participants:[],overrides:{},archived:false};
       if(p.type==="Marschbuch")s.forms["output:"+p.id]={layout:"Marschbuch 170 × 120",profile:printProfile({paper:"march"})};
@@ -748,6 +756,9 @@ function projectAction(action,value) {
 }
 
 function act(action,value,el) {
+  if(action==="contents-settings"){
+    openDialog("edit-project",value);dialog.querySelector('[data-key="contentsPaper"]')?.focus();return;
+  }
   if(openDialog(action,value))return;
   const f=s.forms,q=queueItem(value);
   if(scoreAction(action,value,context(),el))return;
@@ -802,8 +813,13 @@ function act(action,value,el) {
       s.filter.sort=sort.key!==value?value+":asc":sort.direction==="asc"?value+":desc":"";
       break;
     }
+    case "archive-movements":{
+      const entry=archiveGroups(s).find(group=>group.work.id===value);
+      if(entry?.toggle)(s.filter.expandedWorks||={})[value]=!entry.expanded;
+      break;
+    }
     case "archive-all":{
-      const ids=archiveRows(s).map(w=>w.id);
+      const ids=archiveGroups(s).filter(entry=>entry.matched).map(entry=>entry.work.id);
       s.chosen=el.checked?[...new Set([...s.chosen,...ids])]:s.chosen.filter(id=>!ids.includes(id));break;
     }
     case "archive-check":s.chosen=toggle(s.chosen,value);break;
@@ -1029,13 +1045,13 @@ function setField(key,value) {
     r.checked=false;
     changeRegions(q,next);return;
   }
-  if(Object.hasOwn(scanDefaults,name)||name==="profile"){
+  if(Object.hasOwn(scanDefaults,name)||["profile","toneMode","threshold"].includes(name)){
     const d=scanDraft(a);
     if(name==="profile"){
       const profile=s.scanProfiles?.find(p=>p.id===value)?.values||scanProfiles[value];
       if(profile)Object.assign(d,scanValues(profile));
       d.profile=value;d.profileModified=false;
-    } else {d[name]=Number(value);d.profileModified=Boolean(d.profile);}
+    } else {d[name]=name==="toneMode"?value:Number(value);d.profileModified=Boolean(d.profile);}
     d.derivative=null;return;
   }
   if(key==="cellVoice"||key==="cellNotation"){

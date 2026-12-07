@@ -333,7 +333,8 @@ export function scanCorners(v){
 }
 export function scanValues(draft){
   const values=Object.fromEntries(Object.keys(scanDefaults).map(key=>[key,Number(draft[key]??scanDefaults[key])]));
-  return {...values,corners:scanCorners({...values,corners:draft.corners})};
+  return {...values,toneMode:["gray","mono"].includes(draft.toneMode)?draft.toneMode:"color",
+    threshold:clamp(Number(draft.threshold??75)||0,0,100),corners:scanCorners({...values,corners:draft.corners})};
 }
 function mappedTriangle(p,from,to){
   const [a,b,c]=from,[u,v,w]=to;
@@ -347,7 +348,16 @@ function mappedTriangle(p,from,to){
 export function scanPreview(original, drafts){
   const v=scanValues(drafts);
   const adjust=value=>Math.max(0,Math.min(1,.5+(Number(value)-.5)*v.contrast/100-v.black/100)).toFixed(3);
-  const ink={...original,ops:original.ops.replace(/(-?\d+(?:\.\d+)?)\s+g\b/g,(match,g)=>adjust(g)+" g")};
+  const number="(-?(?:\\d+(?:\\.\\d*)?|\\.\\d+))";
+  const paint=new RegExp(number+"(?:\\s+"+number+"\\s+"+number+")?\\s+(rg|RG|g|G)\\b","g");
+  const ops=v.toneMode==="color"?original.ops.replace(/(-?\d+(?:\.\d+)?)\s+g\b/g,(_match,g)=>adjust(g)+" g"):
+    original.ops.replace(paint,(match,r,g,b,operator)=>{
+      if(operator.length===2&&b===undefined)return match;
+      const luminance=b===undefined?Number(r):.2126*Number(r)+.7152*Number(g)+.0722*Number(b);
+      const gray=adjust(luminance);
+      return (v.toneMode==="mono"?Number(Number(gray)>=v.threshold/100):gray)+" "+operator.at(-1);
+    });
+  const ink={...original,ops};
   const full=[[0,0],[100,0],[100,100],[0,100]];
   if(v.corners.some(([x,y],i)=>x!==full[i][0]||y!==full[i][1]))Object.assign(ink,regionPage(ink,{points:v.corners}));
   const {width,height}=ink;
@@ -365,6 +375,74 @@ export function textPage(title, lines, width = 595, height = 842) {
   return {width, height, ops: "0.14 g\n" + text(title, 35, height - 52, 23, "F2") +
     lines.slice(0, Math.floor((height - 100) / 17)).map((item, i) => text(item, 35, height - 85 - i * 17, 11)).join("")};
 }
+export function contentsOptions(value={}){
+  return {
+    paper:Object.hasOwn(papers,value.paper)?value.paper:"auto",
+    orientation:["portrait","landscape"].includes(value.orientation)?value.orientation:"auto",
+    columns:["1","2"].includes(String(value.columns))?String(value.columns):"auto",
+    fontSize:value.fontSize&&Number.isFinite(Number(value.fontSize))?clamp(Number(value.fontSize),8,22):0,
+  };
+}
+function contentsPaper(snapshot){
+  const profile=snapshot.profile;
+  const paper=paperSize(profile?.paper,profile);
+  if(paper)return paper;
+  if(snapshot.projectType==="Marschbuch"||snapshot.layout==="Marschbuch 170 × 120")return papers.march;
+  if(snapshot.layout==="A5 · 2 auf A4"||snapshot.layout==="A5 · gefalztes Heft"||snapshot.layout==="A5 · Schnittstapel")return papers["a4-land"];
+  if(snapshot.layout==="A5 · 4 auf A3")return papers.a3;
+  if(snapshot.layout==="Partitur · Sonderformat 240 × 320")return [mmToPt(240),mmToPt(320)];
+  return papers.a4;
+}
+function contentsTextWidth(value){
+  return [...clean(value)].reduce((width,char)=>width+(" .,:;!'ijlI|".includes(char)?.34:"MW@%".includes(char)?1.03:"m".includes(char)?.85:.73),0);
+}
+function takeContentsLine(value,maxWidth){
+  if(contentsTextWidth(value)<=maxWidth)return [value,""];
+  let i=1;
+  while(i<value.length&&contentsTextWidth(value.slice(0,i+1))<=maxWidth)i++;
+  const space=value.lastIndexOf(" ",i);
+  if(space>0)i=space;
+  return [value.slice(0,i).trimEnd(),value.slice(i).trimStart()];
+}
+export function contentsPages(snapshot,afterCover){
+  const config=contentsOptions(snapshot.contentsLayout);
+  const rows=snapshot.contents.map(row=>row.number+".  "+row.title+(row.reserve?" (frei)":""));
+  const pages=[];
+  let i=0,remainder="";
+  do{
+    const index=pages.length, key="contents:"+index, placement=snapshot.placements?.[key];
+    const pageProfile=placement?.profile?printProfile(placement.profile):snapshot.profile;
+    const requested=placement?.profile?.paper||placement?.paper||(placement?.a4?"a4":null);
+    const explicit=paperSize(requested,placement?.profile||placement);
+    let [width,height]=explicit||paperSize(config.paper)||contentsPaper(snapshot);
+    if(!explicit&&((config.orientation==="landscape"&&width<height)||(config.orientation==="portrait"&&width>height))){
+      [width,height]=[height,width];
+    }
+    const margins=slotMargins(pageProfile,afterCover+index+1,clamp(Number(snapshot.margin)||0,0,40));
+    const contentWidth=width-margins.left-margins.right, contentHeight=height-margins.top-margins.bottom;
+    const columns=Number(config.columns)|| (width>height&&contentWidth>=mmToPt(135)?2:1);
+    const font=config.fontSize||(snapshot.projectType==="Marschbuch"?13:12), headingSize=font+5;
+    const gutter=columns===2?font*1.35:0, colWidth=(contentWidth-gutter)/columns;
+    const leading=font*1.35, capacity=Math.floor((contentHeight-headingSize-font*.35)/leading);
+    if(capacity<1||colWidth<font*4)return [{width,height,ops:"",outputPaper:[width,height],contentsInvalid:true,key}];
+    const lines=[];
+    while(lines.length<capacity*columns&&(i<rows.length||remainder)){
+      const [line,rest]=takeContentsLine(remainder||rows[i],colWidth/font);
+      lines.push(line);remainder=rest;if(!remainder)i++;
+    }
+    const split=Math.ceil(lines.length/columns)||1;
+    const title="Inhaltsverzeichnis";
+    const titleSize=Math.min(headingSize,contentWidth/contentsTextWidth(title));
+    const ops=text(title,0,contentHeight-headingSize,titleSize,"F2")+
+      lines.map((line,i)=>text(line,Math.floor(i/split)*(colWidth+gutter),contentHeight-headingSize-leading*(1+i%split),font)).join("");
+    const inner={width:contentWidth,height:contentHeight,ops,placement};
+    const outputPaper=[width,height];
+    const layout={inner,outputPaper,margins,key,columns};
+    const geometry=placementGeometry(inner,{x:0,y:0,width,height},margins);
+    pages.push({...layout,width,height,ops:geometry.ops||"",placement});
+  }while(i<rows.length||remainder);
+  return pages;
+}
 export function printPlan(groups, preset, margin = 14, settings=null) {
   const pages=[];
   const profile=settings?printProfile(settings):null;
@@ -377,9 +455,9 @@ export function printPlan(groups, preset, margin = 14, settings=null) {
       const slot={x:(i%cols)*w,y:height-(Math.floor(i/cols)+1)*h,width:w,height:h};
       const number=numbers.get(p);
       const pageProfile=p.placement?.profile?printProfile(p.placement.profile):profile;
-      const geometry=placementGeometry(p,slot,slotMargins(pageProfile,number,margin));
-      const modern=Boolean(profile||p.placement?.precise);
-      return {...geometry,logical:p.logical,number,invalid:modern&&geometry.invalid,
+      const geometry=placementGeometry(p.inner||p,slot,p.margins||slotMargins(pageProfile,number,margin));
+      const modern=Boolean(profile||p.placement?.precise||p.outputPaper);
+      return {...geometry,logical:p.logical,number,invalid:Boolean(p.contentsInvalid||modern&&geometry.invalid),
         ops:modern?(geometry.ops||""):place(p,slot.x,slot.y,w,h,margin)};
     });
     pages.push({width,height,label,title:group.title,inputs:pack.length,logical:pack.map(p=>p.logical).filter(Boolean),items,
@@ -410,6 +488,7 @@ export function printPlan(groups, preset, margin = 14, settings=null) {
     }
     for (let i = 0; i < content.length;) {
       const p = content[i];
+      if(p.outputPaper){sheet(group,[p],...p.outputPaper,p.columns===2?"Zweispaltiges Layout":"Einspaltiges Layout");i++;continue;}
       const type=override(p);
       const legacyA4=type==="a4"&&p.placement?.a4&&!p.placement?.paper;
       const custom=legacyA4?[595,842]:type?paperSize(type,p.placement.profile||p.placement):paperSize(profile?.paper,profile);

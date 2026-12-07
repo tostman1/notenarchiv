@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import {access,mkdir} from "node:fs/promises";
 import {chromium} from "playwright-core";
-import {mmToPt,printPlan,source} from "./pdf.mjs";
+import {mmToPt,printPlan,source,contentsPages} from "./pdf.mjs";
 const geometryProfile={paper:"march",oddleft:7,evenleft:2,oddright:3,evenright:4,binding:"left",clearance:10,mirror:true};
 const geometryPages=printPlan([{title:"Probe",pages:[1,2].map(n=>({...source("a4",n),
   placement:{precise:true,rotation:33,scale:74,anchorX:100,anchorY:0}}))}],"Gemischt",14,geometryProfile);
@@ -21,7 +21,13 @@ const customPages=printPlan([{title:"Probe",pages:[source("a5"),{...source("a5")
 assert.ok(customPages[1].width>customPages[0].width);
 assert.equal(customPages[1].items[0].zoom,1.2);
 assert.ok(Math.abs(customPages[1].items[0].area.x-mmToPt(17))<1e-8);
-console.log("PASS geometry: parity, independent paper, native magnification, arbitrary rotation and exclusions");
+const marchContents=contentsPages({projectType:"Marschbuch",contentsLayout:{},margin:14,contents:
+  Array.from({length:96},(_,i)=>({number:i+1,title:"Titel "+(i+1),reserve:i===42}))},1);
+assert.ok(marchContents.length>1);
+assert.ok(marchContents.every(p=>p.width===mmToPt(170)&&p.height===mmToPt(120)&&p.columns===2));
+assert.equal(marchContents.map(p=>p.ops).join("").match(/Titel \d+/g).length,96);
+assert.match(marchContents.map(p=>p.ops).join(""),/\(43\.  Titel 43/);
+console.log("PASS geometry: pagination, parity, independent paper, native magnification, arbitrary rotation and exclusions");
 
 const base=process.env.NOTENARCHIV_PROTO_URL||"http://127.0.0.1:4177/";
 const candidates=[
@@ -57,13 +63,23 @@ async function test(name,steps) {
 try {
   await test("Archive search, PDF canvas, keyboard, layout and persistence",async page=>{
     await page.goto(base);await ready(page);
-    assert.ok(await page.locator("table tbody tr").count()>=96);
+
     assert.ok(await page.locator("canvas").first().evaluate(canvas=>canvas.width>100&&canvas.height>100&&canvas.getContext("2d").getImageData(0,0,canvas.width,canvas.height).data.some((v,i)=>i%4===0&&v<110)));
     assert.equal(await page.locator("html").getAttribute("lang"),"de");
     assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
     await page.keyboard.press("Tab");
     assert.equal(await page.evaluate(()=>document.activeElement.textContent.trim()),"Zum Arbeitsbereich");
     await page.locator(".skip").blur();
+    assert.equal(await page.locator(".archive-table tbody tr").count(),13);
+    const group=page.getByRole("button",{name:"Sätze zu Alpenfanfare aufklappen",exact:true});
+    await group.click();
+    assert.equal(await page.getByRole("button",{name:"Alpenfanfare · Satz 2",exact:true}).isVisible(),true);
+    await page.getByRole("button",{name:"Sätze zu Alpenfanfare einklappen",exact:true}).click();
+    assert.equal(await page.getByRole("button",{name:"Alpenfanfare · Satz 2",exact:true}).count(),0);
+    await field(page,"query").fill("Alpenfanfare · Satz 2");
+    assert.equal(await page.getByRole("button",{name:"Alpenfanfare · Satz 2",exact:true}).isVisible(),true);
+    await field(page,"query").fill("");
+    await ready(page);
     await capture(page,"01-archiv-standard");
     await action(page,"pdf-thumbs","arc-w0").click();
     await page.locator("canvas[data-thumbnail='1']").waitFor();
@@ -706,6 +722,41 @@ try {
     await page.getByRole("link",{name:"Zur Vorprüfung",exact:true}).click();
     assert.equal(await field(page,"output:kind").inputValue(),"Alle Teilnehmenden");
   });
+  await test("Adaptive contents and persistent grayscale and threshold settings",async page=>{
+    await page.goto(base+"#projekte/large/liste");
+    await action(page,"edit-project","large").click();
+    const modal=editor(page);
+    await modal.locator('[data-key="contentsOrientation"]').selectOption("landscape");
+    await modal.locator('[data-key="contentsColumns"]').selectOption("2");
+    await modal.locator('[data-key="contentsFont"]').fill("16");
+    await modal.getByRole("button",{name:"Speichern",exact:true}).click();
+    await action(page,"project-tab","Vorprüfung & Export").click();
+    await field(page,"output:kind").selectOption("Inhaltsverzeichnis");
+    await action(page,"output-create").click();
+    await count(page,"Zweispaltiges Layout");
+    await count(page,"297 × 210 mm");
+    assert.ok(await action(page,"pdf-page").count()>1);
+    await page.goto(base+"#eingang/q1?filter=Alle");
+    await action(page,"review-tab:q1","Scanaufbereitung").click();
+    await action(page,"scan-mode","q1:after").click();
+    const sample=async()=>{
+      await ready(page);
+      return page.locator(".paper-frame.ready canvas").evaluate(canvas=>
+        Array.from(canvas.getContext("2d").getImageData(Math.round(canvas.width*.3),Math.round(canvas.height*.025),1,1).data).slice(0,3));
+    };
+    const color=await sample(); assert.ok(new Set(color).size>1);
+    await field(page,"toneMode:q1").selectOption("gray");
+    const gray=await sample(); assert.equal(new Set(gray).size,1);assert.ok(gray[0]<255);
+    await field(page,"toneMode:q1").selectOption("mono");
+    await field(page,"threshold:q1").fill("99");
+    assert.deepEqual(await sample(),[0,0,0]);
+    await field(page,"threshold:q1").fill("75");
+    assert.deepEqual(await sample(),[255,255,255]);
+    await action(page,"derivative-create","q1").click();
+    await page.reload();
+    assert.equal(await field(page,"toneMode:q1").inputValue(),"mono");
+    assert.deepEqual(await sample(),[255,255,255]);
+  });
   assert.deepEqual(errors,[]);
-  console.log("Browser console: 0 errors; 16 suites passed");
+  console.log("Browser console: 0 errors; 17 suites passed");
 } finally {await browser.close();}

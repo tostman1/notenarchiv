@@ -1,4 +1,4 @@
-import {fixtures, voices, editions, scenarios, id, orchestraNames, inspection, publishedPart, missingVoices} from "./data.mjs";
+import {fixtures, voices, editions, scenarios, id, orchestraNames, inspection, publishedPart, missingVoices, movementParent} from "./data.mjs";
 import {encode, source, scanPreview, scanValues, preparedPage, notationRegions, regionBlockers, regionPoints, regionPage} from "./pdf.mjs";
 import {viewer} from "./viewer.mjs";
 import {archiveScores,reviewRole,regionRole,mixedRegions} from "./scores.mjs";
@@ -106,8 +106,28 @@ export function archiveRows(s) {
     key==="availability"?missingVoices(a).length-missingVoices(b).length:
       String(a[key]||"").localeCompare(String(b[key]||""),"de",{numeric:true})));
 }
+export function archiveGroups(s){
+  const matches=archiveRows(s), works=new Map(s.works.map(work=>[work.id,work]));
+  const filtered=Boolean(s.filter.query.trim()||archiveFacets.some(key=>s.filter[key]));
+  const groups=new Map();
+  for(const work of matches){
+    const parent=works.get(movementParent(work));
+    const root=parent||work;
+    const group=groups.get(root.id)||{root,matched:false,children:[]};
+    if(parent)group.children.push(work);
+    else group.matched=true;
+    groups.set(root.id,group);
+  }
+  return [...groups.values()].flatMap(({root,matched,children})=>{
+    const currentChild=children.some(work=>work.id===s.archiveId);
+    const expanded=filtered||(s.filter.expandedWorks?.[root.id]??currentChild);
+    return [{work:root,matched,count:children.length,expanded,toggle:children.length>0&&!filtered},
+      ...(expanded?children.map(work=>({work,matched:true,child:true})):[])];
+  });
+}
 export function archive(s) {
-  const rows=archiveRows(s), current=s.works.find(w=>w.id===s.archiveId);
+  const groups=archiveGroups(s), rows=groups.filter(entry=>entry.matched).map(entry=>entry.work);
+  const matchCount=archiveRows(s).length, current=s.works.find(w=>w.id===s.archiveId);
   const f=s.filter, order=archiveColumns(s), sort=archiveSort(s);
   const sorting=[["","Keine Sortierung"],...Object.entries(sortLabels).flatMap(([key,label])=>
     [[key+":asc",label+" aufsteigend"],[key+":desc",label+" absteigend"]])];
@@ -127,18 +147,19 @@ export function archive(s) {
   return top + (current&&s.forms.archiveMatrixContext?.work===current.id?`<p class="info">${h(s.forms.archiveMatrixContext.label)}</p>`:"") + `<p class="simple-guide info">Suche zuerst ein Werk. Wähle anschließend im Detail die Stimme, deren Noten du sehen möchtest.</p>` + tools +
     `<div class="stage archive-stage ${s.showPdf ? "" : "stage-no-viewer"}" style="--archive-split:${Number(f.split)||46}%">
       <section class="list-panel" aria-label="Werkliste">
-        <header class="panel-head flex results-header"><div><h2>Werke <span class="chip">${rows.length}</span></h2></div>
+        <header class="panel-head flex results-header"><div><h2>Werke <span class="chip">${matchCount}</span></h2></div>
         ${select("Sortierung","sort",sorting,sort.key?sort.key+":"+sort.direction:"")}</header>
         <div class="table-wrap" data-scroll="archive-results">
         ${rows.length ? `<table class="data-table archive-table"><colgroup><col style="width:39px">${order.map(key=>`<col data-width-column="${key}" class="${key==="duration"?"optional-col "+(columns?"force":""):""}" style="width:${Number(f.columnWidths?.[key])||({title:160,genre:86,duration:60,availability:124}[key])}px">`).join("")}</colgroup><thead><tr><th><input type="checkbox" data-act="archive-all" aria-label="Alle sichtbaren Werke auswählen" ${selected.length===rows.length?"checked":""}></th>
         ${order.map(key=>sortHeader(s,key,columns)).join("")}</tr></thead><tbody>
-        ${rows.map(w=>`<tr class="${w.id===s.archiveId?"active":""}">
-          <td><input type="checkbox" ${attr("archive-check",w.id)} aria-label="${h(w.title)} auswählen" ${s.chosen.includes(w.id)?"checked":""}></td>
+        ${groups.map(({work:w,matched,count,expanded,toggle,child})=>`<tr class="${w.id===s.archiveId?"active":""} ${child?"archive-movement":""}">
+          <td>${matched?`<input type="checkbox" ${attr("archive-check",w.id)} aria-label="${h(w.title)} auswählen" ${s.chosen.includes(w.id)?"checked":""}>`:""}</td>
           ${order.map(key=>`<td data-archive-cell="${key}" class="${key==="duration"?"optional-col "+(columns?"force":""):""}">${key==="title"?
-            `<button class="record" ${attr("archive-work",w.id)}>${h(w.title)}</button><small>${h(w.composer)}</small>`:
+            `<div class="archive-work-name">${toggle?`<button type="button" class="btn icon-only archive-movement-toggle" ${attr("archive-movements",w.id)} aria-expanded="${expanded}" title="${count} weitere Sätze" aria-label="Sätze zu ${h(w.title)} ${expanded?"einklappen":"aufklappen"}">${icon(expanded?"down":"right")}</button>`:""}<div>
+            <button class="record" ${attr("archive-work",w.id)} aria-label="${h(w.title)}">${h(child?w.title.replace(/^.* · (?=Satz \d+$)/,""):w.title)}</button><small>${h(w.composer)}</small></div></div>`:
             key==="availability"?status(missingVoices(w).length?"Teilstimmen fehlen":"Vollständig"):h(w[key])}</td>`).join("")}
         </tr>`).join("")}</tbody></table>` : empty("Keine passenden Werke","Passe Suchbegriff oder Filter an.",button("Filter zurücksetzen","filter-reset"))}
-        </div><footer class="panel-foot"><span>${rows.length} von ${s.works.length} Werken${selected.length ? " · " + selected.length + " ausgewählt":""}</span>
+        </div><footer class="panel-foot"><span>${matchCount} von ${s.works.length} Werken${rows.length<matchCount?" · "+rows.length+" sichtbar":""}${selected.length ? " · " + selected.length + " ausgewählt":""}</span>
         ${selected.length ? button("Zum Projekt hinzufügen","archive-add",selected.map(w=>w.id).join(","),{glyph:"plus"}) : `<span class="expert-callout"><kbd class="key">/</kbd> Suche</span>`}</footer>
       </section>
       <div class="archive-divider" role="separator" aria-label="Breite der Werkliste" aria-orientation="vertical"
@@ -400,6 +421,8 @@ function reviewDetail(s,q,list,generated) {
       ${edit.profileModified?'<small>Profilwerte für diese Seite angepasst.</small>':""}
       ${button("Profil speichern","scan-profile",q.id,{glyph:"settings",disabled:!!edit.autoPending})}
       <h3>Ausrichtung und Tonwerte</h3>
+      ${select("Farbmodus","toneMode:"+q.id,[["color","Farbe"],["gray","Graustufen"],["mono","Schwarzweiß"]],values.toneMode)}
+      ${values.toneMode==="mono"?`${ranges([["threshold","Schwelle (%)",0,100]])}<small>Hellere Flächen werden weiß. Senke die Schwelle, wenn der Papierhintergrund noch dunkel ist.</small>`:""}
       ${ranges([["deskew","Rotation (°)",-15,15,.1],["scale","Skalierung (%)",75,125],["shiftX","X-Verschiebung (%)",-12,12,.5],
         ["shiftY","Y-Verschiebung (%)",-12,12,.5],["contrast","Kontrast (%)",60,160],["black","Schwarzwert (%)",-18,18],["border","Beschnitt (%)",0,10,.5]])}
       <h3>Papierrahmen</h3><p>Ziehe die vier Ecken im Original auf die Papierecken. Die Vorschau richtet den Ausschnitt gerade.</p>
