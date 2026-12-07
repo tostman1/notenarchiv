@@ -1,5 +1,26 @@
 # Progress record
 
+### WP-62 verification stop (2026-12-07)
+
+Draft PR #131 remains unmerged. The SHA-bound waiter for
+`c14c3a20ebf332148efcaaa59b1e6c0499723d19` reached its maximum duration:
+Container and Windows checks succeeded, but Foundation was still in progress.
+This is **not successful CI verification**; no repeated wait or merge was attempted.
+
+The isolated combined suite completed with **2334 passed, 170 skipped, 4 failed**
+in 1491.89 seconds. It began before the final three-file viewer delta (that delta
+separately passed 23 focused tests). Failures were a test assuming the synthetic
+root was always named `pytest`, a 30-second independent migration subprocess
+timeout, and two Windows symlink fixtures failing with `WinError 1314` before
+reader assertions. The root assertion now checks the exact selected synthetic
+root. The timeout and privilege findings remain unresolved; no passing rerun is
+treated as their resolution. WP-62 remains incomplete and not integration-ready.
+
+Next action: inspect the completed Foundation result/diagnostics for the frozen
+candidate when available, verify the checkpoint correction, and resume remaining
+score acceptance only with reliable isolated verification. No Main merge/CI,
+production deployment, physical acceptance, or subsequent work package is claimed.
+
 ## WP-62 — conductor score checkpoint (2026-12-07)
 
 Status: **in progress, not integration-ready**. Production branch
