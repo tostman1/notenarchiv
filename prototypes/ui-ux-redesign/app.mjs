@@ -1,8 +1,8 @@
 import {demo,id,voices,editions,fixtures,resolve,availableParticipants,orchestraNames} from "./data.mjs";
 import {home,archive,review,settings,launcher,workWorkspace,masterData,openCount,addWork,regionsFor,filteredQueue,archiveRows,archiveColumns,archiveSort,archiveFacets} from "./views.mjs";
 import {projects,projectTabs,exportView,sampleHistory,makeOutput,outputPages,printProfileFields,updateProject,presets} from "./projects.mjs";
-import {renderViewers} from "./viewer.mjs";
-import {scanDefaults,scanProfiles,scanValues,notationRegions,regionBlockers,regionPoints,validRegionPoints,printProfile} from "./pdf.mjs";
+import {renderViewers,sourceText,sourceCanvas} from "./viewer.mjs";
+import {scanDefaults,scanProfiles,scanValues,notationRegions,regionBlockers,regionPoints,validRegionPoints,printProfile,encode,zipFiles} from "./pdf.mjs";
 import {button,h,icon,input,select,voiceSelect,notationSelect,tool,attr,option,normalized,cycleSort} from "./ui.mjs";
 import {scoreAction,scoreField,scoreModal,scoreSubmit,scoreScenario} from "./scores.mjs";
 
@@ -171,12 +171,21 @@ function modalCopy(type,value) {
     const w=type==="edit-project"?p:null;
     return [w?"Projekt bearbeiten":"Projekt anlegen",input("Projektname","title",w?.title)+
       select("Projektformat","type",options(["Marschbuch","Konzertmappe"]),w?.type||"Marschbuch")+
+      select("Projektsymbol","emoji",[["","Standardsymbol"],...["🎵","🎺","🎼","🥁","🎷","🎶","📁","🎉"].map(x=>[x,x])],w?.emoji||"")+
+      input("Projektordner (z. B. 2026/Sommer)","folder",w?.folder||"")+
+      `<label class="inline"><input name="noScores" type="checkbox" ${w?.noScores?"checked":""}> Keine Partituren</label>
+      <label class="inline"><input name="includeContents" type="checkbox" ${w?.includeContents!==false?"checked":""}> Inhaltsverzeichnis in Mappen</label>`+
       (w?`<div class="actions">${button("Duplizieren","project-duplicate",w.id)}${button(w.archived?"Wieder aktivieren":"Archivieren","project-archive",w.id)}</div>`:""),"Speichern"];
   }
   if(type==="scan-profile"){
     const edit=scanDraft(value), existing=s.scanProfiles?.find(p=>p.id===edit.profile);
     return ["Scanprofil speichern",input("Profilname","title",existing?.name||"")+
       (existing?select("Speichern als","profileMode",[["update","Ausgewähltes Profil aktualisieren"],["new","Neues Profil"]],"update"):""),"Speichern"];
+  }
+  if(type==="review-new-work"){
+    const proposal=draft(value).reviewProposal;
+    if(!proposal?.title||queueItem(value)?.status==="Freigegeben")return null;
+    return ["Neues Werk anlegen",input("Werktitel","title",proposal.title)+"<p>Die musikalische Zuordnung wird anschließend separat geprüft.</p>","Werk anlegen und zuordnen"];
   }
   if(type==="region-new-work"){
     const [key,region]=value.split(":"), proposal=s.drafts[key]?.regionProposal;
@@ -202,6 +211,16 @@ function modalCopy(type,value) {
         voiceSelect("alternateVoice",m?.alternateVoice??"","Alternative Stimme (optional)")+
         select("Status","active",[["true","Aktiv"],["false","Inaktiv"]],String(m?.active??true)):
         select("Musikalische Funktion (optional)","role",[["","Keine"],...["1","2","3","4"].map(x=>[x,"Rolle "+x])],m?.role||"")),"Speichern"];
+  }
+  if(type==="print-page-profile"){
+    const [key,first,second]=value.split(":"),editor=s.forms.printEdits?.[key];
+    if(!editor)return null;
+    const place=editor.placements[first+":"+second];
+    const old=s.exports.find(o=>key.endsWith(o.id));
+    const margin=Math.round((old?.margin??14)*25.4/72*10)/10;
+    const defaults=Object.fromEntries(["odd","even"].flatMap(side=>["left","right","top","bottom"].map(edge=>[side+edge,margin])));
+    const inherited=editor.profile||defaults;
+    return ["Papier und Ränder für diese Seite",printProfileFields(place?.profile||{...inherited,...place?.paper?{paper:place.paper,width:place.width,height:place.height}:{}}),"Nur für diese Seite übernehmen"];
   }
   if(type==="print-profile"){
     const settings=value==="demo"?s.forms.printDemoProfile:value==="output"?s.forms["output:"+p?.id]?.profile:s.forms.printEdits?.[value]?.profile;
@@ -230,23 +249,26 @@ function submit() {
   if(!modal)return;
   const {kind,value}=modal,p=project();
   const v=Object.fromEntries([...dialog.querySelectorAll("[data-key]")].map(el=>[el.dataset.key,el.value]));
+  for(const key of ["noScores","includeContents"])v[key]=dialog.querySelector(`[name="${key}"]`)?.checked;
   v.feedbackText=dialog.querySelector("textarea")?.value||"";
   if(scoreSubmit(kind,value,v,context(),formError))return;
   if(["work-edit","new-project","edit-project","member-edit","guest-edit","template-edit"].includes(kind)&&!v.title.trim())return formError("Bitte einen Namen eingeben.");
   if(kind==="reset"){s=demo();observed.clear();scroll.clear();closeDialog();goto("archiv",true);announce("Demodaten zurückgesetzt.");return;}
-  if(kind==="region-new-work"){
+  if(kind==="region-new-work"||kind==="review-new-work"){
     const [key,region]=value.split(":"), q=queueItem(key);
     const title=v.title.trim();
     if(!title)return formError("Bitte einen Werktitel eingeben.");
     if(s.works.some(w=>normalized(w.title)===normalized(title)))return formError("Das Werk ist bereits vorhanden. Wähle es aus der Werkliste.");
     const w=addWork(s,{title,composer:"",arranger:"",genre:"Konzertstück",tags:"",duration:"0:00"});
     w.missing=voices.map(voice=>voice.id);
-    changeRegions(q,regionsFor(s,q).map(r=>r.id===region?{...r,work:w.id,checked:false}:r));
+    if(region)changeRegions(q,regionsFor(s,q).map(r=>r.id===region?{...r,work:w.id,checked:false}:r));
+    else {q.work=w.id;invalidate(q);}
     announce("Werk angelegt. Die Noten sind noch nicht freigegeben.");
     closeDialog();render();return;
   }
   if(kind==="scan-profile"){
     const name=v.title.trim(), edit=scanDraft(value);
+    if(edit.autoPending)return formError("Kantenvorschlag zuerst bestätigen oder verwerfen.");
     if(!name)return formError("Bitte einen Profilnamen eingeben.");
     const profiles=s.scanProfiles||=[];
     const existing=v.profileMode==="update"?profiles.find(p=>p.id===edit.profile):null;
@@ -280,10 +302,16 @@ function submit() {
     target.revision++;s.chosen=[];
     if(s.forms["output:"+target.id])s.forms["output:"+target.id].ack=false;
     closeDialog();s.projectTab="Stückliste";goto("projekte/"+target.id+"/liste");announce("Gemeinsame Stückliste ergänzt.");return;
-  } else if(kind==="new-project"){
-    const p={id:id(),title:v.title.trim(),type:v.type,revision:1,positions:[],participants:[],overrides:{},archived:false};
-    s.projects.unshift(p);s.forms.replace="";closeDialog();goto("projekte/"+p.id+"/liste");announce("Projekt angelegt.");return;
-  } else if(kind==="edit-project")updateProject(s,p=>{p.title=v.title.trim();p.type=v.type;});
+  } else if(kind==="new-project"||kind==="edit-project"){
+    const settings={title:v.title.trim(),type:v.type,emoji:v.emoji,folder:v.folder.split("/").map(x=>x.trim()).filter(Boolean).join("/"),
+      noScores:Boolean(v.noScores),includeContents:Boolean(v.includeContents)};
+    if(kind==="new-project"){
+      const p={id:id(),...settings,revision:1,positions:[],participants:[],overrides:{},archived:false};
+      if(p.type==="Marschbuch")s.forms["output:"+p.id]={layout:"Marschbuch 170 × 120",profile:printProfile({paper:"march"})};
+      s.projects.unshift(p);s.forms.replace="";closeDialog();goto("projekte/"+p.id+"/liste");announce("Projekt angelegt.");return;
+    }
+    updateProject(s,p=>Object.assign(p,settings));s.forms.outputPreview="";
+  }
   else if(kind==="import"){
     s.sessions.unshift({scope:v.scope,result:openCount(s)+" offene Demobelege · "+v.recognition,time:new Date().toLocaleString("de-AT")});
     s.reviewFilter="Offen";
@@ -305,6 +333,9 @@ function submit() {
       if(kind==="guest-edit")p.participants.push({id:id(),name:v.title.trim(),voice,notation,role:v.role});
       else Object.assign(p.participants.find(m=>m.id===value),{voice,notation,role:v.role});
     });
+  } else if(kind==="print-page-profile"){
+    const [key,first,second]=value.split(":");
+    updatePlacement(key,first+":"+second,{profile:printProfile(v),a4:false});
   } else if(kind==="print-profile"){
     const profile=printProfile(v);
     if(value==="demo")s.forms.printDemoProfile=profile;
@@ -323,7 +354,7 @@ document.addEventListener("submit",event=>{if(event.target.id==="modal-form"){ev
 
 function invalidate(q){q.inspected=false;s.checked=s.checked.filter(key=>key!==q.id);}
 function reviewReady(q){return q?.work && q.pdf && !fixtures[q.pdf].broken && q.role!=="Unklar" &&
-  (q.role==="Partitur" ? !!q.scoreType : q.voice!=="") && !["Freigegeben","Fehler","Quelle fehlt","Unterbrochen"].includes(q.status);}
+  (q.role==="Partitur" ? !!q.scoreType : q.voice!=="") && !["Freigegeben","Dublette ignoriert","Fehler","Quelle fehlt","Unterbrochen"].includes(q.status);}
 function confirm(items){
   if(!items.length||items.some(q=>!reviewReady(q)||!q.inspected)){announce("Nur gültige, einzeln gesichtete Dokumente können bestätigt werden.");return;}
   for(const q of items){
@@ -420,7 +451,7 @@ function regionActions(action,value){
   }
 }
 function pdfAction(action,value){
-  const [key,n]=value.split(":"),v=page(key),total=totals.get(key)||1;
+  const [key,n]=value.split(":"),v=page(key),total=v.numPages||totals.get(key)||1;
   if(["pdf-step","pdf-page"].includes(action)&&s.forms.printEdits?.[key])s.forms.printEdits[key].follow=false;
   if(action==="pdf-step")v.page=Math.max(1,Math.min(total,(v.page||1)+Number(n)));
   if(action==="pdf-page")v.page=Math.max(1,Math.min(total,Number(n)));
@@ -443,33 +474,76 @@ function scanEdgeAt(context,position,vertical,reverse){
     context.getImageData(reverse?width-size:0,fixed,size,1).data;
   const light=i=>.2126*pixels[i*4]+.7152*pixels[i*4+1]+.0722*pixels[i*4+2];
   const stride=Math.max(1,Math.round(length*.006));
-  let best={score:12,margin:0};
+  let best={score:22,margin:0};
   for(let i=stride;i<size-stride;i++){
     const score=Math.abs(light(i-stride)-light(i+stride));
     if(score>best.score)best={score,margin:(reverse?size-1-i:i)*100/length};
   }
   return best.margin;
 }
-function proposeScan(key){
-  const canvas=workspace.querySelector('[data-viewer="review-'+key+'"] .paper-frame.ready canvas');
-  if(!canvas){announce("Warte, bis die Originalseite angezeigt wird.");return;}
+async function proposeScan(key){
+  const q=queueItem(key), number=page("review-"+key).page||1;
+  let canvas;
+  try{canvas=await sourceCanvas(q.pdf,number);}
+  catch{announce("Die Originalseite konnte nicht für die Kantensuche gelesen werden.");return;}
+  if(currentQ()?.id!==key||(page("review-"+key).page||1)!==number)return;
   const edit=scanDraft(key);
   const ctx=canvas.getContext("2d");
   const edge=(pos,vertical,reverse)=>scanEdgeAt(ctx,pos,vertical,reverse);
-  const sides=[false,true].map(reverse=>[.15,.5,.85].map(y=>edge(y,false,reverse)));
-  const mid=sides.map(([a,b,c])=>b-(a+c)/2);
-  const stable=([a,b,c])=>a&&b&&c&&Math.max(a,b,c)-Math.min(a,b,c)<=9;
-  const left=stable(sides[0])?sides[0]:[0,0,0],right=stable(sides[1])?sides[1]:[0,0,0];
-  const horizontal=[false,true].map(reverse=>[.25,.5,.75].map(x=>edge(x,true,reverse))).map(side=>stable(side)?side[1]:0);
-  const round=n=>Math.round(n*2)/2;
-  const bends=[left[1]?mid[0]:null,right[1]?mid[1]:null].filter(n=>n!==null);
-  edit.autoBefore||={...scanValues(edit),profile:edit.profile};
-  const found=Boolean(left[1]||right[1]||horizontal.some(Boolean));
-  Object.assign(edit,{topLeft:round(left[0]),bottomLeft:round(left[2]),topRight:round(right[0]),bottomRight:round(right[2]),
-    edgeTop:round(horizontal[0]),edgeBottom:round(horizontal[1]),curve:bends.length?Math.max(-5,Math.min(5,round(bends.reduce((a,b)=>a+b)/bends.length))):0,
-    autoPending:true,profile:"",derivative:null,
-    autoMessage:found?"Kanten aus der Vorschau geschätzt. Prüfe die Lage und passe die Ränder gegebenenfalls an.":
-      "Die Vorschau enthält keine eindeutigen Papierkanten. Die ganze Seite bleibt im Vorschlag enthalten. Kanten und Wölbung lassen sich manuell einstellen."});
+  function estimate(vertical,reverse){
+    const hits=Array.from({length:9},(_,i)=>edge(.18+i*.08,vertical,reverse));
+    if(!hits[0]||!hits[8])return null;
+    const slope=(hits[8]-hits[0])/.64;
+    const start=hits[0]-.18*slope;
+    if(Math.abs(slope)>10||hits.filter((hit,i)=>hit&&Math.abs(hit-start-(.18+i*.08)*slope)<.9).length<7)return null;
+    return at=>clampNumber(Math.round((start+slope*at)*10)/10,0,18);
+  }
+  const [left,right,top,bottom]=[[false,false],[false,true],[true,false],[true,true]].map(([v,r])=>estimate(v,r));
+  if(![left,right,top,bottom].some(Boolean)){
+    edit.autoMessage="Keine eindeutige Papierkante gefunden. Der bisherige Rahmen bleibt bestehen.";
+    render();return;
+  }
+  edit.autoBefore||={...scanValues(edit),profile:edit.profile,derivative:edit.derivative};
+  const prior=scanValues(edit).corners;
+  const guessed=[
+    [left?.(0)??prior[0][0],top?.(0)??prior[0][1]],
+    [right?100-right(0):prior[1][0],top?.(1)??prior[1][1]],
+    [right?100-right(1):prior[2][0],bottom?100-bottom(1):prior[2][1]],
+    [left?.(1)??prior[3][0],bottom?100-bottom(0):prior[3][1]]
+  ];
+  if(!validRegionPoints(guessed)){edit.autoMessage="Papierrahmen prüfen und Ecken manuell ausrichten.";render();return;}
+  const count=[left,right,top,bottom].filter(Boolean).length;
+  Object.assign(edit,{corners:guessed,showEdges:true,autoPending:true,profile:"",derivative:null,
+    autoMessage:count+" von 4 Papierkanten in der Vorschau geschätzt. Prüfe alle Ecken und bestätige den Rahmen."});
+  if(draft(key).scanMode==="after")draft(key).scanMode="compare";
+  render();
+}
+async function proposeReview(q){
+  if(!q||!q.pdf||!["Neue Datei","Konflikt","Unklar","Dublette","Zurückgestellt"].includes(q.status))return;
+  const fixture=fixtures[q.pdf], before=[q.work,q.role,q.voice,q.status];
+  try{
+    const lines=await sourceText(q.pdf);
+    if(queueItem(q.id)!==q||before.some((value,i)=>value!==[q.work,q.role,q.voice,q.status][i]))return;
+    const canonical=value=>normalized(String(value).replace(/oe/g,"ö").replace(/ae/g,"ä").replace(/ue/g,"ü"));
+    const heading=lines.slice(0,8).map(canonical);
+    const title=fixture.title&&heading.includes(canonical(fixture.title))?fixture.title:"";
+    const work=title&&s.works.find(w=>canonical(w.title)===canonical(title));
+    const voice=voices.find(v=>heading.some(line=>line===canonical(v.name)||line.startsWith(canonical(v.name)+" in ")));
+    const partLabel=lines.find(line=>/ in (C|B|Es|F)$/.test(line));
+    const score=Boolean(fixture.score)||q.role==="Partitur";
+    if(title&&!fixture.scoreMixed)q.work=work?.id||"";
+    if(!fixture.scoreMixed){
+      if(score)q.role="Partitur";
+      else if(partLabel){
+        q.role="Einzelstimme";
+        if(voice)q.voice=voice.id;
+        else if(!voices[q.voice]||!canonical(partLabel).startsWith(canonical(voices[q.voice].family)+" "))q.voice="";
+      }
+    }
+    draft(q.id).reviewProposal={title,partLabel,voice:voice?.id,matched:Boolean(work),mixed:Boolean(fixture.scoreMixed)};
+    invalidate(q);render();
+    announce("Vorschläge im Entwurf. Prüfe Werk, Dokumentrolle und Stimme.");
+  }catch{announce("Die Demo-Textschicht konnte nicht gelesen werden. Die Zuordnung lässt sich manuell bearbeiten.");}
 }
 function projectAction(action,value) {
   const p=project(),f=s.forms;
@@ -484,6 +558,8 @@ function projectAction(action,value) {
       for(const m of copy.participants)if(p.overrides[old+":"+m.id])copy.overrides[slot.id+":"+m.id]=p.overrides[old+":"+m.id];
     }
     s.projects.unshift(copy);closeDialog();goto("projekte/"+copy.id+"/liste");return "navigation";
+  } else if(action==="project-contents"){
+    updateProject(s,p=>p.includeContents=p.includeContents===false);f.outputPreview="";
   } else if(action==="slot-replace")f.replace=f.replace===value?"":value;
   else if(action==="slot-reserve")updateProject(s,p=>p.positions.push({id:id(),work:null}));
   else if(action==="slot-add"){
@@ -527,9 +603,16 @@ function projectAction(action,value) {
     return "navigation";
   } else if(action==="to-missing"){s.matrixMissing=true;goto("projekte/"+p.id+"/matrix?missing=1");return "navigation";}
   else if(action==="output-create"){
-    const output=makeOutput(s,p);
-    if(output){
-      s.exports.unshift(output);f.outputPreview=output.id;announce("Demo-PDF erzeugt und mit festem Stand im Exportverlauf gespeichert.");
+    const all=f["output:"+p.id]?.kind==="Alle Teilnehmenden";
+    const outputs=all?p.participants.map(member=>makeOutput(s,p,member.id)):[makeOutput(s,p)];
+    if(outputs.length&&outputs.every(Boolean)){
+      if(all){
+        const safe=name=>name.replace(/[<>:"/\\|?*\x00-\x1f]/g,"_").slice(0,100);
+        const files=outputs.map((entry,i)=>({name:(i+1)+" - "+safe(entry.person)+".pdf",bytes:encode(outputPages(entry))}));
+        download(safe(p.title)+".zip",zipFiles(files),"application/zip");
+      }
+      s.exports.unshift(...outputs);f.outputPreview=outputs[0].id;
+      announce(all?outputs.length+" Demo-PDFs im Projekt-ZIP und im Exportverlauf.":"Demo-PDF erzeugt und mit festem Stand im Exportverlauf gespeichert.");
       requestAnimationFrame(()=>workspace.querySelector(".print-review")?.scrollIntoView({block:"start"}));
     }
     else announce("Prüfe Auswahl, fehlende Noten sowie Papierformat und Ränder vor dem Export.");
@@ -621,6 +704,12 @@ function act(action,value,el) {
       const list=filteredQueue(s),next=list[list.findIndex(q=>q.id===currentQ()?.id)+Number(value)];
       if(next){s.reviewId=next.id;syncReviewRoute();}break;
     }
+    case "review-auto":void proposeReview(q);return;
+    case "review-skip-duplicate":{
+      if(q?.status!=="Dublette"||!s.queue.some(item=>item!==q&&item.pdf===q.pdf&&item.status!=="Dublette ignoriert"))return;
+      q.status="Dublette ignoriert";invalidate(q);syncReviewRoute();announce("Identische Zweitdatei ausgeblendet. Die PDF bleibt im Eingang unter „Alle Dokumente“ sichtbar.");break;
+    }
+    case "review-restore-duplicate":if(q?.status==="Dublette ignoriert"){q.status="Dublette";invalidate(q);}break;
     case "review-evidence":draft(value).evidence=!draft(value).evidence;break;
     case "review-check":s.checked=toggle(s.checked,value);break;
     case "inspect":
@@ -631,12 +720,23 @@ function act(action,value,el) {
     case "defer":if(q){q.status="Zurückgestellt";invalidate(q);announce("Dokument zurückgestellt. Es bleibt in der Prüfliste.");}break;
     case "recover":
       if(q){if(q.status!=="Unterbrochen")q.pdf="crop";q.status="Neue Datei";q.evidence="Neue Demo-Quelle bereitgestellt. Sichtprüfung und Zuordnung sind erneut erforderlich.";invalidate(q);observed.delete("review-"+value);announce("Wiederaufnahme simuliert. Die Quelle wartet auf Sichtprüfung.");}break;
-    case "scan-edges":{const edit=scanDraft(value);edit.showEdges=!edit.showEdges;break;}
-    case "scan-auto":proposeScan(value);break;
-    case "scan-auto-confirm":{const edit=scanDraft(value);edit.autoPending=false;edit.autoBefore=null;break;}
+    case "scan-edges":{const edit=scanDraft(value);edit.showEdges=edit.showEdges===false;break;}
+    case "scan-mode":{
+      const [key,mode]=value.split(":");draft(key).scanMode=mode;break;
+    }
+    case "scan-page":{
+      const [key,step]=value.split(":"),v=page("review-"+key);
+      v.page=clampNumber((v.page||1)+Number(step),1,fixtures[queueItem(key).pdf].pages);break;
+    }
+    case "scan-reset-frame":{
+      const edit=scanDraft(value);
+      Object.assign(edit,{corners:scanValues({}).corners,derivative:null,autoPending:false,autoBefore:null,autoMessage:null});break;
+    }
+    case "scan-auto":void proposeScan(value);return;
+    case "scan-auto-confirm":{const edit=scanDraft(value);edit.autoPending=false;edit.autoBefore=null;edit.autoMessage=null;break;}
     case "scan-auto-discard":{
       const edit=scanDraft(value);
-      Object.assign(edit,edit.autoBefore,{autoPending:false,autoBefore:null});break;
+      Object.assign(edit,edit.autoBefore,{autoPending:false,autoBefore:null,autoMessage:null});break;
     }
     case "derivative-create":{
       const d=scanDraft(value);
@@ -651,6 +751,14 @@ function act(action,value,el) {
       const output=s.exports.find(o=>value.endsWith(o.id));
       const profile=value==="print-demo"?f.printDemoProfile:output?.profile;
       (f.printEdits||={})[value]={placements:structuredClone(output?.placements||{}),profile:structuredClone(profile),follow:false};
+      break;
+    }
+    case "print-select":
+    case "print-reset":{
+      const [key,first,second]=value.split(":"),editor=f.printEdits?.[key],logical=first+":"+second;
+      if(!editor)return;
+      if(action==="print-reset")delete editor.placements[logical];
+      editor.logical=logical;editor.follow=action==="print-reset";
       break;
     }
     case "print-edit-close":delete f.printEdits[value];break;
@@ -699,12 +807,17 @@ function syncReviewRoute(){
 function setField(key,value) {
   const [name,a,b,c]=key.split(":");
   if(scoreField(key,value,context(),invalidate,changeRegions))return;
-  if(name==="printNote"){const editor=s.forms.printEdits?.[a];if(editor)editor.logical=value;return;}
-  if(name==="printPlacement"){
+  if(name==="printPlacement"||name==="printExact"){
     const editor=s.forms.printEdits?.[a], logical=b+":"+c;
     if(editor){
       const setting=key.split(":").at(-1);
-      updatePlacement(a,logical,{[setting]:setting==="paper"?value:Number(value)});
+      const ranges={scale:[25,300],rotation:[-180,180],anchorX:[0,100],anchorY:[0,100],width:[60,650],height:[60,650]};
+      if(setting!=="paper"&&(!value||!ranges[setting]||!Number.isFinite(Number(value))))return;
+      const next=setting==="paper"?value:clampNumber(Number(value),...ranges[setting]);
+      const profile=editor.placements[logical]?.profile;
+      const paperSetting=["paper","width","height"].includes(setting);
+      updatePlacement(a,logical,profile&&paperSetting?{profile:printProfile({...profile,[setting]:next})}:
+        {[setting]:next,...setting==="scale"?{sizeBasis:"native"}:{}});
       if(setting==="paper")delete editor.placements[logical].a4;
     }
     return;
@@ -716,7 +829,7 @@ function setField(key,value) {
     return;
   }
   if(name==="zoom"){page(a).zoom=value;return;}
-  if(name==="sheetPage"){page(a).page=Number(value)||1;if(s.forms.printEdits?.[a])s.forms.printEdits[a].follow=false;return;}
+  if(name==="sheetPage"){page(a).page=clampNumber(Math.round(Number(value)||1),1,page(a).numPages||totals.get(a)||1);if(s.forms.printEdits?.[a])s.forms.printEdits[a].follow=false;return;}
   if(name==="pdfQuery"){page(a).query=value;return;}
   if(key.startsWith("pieceFacet:")){(s.forms.pieceFacets||={})[a]=value;return;}
   if(["query","sort",...archiveFacets].includes(key)){s.filter[key]=value;return;}
@@ -756,7 +869,7 @@ function setField(key,value) {
     const d=scanDraft(a);
     if(name==="profile"){
       const profile=s.scanProfiles?.find(p=>p.id===value)?.values||scanProfiles[value];
-      if(profile)Object.assign(d,scanDefaults,profile);
+      if(profile)Object.assign(d,scanValues(profile));
       d.profile=value;d.profileModified=false;
     } else {d[name]=Number(value);d.profileModified=Boolean(d.profile);}
     d.derivative=null;return;
@@ -793,17 +906,23 @@ document.addEventListener("input",event=>{
   const el=event.target;
   if(el.closest("dialog")||!el.dataset.key)return;
   if(el.type==="search"||el.dataset.key.startsWith("regionName:")){setField(el.dataset.key,el.value);render();}
-  if(el.type==="range")el.parentElement.querySelector("output").value=el.value+(el.dataset.unit||"");
+  if(el.type==="range"){
+    const output=el.parentElement.querySelector("output");
+    if(output)output.value=el.value+(el.dataset.unit||"");
+    const exact=el.closest(".print-range")?.querySelector("input[type=number]");
+    if(exact)exact.value=el.value;
+  }
   if(el.dataset.key==="bookletNumber"){s.forms.bookletNumber=el.value;save();}
 });
 document.addEventListener("keydown",event=>{
   if(dialog.open)return;
-  if(nudgePrint(event))return;
+  if(nudgeScanCorner(event)||nudgePrint(event))return;
   if(event.key==="Escape"&&workspace.querySelector(".region-context")){
     const menu=workspace.querySelector(".region-context");
     draft(menu.closest("[data-region-frame]").dataset.regionFrame).regionMenu=null;render();return;
   }
   if(event.key==="Escape"&&s.expanded){s.expanded="";render();return;}
+  if(event.key==="Enter"&&event.target.matches('input[data-key^="printExact:"],input[data-key^="sheetPage:"]')){event.preventDefault();event.target.blur();return;}
   if(event.key==="Enter"&&event.target.matches("input[data-key=bookletNumber]")){event.preventDefault();act("booklet-go",s.archiveId);return;}
   if(event.altKey&&route[0]==="eingang"&&["ArrowLeft","ArrowRight"].includes(event.key)){
     event.preventDefault();act("queue-step",event.key==="ArrowLeft"?"-1":"1");return;
@@ -1074,6 +1193,48 @@ document.addEventListener("keydown",event=>{
   savePoint(pointEdit(address,x+movement[0],y+movement[1]));
   render();
   [...workspace.querySelectorAll("[data-region-point]")].find(el=>el.dataset.regionPoint===address)?.focus({preventScroll:true});
+});
+function moveScanCorner(frame,index,point){
+  const edit=scanDraft(frame.dataset.scanBoundary), corners=scanValues(edit).corners.map((corner,i)=>i===index?point:corner);
+  if(!validRegionPoints(corners))return;
+  edit.corners=corners;edit.derivative=null;edit.profileModified=Boolean(edit.profile);
+  const handle=frame.querySelector(`[data-scan-corner="${index}"]`);
+  handle.style.left=point[0]+"%";handle.style.top=point[1]+"%";
+  frame.querySelector("polygon").setAttribute("points",corners.map(pair=>pair.join(",")).join(" "));
+}
+function nudgeScanCorner(event){
+  const handle=event.target.closest("[data-scan-corner]");
+  const dir={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[event.key];
+  if(!handle||!dir)return false;
+  event.preventDefault();
+  const frame=handle.closest("[data-scan-boundary]"), index=Number(handle.dataset.scanCorner);
+  const [x,y]=scanValues(scanDraft(frame.dataset.scanBoundary)).corners[index],step=event.shiftKey?2:.25;
+  moveScanCorner(frame,index,[clampNumber(x+dir[0]*step,0,100),clampNumber(y+dir[1]*step,0,100)]);
+  render();workspace.querySelector(`[data-scan-corner="${index}"]`)?.focus({preventScroll:true});
+  return true;
+}
+let scanDrag;
+document.addEventListener("pointerdown",event=>{
+  const handle=event.target.closest("[data-scan-corner]");
+  if(!handle||event.button!==0)return;
+  handle.setPointerCapture(event.pointerId);
+  const frame=handle.closest("[data-scan-boundary]");
+  scanDrag={frame,index:Number(handle.dataset.scanCorner),initial:structuredClone(scanValues(scanDraft(frame.dataset.scanBoundary)).corners)};
+});
+document.addEventListener("pointermove",event=>{
+  if(!scanDrag)return;
+  const {frame,index}=scanDrag;
+  const {x,y}=dragPoint(event,frame);
+  moveScanCorner(frame,index,[Math.round(x*10)/10,Math.round(y*10)/10]);
+});
+document.addEventListener("pointerup",()=>{
+  if(!scanDrag)return;
+  scanDrag=null;render();
+});
+document.addEventListener("pointercancel",()=>{
+  if(!scanDrag)return;
+  scanDraft(scanDrag.frame.dataset.scanBoundary).corners=scanDrag.initial;
+  scanDrag=null;render();
 });
 function updatePlacement(editorKey,logical,patch){
   const editor=s.forms.printEdits?.[editorKey];

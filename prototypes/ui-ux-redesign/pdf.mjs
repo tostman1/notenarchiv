@@ -114,6 +114,44 @@ export function encode(pages) {
     `trailer\n<< /Size ${offsets.length} /Root 1 0 R >>\nstartxref\n${start}\n%%EOF\n`;
   return new TextEncoder().encode(file);
 }
+export function zipFiles(files) {
+  const local=[], central=[];
+  let offset=0, directorySize=0;
+  for(const {name,bytes} of files){
+    const filename=new TextEncoder().encode(name);
+    let crc=0xffffffff;
+    for(const byte of bytes){
+      crc^=byte;
+      for(let bit=0;bit<8;bit++)crc=(crc>>>1)^(-(crc&1)&0xedb88320);
+    }
+    const header=new Uint8Array(30+filename.length), fields=new DataView(header.buffer);
+    fields.setUint32(0,0x04034b50,true);
+    fields.setUint16(4,20,true);
+    fields.setUint16(6,0x800,true);
+    fields.setUint16(12,33,true);
+    fields.setUint32(14,~crc,true);
+    fields.setUint32(18,bytes.length,true);
+    fields.setUint32(22,bytes.length,true);
+    fields.setUint16(26,filename.length,true);
+    header.set(filename,30);
+    const record=new Uint8Array(46+filename.length), index=new DataView(record.buffer);
+    index.setUint32(0,0x02014b50,true);
+    index.setUint16(4,20,true);
+    record.set(header.subarray(4,30),6);
+    index.setUint32(42,offset,true);
+    record.set(filename,46);
+    central.push(record);local.push(header,bytes);
+    offset+=header.length+bytes.length;
+    directorySize+=record.length;
+  }
+  const end=new Uint8Array(22), fields=new DataView(end.buffer);
+  fields.setUint32(0,0x06054b50,true);
+  fields.setUint16(8,files.length,true);
+  fields.setUint16(10,files.length,true);
+  fields.setUint32(12,directorySize,true);
+  fields.setUint32(16,offset,true);
+  return new Blob([...local,...central,end],{type:"application/zip"});
+}
 export function fixturePdf(key) {
   const f = fixtures[key];
   if (f.broken) return new TextEncoder().encode("Invalid demo PDF");
@@ -164,14 +202,15 @@ export function placementGeometry(p, slot, margins) {
   const w=Math.abs(cos)*p.width+Math.abs(sin)*p.height,h=Math.abs(sin)*p.width+Math.abs(cos)*p.height;
   const area={x:slot.x+margins.left,y:slot.y+margins.bottom,width:slot.width-margins.left-margins.right,height:slot.height-margins.top-margins.bottom};
   if(area.width<mmToPt(5)||area.height<mmToPt(5))return {slot,area:null,invalid:true};
-  const fit=Math.min(area.width/w,area.height/h),scale=clamp(Number(p.placement?.scale)||100,25,100)/100;
-  const zoom=fit*scale,width=w*zoom,height=h*zoom;
+  const fit=Math.min(area.width/w,area.height/h),native=p.placement?.sizeBasis==="native";
+  const scale=clamp(Number(p.placement?.scale)||100,25,native?300:100)/100;
+  const zoom=native?Math.min(fit,scale):fit*scale,width=w*zoom,height=h*zoom;
   const freeX=Math.max(0,area.width-width),freeY=Math.max(0,area.height-height);
   const anchorX=clamp(Number(p.placement?.anchorX??50),0,100),anchorY=clamp(Number(p.placement?.anchorY??50),0,100);
   const box={x:area.x+freeX*anchorX/100,y:area.y+freeY*(1-anchorY/100),width,height};
   const a=cos*zoom,b=sin*zoom,c=-b,d=a;
   const tx=box.x+width/2-(a*p.width+c*p.height)/2,ty=box.y+height/2-(b*p.width+d*p.height)/2;
-  return {slot,area,box,freeX,freeY,anchorX,anchorY,ops:`q\n${a} ${b} ${c} ${d} ${tx} ${ty} cm\n${p.ops}Q\n`};
+  return {slot,area,box,freeX,freeY,anchorX,anchorY,zoom,ops:`q\n${a} ${b} ${c} ${d} ${tx} ${ty} cm\n${p.ops}Q\n`};
 }
 export function place(p, x, y, width, height, margin = 0) {
   if(!p.placement){
@@ -263,8 +302,14 @@ export const scanProfiles={
   soft:{contrast:105},
   scan:{deskew:-1,border:2,contrast:112},
 };
+export function scanCorners(v){
+  if(v.corners&&validRegionPoints(v.corners))return v.corners;
+  const {topLeft=0,topRight=0,bottomLeft=0,bottomRight=0,edgeTop=0,edgeBottom=0}=v;
+  return [[topLeft,edgeTop],[100-topRight,edgeTop],[100-bottomRight,100-edgeBottom],[bottomLeft,100-edgeBottom]];
+}
 export function scanValues(draft){
-  return Object.fromEntries(Object.keys(scanDefaults).map(key=>[key,Number(draft[key]??scanDefaults[key])]));
+  const values=Object.fromEntries(Object.keys(scanDefaults).map(key=>[key,Number(draft[key]??scanDefaults[key])]));
+  return {...values,corners:scanCorners({...values,corners:draft.corners})};
 }
 function mappedTriangle(p,from,to){
   const [a,b,c]=from,[u,v,w]=to;
@@ -275,31 +320,13 @@ function mappedTriangle(p,from,to){
   const tx=u[0]-xx*a[0]-xy*a[1],ty=u[1]-yx*a[0]-yy*a[1];
   return `q\n${u.join(" ")} m ${v.join(" ")} l ${w.join(" ")} l h W n\n${xx} ${yx} ${xy} ${yy} ${tx} ${ty} cm\n${p.ops}Q\n`;
 }
-export function scanBoundary(v,t) {
-  const bow=v.curve*4*t*(1-t);
-  return [v.topLeft+(v.bottomLeft-v.topLeft)*t+bow,
-    100-v.topRight-(v.bottomRight-v.topRight)*t-bow];
-}
 export function scanPreview(original, drafts){
-  const v=scanValues(drafts), {width,height}=original;
+  const v=scanValues(drafts);
   const adjust=value=>Math.max(0,Math.min(1,.5+(Number(value)-.5)*v.contrast/100-v.black/100)).toFixed(3);
   const ink={...original,ops:original.ops.replace(/(-?\d+(?:\.\d+)?)\s+g\b/g,(match,g)=>adjust(g)+" g")};
-  if([v.topLeft,v.topRight,v.bottomLeft,v.bottomRight,v.curve,v.edgeTop,v.edgeBottom].some(Boolean)){
-    const strips=8;
-    let ops="";
-    function edge(t){
-      const [left,right]=scanBoundary(v,t), y=height*(1-(v.edgeTop+(100-v.edgeTop-v.edgeBottom)*t)/100);
-      return [[width*left/100,y],[width*right/100,y]];
-    }
-    for(let i=0;i<strips;i++){
-      const top=1-i/strips,bottom=1-(i+1)/strips;
-      const [leftTop,rightTop]=edge(1-top),[leftBottom,rightBottom]=edge(1-bottom);
-      const tl=[0,height*top],tr=[width,height*top],bl=[0,height*bottom],br=[width,height*bottom];
-      ops+=mappedTriangle(ink,[leftTop,rightTop,leftBottom],[tl,tr,bl]);
-      ops+=mappedTriangle(ink,[rightTop,rightBottom,leftBottom],[tr,br,bl]);
-    }
-    ink.ops=ops;
-  }
+  const full=[[0,0],[100,0],[100,100],[0,100]];
+  if(v.corners.some(([x,y],i)=>x!==full[i][0]||y!==full[i][1]))Object.assign(ink,regionPage(ink,{points:v.corners}));
+  const {width,height}=ink;
   const theta=v.deskew*Math.PI/180, size=v.scale/100, co=Math.cos(theta)*size, si=Math.sin(theta)*size;
   const tx=width*(.5+v.shiftX/100)-(width*co-height*si)/2;
   const ty=height*(.5-v.shiftY/100)-(width*si+height*co)/2;
@@ -321,7 +348,8 @@ export function printPlan(groups, preset, margin = 14, settings=null) {
     const items=pack.map((p,i)=>{
       const slot={x:(i%cols)*w,y:height-(Math.floor(i/cols)+1)*h,width:w,height:h};
       const number=numbers.get(p);
-      const geometry=placementGeometry(p,slot,slotMargins(profile,number,margin));
+      const pageProfile=p.placement?.profile?printProfile(p.placement.profile):profile;
+      const geometry=placementGeometry(p,slot,slotMargins(pageProfile,number,margin));
       const modern=Boolean(profile||p.placement?.precise);
       return {...geometry,logical:p.logical,number,invalid:modern&&geometry.invalid,
         ops:modern?(geometry.ops||""):place(p,slot.x,slot.y,w,h,margin)};
@@ -329,7 +357,10 @@ export function printPlan(groups, preset, margin = 14, settings=null) {
     pages.push({width,height,label,title:group.title,inputs:pack.length,logical:pack.map(p=>p.logical).filter(Boolean),items,
       invalid:items.some(item=>item.invalid),ops:items.map(item=>item.ops).join("")});
   }
-  const override=p=>p.placement?.paper&&p.placement.paper!=="layout"?p.placement.paper:p.placement?.a4?"a4":null;
+  const override=p=>{
+    const paper=p.placement?.profile?.paper||p.placement?.paper;
+    return paper&&paper!=="layout"?paper:p.placement?.a4?"a4":null;
+  };
   for (const group of groups) {
     const content = group.pages;
     if(content.length>1&&content.every(p=>p.width===420&&p.height===595&&!override(p)&&!paperSize(profile?.paper))&&
@@ -353,7 +384,7 @@ export function printPlan(groups, preset, margin = 14, settings=null) {
       const p = content[i];
       const type=override(p);
       const legacyA4=type==="a4"&&p.placement?.a4&&!p.placement?.paper;
-      const custom=legacyA4?[595,842]:type?paperSize(type,p.placement):paperSize(profile?.paper,profile);
+      const custom=legacyA4?[595,842]:type?paperSize(type,p.placement.profile||p.placement):paperSize(profile?.paper,profile);
       if(custom){
         const label=type==="a4"?"A4 · Einzelblatt (angepasst)":
           type?paperKinds.find(([key])=>key===type)?.[1]||"Einzelblatt":paperKinds.find(([key])=>key===profile.paper)?.[1]||"Papierformat";

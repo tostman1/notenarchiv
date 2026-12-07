@@ -16,6 +16,19 @@ function documentFor(key, bytes) {
   }
   return cache.get(key);
 }
+export async function sourceCanvas(key,number){
+  const pdf=await documentFor(key).promise, page=await pdf.getPage(number);
+  const size=page.getViewport({scale:1});
+  const viewport=page.getViewport({scale:640/Math.max(size.width,size.height)});
+  const canvas=document.createElement("canvas");
+  canvas.width=Math.ceil(viewport.width);canvas.height=Math.ceil(viewport.height);
+  await page.render({canvas,viewport}).promise;
+  return canvas;
+}
+export async function sourceText(key){
+  const pdf=await documentFor(key).promise;
+  return (await (await pdf.getPage(1)).getTextContent()).items.map(item=>item.str).filter(Boolean);
+}
 export function viewer(key, id, state, opts = {}) {
   const v = state.pages[id] || {};
   const page = v.page || 1, total = opts.total || v.numPages || 1;
@@ -30,7 +43,7 @@ export function viewer(key, id, state, opts = {}) {
         ${opts.canRotate===false?"":tool("Ansicht im Uhrzeigersinn drehen","rotate","pdf-rotate",id)}
         ${tool("Seitenübersicht","list","pdf-thumbs",id,total < 2)}
         ${tool("PDF-Text durchsuchen","search","pdf-text",id)}
-        ${tool(opts.expanded ? "Vorschau verkleinern" : "Vorschau vergrößern","expand","pdf-expand",id)}
+        ${tool(opts.expanded ? "Vorschau verkleinern" : "Vorschau vergrößern","expand","pdf-expand",opts.expandId||id)}
       </div>
     </div>
     ${v.textSearch ? `<div class="pdf-text-search">

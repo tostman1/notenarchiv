@@ -1,5 +1,5 @@
 import {fixtures, voices, editions, scenarios, id, orchestraNames} from "./data.mjs";
-import {encode, source, scanPreview, scanValues, scanBoundary, notationRegions, regionBlockers, regionPoints, regionPage} from "./pdf.mjs";
+import {encode, source, scanPreview, scanValues, notationRegions, regionBlockers, regionPoints, regionPage} from "./pdf.mjs";
 import {viewer} from "./viewer.mjs";
 import {archiveScores,reviewRole,regionRole,mixedRegions} from "./scores.mjs";
 import {h, icon, button, tool, link, status, tabs, select, input, search, voiceSelect, notationSelect, empty, heading, normalized, duration, attr, tableGrid, splitAttrs, splitDivider} from "./ui.mjs";
@@ -7,7 +7,8 @@ import {h, icon, button, tool, link, status, tabs, select, input, search, voiceS
 const workOptions = s => [["","Werk auswählen"], ...s.works.map(w => [w.id,w.title])];
 const archiveTabs = ["Stimmen", "Matrix", "Partituren", "Werk & Metadaten", "Herkunft", "Verwendung"];
 const reviewTabs = ["Zuordnung", "Regionen", "Scanaufbereitung"];
-export const openCount = s => s.queue.filter(q => q.status !== "Freigegeben").length;
+const reviewStatus=q=>q.status==="Unklar"?(!q.work?"Werk nicht zugeordnet":q.role==="Unklar"?"Dokumentrolle offen":q.role==="Partitur"&&!q.scoreType?"Partiturart offen":q.voice===""?"Stimme nicht zugeordnet":"Zuordnung prüfen"):q.status;
+export const openCount = s => s.queue.filter(q => !["Freigegeben","Dublette ignoriert"].includes(q.status)).length;
 
 function task(title, detail, route, glyph, flag = "") {
   return `<a class="task-row" href="#${h(route)}">${icon(glyph)}<span class="text"><strong>${h(title)}</strong>${detail ? `<small>${h(detail)}</small>` : ""}</span>${flag}${icon("right")}</a>`;
@@ -223,7 +224,7 @@ export function masterData(s){
 }
 export function filteredQueue(s) {
   return s.queue.filter(q=>s.reviewFilter === "Alle" ||
-    (s.reviewFilter === "Offen" && q.status !== "Freigegeben") ||
+    (s.reviewFilter === "Offen" && !["Freigegeben","Dublette ignoriert"].includes(q.status)) ||
     (s.reviewFilter === "Unklar" && ["Konflikt","Unklar","Dublette"].includes(q.status)) ||
     (s.reviewFilter === "Probleme" && errors.includes(q.status)) || q.status === s.reviewFilter);
 }
@@ -242,7 +243,7 @@ export function review(s, generated) {
   return top + guide + `<div class="toolbar">${filter}${s.mode==="Experte"?'<span class="chip">Alt + ← / → · Dokument wechseln</span>':""}${batch ? button(batch+" geprüfte Dokumente bestätigen","batch-confirm","",{kind:"primary",glyph:"check"}) : ""}</div>
   <div class="stage review-stage">
     <aside class="review-queue" aria-label="Prüfliste"><header class="panel-head"><h2>Prüfliste <span class="chip">${list.length}</span></h2><p>Sichtprüfung je Version</p></header>
-    <div class="queue-lines" data-scroll="queue">${list.map(item=>`<button class="queue-item ${item.id===q?.id?"active":""}" ${attr("review-open",item.id)}><strong>${h(item.name)}</strong>${status(item.inspected && item.status!=="Freigegeben"?"Geprüft":item.status)}</button>`).join("") || empty("Prüfliste leer","Wähle eine andere Ansicht oder starte eine Indizierung.")}</div>
+    <div class="queue-lines" data-scroll="queue">${list.map(item=>`<button class="queue-item ${item.id===q?.id?"active":""}" ${attr("review-open",item.id)}><strong>${h(item.name)}</strong>${status(item.inspected && item.status!=="Freigegeben"?"Geprüft":reviewStatus(item),item.status==="Unklar"?"warn":undefined)}</button>`).join("") || empty("Prüfliste leer","Wähle eine andere Ansicht oder starte eine Indizierung.")}</div>
     <footer class="panel-foot"><span>${openCount(s)} offen</span>${link("Bearbeitungsstatus","einstellungen/Technische%20Diagnose","bolt","btn ghost")}</footer></aside>
     ${q ? reviewDetail(s,q,list,generated) : `<div class="review-center">${empty("Kein Dokument ausgewählt","Sobald ein Dokument vorliegt, siehst du hier das Notenblatt.")}</div>`}
     </div>`;
@@ -293,7 +294,8 @@ function reviewDetail(s,q,list,generated) {
   const proposal=selected&&draft.regionProposal?.region===selected?draft.regionProposal:null;
   const evidence=draft.evidence && page===1 ? '<div class="region-overlay"><div class="region" style="left:7%;top:3%;width:86%;height:13%;pointer-events:none">Kopfzeile</div></div>' : "";
   const overlay=tab==="Regionen" ? regionOverlay(q,regions,draft,selected,page) : evidence;
-  const inspectable=q.pdf && !f?.broken && !errors.includes(q.status) && q.status!=="Freigegeben";
+  const duplicateOf=q.status==="Dublette"?s.queue.find(item=>item!==q&&item.pdf===q.pdf&&item.status!=="Dublette ignoriert"):null;
+  const inspectable=q.pdf && !f?.broken && !errors.includes(q.status) && !["Freigegeben","Dublette ignoriert"].includes(q.status);
   const ready=inspectable && Boolean(q.work) && q.role!=="Unklar" && (q.role==="Partitur"?Boolean(q.scoreType):q.voice!=="");
   let panel, center, footer="";
   if (tab==="Regionen" && f && !f.broken) {
@@ -341,28 +343,35 @@ function reviewDetail(s,q,list,generated) {
     const edit=draft.scanPages?.[page]||draft, values=scanValues(edit);
     const processed="enh-"+q.id;
     generated[processed]={bytes:encode([scanPreview(source(q.pdf,page),values)])};
-    const outline=Array.from({length:9},(_,i)=>i/8);
-    const points=[...outline.map(t=>[scanBoundary(values,t)[0],values.edgeTop+(100-values.edgeTop-values.edgeBottom)*t]),
-      ...outline.slice().reverse().map(t=>[scanBoundary(values,t)[1],values.edgeTop+(100-values.edgeTop-values.edgeBottom)*t])].map(p=>p.join(",")).join(" ");
-    const boundary=`<svg class="scan-edge" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><polygon points="${points}"/></svg>`;
+    const names=["oben links","oben rechts","unten rechts","unten links"];
+    const boundary=`<div class="scan-boundary" data-scan-boundary="${h(q.id)}">
+      <svg class="scan-edge" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><polygon points="${values.corners.map(p=>p.join(",")).join(" ")}"/></svg>
+      ${values.corners.map(([x,y],i)=>`<button class="scan-corner" type="button" data-scan-corner="${i}" style="left:${x}%;top:${y}%" aria-label="Papierecke ${names[i]} verschieben"></button>`).join("")}</div>`;
     const ranges=(fields)=>fields.map(([key,label,min,max,step=1])=>
       `<label class="range">${label}<input type="range" min="${min}" max="${max}" step="${step}" value="${values[key]}" data-key="${key}:${q.id}"><output>${values[key]}</output></label>`).join("");
-    const after=viewer(processed,processed,s,{label:"Nachher · Entwurf",total:1,expanded:s.expanded===processed});
-    center=`<div class="preview-pair">${viewer(q.pdf,"review-"+q.id,s,{label:"Vorher · Originalseite "+page,total:f.pages,overlay:edit.showEdges||edit.autoPending?boundary:"",canRotate:false,expanded:s.expanded==="review-"+q.id})}${after}</div>`;
+    const mode=draft.scanMode||"compare", expandId="scan-"+q.id, expanded=s.expanded===expandId;
+    const before=viewer(q.pdf,"review-"+q.id,s,{label:"Vorher · Originalseite "+page,total:f.pages,overlay:edit.showEdges!==false?boundary:"",canRotate:false,expandId});
+    const after=viewer(processed,processed,s,{label:"Nachher · Entwurf",total:1,expandId});
+    center=`<div class="scan-workbench ${expanded?"viewer-expanded":""}">
+      <div class="toolbar scan-toolbar" role="group" aria-label="Scanvorschau">
+        ${[["before","Vorher"],["after","Nachher"],["compare","Nebeneinander"]].map(([key,label])=>button(label,"scan-mode",q.id+":"+key,{pressed:mode===key})).join("")}
+        ${mode==="after"?`${tool("Vorherige Originalseite","left","scan-page",q.id+":-1",page<=1)}<span>${page} / ${f.pages}</span>${tool("Nächste Originalseite","right","scan-page",q.id+":1",page>=f.pages)}`:""}
+        ${expanded?button("Vorschau verkleinern","pdf-expand",expandId):""}
+      </div><div class="preview-pair ${mode==="compare"?"":"single"}">${mode!=="after"?before:""}${mode!=="before"?after:""}</div></div>`;
     panel=`<h3>Scan bearbeiten · Seite ${page}</h3>
       <div class="actions">${button("Automatisch","scan-auto",q.id,{glyph:"bolt"})}
-      ${button("Kanten zeigen","scan-edges",q.id,{pressed:!!edit.showEdges})}</div>
+      ${button("Papierrahmen","scan-edges",q.id,{pressed:edit.showEdges!==false})}</div>
+      ${edit.autoMessage&&!edit.autoPending?`<p class="info">${h(edit.autoMessage)}</p>`:""}
       ${edit.autoPending?`<div class="warning-box stack"><p>${h(edit.autoMessage)}</p>
       <div class="actions">${button("Vorschlag bestätigen","scan-auto-confirm",q.id,{glyph:"check"})}${button("Verwerfen","scan-auto-discard",q.id)}</div></div>`:""}
       ${select("Profil","profile:"+q.id,[["","Manuell"],["soft","Schonend"],["scan","Leicht schiefer Scan"],...(s.scanProfiles||[]).map(p=>[p.id,p.name])],edit.profile||"")}
       ${edit.profileModified?'<small>Profilwerte für diese Seite angepasst.</small>':""}
-      ${button("Profil speichern","scan-profile",q.id,{glyph:"settings"})}
+      ${button("Profil speichern","scan-profile",q.id,{glyph:"settings",disabled:!!edit.autoPending})}
       <h3>Ausrichtung und Tonwerte</h3>
       ${ranges([["deskew","Rotation (°)",-15,15,.1],["scale","Skalierung (%)",75,125],["shiftX","X-Verschiebung (%)",-12,12,.5],
         ["shiftY","Y-Verschiebung (%)",-12,12,.5],["contrast","Kontrast (%)",60,160],["black","Schwarzwert (%)",-18,18],["border","Beschnitt (%)",0,10,.5]])}
-      <h3>Papierkanten und Wölbung</h3>
-      ${ranges([["topLeft","Links oben (%)",0,15,.5],["topRight","Rechts oben (%)",0,15,.5],["bottomLeft","Links unten (%)",0,15,.5],
-        ["bottomRight","Rechts unten (%)",0,15,.5],["edgeTop","Oben (%)",0,15,.5],["edgeBottom","Unten (%)",0,15,.5],["curve","Wölbung (%)",-5,5,.25]])}
+      <h3>Papierrahmen</h3><p>Ziehe die vier Ecken im Original auf die Papierecken. Die Vorschau richtet den Ausschnitt gerade.</p>
+      ${button("Papierrahmen zurücksetzen","scan-reset-frame",q.id)}
       `;
     footer=`<small>Noten am Rand vor dem Speichern visuell prüfen.</small>
       ${button("Speichern","derivative-create",q.id,{kind:"primary",disabled:!!edit.autoPending})}
@@ -371,10 +380,18 @@ function reviewDetail(s,q,list,generated) {
     panel=`<h3>Erkennungsbelege <span class="chip">Simuliert</span></h3>
       <div class="${["Konflikt","Unklar","Dublette",...errors].includes(q.status)?"warning-box":"doc-meta"}">${h(q.evidence)}</div>
       ${f && !f.broken ? button(draft.evidence?"Beleg ausblenden":"Kopfzeile zeigen","review-evidence",q.id,{glyph:"search"}) : ""}
+      ${inspectable?button("Automatisch","review-auto",q.id,{glyph:"bolt"}):""}
+      ${draft.reviewProposal?(`<div class="info stack">
+        <p>Demo-Textschicht: ${h(draft.reviewProposal.title||"Kein eindeutiger Werktitel")}${draft.reviewProposal.partLabel?" · "+h(draft.reviewProposal.partLabel):""}</p>
+        <small>${draft.reviewProposal.mixed?"Trenne Partitur und Einzelstimme im Reiter Regionen.":draft.reviewProposal.partLabel&&draft.reviewProposal.voice==null?"Stimmnummer auf dem Notenblatt prüfen und auswählen.":"Übernommene Werte vor der Freigabe prüfen."}</small>
+        ${draft.reviewProposal.title&&!s.works.some(w=>normalized(w.title)===normalized(draft.reviewProposal.title))?button("Neues Werk anlegen …","review-new-work",q.id):""}</div>`):""}
+      ${duplicateOf?`<div class="info stack"><p>Alle Seiten sind bereits in der identischen Originaldatei enthalten. Vorschlag: Originaldatei behalten und diese Kopie aus der offenen Liste nehmen.</p>
+        ${link(duplicateOf.name+" ansehen","eingang/"+duplicateOf.id+"?filter=Alle","left","btn")}${button("Zweitdatei ignorieren","review-skip-duplicate",q.id)}</div>`:""}
+      ${q.status==="Dublette ignoriert"?button("Zweitdatei erneut prüfen","review-restore-duplicate",q.id):""}
       <div class="section-divider stack"><h3>Musikalische Zuordnung · ganze Datei</h3><small>Gerade sichtbar: Originalseite ${page}. Für einzelne Stimmen auf einem Sammelscan den Reiter „Regionen“ nutzen.</small>
-      ${select("Werk","reviewWork:"+q.id,workOptions(s),q.work,q.status==="Freigegeben"?"disabled":"")}
+      ${select("Werk","reviewWork:"+q.id,workOptions(s),q.work,!inspectable?"disabled":"")}
       ${reviewRole(q)}
-      ${q.role==="Partitur"?"":q.status==="Freigegeben" ? `<p>${h(voices[q.voice]?.name)} · ${h(editions(q.voice)[0])}</p>` : voiceSelect("reviewVoice:"+q.id,q.voice)}
+      ${q.role==="Partitur"?"":!inspectable ? `<p>${h(voices[q.voice]?.name)} · ${h(editions(q.voice)[0])}</p>` : voiceSelect("reviewVoice:"+q.id,q.voice)}
       <p>Quelle: RAW / Demo / ${h(q.name)} · Version 1</p>
       ${s.mode==="Experte"?`<p>Belegart: ${q.pdf==="faint"?"OCR-Demobeleg":"PDF-Text / Demobeleg"} · Regelstand Demo-01</p>`:""}
       </div>`;
@@ -385,7 +402,7 @@ function reviewDetail(s,q,list,generated) {
   }
   const viewerId="review-"+q.id;
   center ||= viewer(q.pdf,viewerId,s,{label:f?.label || "Originalquelle",total:f?.pages,canRotate:tab!=="Regionen",overlay,expanded:s.expanded===viewerId,footer:"Originalquelle · unverändert"});
-  return `<section class="review-center"><div class="panel-head flex"><div><h2>${h(q.name)}</h2><div class="detail-meta">${status(q.status)}</div></div>
+  return `<section class="review-center"><div class="panel-head flex"><div><h2>${h(q.name)}</h2><div class="detail-meta">${status(reviewStatus(q),q.status==="Unklar"?"warn":undefined)}</div></div>
     <div class="actions">${tool("Vorheriges Dokument","left","queue-step","-1",ix<=0)}${tool("Nächstes Dokument","right","queue-step","1",ix>=list.length-1)}</div></div>${center}</section>
   <section class="review-tools" aria-label="Prüfwerkzeuge">${tabs(reviewTabs,tab,"review-tab:"+q.id)}<div class="panel-body stack" data-scroll="review-inspector-${h(q.id)}">${panel}</div>${footer?`<div class="review-actions">${footer}</div>`:""}</section>`;
 }

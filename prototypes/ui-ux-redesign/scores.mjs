@@ -40,6 +40,7 @@ export function regionRole(q,r) {
     (r.role==="Partitur"?select("Partiturart der Region","regionScoreType:"+q.id+":"+r.id,[["","Bitte auswählen"],...options(scoreTypes)],r.scoreType):"");
 }
 export function projectScores(s,p) {
+  if(p.noScores)return `<section class="surface stack"><h2>Keine Partituren</h2><p>Für dieses Projekt sind keine Partituren vorgesehen.</p>${button("Projekt bearbeiten","edit-project",p.id)}</section>`;
   const rows=p.positions.filter(slot=>slot.work).map(slot=>({slot,number:p.positions.indexOf(slot)+1,...resolveScore(p,slot,s.works)}));
   const missing=rows.filter(v=>!["Bereit","Nicht vorgesehen"].includes(v.state));
   return `<section class="surface stack"><div class="section-head"><div><h2>Dirigat und Partituren</h2><p>${p.conductor?"Dirigat: "+h(p.conductor.name):"Dirigat noch offen"}</p></div>
@@ -93,6 +94,7 @@ export function scoreAction(action,value,{s,project:p,goto,render,announce}) {
     if(w.scores?.some(e=>e.id===key&&e.confirmed)){w.scorePreference=key;announce("Partitur als bevorzugte Archiv-Ausgabe gespeichert.");}
     render();
   } else if(action==="score-output"){
+    if(p.noScores)return true;
     s.forms["output:"+p.id]={kind:"Dirigiermappe",format:"Druck-PDF",layout:"Partitur · Originalformat",duplex:true};
     goto("projekte/"+p.id+"/ausgabe");
   } else if(action==="score-archive"){

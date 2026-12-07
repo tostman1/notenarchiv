@@ -256,7 +256,15 @@
   .scan-edge { width:100%; height:100%; position:absolute; inset:0; pointer-events:none; }
   .scan-edge polygon { fill:#38898612; stroke:#268077; stroke-width:2px; vector-effect:non-scaling-stroke; }
   .preview-pair { display: grid; grid-template-columns: 1fr 1fr; min-width: 0; min-height: 0; flex: 1; }
-  .preview-pair .viewer-controls select, .preview-pair .viewer-controls .btn:nth-last-child(2) { display: none; }
+  .preview-pair:not(.single) .viewer-controls select, .preview-pair:not(.single) .viewer-controls .btn:nth-last-child(2) { display: none; }
+  .preview-pair.single { grid-template-columns: minmax(0,1fr); }
+  .scan-workbench { display:flex; flex:1; flex-direction:column; min-height:0; background:var(--surface,#fff); }
+  .scan-toolbar { padding:8px; margin:0; }
+  .scan-boundary { position:absolute; inset:0; pointer-events:none; }
+  .scan-corner { position:absolute; transform:translate(-50%,-50%); width:17px; height:17px; padding:0; border:2px solid #174b47; background:#fff; border-radius:3px; cursor:move; pointer-events:auto; touch-action:none; }
+  .project-folder { padding:8px; border:1px solid var(--line); border-radius:5px; }
+  .project-folder > summary { cursor:pointer; font-weight:600; }
+  .project-folder .project-folder { margin:6px 0 0 12px; }
   .print-review { scroll-margin-top: 12px; }
   .print-review .viewer { height: min(64vh, 590px); }
   .print-overlay { position:absolute; inset:0; pointer-events:none; }
@@ -265,22 +273,19 @@
   .print-position { position:absolute; cursor:grab; border:2px solid #347873; background:transparent; color:#245753; pointer-events:auto; touch-action:none; }
   .print-position span { position:absolute; top:0; right:0; background:#fff; border:1px solid #347873; padding:2px 6px; border-radius:3px; }
   .print-position:active { cursor:grabbing; background:#36797012; }
-  .print-range { display:grid; grid-template-columns: minmax(0,1fr) auto; gap:3px 8px; }
-  .print-range input { grid-column:1/-1; grid-row:2; width:100%; }
-  .print-range output { grid-column:2; grid-row:1; }
+  .print-range { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:6px; align-items:end; }
+  .print-range > label:first-child { display:grid; gap:4px; }
+  .print-range input[type=range] { width:100%; min-width:0; }
+  .print-exact { display:flex; align-items:center; gap:3px; }
+  .print-exact input { width:68px; padding:4px; min-height:28px; }
+  .print-review input[data-key^="sheetPage:"] { width:72px; }
+  .print-position[data-act="print-select"] { border-style:dashed; cursor:pointer; }
   .print-workbench.with-editor { display:grid; grid-template-columns:minmax(0,1fr) minmax(240px,285px); gap:12px; align-items:start; }
+  .print-workbench.with-editor > .info { min-width:0; grid-template-columns:minmax(0,1fr); }
+  .print-workbench.with-editor > .info .btn { min-width:0; white-space:normal; }
   .print-workbench.with-editor .setting-grid { grid-template-columns:1fr; gap:7px; }
   @media (max-width:790px) {
-    .print-overlay { position:absolute; inset:0; pointer-events:none; }
-  .print-slot-guide { position:absolute; overflow:hidden; }
-  .print-safe { position:absolute; outline:1px dashed #317b6b; outline-offset:-1px; box-shadow:0 0 0 1600px #ce79182e; }
-  .print-position { position:absolute; cursor:grab; border:2px solid #347873; background:transparent; color:#245753; pointer-events:auto; touch-action:none; }
-  .print-position span { position:absolute; top:0; right:0; background:#fff; border:1px solid #347873; padding:2px 6px; border-radius:3px; }
-  .print-position:active { cursor:grabbing; background:#36797012; }
-  .print-range { display:grid; grid-template-columns: minmax(0,1fr) auto; gap:3px 8px; }
-  .print-range input { grid-column:1/-1; grid-row:2; width:100%; }
-  .print-range output { grid-column:2; grid-row:1; }
-  .print-workbench.with-editor { grid-template-columns:1fr; }
+    .print-workbench.with-editor { grid-template-columns:1fr; }
   }
   .sheet-nav { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 5px; }
   .sheet-nav .btn { flex: none; max-width: 240px; overflow: hidden; text-overflow: ellipsis; }

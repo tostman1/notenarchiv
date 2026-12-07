@@ -76,16 +76,16 @@ historical sources and the generated conductor print preview. The feedback itera
 | Comments | Change and acceptance boundary |
 | --- | --- |
 | 1–9, 21–22 | Constrain navigation to the rail. Archive sort buttons cycle ascending, descending and none while synchronizing the menu. Both catalogs expose additional facets. Archive pane width and column width/order persist. Project rows can be reordered or inserted by drag, with the original button actions retained. |
-| 10–14, 27–29 | Scans have a per-page editor, editable profiles and a pixel-based automatic edge proposal with an explicit confirmation gate. The curve model is a bounded single-bow estimate with adjustable corners. Recognition within a selected region uses labelled demo evidence. Source and logical-preview paging share the region identity. The selected rectangle can be moved and resized in place. |
+| 10–14, 27–29 | Scans have a per-page editor, editable profiles and a pixel-based automatic edge proposal with an explicit confirmation gate. Four independent corners define a straight-edged frame, with original, processed and side-by-side views. Recognition within a selected region uses labelled demo evidence. Source and logical-preview paging share the region identity. The selected rectangle can be moved and resized in place. |
 | 15–18, 30 | Align the view-rotation icon with clockwise rotation. Print previews identify project kind, work and person/part where known. Add a work workspace with an archive matrix and an explicit no-score policy. This policy removes a false missing-score warning and leaves the shared position in the contents. |
 | 19–20, 25 | Add Stammdaten for orchestra groups, members and alternate voices. Participant selection supports whole groups and confirmed bulk removal. Use “Musikalische Funktion” for the optional role field. The alternate voice remains separate from the single regular assignment. |
 | 23, 26 | Workflows contains one guided job with project choice and per-project progress, plus independent exercises. Feedback stays local with JSON export. Product delivery should use an explicitly configured recipient and show the destination before submission. |
 | 24, 31–32 | Adjust size, content rotation and single-page A4 override for the selected logical music page. Save as a new export version. Link to the exact approved scan when available, or open the work and offer a direct return to the print context. |
 
-The scanner interaction uses the documented TurboScan sequence of proposing
-paper edges and correcting page geometry as a workflow reference. Its
-controls and processing implementation are specific to this prototype.
-[TurboScan feature description](https://apps.apple.com/us/app/turboscan-document-scanner/id1017559099)
+The scanner interaction follows the documented TurboScan sequence of
+proposing paper edges and correcting page geometry. The prototype samples
+straight edges from locally rendered fixture pixels and keeps a manual
+confirmation gate. [TurboScan feature description](https://apps.apple.com/us/app/turboscan-pro-pdf-scanner/id342548956)
 
 ## Region review iteration
 
@@ -107,6 +107,21 @@ not publish the region or alter the source. Browser coverage exercises the
 expanded viewer, dragged corners, rotated output, named thumbnails, catalog
 confirmation and the overlap and small-region gates.
 
+## Project and inbox refinements
+
+Projects can be grouped into nested folders, display a chosen emoji, and be
+moved into a collapsed archive. Contents and score requirements are project
+options. An export for all participants validates the entire selection and
+downloads a ZIP of independently replayable snapshots. Optional contents
+shift the starting number used for odd/even margins.
+
+The assignment panel reads the PDF text layer on local fixtures. It proposes
+document roles, known titles and unambiguous numbered parts. An unmatched title
+can be explicitly added to the catalog. Both paths retain the visual approval
+step. The duplicate fixture contains two distinct pages and is identical as a
+complete file to another queue entry. The suggested action retains the first
+file and excludes the second from the open queue after the user acts.
+
 ## Print placement and table workspaces
 
 The production print-template controls predate this prototype. The prototype
@@ -116,11 +131,13 @@ print template, or layout variant. They include fixed paper sizes, arbitrary
 millimeter dimensions, per-edge odd and even margins, and a continuous
 binding exclusion with optional mirroring.
 
-Print placement operates on a complete logical note page. Cropping belongs
+Print placement operates on a complete logical page, including cover and contents. Cropping belongs
 to source scan preparation and region review. The print overlay shows the
 safe area and exclusion bands without emitting those guides into the PDF.
-Dragging, sliders and keyboard positioning share the same bounded fit
-calculation as the exported PDF. The printed page counts covers and
+Dragging, sliders, exact numeric fields and keyboard positioning share the
+same bounded fit calculation as the exported PDF. Native scale can exceed
+100% if the permitted area accommodates it. A page may override its paper
+and margins independently, and reset restores the inherited layout. The printed page counts covers and
 contents for parity and preserves that parity for historical excerpts.
 Legacy snapshots retain their earlier placement calculation. Binding is
 represented by a continuous conservative strip, including where individual

@@ -74,12 +74,19 @@ uses the synthetic, transformable fixtures.
 The viewer supports rasterized canvas rendering from local PDF bytes,
 thumbnail navigation, zoom, fit, temporary rotation, expansion and search
 within readable text layers. Region geometry produces actual cropped PDF
-views and sequences. Scan comparison provides per-page preview transforms for
-rotation, scale, translation, contrast, black level, crop and piecewise edge
-correction. The automatic proposal samples local preview pixels and asks
-for manual confirmation before save. User profiles and approval are saved
-as local demo settings. Production-grade edge detection and authorizations
-remain outside this prototype.
+views and sequences. Scan preparation offers original, processed and
+side-by-side views, including when expanded. Drag four corners to rectify the
+page. Contrast, black level, rotation, scale, translation and crop remain
+available per source page. Automatic corner proposals use coherent edges in
+a local rendering and require manual confirmation. Inconclusive results
+preserve the current frame. The assignment panel reads the synthetic PDF text
+layer and proposes catalog matches or a new work for manual approval.
+
+Project settings include a folder path, emoji, optional contents and a
+project-wide no-score option. Batch export downloads a local ZIP containing
+one complete PDF per participant. The print editor can position and rotate
+content, including the first sheet, and override individual paper and margins.
+Edited exports remain separate in the local history.
 
 ## Verification
 
