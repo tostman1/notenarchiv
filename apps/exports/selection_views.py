@@ -121,6 +121,7 @@ class ReplacementSelection(forms.Form):
 def replacement_sheets(request, artifact_id):
     from io import BytesIO
 
+    from django.db.models import Q
     from django.http import FileResponse
 
     from apps.archive.preview_views import preview_headers
@@ -130,20 +131,25 @@ def replacement_sheets(request, artifact_id):
 
     artifact = get_object_or_404(
         ExportArtifact.objects.select_related("run__job", "run__snapshot"),
+        Q(participant__isnull=False) | Q(conductor__isnull=False),
         pk=artifact_id,
         variant="PRINT",
-        participant__isnull=False,
         run__snapshot__project__isnull=False,
     )
     if not verified_complete(artifact.run):
         raise Http404
     snapshot = artifact.run.snapshot
+    recipient = (
+        {"conductor_id": artifact.conductor_id, "participant__isnull": True}
+        if artifact.conductor_id
+        else {"participant_id": artifact.participant_id, "conductor__isnull": True}
+    )
     outputs = {
         str(output.pk): output
         for output in ExportArtifact.objects.select_related("run__job", "run__snapshot")
         .filter(
             variant="PRINT",
-            participant_id=artifact.participant_id,
+            **recipient,
             run__snapshot__project_id=snapshot.project_id,
             run__job__status="SUCCEEDED",
             run__completion__isnull=False,
@@ -151,9 +157,19 @@ def replacement_sheets(request, artifact_id):
         )
         .order_by("-created_at", "-pk")[:25]
     }
+    if artifact.conductor_id:
+        from types import SimpleNamespace
+
+        positions = [
+            SimpleNamespace(number=row["order"], title=row["title"])
+            for row in snapshot.payload["positions"]
+            if row["arrangement"] is not None
+        ]
+    else:
+        positions = snapshot.positions.exclude(arrangement__isnull=True).order_by("number")
     form = ReplacementSelection(
         request.POST if request.method == "POST" else None,
-        positions=snapshot.positions.exclude(arrangement__isnull=True).order_by("number"),
+        positions=positions,
         outputs=outputs,
     )
     context = {"artifact": artifact, "form": form, "outputs": outputs}

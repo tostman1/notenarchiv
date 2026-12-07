@@ -17,6 +17,23 @@ layouts. Combined movement/planner/extraction/publication-DB checks: 62 passed,
 two supported-worker cases skipped on Windows. Worker assertions for real published
 movement extraction await candidate CI; conductor insertion workflow remains open.
 
+The current history batch also adds `tests/test_score_replacement_identity.py`
+and `tests/test_score_replacement_navigation.py`: typed conductor/arrangement/
+notation identity, stale confirmation rejection and exact-artifact alternatives
+instead of musician-only routes. Focused planner/identity checks passed 34 tests;
+navigation/printing/replacement checks passed 38. An explicit A3-to-A4 regression
+checks actual matrix-derived scaling, displayed percentages and readability
+warnings. Database-backed conductor replacement and supported-worker acceptance
+remain pending; these focused results are not final WP-62 verification.
+The expanded print-template/workflow/PDF/score/navigation suite passed 65 tests
+in an isolated synthetic root after the scaling-preview change.
+`tests/test_conductor_replacement.py` adds real confirmed-content/snapshot/artifact
+DB boundary coverage, reordered occurrence pins, rejected recipient/arrangement/
+notation/geometry changes, superseded confirmations, authenticated selection and
+CSRF. Together with publication contracts: 19 passed, two POSIX worker skips.
+The supported worker case now publishes a second confirmed score revision and
+checks exact insertion and verified extraction; its new assertions await CI.
+
 In progress, not complete requirement acceptance. `tests/test_score_content.py`
 exercises six explicit roles, part/score database XOR, inspection/confirmation,
 ordered repeated logical pages, historical score pins, preference selection and

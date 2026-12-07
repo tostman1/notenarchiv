@@ -18,7 +18,24 @@ sign-only scaling comparison; original-size faces are independent and use the
 source-to-output UserUnit ratio. A separate extraction acceptance run passed 26
 tests, including actual hash-verified PDF subprocess extraction of mixed A3/custom
 geometry and rotation, unchanged historical bytes, and rejection after byte changes.
-Conductor replacement service/UI integration and independent batch review are pending.
+Conductor replacement service/UI is now wired with exact typed recipient, common
+occurrence, arrangement and notation identity checks. The actual database replacement/
+publication-contract suite passed 19 tests with two POSIX worker skips in 64.38 seconds.
+It covers confirmed/superseded revisions, retained pins, reordered occurrences,
+recipient/arrangement/notation rejection, geometry, authenticated selection and CSRF.
+ Synthetic stage receipts are not managed-worker publication proof. Independent batch
+ review identified two historical-behavior corrections: retained movement selection
+ must survive reviewer deactivation, and available incompatible editions must retain
+ their excerpt/reprint alternative. Both corrections and their regressions are under
+delta verification: 26 passed, two POSIX worker skips in 78.51 seconds. Independent
+correction review cleared the implementation and test changes. The incompatibility alternative opens
+the exact newer conductor artifact for a page excerpt or full reprint; it never
+enters the musician-only historical excerpt route. Two navigation regressions passed.
+An explicit native-A3-to-A4 template regression confirms the actual matrix reduction,
+and the shared print preview now displays the actual per-page scale percentage and
+a readability warning for reductions. Original-size defaults remain unchanged.
+The expanded print-template/workflow/PDF/score/navigation regression run passed
+65 tests in 80.09 seconds in the isolated `wp62-print-preview` root.
 Combined current history acceptance: 70 passed, two POSIX worker cases skipped on
 Windows. The supported worker cases now extract exact historical pages from actual
 published reading/print artifacts, compare geometry/rotation and unchanged artifact
@@ -33,6 +50,12 @@ call is mocked only in the DB test; the supported worker test additionally recor
 and extracts a movement from actual published verified bytes. This worker assertion
 still awaits candidate CI. Movement coverage metadata and recognition labels never
 create reviewed boundaries automatically.
+
+The isolated `wp62-history-candidate` run passed 93 tests with two POSIX publication
+skips in 120.75 seconds before the latest review corrections. The supported PRINT
+worker test now captures the original artifact hash, byte hash and relational pins
+before creating/publishing the revised output, then verifies their preservation.
+This strengthened worker assertion still requires supported-runtime CI execution.
 
 The isolated `wp62-history-final` regression run passed 72 tests with two POSIX
 publication cases skipped in 55.49 seconds. It includes retained-history migration,
@@ -100,8 +123,10 @@ order and extracts only verified historical output, with authenticated POST acce
 Individual print-page excerpts explicitly are not complete duplex-sheet replacements.
 Explicit visually reviewed movement-boundary recording and selection are implemented
 in the current feature branch; they are pinned to the exact historical reading
-artifact and never inferred from OCR. Updated conductor insertion service/UI and
-supported-worker verification of the current batch remain open. Do not demonstrate
+artifact and never inferred from OCR. Updated conductor insertion service/UI now has
+database-backed regression coverage. Supported-worker verification of reviewed
+movements and updated insertion is added to the POSIX acceptance case, but its new
+assertions still await candidate CI. Do not demonstrate
 unverified functionality as production success.
 
 No physical printer submission/discovery (DEC-18), native Windows managed archive

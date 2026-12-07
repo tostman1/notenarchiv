@@ -65,9 +65,11 @@ def test_changed_notation_identity_never_claims_insertion_compatibility(field, v
     )
     with (
         patch("apps.exports.score_replacement_services.load_content", side_effect=[content, changed]),
-        pytest.raises(ValidationError),
+        patch("apps.exports.score_replacement_services.confirmed_content_edition", return_value=changed),
+        pytest.raises(ValidationError) as caught,
     ):
         validate(original, replacement, 1)
+    assert caught.value.code == "REPLACEMENT_INCOMPATIBLE"
 
 
 def test_new_unconfirmed_revision_blocks_replacement_without_changing_history():

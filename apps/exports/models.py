@@ -414,7 +414,7 @@ class ScoreMovementBoundary(ImmutableRecord):
             self.artifact.variant != "READING"
             or self.artifact.run.snapshot.kind != "CONDUCTOR"
             or self.artifact_sha256 != self.artifact.sha256
-            or not self.actor.is_active
+            or (self._state.adding and not self.actor.is_active)
             or self.visually_reviewed is not True
             or not self.label.strip()
             or not isinstance(self.pages, list)

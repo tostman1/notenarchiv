@@ -48,19 +48,26 @@ def validate(original, replacement, number):
         updated = next(row for row in new.payload["positions"] if row["id"] == position["id"])
         previous = _selection(old, position, person)
         current = _selection(new, updated, person)
-        if (
+        eligible = confirmed_content_edition(current.edition_id)
+        if eligible != current:
+            raise ValidationError("The replacement revision is no longer the confirmed current revision.")
+        incompatible = (
             previous.arrangement_id != current.arrangement_id
             or previous.score_metadata["role"] != current.score_metadata["role"]
             or previous.score_metadata["completeness"] != current.score_metadata["completeness"]
             or previous.score_metadata["pitch"] != current.score_metadata["pitch"]
-        ):
-            raise ValidationError("Replacement requires the same arrangement and score notation identity.")
-        eligible = confirmed_content_edition(current.edition_id)
-        if eligible != current:
-            raise ValidationError("The replacement revision is no longer the confirmed current revision.")
-        return updated
+        )
     except (KeyError, StopIteration, TypeError, ValueError, ObjectDoesNotExist, ValidationError, OSError):
         raise ValidationError(
             _("Partiturzuordnung oder bestätigte Fassung passen nicht. Wählen Sie einen separaten Auszug."),
             code="REPLACEMENT_INPUT_UNAVAILABLE",
         ) from None
+    if incompatible:
+        raise ValidationError(
+            _(
+                "Partiturfassung nicht einlegekompatibel. "
+                "Wählen Sie einen separaten Auszug oder vollständigen Neudruck."
+            ),
+            code="REPLACEMENT_INCOMPATIBLE",
+        )
+    return updated

@@ -102,3 +102,9 @@ def test_reviewed_movement_selection_is_exact_retained_and_not_inferred(conducto
         connection.cursor() as cursor,
     ):
         cursor.execute("UPDATE exports_scoremovementboundary SET label=label WHERE id=%s", [first.pk.hex])
+    actor = run.snapshot.actor
+    actor.is_active = False
+    actor.save(update_fields=["is_active"])
+    assert select(artifact.pk, [first.pk, second.pk]) == (0, 1, 2)
+    with pytest.raises(ValidationError):
+        record(artifact.pk, actor=actor, label="inactive new review", pages=[1], visually_reviewed=True)

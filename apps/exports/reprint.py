@@ -243,6 +243,11 @@ def _music_identity(snapshot, position, participant_id):
 
 
 def replacement_for(original, replacement, number):
+    if original.conductor_id:
+        from apps.exports.score_replacement_services import validate
+
+        updated = validate(original, replacement, number)
+        return replacement_pages(original.manifest, number, replacement.manifest, updated["order"])
     old, new = original.run.snapshot, replacement.run.snapshot
     try:
         if (

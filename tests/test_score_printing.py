@@ -13,6 +13,37 @@ def test_original_score_historical_sheets_use_recorded_independent_faces():
     assert sheet_pages({"print_plan": result.manifest(), "page_count": 3}, [7]) == (0, 1, 2)
 
 
+def test_explicit_native_a3_to_a4_print_records_actual_reduction():
+    from core.pdf.imposition import impose
+    from core.pdf.template_settings import DEFAULTS
+
+    template = DEFAULTS | {
+        "sheet_width": 210,
+        "sheet_height": 297,
+        "page_width": 210,
+        "page_height": 297,
+        "rows": 1,
+        "columns": 1,
+        "rotation": "SOURCE",
+        "scale": "FIT",
+    }
+    result = impose((piece(identity="position:7", count=1, info=geometry(*A3)),), template)
+    placement = result.manifest()["sheets"][0]["placements"][0]
+    assert 0 < placement["matrix"][0] < 0.72
+    assert placement["matrix"][0] == placement["matrix"][3]
+    assert placement["source"]["width_points"] == A3[0]
+    assert len(result.manifest()["sheets"]) == 1
+    from django.template.loader import render_to_string
+
+    from apps.printing.views import diagrams
+
+    faces = diagrams(result)
+    assert faces[0]["slots"][0]["reduced"] is True
+    assert faces[0]["slots"][0]["scale_percent"] == round(placement["matrix"][0] * 100, 1)
+    html = render_to_string("printing/_faces.html", {"faces": faces})
+    assert "tatsächliche Skalierung" in html and "Verkleinerung" in html
+
+
 @pytest.mark.parametrize("dimensions", [A4, A3, (340, 220), (420, 600)])
 @pytest.mark.parametrize("rotation", [0, 90, 180, 270])
 def test_original_score_layout_keeps_every_page_and_physical_geometry(dimensions, rotation):

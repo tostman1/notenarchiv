@@ -6,8 +6,34 @@ isolated combined history run passed 72 tests with two POSIX publication skips
 in 55.49 seconds. Typed conductor replacement identity validation is now added
 as an unconnected service foundation: five isolated unit regressions passed.
 They mock content adapters and do not establish database/worker acceptance.
-Conductor replacement route wiring, actual eligible-content regression coverage,
-independent review and exact candidate CI remain pending. No WP completion claim.
+Conductor replacement route wiring and exact-artifact alternatives are now
+implemented in the working branch. Focused planner/identity checks passed 34
+tests; navigation/printing/replacement checks passed 38. Explicit A3-to-A4
+scaling is shown from the actual placement matrix with readability warnings.
+The expanded template/workflow/PDF/score/navigation run passed 65 tests in
+80.09 seconds in an isolated synthetic root.
+Actual eligible-content database coverage is recorded below; exact candidate CI
+remains pending. No WP completion claim.
+
+The typed conductor replacement/database publication-contract run subsequently
+passed 19 tests with two POSIX worker skips in 64.38 seconds. It covers confirmed
+and superseded revisions, original pins after occurrence reorder, incompatible
+identities/geometry, authenticated candidate filtering and CSRF. The synthetic
+artifact receipts do not establish managed publication acceptance. The supported
+worker test now adds a second confirmed score revision, actual second publication
+and verified historical insertion/extraction; its new assertions await CI.
+
+The isolated combined history candidate passed 93 tests with two POSIX worker
+skips in 120.75 seconds. Independent cumulative review identified and the working
+tree corrected historical movement selection after reviewer deactivation and the
+missing alternative for available incompatible notation. Focused delta verification
+passed 26 tests with two POSIX worker skips in 78.51 seconds after fixing the
+pure-test confirmation mock. Independent correction review cleared all identified
+findings. The worker test now preserves a pre-revision proof of the old artifact
+SHA, byte hash and relational pins, then compares it after the second publication.
+Supported-runtime execution, final cumulative verification and PR/Main CI remain
+mandatory. The separate full-suite run began before these review corrections;
+its result cannot be represented as exact-final-candidate verification.
 
 ### WP-62 foundation integrated; history acceptance continues (2026-12-07)
 

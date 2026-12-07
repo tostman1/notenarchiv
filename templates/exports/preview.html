@@ -41,7 +41,7 @@
         <label><input type="checkbox" name="include_shared"> {% translate "Ganze Blätter einschließlich weiterer Stücke oder Rückseiten übernehmen" %}</label>
         <button>{% translate "Historische Druckblätter herunterladen" %}</button>
     </form>
-    {% if artifact.participant_id and artifact.run.snapshot.project_id %}<p><a href="{% url 'generation_replacement_sheets' artifact.pk %}">{% translate 'Einlegeblätter aus einer neueren Ausgabe prüfen' %}</a></p>{% endif %}
+    {% if artifact.run.snapshot.project_id %}{% if artifact.participant_id or artifact.conductor_id %}<p><a href="{% url 'generation_replacement_sheets' artifact.pk %}">{% translate 'Einlegeblätter aus einer neueren Ausgabe prüfen' %}</a></p>{% endif %}{% endif %}
 </details>
 {% endif %}
 <a href="{% url 'generation_download' artifact.pk %}">{% if artifact.variant == "PRINT" %}{% translate "Druck-PDF herunterladen" %}{% else %}{% translate "Lese-PDF herunterladen" %}{% endif %}</a>{% endblock %}
