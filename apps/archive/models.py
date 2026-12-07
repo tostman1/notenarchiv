@@ -1113,6 +1113,7 @@ class AuditEvent(Record):
 
 
 # Register additive content models after the shared Record base is defined.
+from apps.archive.assessment_models import PageAssessment  # noqa: E402, F401
 from apps.archive.content_models import (  # noqa: E402, F401
     ContentConfirmation,
     ContentEdition,

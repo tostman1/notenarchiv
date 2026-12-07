@@ -84,7 +84,9 @@ def main(stage):
                         item.get_object().get("/Subtype") == "/Widget" for item in annotations
                     ):
                         raise PdfError("UNSUPPORTED_ANNOTATION")
-                    render(stage / "0.pdf", infos[0][page], request, limits, stream)
+                    raster = render(stage / "0.pdf", infos[0][page], request, limits, stream)
+                    if request.get("source_raster"):
+                        metadata = {"source_raster": raster}
                 elif request["operation"] == "visible_text":
                     from core.pdf.visible_text import extract
 

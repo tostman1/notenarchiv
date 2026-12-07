@@ -1,0 +1,240 @@
+"""Bounded candidate retrieval and evidence for the authenticated review page."""
+
+from collections import defaultdict
+
+from django.db.models import Exists, OuterRef
+from django.utils.translation import gettext_lazy as _
+
+from apps.archive import models as m
+from core.document_assessment import ALGORITHM, WINDOW_PAGES
+from core.visual_similarity import compare
+
+ANCHORS = 4
+HITS_PER_ANCHOR = 32
+DOCUMENT_LIMIT = 8
+REPEAT_LIMIT = 16
+VISIBLE_REVIEW_STATES = ("PENDING", "APPROVAL_REQUESTED", "CONFIRMED")
+
+LABELS = {
+    "ROTATED": _("PDF-Seitendrehung vorhanden. Ausrichtung im Original prüfen."),
+    "PDF_CROP_BOX": _("PDF-Anzeigerahmen weicht vom Medienrahmen ab. Auf abgeschnittene Notation prüfen."),
+    "UNEVEN_BACKGROUND": _("Helligkeit des Papiers schwankt. Helle Zeichen im Original vergleichen."),
+    "LOCAL_SHADOW": _("Dunkler Bereich im Hintergrund. Schatten oder Seiteninhalt visuell unterscheiden."),
+    "WHITE_RENDER": _("Die Stichprobe ist weiß. Original vor einer Leermeldung vollständig prüfen."),
+    "VERY_LOW_COVERAGE": _(
+        "Wenig sichtbarer Inhalt. Pausen, einzelne Zeichen und blasse Notation können vorhanden sein."
+    ),
+    "INK_AT_EDGE": _("Sichtbare Spuren bis nahe an den Seitenrand. Auf bereits fehlende Zeichen prüfen."),
+    "UNEVEN_MARGINS": _("Große oder ungleichmäßige Ränder. Papiergrenze und Inhalt visuell prüfen."),
+    "WEAK_CONTRAST": _("Geringer gemessener Kontrast zwischen Spuren und Hintergrund."),
+    "FAINT_MARKS": _("Helle Spuren am Original prüfen, insbesondere Vorzeichen und Handschrift."),
+    "ISOLATED_MARKS": _("Viele isolierte dunkle Punkte. Störungen von musikalischen Zeichen unterscheiden."),
+    "SOFT_EDGES": _("Weiche Kanten gemessen. Auf Unschärfe oder schwache dünne Linien prüfen."),
+    "STAFF_SKEW": _("Mehrere Linien deuten auf Schräglage hin. Drehung anhand der Notensysteme prüfen."),
+    "LOW_SOURCE_DPI": _(
+        "Das seitenfüllende Originalbild liegt unter 150 dpi. Feine Zeichen in der Vollansicht prüfen."
+    ),
+    "UNASSESSED": _("Die Seite konnte innerhalb der Analysegrenzen nicht beurteilt werden."),
+}
+SCORE_ROLES = {
+    "FULL": _("Vollpartitur"),
+    "CONDENSED": _("Kurzpartitur"),
+    "DIRECTION": _("Direktionsstimme"),
+    "STUDY": _("Studienpartitur"),
+    "REDUCTION": _("Klavierauszug"),
+    "OTHER": _("Weitere Partiturart"),
+}
+
+
+def _metadata(files):
+    part_rows = (
+        m.ArchiveAssignment.objects.usable()
+        .filter(archive_file_id__in=files)
+        .select_related("part__instrument")
+        .order_by("archive_file_id", "pk")[:128]
+    )
+    scores = (
+        m.ContentEdition.objects.filter(
+            revisions__references__archive_file_id__in=files,
+            revisions__inspections__confirmation__isnull=False,
+            part__isnull=True,
+        )
+        .values_list("revisions__references__archive_file_id", "score_role", "score_pitch", "pk")
+        .order_by("revisions__references__archive_file_id", "pk")
+        .distinct()[:128]
+    )
+    result = defaultdict(dict)
+    for row in part_rows:
+        result[row.archive_file_id][("part", row.part_id)] = str(row.part)
+    for file_id, role, pitch, edition in scores:
+        pitch_label = {"CONCERT": _("klingend"), "TRANSPOSING": _("transponierend")}.get(pitch)
+        result[file_id][("score", edition)] = (
+            f"{SCORE_ROLES[role]} · {pitch_label}" if pitch_label else SCORE_ROLES[role]
+        )
+    return result
+
+
+def _match(left, right):
+    if left.fingerprint is None or right.fingerprint is None or abs(left.aspect_bucket - right.aspect_bucket) > 2:
+        return None
+    outcome = compare(left.fingerprint, right.fingerprint)
+    return outcome if outcome and outcome.similar else None
+
+
+def _observed_pair(left, right, outcome):
+    return {
+        "left": left.page + 1,
+        "right": right.page + 1,
+        "detail_difference": round(outcome.detail_difference * 100, 1),
+        "left_geometry": left.measurements.get("size_mm", []),
+        "right_geometry": right.measurements.get("size_mm", []),
+        "left_warnings": [LABELS[code] for code in left.warnings if code in LABELS],
+        "right_warnings": [LABELS[code] for code in right.warnings if code in LABELS],
+    }
+
+
+def _repetitions(rows):
+    observed = []
+    preceding = defaultdict(list)
+    for row in rows:
+        if row.fingerprint is None:
+            continue
+        band = preceding[row.aspect_bucket]
+        # Compare first two and last two preceding pages per geometry band.
+        for other in band if len(band) <= 4 else band[:2] + band[-2:]:
+            if match := _match(other, row):
+                observed.append(_observed_pair(other, row, match))
+                if len(observed) >= REPEAT_LIMIT:
+                    return observed
+        band.append(row)
+    return observed
+
+
+def _geometry_warnings(rows):
+    sizes = {tuple(row.measurements.get("size_mm", ())) for row in rows}
+    orientations = {row.measurements.get("pdf_rotation") for row in rows if "pdf_rotation" in row.measurements}
+    result = []
+    if len(sizes) > 1:
+        result.append(_("Unterschiedliche Seitengrößen. Mischformate oder einen Wechsel der Vorlage prüfen."))
+    if len(orientations) > 1:
+        result.append(_("Unterschiedliche PDF-Drehungen. Ausrichtung über die Seitenfolge prüfen."))
+    for code in ("LOW_SOURCE_DPI", "WEAK_CONTRAST", "SOFT_EDGES", "UNEVEN_BACKGROUND"):
+        affected = sum(code in row.warnings for row in rows)
+        if 0 < affected < len(rows):
+            result.append(_("Seitenspezifischer Qualitätsunterschied") + " · " + LABELS[code])
+    return result
+
+
+def _candidates(file, rows, evidence):
+    eligible = m.ArchiveFile.objects.filter(
+        source_version_id=OuterRef("source_version_id"),
+        kind="BASE",
+        root_kind="CLEAN",
+        publication_state="AVAILABLE",
+        review_state__in=VISIBLE_REVIEW_STATES,
+        publication_operation__state="APPLIED",
+        publication_operation__intent__state="APPLIED",
+    )
+    index = evidence.exclude(source_version__sha256=file.sha256).filter(Exists(eligible))
+    anchors = [row for row in rows if row.fingerprint is not None]
+    indexes = sorted({step * (len(anchors) - 1) // (ANCHORS - 1) for step in range(ANCHORS)}) if anchors else []
+    matches = defaultdict(dict)
+    truncated = False
+    for anchor in (anchors[position] for position in indexes):
+        hits = list(
+            index.filter(
+                aspect_bucket__in=range(anchor.aspect_bucket - 2, anchor.aspect_bucket + 3),
+                vertical_bucket__range=(anchor.vertical_bucket - 2, anchor.vertical_bucket + 2),
+            ).order_by("aspect_bucket", "vertical_bucket", "pk")[: HITS_PER_ANCHOR + 1]
+        )
+        truncated |= len(hits) > HITS_PER_ANCHOR
+        for hit in hits[:HITS_PER_ANCHOR]:
+            if measured := _match(anchor, hit):
+                matches[hit.source_version_id][(anchor.page, hit.page)] = (anchor, hit, measured)
+    ranked = sorted(matches, key=lambda version: (-len({left for left, _ in matches[version]}), str(version)))
+    return ranked[:DOCUMENT_LIMIT], matches, truncated or len(ranked) > DOCUMENT_LIMIT
+
+
+def review(file, *, start=0):
+    evidence = m.PageAssessment.objects.filter(algorithm=ALGORITHM)
+    total = len(file.source_version.page_info)
+    end = min(start + WINDOW_PAGES, total)
+    window = evidence.filter(page__gte=start, page__lt=end)
+    rows = list(window.filter(source_version=file.source_version).order_by("page"))
+    ranked, anchors, truncated = _candidates(file, rows, evidence)
+    eligible = (
+        m.ArchiveFile.objects.filter(
+            source_version_id__in=ranked,
+            kind="BASE",
+            root_kind="CLEAN",
+            publication_state="AVAILABLE",
+            review_state__in=VISIBLE_REVIEW_STATES,
+            publication_operation__state="APPLIED",
+            publication_operation__intent__state="APPLIED",
+        )
+        .select_related("source_version__source_file", "arrangement__work")
+        .order_by("source_version_id", "pk")
+    )
+    files = {}
+    for candidate in eligible[: 2 * DOCUMENT_LIMIT]:
+        files.setdefault(candidate.source_version_id, candidate)
+    metadata = _metadata([file.pk, *(other.pk for other in files.values())])
+    first = metadata[file.pk]
+    documents = []
+    for version_id in ranked:
+        if version_id not in files:
+            continue
+        candidate = files[version_id]
+        other_total = len(candidate.source_version.page_info)
+        compared = {row.page: row for row in window.filter(source_version_id=version_id).order_by("page")}
+        matched = anchors[version_id]
+        aligned = 0
+        for source in rows:
+            other = compared.get(source.page)
+            if other and (outcome := _match(source, other)):
+                aligned += 1
+                matched[(source.page, other.page)] = (source, other, outcome)
+        # Repeated, nearly identical pages can produce ambiguous off-diagonal hits.
+        possible_order_change = any((left != right and (left, left) not in matched) for left, right in matched)
+        second = metadata[candidate.pk]
+        known_difference = bool(
+            (file.arrangement_id and candidate.arrangement_id and file.arrangement_id != candidate.arrangement_id)
+            or (first and second and set(first).isdisjoint(second))
+        )
+        documents.append(
+            {
+                "file": candidate,
+                "known_difference": known_difference,
+                "metadata": list(second.values()),
+                "pages": other_total,
+                "assessed": len(compared),
+                "aligned": aligned,
+                "full_ordered": bool(total == other_total == aligned and not known_difference),
+                "possible_order_change": possible_order_change,
+                "pairs": [
+                    _observed_pair(*pair)
+                    for key, pair in sorted(matched.items(), key=lambda item: (item[0][0] == item[0][1], item[0]))[:12]
+                ],
+            }
+        )
+    return {
+        "total": total,
+        "assessed": sum("UNASSESSED" not in row.warnings for row in rows),
+        "cached": len(rows),
+        "first": start + 1,
+        "end": end,
+        "window_size": end - start,
+        "candidates": documents,
+        "truncated": truncated,
+        "repetitions": _repetitions(rows),
+        "metadata": list(first.values()),
+        "geometry_notes": _geometry_warnings(rows),
+        "pages": [
+            {
+                "number": row.page + 1,
+                "measurements": row.measurements,
+                "warnings": [LABELS[code] for code in row.warnings if code in LABELS],
+            }
+            for row in rows
+        ],
+    }
