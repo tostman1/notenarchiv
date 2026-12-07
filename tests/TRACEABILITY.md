@@ -1,5 +1,14 @@
 # Implemented acceptance traceability
 
+WP-62 CAT-10/AR-31/PR-10/EX-16/UI-07 applicable software acceptance is integrated
+through PR #133 (`33afdae2adea5652ee3690704f4d9c61123313e7`, exact run
+`47891372412`) and Main `46fbdae602db24ba1171d540ee1784ecb691b032`, exact
+run `47898313310`. `browser/test_conductor_scores.py` exercises real confirmed
+content viewing, repeated preparation, token rejection and authorized conductor
+pins; `tests/test_wp62_workflow_scope.py` checks populated saved state and explicit
+single download scope. Earlier linked worker/migration/recognition/history tests
+remain authoritative. Synthetic completion is not manual/physical acceptance.
+
 ## WP-62 incremental evidence — CAT-10, AR-31, PR-10, EX-16, UI-07
 
 History integration: PR #132 exact candidate `7fce75b512eb9c19561c730c4477693572b3f026`

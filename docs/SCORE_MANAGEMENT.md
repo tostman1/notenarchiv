@@ -1,6 +1,7 @@
 # Conductor score management — production contract
 
-Owner authorization: 2026-12-07, DEC-19. WP-62 is in progress, not complete.
+Owner authorization: 2026-12-07, DEC-19. WP-62 applicable software acceptance is
+verified and integrated through PR #133; manual/private/physical gates remain open.
 This contract is accessible to the independent prototype; simulations are not
 production behavior and the prototype branch is not a production dependency.
 

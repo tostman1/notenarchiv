@@ -1,11 +1,30 @@
 # WP-62 score acceptance record
 
-Status: in progress; this is not a release, NAS or physical acceptance record.
+Status: applicable software acceptance verified and integrated; this is not a
+release, NAS, private notation-quality or physical acceptance record.
 The authoritative target scenarios are the 24 numbered cases in
 [SCORE_MANAGEMENT.md](SCORE_MANAGEMENT.md). Use synthetic or explicitly authorized
 documents only. Private association material must not enter Git, CI or external AI.
 
 ## Automated evidence and remaining coverage
+
+### Final software acceptance
+
+PR #133 candidate `33afdae2adea5652ee3690704f4d9c61123313e7` passed exact
+run `47891372412`, including the dedicated conductor browser scenario and all
+required Foundation, Windows, Container/security/worker and classification checks.
+Merge Main `46fbdae602db24ba1171d540ee1784ecb691b032` passed exact run
+`47898313310`. Independent review cleared mixed/repeated-scope guards and
+populated-state reopen checks. Local combined workflow checks passed 52 tests;
+the final scope/movement/printing delta passed 33. See
+`wp62-workflow-assessment.md` for bounded cross-track findings.
+
+The 24 target cases below have applicable synthetic software evidence across the
+three integrated milestones. Explicit uncertainty and manual boundaries are the
+intended behavior, not automatic classification or OMR. Private readability,
+NAS performance, physical printing and native Windows managed-write acceptance
+remain open. Historical checkpoint pending states below are superseded by the
+exact integrated worker/browser runs, not rewritten as past successes.
 
 ### Current integrated history milestone
 

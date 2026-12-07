@@ -1,5 +1,29 @@
 # Progress record
 
+### WP-62 applicable software acceptance complete (2026-12-07)
+
+Final PR #133 candidate `33afdae2adea5652ee3690704f4d9c61123313e7` passed
+exact run `47891372412`, including dedicated conductor browser acceptance.
+Main `46fbdae602db24ba1171d540ee1784ecb691b032` passed exact post-merge
+run `47898313310`: Foundation/Python/browser, Windows, Container/security/actual
+synthetic worker and classification all succeeded. Independent review cleared
+the final scope correction and populated saved-state reopen regression. Local
+combined workflow checks passed 52 tests; final correction checks passed 33.
+
+WP-62 applicable software acceptance is verified across PRs #131/#132/#133.
+Recognition remains uncertain, movement boundaries explicitly reviewed, and
+unsupported insertion layouts fail closed to excerpts/full reprints. Manual
+Product Owner, private notation-quality, NAS, physical and native Windows managed
+write acceptance are not claimed. Local symlink fixtures still require an absent
+privilege; earlier migration timeouts remain unattributed despite isolated passes.
+
+The exclusive Track B integration window is released after this verified Main.
+Track C may integrate WP-59/WP-58 through its own reviewed exact-SHA gates after
+incorporating current Main and checking migration/interface compatibility. No
+other track's implementation or environment was changed. Recommended next
+unassigned milestone: assess WP-40d's remaining advanced scan-quality and visual
+duplicate proposals against current evidence; do not start automatically.
+
 ### WP-62 history integration verified; final workflow assessment (2026-12-07)
 
 PR #132 candidate `7fce75b512eb9c19561c730c4477693572b3f026` passed exact
