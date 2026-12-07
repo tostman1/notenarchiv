@@ -56,6 +56,10 @@ class ScoreChoiceForm(forms.Form):
         self.fields["edition"].queryset = ContentEdition.objects.filter(
             part__isnull=True, arrangement__in=self.fields["arrangement"].queryset
         ).order_by("arrangement_id", "score_role", "pk")
+        self.fields["edition"].label_from_instance = lambda edition: (
+            f"{edition.arrangement} · {edition.get_score_role_display()} · "
+            f"{edition.get_notation_completeness_display()} · {edition.pk}"
+        )
 
 
 @login_required
@@ -81,6 +85,17 @@ def project_scores(request, project_id):
                         member_id=form.cleaned_data["member"].pk if form.cleaned_data["member"] else None,
                     )
                     return redirect("project_scores", project_id=project.pk)
+            elif action == "clear_occurrence":
+                conductor = get_object_or_404(
+                    ProjectConductor, pk=request.POST.get("conductor"), project=project, active=True
+                )
+                services.clear_occurrence_choice(
+                    conductor.pk,
+                    request.POST.get("position"),
+                    actor=request.user,
+                    expected_revision=int(request.POST.get("revision", "")),
+                )
+                return redirect("project_scores", project_id=project.pk)
             elif action == "choose":
                 choice_form = ScoreChoiceForm(request.POST, project=project)
                 if choice_form.is_valid():

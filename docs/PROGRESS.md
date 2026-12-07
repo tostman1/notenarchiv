@@ -29,12 +29,50 @@ drift found no changes; requirements checker: 124 definitions/61 aliases/zero er
 Later focused migration/conductor checks passed 4 tests, including reversing to the
 legacy schema then upgrading with retained part identity and immutable guards.
 All-repository Ruff check and format check passed (507 files at that check).
-Full pytest is running with a bounded one-hour timeout; no full pass claimed.
+Full pytest completed on the earlier moving candidate: **2321 passed, 168 skipped,
+4 failed** in 1497.32 seconds; this is not exact-final-candidate verification.
+Failures: the catalog persistence test used an inconsistent historical migration
+ target (corrected targets subsequently passed), global-rule persistence exceeded its
+30-second migration subprocess limit, and two source-reader fixtures could not
+create Windows symlinks (`WinError 1314`, before reader assertions).
 Earlier baseline attempts timed out at 120 and 1200 seconds; the first reported
 failures, the second reached 55% without failures. Intermittent Windows observations
 remain unresolved.
 
-Remaining: independent cumulative security/migration review, broader history tests,
+Remote checkpoint: `9ce296790033b7901af9ffdf2a9b75cbf9cbb7ee` (feature push,
+not PR CI). Independent cumulative review found two blocking selection defects:
+stale conductor occurrence overrides after arrangement replacement, and automatic
+full-score selection of explicitly reduced notation. Corrections now invalidate
+and explicitly revalidate occurrence choices, fail closed for stale/reserve scope,
+and exclude known reduced notation from automatic full-score selection. Regression
+tests passed in the isolated delta run. Focused delta review cleared the identified defects, including
+an actor/revision-gated clearing action for stale choices on reserves which retains
+the choice row and project revision history. The new review-form fixture shape was corrected. A concurrent targeted
+run reported four existing print-authorization failures (`UNREADABLE_PDF` before
+authorization); lock contention is only a hypothesis, not an established cause.
+Those print-authorization cases subsequently passed with isolated test roots; this
+does not establish the cause or resolve the retained intermittent observation. The retained-history migration
+test now also captures confirmed repeated content and checks historical reload.
+The isolated delta suite passed 53 tests with one test-only unannotated-form-label
+failure; correcting that fixture produced 2 passing score-review tests. The
+validated `NOTENARCHIV_TEST_RUN_ID` selector separates synthetic roots and locks.
+Original-size historical simplex sheet extraction passed with existing marchbook
+tests (22 passed, 1 POSIX publication skip). A later persistence/conductor/library
+selection passed 28 tests, including corrected catalog persistence and unchanged
+global-rule persistence, with one test-only missing verification-cache initialization.
+Correcting that test produced 6 passing conductor tests. The earlier rule timeout
+remains recorded; its passing isolated execution does not establish its cause.
+
+An additional real-boundary gap was found: publication/artifact models still tied
+output ownership exclusively to musician participants. Separate conductor output
+ownership and worker publication plumbing are implemented with exclusive recipient
+constraints, namespaced intents, typed manifests and immutable migration guards.
+The isolated publication/model regression selection passed **30 tests, 2 POSIX-only
+worker cases skipped** on Windows. Actual managed-file publication remains pending
+supported POSIX execution; PDF composition alone is not evidence of it. Independent
+delta review and a fresh isolated combined suite are running against this candidate.
+
+Remaining: focused review clearance and isolated regression verification, broader history tests,
 full local/browser verification,
 historical page/physical-sheet compatibility, broader combined-scan/recognition
 acceptance, exact PR/Main CI. WP-62 and subsequent packages are not complete.

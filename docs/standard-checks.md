@@ -1,5 +1,13 @@
 # Standard checks and deterministic CI waiting
 
+Parallel synthetic test runs must not share mutable roots or preview locks. Set
+`NOTENARCHIV_TEST_RUN_ID` to a unique ASCII alphanumeric/hyphen/underscore identifier
+(maximum 80 characters) before invoking pytest. `tests.settings` uses
+`.dev/<identifier>` for the synthetic local profile; the default remains
+`.dev/pytest`. This test-only selector does not enable managed Windows publication
+or change production security settings. PowerShell example:
+`$env:NOTENARCHIV_TEST_RUN_ID='wp62-delta'; uv run pytest tests/test_score_review.py`.
+
 Reference for the exact commands, timing defaults, exit codes, and diagnostics
 used by the workflow in [PROCESS.md](PROCESS.md). The waiter is
 `scripts/wait_for_ci.py`: read-only, deterministic, no LLM dependency, and bound

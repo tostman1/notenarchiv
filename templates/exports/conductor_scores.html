@@ -14,5 +14,7 @@
 {% for cell in payload.cells %}<p>{{ cell.status }} · {{ cell.position_id }}{% if cell.status == "MISSING" %} <label><input type="checkbox" name="acknowledgements" value="{{ cell.position_id }}:{{ cell.participant_id }}">{% translate "Fehlende Partitur anerkennen; Platzhalter ausgeben" %}</label>{% endif %}</p>{% endfor %}
 <select name="variant"><option value="READING">{% translate "Lese-PDF" %}</option><option value="PRINT">{% translate "Druck-PDF in Originalgröße" %}</option></select>
 {% if not payload.blocking %}<button name="action" value="authorize">{% translate "Geprüfte Ausgabe erstellen" %}</button>{% endif %}
-</form>{% endif %}
+</form>
+{% for cell in payload.cells %}{% if cell.status == "REVALIDATION_REQUIRED" %}<form method="post">{% csrf_token %}<input type="hidden" name="conductor" value="{{ cell.participant_id }}"><input type="hidden" name="position" value="{{ cell.position_id }}"><input type="hidden" name="revision" value="{{ project.revision }}"><button name="action" value="clear_occurrence">{% translate "Veraltete Vorkommenswahl aufheben" %}</button></form>{% endif %}{% endfor %}
+{% endif %}
 {% endblock %}

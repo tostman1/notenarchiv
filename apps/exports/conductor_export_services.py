@@ -2,6 +2,7 @@
 
 import uuid
 
+from django.conf import settings
 from django.core import signing
 from django.core.exceptions import ValidationError
 from django.db import transaction
@@ -23,6 +24,8 @@ def report(project_id, conductor_id, *, verify=True):
     conductor, rows = conductor_preflight(project_id, conductor_id, verify=verify)
     positions, cells = [], []
     blocking = 0
+    sources = {}
+    available_count = 0
     for row in rows:
         position = row["position"]
         positions.append(
@@ -37,6 +40,15 @@ def report(project_id, conductor_id, *, verify=True):
         content = None
         if row["status"] == "AVAILABLE":
             content = capture_content(result.edition.edition_id, verify=verify)
+            available_count += 1
+            for item in content["inputs"]:
+                sources[item["file_id"]] = item["byte_size"]
+            if (
+                available_count > 1000
+                or len(sources) > 16
+                or sum(sources.values()) > min(settings.PDF_MAX_BYTES, 104_857_600)
+            ):
+                raise ValidationError("Conductor export input bound exceeded.")
         elif row["status"] not in {"RESERVE", "MISSING"}:
             blocking += 1
         cells.append(
@@ -132,7 +144,7 @@ def authorize(project_id, conductor_id, authorization, *, actor, acknowledgement
         return GenerationRun.objects.create(snapshot=snapshot, job=job)
 
 
-def load_pins(snapshot, checkpoint=lambda: None):
+def load_pins(snapshot, checkpoint=lambda: None, *, verify_source=None):
     pins = list(snapshot.conductor_inputs.all())
     expected = {
         (c["position_id"], c["participant_id"]): c["content"] for c in snapshot.payload["cells"] if c["content"]
@@ -144,22 +156,30 @@ def load_pins(snapshot, checkpoint=lambda: None):
         if expected.get((str(pin.position_id), str(pin.conductor_id))) != pin.payload:
             raise ValidationError("Conductor pin identity mismatch.")
         pin.full_clean()
-        load_content(pin.payload)
+        load_content(pin.payload, verify_source=verify_source)
     return pins
 
 
 def pieces(snapshot, pins, person, processor):
     by_position = {str(pin.position_id): pin for pin in pins if str(pin.conductor_id) == person["id"]}
     cells = {cell["position_id"]: cell for cell in snapshot.payload["cells"] if cell["participant_id"] == person["id"]}
+    available = [
+        position for position in snapshot.payload["positions"] if cells[position["id"]]["status"] == "AVAILABLE"
+    ]
+    rendered = iter(
+        render_editions(
+            [load_content(by_position[position["id"]].payload) for position in available],
+            [position["title"] for position in available],
+            processor,
+        )
+    )
     result = []
     for position in snapshot.payload["positions"]:
         cell = cells[position["id"]]
         if cell["status"] == "AVAILABLE":
-            rendered = render_editions(
-                [load_content(by_position[position["id"]].payload)], [position["title"]], processor
-            )[0]
-            rendered["number"] = position["order"]
-            result.append(rendered)
+            piece = next(rendered)
+            piece["number"] = position["order"]
+            result.append(piece)
         else:
             result.append(
                 {"number": position["order"], "title": position["title"], "state": cell["status"], "data": None}

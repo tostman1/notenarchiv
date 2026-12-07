@@ -13,10 +13,26 @@ from core.pdf import Limits, Processor, Selection
 
 def sheet_pages(manifest, numbers, *, include_shared=False):
     plan = manifest.get("print_plan")
-    if not isinstance(plan, dict) or plan.get("schema") != 2 or not numbers:
+    if not isinstance(plan, dict) or plan.get("schema") not in {1, 2} or not numbers:
         raise ValidationError(_("Keine passenden historischen Druckblätter ausgewählt."))
     requested = {f"position:{number}" for number in numbers}
     faces = plan["sheets"]
+    if plan["schema"] == 1:
+        # The original-size planner records independent simplex sheets, not
+        # inferred duplex pairs. Each recorded sheet is one output PDF page.
+        if len(faces) != manifest["page_count"]:
+            raise ValidationError(_("Das historische Blattverzeichnis ist unvollständig."))
+        covered = {item["piece"] for face in faces for item in face["placements"]}
+        if not requested <= covered:
+            raise ValidationError(_("Mindestens eine Stückposition fehlt in dieser Druckausgabe."))
+        selected = []
+        for index, face in enumerate(faces):
+            if not any(item["piece"] in requested for item in face["placements"]):
+                continue
+            if not include_shared and any(item["piece"] not in requested for item in face["placements"]):
+                raise ValidationError(_("Ganze Blätter mit weiteren Inhalten ausdrücklich bestätigen."))
+            selected.append(index)
+        return tuple(selected)
     covered = {item["piece"] for face in faces for item in face["placements"]}
     if not requested <= covered:
         raise ValidationError(_("Mindestens eine Stückposition fehlt in dieser Druckausgabe."))

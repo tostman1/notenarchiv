@@ -49,7 +49,12 @@ def detail(request, run_id):
             if reading and marchbook
             else None,
             "reprint_token": print_services.token(run.snapshot, request.user, reprint=True)
-            if complete and not reading and run.snapshot.payload.get("print_template")
+            if complete
+            and not reading
+            and (
+                run.snapshot.payload.get("print_template")
+                or run.snapshot.payload.get("score_print_policy") == "ORIGINAL"
+            )
             else None,
             "print_templates": [
                 (template, print_services.token(run.snapshot, request.user, template))

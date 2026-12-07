@@ -96,7 +96,7 @@ class Scoped(Record):
                 "PositionEditionPreference": ("position_id", "part_id"),
                 "EnsembleMapping": ("role_id", "instrument_id", "position_id"),
                 "ReplacementRule": ("position_id", "desired_part_id"),
-                "ConductorScoreChoice": ("conductor_id", "arrangement_id", "position_id"),
+                "ConductorScoreChoice": ("conductor_id", "position_id"),
             }.get(type(self).__name__, ())
             if any(getattr(self, name) != getattr(old, name) for name in immutable):
                 raise ValidationError("Associated scope identity is immutable.")
@@ -214,6 +214,9 @@ class ConductorScoreChoice(Scoped):
     position = models.ForeignKey(ProjectPosition, on_delete=models.PROTECT, null=True, blank=True)
     score_role = models.CharField(max_length=16, blank=True)
     edition = models.ForeignKey("archive.ContentEdition", on_delete=models.PROTECT, null=True, blank=True)
+    needs_revalidation = models.BooleanField(default=False)
+
+    active = models.BooleanField(default=True)
 
     def clean(self):
         super().clean()
@@ -221,7 +224,16 @@ class ConductorScoreChoice(Scoped):
 
         if self.conductor.project_id != self.project_id:
             raise ValidationError("Conductor belongs to another project.")
-        if self.position_id and self.position.arrangement_id != self.arrangement_id:
+        if not self._state.adding:
+            old = type(self).objects.get(pk=self.pk)
+            if self.arrangement_id != old.arrangement_id and not (old.needs_revalidation and self.position_id):
+                raise ValidationError("Score arrangement scope is immutable until occurrence revalidation.")
+        if (
+            self.active
+            and self.position_id
+            and not self.needs_revalidation
+            and self.position.arrangement_id != self.arrangement_id
+        ):
             raise ValidationError("Score choice must match the common project position.")
         role = self.score_role or self.conductor.score_role
         if role not in ContentEdition.ScoreRole.values:

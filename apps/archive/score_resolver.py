@@ -45,6 +45,8 @@ def resolve_score(
         except (ValueError, TypeError, AttributeError):
             return ContentResolution("UNAVAILABLE", "EXPLICIT" if explicit_edition_id is not None else "ARCHIVE")
         candidates = candidates.filter(pk=selected)
+    elif score_role == "FULL":
+        candidates = candidates.exclude(notation_completeness="REDUCED")
     ids = list(candidates.values_list("pk", flat=True)[:1001])
     if len(ids) > 1000:
         raise ValidationError("Score edition selection exceeds the supported bound.")

@@ -1,6 +1,6 @@
 # Conductor score management — production contract
 
-Owner authorization: 2026-12-07, DEC-19. WP-62 is planned, not implemented.
+Owner authorization: 2026-12-07, DEC-19. WP-62 is in progress, not complete.
 This contract is accessible to the independent prototype; simulations are not
 production behavior and the prototype branch is not a production dependency.
 
@@ -71,6 +71,16 @@ Output integrity, input availability and regeneration remain distinct. DEC-15
 recovery and DEC-18 physical-printer deferral remain binding.
 
 ## Acceptance obligations and current limits
+
+Implemented foundation: explicit immutable score metadata, reviewed content reuse,
+bounded printed-label/catalog-instrument role proposals, archive preferences,
+separate conductor assignments and project/occurrence choices, common-list preflight,
+reading/original-size print authorization, historical input pins, catalog filters
+and the shared viewer. Movement labels are coverage metadata, not inferred page
+navigation boundaries. Spatial staff/continuity assessment, broad combined-scan
+acceptance, selected historical pages and updated physical-sheet insertion still
+require work. See [wp62-acceptance.md](wp62-acceptance.md) and PROGRESS.md for actual
+evidence; the rest of this contract is the approved target, not simulated success.
 
 Synthetic scenarios: 1 many-label full; 2 transposing full; 3 concert full;
 4 condensed; 5 ambiguous Direktion; 6 miniature; 7 piano/organ negatives;

@@ -145,7 +145,7 @@ class ContentEditionCreationForm(forms.Form):
     score_pitch = forms.TypedChoiceField(
         label=_("Tonhöhenlage"),
         choices=[
-            ("CONCERT", _("Klavierlage / Originaltonhöhen")),
+            ("CONCERT", _("Klingende Notation / Konzerttonhöhe")),
             ("TRANSPOSING", _("Transponierende Lage")),
             ("UNKNOWN", _("Unbekannt")),
         ],
@@ -155,7 +155,7 @@ class ContentEditionCreationForm(forms.Form):
     intended_usage = forms.CharField(label=_("Verwendungszweck"), max_length=120, required=False)
     original_designation = forms.CharField(label=_("Originalbezeichnung (gedruckt)"), max_length=256, required=False)
     movement_coverage = forms.CharField(
-        label=_("Bewegungen / Sätze, in dieser Reihenfolge durch Kommas getrennt"),
+        label=_("Sätze / Abschnitte, in dieser Reihenfolge durch Kommas getrennt"),
         max_length=2000,
         required=False,
         help_text=_(

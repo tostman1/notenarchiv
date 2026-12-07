@@ -16,6 +16,86 @@ resolver_inputs = project_inputs
 
 
 @pytest.mark.django_db
+@pytest.mark.parametrize("reserve", [False, True])
+def test_arrangement_replacement_requires_conductor_override_revalidation(resolver_inputs, reserve):
+    from apps.catalog.models import Arrangement
+    from apps.projects.list_services import replace as replace_position
+    from apps.projects.services import duplicate_project
+
+    actor, project, arrangement, _, _, positions, *_ = resolver_inputs
+    conductor = add_conductor(
+        project.pk, actor=actor, expected_revision=project.revision, display_name="Synthetic conductor"
+    )
+    project.refresh_from_db()
+    choice = choose_score(
+        conductor.pk,
+        arrangement.pk,
+        actor=actor,
+        expected_revision=project.revision,
+        position_id=positions[0].pk,
+        score_role="REDUCTION",
+    )
+    target = None if reserve else Arrangement.objects.create(work=arrangement.work, edition="Synthetic replacement")
+    project.refresh_from_db()
+    replace_position(
+        project.pk,
+        positions[0].pk,
+        target.pk if target else None,
+        actor=actor,
+        expected_revision=project.revision,
+        acknowledge=True,
+    )
+    choice.refresh_from_db()
+    assert choice.needs_revalidation
+    assert conductor_preflight(project.pk, conductor.pk)[1][0]["status"] == "REVALIDATION_REQUIRED"
+    project.refresh_from_db()
+    clone = duplicate_project(
+        project.pk, name="Synthetic conductor clone", actor=actor, expected_revision=project.revision
+    )
+    assert clone.conductors.first().score_choices.get(position__order=positions[0].order).needs_revalidation
+    if target:
+        project.refresh_from_db()
+        updated = choose_score(
+            conductor.pk,
+            target.pk,
+            actor=actor,
+            expected_revision=project.revision,
+            position_id=positions[0].pk,
+            score_role="FULL",
+        )
+        assert updated.pk == choice.pk and not updated.needs_revalidation
+        assert updated.arrangement_id == target.pk
+        assert conductor_preflight(project.pk, conductor.pk)[1][0]["status"] == "MISSING"
+    else:
+        from apps.projects.conductor_services import clear_occurrence_choice
+
+        project.refresh_from_db()
+        cleared = clear_occurrence_choice(
+            conductor.pk, positions[0].pk, actor=actor, expected_revision=project.revision
+        )
+        assert cleared.pk == choice.pk and not cleared.active
+        assert conductor_preflight(project.pk, conductor.pk)[1][0]["status"] == "RESERVE"
+
+
+@pytest.mark.django_db
+def test_known_reduced_notation_requires_explicit_full_score_choice(resolver_inputs):
+    from apps.archive.score_resolver import resolve_score
+
+    actor, _, arrangement, _, _, _, first, *_ = resolver_inputs
+    page = LogicalPageRevision.objects.create(
+        logical_page=LogicalPage.objects.create(), number=1, source_page=first.source_version.pages.first()
+    )
+    edition = ContentEdition.objects.create(arrangement=arrangement, score_role="FULL", notation_completeness="REDUCED")
+    revision = propose_content(edition.pk, expected_number=0, inputs=[(page.pk, first.pk)])
+    inspection = inspect_content(
+        revision.pk, actor=actor, expected_fingerprint=revision.fingerprint, visually_reviewed=True
+    )
+    confirm_content(inspection.pk, actor=actor)
+    assert resolve_score(arrangement.pk).edition is None
+    assert resolve_score(arrangement.pk, explicit_edition_id=edition.pk).edition.edition_id == edition.pk
+
+
+@pytest.mark.django_db
 def test_conductor_and_player_are_independent_with_explicit_score_preferences(resolver_inputs, tmp_path, client):
     actor, project, arrangement, parts, people, positions, first, *_ = resolver_inputs
     ordinary = ResolutionSession(project.pk).resolve(positions[0].pk, people[1].pk)
@@ -95,6 +175,20 @@ def test_conductor_and_player_are_independent_with_explicit_score_preferences(re
     printed, manifest = processor.print_pdf(data, composition["origins"], preserve_original=True)
     assert len(manifest["plan"]["sheets"]) == len(PdfReader(BytesIO(data)).pages)
     assert len(PdfReader(BytesIO(printed)).pages) == len(PdfReader(BytesIO(data)).pages)
+    from apps.exports import print_services
+
+    print_run = authorize(project.pk, conductor.pk, token(payload, actor), actor=actor, output_variant="PRINT")
+    # Publication is separately gated on Windows; exercise exact historical authorization and pins here.
+    from unittest.mock import patch
+
+    with patch.object(print_services, "_reading"):
+        replay = print_services.authorize_print(
+            print_run.snapshot_id, print_services.token(print_run.snapshot, actor, reprint=True), actor
+        )
+    assert replay.snapshot.payload == print_run.snapshot.payload
+    assert [pin.payload for pin in load_pinned_inputs(replay.snapshot_id)[1]] == [
+        pin.payload for pin in load_pinned_inputs(print_run.snapshot_id)[1]
+    ]
     project.refresh_from_db()
     choose_score(
         conductor.pk,
@@ -105,6 +199,15 @@ def test_conductor_and_player_are_independent_with_explicit_score_preferences(re
         edition_id=editions[0].pk,
     )
     assert load_pinned_inputs(run.snapshot_id)[1][0].payload in [pin.payload for pin in pins]
+    from types import SimpleNamespace
+
+    from apps.exports.library_services import _historical_inputs_available, stale_reasons
+
+    historical_artifact = SimpleNamespace(run=run)
+    import time
+
+    assert _historical_inputs_available(historical_artifact, {"bytes": 0, "deadline": time.monotonic() + 60})
+    assert stale_reasons(historical_artifact) == ("CONDUCTOR_SELECTION_CHANGED",)
     from django.urls import reverse
 
     client.force_login(actor)

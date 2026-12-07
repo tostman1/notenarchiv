@@ -22,7 +22,11 @@ django.setup()
 from django.db import connection
 from django.db.migrations.executor import MigrationExecutor
 executor=MigrationExecutor(connection)
-before={'catalog':'0005_association_current_guards','accounts':'0001_initial'}
+before={
+    'catalog':'0005_association_current_guards','accounts':'0001_initial',
+    'archive':'0015_scan_enhancement','projects':'0012_marchbook_position_layout',
+    'exports':'0015_project_content_pin_guards',
+}
 targets=[(app,before.get(app,name)) for app,name in executor.loader.graph.leaf_nodes()]
 state=executor.migrate(targets)
 Work=state.apps.get_model('catalog','Work')

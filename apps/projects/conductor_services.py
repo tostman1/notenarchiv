@@ -38,14 +38,24 @@ def choose_score(
             != selected
         ):
             raise ValidationError("Score changed during authorization.")
-        choice, _ = m.ConductorScoreChoice.objects.get_or_create(
-            project=project,
-            conductor=conductor,
-            arrangement_id=arrangement_id,
-            position_id=position_id,
-            defaults={"score_role": score_role, "edition_id": edition_id},
-        )
+        scope = {"position_id": position_id} if position_id else {"position_id": None, "arrangement_id": arrangement_id}
+        choice = m.ConductorScoreChoice.objects.filter(project=project, conductor=conductor, **scope).first()
+        if choice is None:
+            choice = m.ConductorScoreChoice(project=project, conductor=conductor, position_id=position_id)
+        choice.arrangement_id = arrangement_id
         choice.score_role, choice.edition_id = score_role, edition_id
+        choice.needs_revalidation = False
+        choice.active = True
+        choice.save()
+        return choice
+
+
+def clear_occurrence_choice(conductor_id, position_id, *, actor, expected_revision):
+    conductor = m.ProjectConductor.objects.get(pk=conductor_id, active=True)
+    with edit(conductor.project_id, expected_revision, actor=actor, event="CONDUCTOR_OCCURRENCE_CLEARED") as project:
+        position = m.ProjectPosition.objects.get(pk=position_id, project=project, active=True)
+        choice = m.ConductorScoreChoice.objects.get(project=project, conductor=conductor, position=position)
+        choice.active = False
         choice.save()
         return choice
 
@@ -55,13 +65,17 @@ def conductor_preflight(project_id, conductor_id, *, verify=True):
         pk=conductor_id, project_id=project_id, active=True
     )
     positions = list(conductor.project.positions.filter(active=True).order_by("order", "pk")[:2001])
-    choices = list(conductor.score_choices.select_related("edition")[:4001])
+    choices = list(conductor.score_choices.filter(active=True).select_related("edition")[:4001])
     if len(positions) > 2000 or len(choices) > 4000:
         raise ValidationError("Conductor preflight exceeds the supported bound.")
     defaults = {choice.arrangement_id: choice for choice in choices if choice.position_id is None}
     overrides = {choice.position_id: choice for choice in choices if choice.position_id is not None}
     rows = []
     for position in positions:
+        override = overrides.get(position.pk)
+        if override and (override.needs_revalidation or override.arrangement_id != position.arrangement_id):
+            rows.append({"position": position, "status": "REVALIDATION_REQUIRED", "resolution": None})
+            continue
         if position.arrangement_id is None:
             rows.append({"position": position, "status": "RESERVE", "resolution": None})
             continue
