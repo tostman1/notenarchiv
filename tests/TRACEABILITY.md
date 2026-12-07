@@ -1391,3 +1391,21 @@ check and the requirements structural checker passed separately. This is partial
 manual blank handling, not output exclusion, comprehensive
 AR-22/SC-05/WP-56 acceptance, recognition accuracy, full regression, CI integration
 or physical/NAS acceptance.
+
+## WP-40d — Advanced document assessment (AR-23, SC-02)
+
+- `tests/test_document_assessment.py` exercises raster metrics, REF-09
+  recompression/rescan proposals, REF-10 confirmed notation safeguards,
+  order/coverage and repeated-page hints, bounds, authentication/CSRF,
+  byte integrity, algorithm invalidation and interrupted cache resumption.
+- `tests/test_scan_geometry_workflow.py` checks the REF-27 edge-mark contract
+  through original, shared preview, saved derivative, temporary region and
+  generated PDF. It also checks uncertain edge proposals, mixed page sizes
+  and rejection of invalid corner geometry.
+- `browser/test_enhancement.py` exercises the German manual frame form,
+  rendered preview, entry from the existing review workspace and the
+  durable analysis job request in Chrome.
+
+See [WP-40d evidence](../docs/wp40d-acceptance.md) for UX-101/102/103, exact
+prototype reproduction, synthetic and public-corpus observations, and
+the target NAS and manual gates. No test approves a source from raster evidence.

@@ -1,5 +1,24 @@
 # Progress record
 
+### Track D WP-40d development candidate (2026-12-07)
+
+Branch `codex/track-d-wp40d` is based on verified WP-62 Main
+`46fbdae602db24ba1171d540ee1784ecb691b032` (exact CI run 47898313310).
+Implemented optional range-based scan measurements and conservative visual
+similarity evidence with reusable page caches and explicit existing review.
+The same processing path renders the manual four-corner frame for preview and
+pending derivative. Original source regions and historical derivatives keep
+their established identities. The [WP-40d record](wp40d-acceptance.md)
+details the prototype clipping reproduction, production geometry tests,
+public score samples and Windows resource measurements.
+
+Local focused regressions and Chrome interaction have been exercised.
+Combined verification, independent review and exact-head CI remain separate
+delivery gates. No Main integration window has been assigned to Track D.
+WP-59 can start or continue ordinary ingestion independently. Reconcile
+additive archive/jobs migration numbering with intervening Main changes at
+the eventual integration boundary. Private scan and DS224+ checks are open.
+
 ### WP-62 history integration verified; final workflow assessment (2026-12-07)
 
 PR #132 candidate `7fce75b512eb9c19561c730c4477693572b3f026` passed exact
