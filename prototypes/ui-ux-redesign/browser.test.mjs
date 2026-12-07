@@ -1,6 +1,21 @@
 import assert from "node:assert/strict";
 import {access,mkdir} from "node:fs/promises";
 import {chromium} from "playwright-core";
+import {mmToPt,printPlan,source} from "./pdf.mjs";
+const geometryProfile={paper:"march",oddleft:7,evenleft:2,oddright:3,evenright:4,binding:"left",clearance:10,mirror:true};
+const geometryPages=printPlan([{title:"Probe",pages:[1,2].map(n=>({...source("a4",n),
+  placement:{precise:true,rotation:33,scale:74,anchorX:100,anchorY:0}}))}],"Gemischt",14,geometryProfile);
+const [odd,even]=geometryPages.map(sheet=>sheet.items[0]);
+assert.ok(Math.abs(odd.area.x-mmToPt(17))<1e-8);
+assert.ok(Math.abs(even.area.x-mmToPt(2))<1e-8);
+assert.ok(Math.abs(even.slot.width-even.area.width-even.area.x-mmToPt(14))<1e-8);
+for(const {box,area} of [odd,even]){
+  assert.ok(box.x>=area.x&&box.y>=area.y);
+  assert.ok(box.x+box.width<=area.x+area.width+1e-8&&box.y+box.height<=area.y+area.height+1e-8);
+}
+const blocked=printPlan([{title:"Probe",pages:[source("a4",1)]}],"Gemischt",14,{paper:"march",oddleft:90,oddright:90});
+assert.equal(blocked[0].invalid,true);
+console.log("PASS geometry: parity, arbitrary rotation, exclusions and invalid format");
 
 const base=process.env.NOTENARCHIV_PROTO_URL||"http://127.0.0.1:4177/";
 const candidates=[
@@ -157,7 +172,7 @@ try {
     const oldId=await action(page,"history-open").first().getAttribute("data-value");
     const oldSlot=await field(page,"historySlot").inputValue(), editorId="history-"+oldId;
     await action(page,"print-edit-open",editorId).click();
-    await page.locator('[data-key^="printPlacement:"][data-key$=":rotation"]').selectOption("90");
+    await page.locator('[data-key^="printPlacement:"][data-key$=":rotation"]').fill("90");
     await action(page,"print-edit-save",editorId).click();
     await count(page,"Neue Ausgabe gespeichert");
     assert.equal(await action(page,"history-open").count(),2);
@@ -354,8 +369,8 @@ try {
     await field(page,"sheetPage:print-demo").selectOption("2");
     await action(page,"print-edit-open","print-demo").click();
     await field(page,"printNote:print-demo").selectOption("b:1");
-    await field(page,"printPlacement:print-demo:b:1:rotation").selectOption("90");
-    await field(page,"printPlacement:print-demo:b:1:a4").selectOption("true");
+    await field(page,"printPlacement:print-demo:b:1:rotation").fill("90");
+    await field(page,"printPlacement:print-demo:b:1:paper").selectOption("a4");
     await count(page,"A4 · Einzelblatt (angepasst)");
     await count(page,"Konzertmappe · Gemischte Testausgabe · Auszug · Flöte 1");
     await ready(page);
@@ -408,6 +423,68 @@ try {
     await page.goto(base+"#archiv/"+workId);
     await count(page,"Teilstimmen fehlen");
   });
+  await test("Project paper, protected placement, and reusable table controls",async page=>{
+    await page.setViewportSize({width:1393,height:1120});
+    await page.goto(base+"#stammdaten");
+    const sort=action(page,"grid-sort","members:name");
+    await sort.click();assert.equal(await sort.locator("..").getAttribute("aria-sort"),"ascending");
+    await sort.click();assert.equal(await sort.locator("..").getAttribute("aria-sort"),"descending");
+    await sort.click();assert.equal(await sort.locator("..").getAttribute("aria-sort"),"none");
+    const members=page.getByRole("table",{name:"Mitglieder und Stimmen"});
+    await field(page,"gridFacet:members:group").selectOption("Jugendkapelle");
+    assert.equal(await members.locator("tbody tr").count(),12);
+    const resize=members.locator('[data-resize-grid="name"]');
+    await resize.focus();await page.keyboard.press("ArrowRight");
+    assert.match(await members.locator('[data-width-grid="name"]').getAttribute("style"),/width:\s*\d+px/);
+    const split=page.getByRole("separator",{name:"Breite der Mitgliederliste"});
+    await split.focus();await page.keyboard.press("ArrowRight");
+    assert.equal(await split.getAttribute("aria-valuenow"),"66");
+    await page.reload();assert.equal(await split.getAttribute("aria-valuenow"),"66");
+    assert.equal(await field(page,"gridFacet:members:group").inputValue(),"Jugendkapelle");
+    await capture(page,"12-stammdaten-tabellen");
+    await page.goto(base+"#projekte/summer/ausgabe");
+    await field(page,"output:person").selectOption("m1");
+    await action(page,"print-profile","output").click();
+    const modal=editor(page);
+    await modal.locator('[data-key="paper"]').selectOption("custom");
+    await modal.locator('[data-key="width"]').fill("180");
+    await modal.locator('[data-key="height"]').fill("125");
+    await modal.locator('[data-key="oddleft"]').fill("9");
+    await modal.locator('[data-key="evenleft"]').fill("3");
+    await modal.locator('[data-key="binding"]').selectOption("left");
+    await modal.locator('[data-key="clearance"]').fill("9");
+    await modal.locator('[data-key="mirror"]').selectOption("true");
+    await modal.getByRole("button",{name:"Übernehmen"}).click();
+    if(await action(page,"output-ack").count())await action(page,"output-ack").check();
+    await action(page,"output-create").click();await ready(page);
+    await count(page,"180 × 125 mm");
+    const sheet=page.locator('[data-key^="sheetPage:current-"]');
+    await sheet.selectOption("2");
+    await action(page,"print-edit-open").click();
+    await count(page,"Logische Seite 2 · gerader Rand");
+    const scale=page.getByRole("slider",{name:/Notengröße/});
+    const angle=page.getByRole("slider",{name:/Drehung/});
+    await scale.fill("62");
+    await angle.fill("27");
+    const paper=page.getByLabel("Papier für diese Notenseite");
+    await paper.selectOption("a5-land");
+    await count(page,"210 × 148 mm");
+    await ready(page);
+    const handle=page.getByRole("button",{name:/Noten verschieben/});
+    await handle.scrollIntoViewIfNeeded();
+    const frame=await handle.boundingBox();
+    await page.mouse.move(frame.x+frame.width/2,frame.y+frame.height/2);
+    await page.mouse.down();
+    await page.mouse.move(frame.x+frame.width/2+250,frame.y+frame.height/2-180,{steps:8});
+    await page.mouse.up();
+    assert.equal(await handle.getAttribute("data-anchor-x"),"100");
+    assert.equal(await handle.getAttribute("data-anchor-y"),"0");
+    const [box,safe]=await Promise.all([handle.boundingBox(),page.locator(".print-safe").boundingBox()]);
+    assert.ok(box.x+box.width<=safe.x+safe.width+1&&box.y>=safe.y-1);
+    await ready(page);await capture(page,"13-druckplatzierung");
+    await action(page,"print-edit-save").click();
+    await count(page,"Neue Ausgabe gespeichert");
+  });
   assert.deepEqual(errors,[]);
-  console.log("Browser console: 0 errors; 11 suites passed");
+  console.log("Browser console: 0 errors; 12 suites passed");
 } finally {await browser.close();}

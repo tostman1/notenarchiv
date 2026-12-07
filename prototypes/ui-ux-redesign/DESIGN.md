@@ -62,7 +62,7 @@ brought into view after generating a PDF.
 ## Local validation
 
 Chrome rendered the prototype at 1366 × 768 and 1920 × 1080. The archive's
-horizontal overflow was also checked at 780 × 900. Eleven browser suites
+horizontal overflow was also checked at 780 × 900. Twelve browser suites
 exercise the workflows above, including both historical PDFs, PDF text and
 thumbnails, keyboard navigation, context and persisted state, review and
 batch gates, actual PDF downloads, layout choices and historical duplex,
@@ -106,6 +106,34 @@ with a region. This creates a work record with no available parts and does
 not publish the region or alter the source. Browser coverage exercises the
 expanded viewer, dragged corners, rotated output, named thumbnails, catalog
 confirmation and the overlap and small-region gates.
+
+## Print placement and table workspaces
+
+The production print-template controls predate this prototype. The prototype
+previously exposed only layout presets, a single symmetric margin, and an A4
+exception. Paper and margin settings now apply to a project output, saved
+print template, or layout variant. They include fixed paper sizes, arbitrary
+millimeter dimensions, per-edge odd and even margins, and a continuous
+binding exclusion with optional mirroring.
+
+Print placement operates on a complete logical note page. Cropping belongs
+to source scan preparation and region review. The print overlay shows the
+safe area and exclusion bands without emitting those guides into the PDF.
+Dragging, sliders and keyboard positioning share the same bounded fit
+calculation as the exported PDF. The printed page counts covers and
+contents for parity and preserves that parity for historical excerpts.
+Legacy snapshots retain their earlier placement calculation. Binding is
+represented by a continuous conservative strip, including where individual
+holes would require less reserved space.
+
+Members, archive stock, project participants, archive selection, preflight,
+conductor scores and export history share three-state sorting, filters and
+column resizing. Split panes with independent content can be adjusted. The
+canonical piece list offers filtering and resizing while its row order
+continues to reflect the actual musical sequence. Geometry assertions check
+odd and even margins, rotation, reserve bands, and invalid formats. Chrome
+checks project paper selection, dragging against the visible safe area, the
+historical PDF round trip, and persisted table controls.
 
 ## Transfer after owner approval
 

@@ -22,6 +22,48 @@ const glyphs = {
 };
 export const icon = key => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${glyphs[key] || glyphs.file}"/></svg>`;
 export const attr = (action, value = "") => `data-act="${h(action)}" data-value="${h(value)}"`;
+const sortDirections = ["asc","desc"];
+export function cycleSort(current,key){
+  const [col,direction]=String(current||"").split(":");
+  return col!==key?key+":asc":direction==="asc"?key+":desc":"";
+}
+export const tablePrefs=(s,id)=>s.forms.tables?.[id]||{};
+export function tableGrid(s,id,columns,rows,{label="Tabelle",maxHeight="56vh",rowAttrs=()=>"",searchable=true,sortable=true,limit}={}){
+  const prefs=tablePrefs(s,id), needle=normalized(prefs.query);
+  const filtered=rows.filter(row=>(!needle||columns.some(col=>col.value&&normalized(col.value(row)).includes(needle)))&&
+    columns.every(col=>!prefs.facets?.[col.id]||String(col.value(row))===prefs.facets[col.id]));
+  const [sortKey,direction]=String(prefs.sort||"").split(":");
+  const order=columns.find(col=>col.id===sortKey);
+  if(sortable&&order?.value&&sortDirections.includes(direction))filtered.sort((a,b)=>{
+    const x=order.value(a),y=order.value(b), compare=typeof x==="number"&&typeof y==="number"?x-y:
+      String(x??"").localeCompare(String(y??""),"de",{numeric:true,sensitivity:"base"});
+    return direction==="desc"?-compare:compare;
+  });
+  const facets=columns.filter(col=>col.facet).map(col=>{
+    const values=[...new Set(rows.map(col.value).map(String).filter(Boolean))].sort((a,b)=>a.localeCompare(b,"de"));
+    return select(col.label,"gridFacet:"+id+":"+col.id,[["","Alle"],...values.map(v=>[v,v])],prefs.facets?.[col.id]||"");
+  }).join("");
+  const displayed=limit?filtered.slice(0,limit):filtered;
+  return `<div class="stack" data-grid="${h(id)}">
+    ${searchable||facets?`<div class="toolbar grid-toolbar">${searchable?search(label+" filtern","gridSearch:"+id,prefs.query,"Tabelle filtern …"):""}${facets}</div>`:""}
+    <div class="table-wrap" data-scroll="grid-${h(id)}" style="max-height:${h(maxHeight)}"><table class="data-table workspace-grid" aria-label="${h(label)}">
+    <colgroup>${columns.map(col=>`<col data-width-grid="${h(col.id)}" style="width:${Number(prefs.widths?.[col.id])||col.width||135}px">`).join("")}</colgroup>
+    <thead><tr>${columns.map(col=>{
+      const active=col.id===sortKey&&sortDirections.includes(direction);
+      return `<th scope="col" ${sortable&&col.value?`aria-sort="${active?(direction==="asc"?"ascending":"descending"):"none"}"`:""}>
+      ${sortable&&col.value?`<button type="button" class="sort-head" ${attr("grid-sort",id+":"+col.id)}>${h(col.label)}${active?(direction==="asc"?" ↑":" ↓"):""}</button>`:h(col.label)}
+      <button class="resize-column" type="button" data-resize-grid="${h(col.id)}" aria-label="Spaltenbreite ${h(col.label)} ändern" title="Ziehen oder Pfeiltasten · Doppelklick für automatische Breite"></button></th>`;
+    }).join("")}</tr></thead>
+    <tbody>${displayed.map(row=>`<tr ${rowAttrs(row)}>${columns.map(col=>`<td data-grid-cell="${h(col.id)}">${col.cell?col.cell(row):h(col.value(row))}</td>`).join("")}</tr>`).join("")}
+    ${displayed.length?"":`<tr><td colspan="${columns.length}">Keine passenden Einträge</td></tr>`}</tbody></table></div></div>`;
+}
+export function splitAttrs(s,key){
+  return `class="split adjustable-split" data-adjustable-split="${h(key)}" style="--workspace-split:${Number(s.forms.splitWidths?.[key])||64}%"`;
+}
+export function splitDivider(s,key,label="Breite des linken Bereichs"){
+  return `<div class="pane-divider" role="separator" aria-label="${h(label)}" aria-orientation="vertical"
+    aria-valuemin="28" aria-valuemax="78" aria-valuenow="${Number(s.forms.splitWidths?.[key])||64}" tabindex="0" data-resize-split="${h(key)}"></div>`;
+}
 export function button(label, action, value = "", opts = {}) {
   const {kind = "", glyph, disabled, pressed} = opts;
   return `<button type="button" class="btn ${kind}" ${attr(action, value)} ${disabled ? "disabled" : ""} ${pressed === undefined ? "" : `aria-pressed="${pressed}"`}>${glyph ? icon(glyph) : ""}${h(label)}</button>`;
@@ -38,7 +80,7 @@ export const tabs = (items, active, action) => `<div class="tabs">${items.map(it
   `<button type="button" ${attr(action,item)} class="${item === active ? "current" : ""}" ${item === active ? 'aria-current="true"' : ""}>${h(item)}</button>`).join("")}</div>`;
 export const option = (value, label, active) => `<option value="${h(value)}" ${String(active) === String(value) ? "selected" : ""}>${h(label)}</option>`;
 export const select = (label, key, options, value, extra = "") => `<label class="field"><span>${h(label)}</span><select data-key="${h(key)}" ${extra}>${options.map(([id, name]) => option(id, name, value)).join("")}</select></label>`;
-export const input = (label, key, value, opts = {}) => `<label class="field ${opts.className || ""}"><span>${h(label)}</span><input type="${opts.type || "text"}" data-key="${h(key)}" value="${h(value)}" ${opts.placeholder ? `placeholder="${h(opts.placeholder)}"` : ""} ${opts.min === undefined ? "" : `min="${opts.min}" max="${opts.max}"`}></label>`;
+export const input = (label, key, value, opts = {}) => `<label class="field ${opts.className || ""}"><span>${h(label)}</span><input type="${opts.type || "text"}" data-key="${h(key)}" value="${h(value)}" ${opts.placeholder ? `placeholder="${h(opts.placeholder)}"` : ""} ${opts.min === undefined ? "" : `min="${opts.min}" max="${opts.max}"`} ${opts.step===undefined?"":`step="${opts.step}"`}></label>`;
 export const search = (label, key, value, placeholder = label) => `<label class="search">${icon("search")}<input type="search" data-key="${h(key)}" aria-label="${h(label)}" placeholder="${h(placeholder)}" value="${h(value)}"></label>`;
 export const voiceSelect = (key, voice, label = "Stimme") => select(label, key, [["", "Bitte auswählen"], ...voices.map(v => [v.id,v.name])], voice);
 export const notationSelect = (key, voice, notation) => select("Ausgabe / Notation", key, editions(voice).map(n => [n,n]), notation);

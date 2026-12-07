@@ -119,6 +119,60 @@ export function fixturePdf(key) {
   if (f.broken) return new TextEncoder().encode("Invalid demo PDF");
   return encode(Array.from({length: f.pages}, (_, i) => source(key, i + 1)));
 }
+export const paperKinds=[
+  ["layout","Layout übernehmen"],["a4","A4 hoch"],["a4-land","A4 quer"],["a5","A5 hoch"],["a5-land","A5 quer"],
+  ["a3","A3 quer"],["march","Marschbuch 170 × 120 mm"],["custom","Sonderformat"],
+];
+export const printEdges=[["none","Keiner"],["left","Links"],["right","Rechts"],["top","Oben"],["bottom","Unten"]];
+export const mmToPt=mm=>Number(mm)*72/25.4;
+export const ptToMm=pt=>pt*25.4/72;
+const papers=Object.fromEntries(Object.entries({a4:[210,297],"a4-land":[297,210],a5:[148,210],"a5-land":[210,148],a3:[420,297],march:[170,120]})
+  .map(([kind,dimensions])=>[kind,dimensions.map(mmToPt)]));
+const edges=["left","right","top","bottom"];
+const mirror={left:"right",right:"left",top:"bottom",bottom:"top"};
+const clamp=(n,min,max)=>Math.max(min,Math.min(max,n));
+export function printProfile(value={}) {
+  const num=(key,fallback,min,max)=>{
+    const v=value[key];
+    return v===""||v==null||!Number.isFinite(Number(v)) ? fallback : clamp(Number(v),min,max);
+  };
+  return {
+    paper:Object.hasOwn(papers,value.paper)||value.paper==="custom"?value.paper:"layout",
+    width:num("width",170,60,650),height:num("height",120,60,650),
+    ...Object.fromEntries(["odd","even"].flatMap(parity=>edges.map(edge=>{
+      const key=parity+edge;
+      return [key,num(key,5,0,100)];
+    }))),
+    binding:edges.includes(value.binding)?value.binding:"none",
+    clearance:num("clearance",0,0,100), mirror:value.mirror===true||value.mirror==="true",
+  };
+}
+export function paperSize(kind,value={}){
+  return kind==="custom"?[mmToPt(printProfile(value).width),mmToPt(printProfile(value).height)]:papers[kind];
+}
+function slotMargins(profile,number,legacyMargin){
+  if(!profile)return Object.fromEntries(edges.map(edge=>[edge,legacyMargin]));
+  const parity=number%2?"odd":"even";
+  const set=Object.fromEntries(edges.map(edge=>[edge,mmToPt(profile[parity+edge])]));
+  const binding=parity==="even"&&profile.mirror?mirror[profile.binding]:profile.binding;
+  if(binding&&binding!=="none")set[binding]+=mmToPt(profile.clearance);
+  return set;
+}
+export function placementGeometry(p, slot, margins) {
+  const rotation=Number(p.placement?.rotation)||0,radians=-rotation*Math.PI/180;
+  const cos=Math.abs(Math.cos(radians))<1e-12?0:Math.cos(radians),sin=Math.abs(Math.sin(radians))<1e-12?0:Math.sin(radians);
+  const w=Math.abs(cos)*p.width+Math.abs(sin)*p.height,h=Math.abs(sin)*p.width+Math.abs(cos)*p.height;
+  const area={x:slot.x+margins.left,y:slot.y+margins.bottom,width:slot.width-margins.left-margins.right,height:slot.height-margins.top-margins.bottom};
+  if(area.width<mmToPt(5)||area.height<mmToPt(5))return {slot,area:null,invalid:true};
+  const fit=Math.min(area.width/w,area.height/h),scale=clamp(Number(p.placement?.scale)||100,25,100)/100;
+  const zoom=fit*scale,width=w*zoom,height=h*zoom;
+  const freeX=Math.max(0,area.width-width),freeY=Math.max(0,area.height-height);
+  const anchorX=clamp(Number(p.placement?.anchorX??50),0,100),anchorY=clamp(Number(p.placement?.anchorY??50),0,100);
+  const box={x:area.x+freeX*anchorX/100,y:area.y+freeY*(1-anchorY/100),width,height};
+  const a=cos*zoom,b=sin*zoom,c=-b,d=a;
+  const tx=box.x+width/2-(a*p.width+c*p.height)/2,ty=box.y+height/2-(b*p.width+d*p.height)/2;
+  return {slot,area,box,freeX,freeY,anchorX,anchorY,ops:`q\n${a} ${b} ${c} ${d} ${tx} ${ty} cm\n${p.ops}Q\n`};
+}
 export function place(p, x, y, width, height, margin = 0) {
   if(!p.placement){
     const zoom = Math.min((width - 2 * margin) / p.width, (height - 2 * margin) / p.height);
@@ -256,17 +310,29 @@ export function textPage(title, lines, width = 595, height = 842) {
   return {width, height, ops: "0.14 g\n" + text(title, 35, height - 52, 23, "F2") +
     lines.slice(0, Math.floor((height - 100) / 17)).map((item, i) => text(item, 35, height - 85 - i * 17, 11)).join("")};
 }
-export function printPlan(groups, preset, margin = 14) {
-  const pages = [];
+export function printPlan(groups, preset, margin = 14, settings=null) {
+  const pages=[];
+  const profile=settings?printProfile(settings):null;
+  const numbers=new Map();
+  let nextNumber=1;
+  for(const group of groups)for(const p of group.pages)numbers.set(p,p.logicalNumber??nextNumber++);
   function sheet(group, pack, width, height, label, cols = 1) {
-    const rows = Math.ceil(pack.length / cols);
-    const x = width / cols, y = height / rows;
-    const ops = pack.map((p, i) => place(p, (i % cols) * x, height - (Math.floor(i / cols) + 1) * y, x, y, margin)).join("");
-    pages.push({width,height,label,title:group.title,inputs:pack.length,logical:pack.map(p=>p.logical).filter(Boolean),ops});
+    const rows=Math.ceil(pack.length/cols),w=width/cols,h=height/rows;
+    const items=pack.map((p,i)=>{
+      const slot={x:(i%cols)*w,y:height-(Math.floor(i/cols)+1)*h,width:w,height:h};
+      const number=numbers.get(p);
+      const geometry=placementGeometry(p,slot,slotMargins(profile,number,margin));
+      const modern=Boolean(profile||p.placement?.precise);
+      return {...geometry,logical:p.logical,number,invalid:modern&&geometry.invalid,
+        ops:modern?(geometry.ops||""):place(p,slot.x,slot.y,w,h,margin)};
+    });
+    pages.push({width,height,label,title:group.title,inputs:pack.length,logical:pack.map(p=>p.logical).filter(Boolean),items,
+      invalid:items.some(item=>item.invalid),ops:items.map(item=>item.ops).join("")});
   }
+  const override=p=>p.placement?.paper&&p.placement.paper!=="layout"?p.placement.paper:p.placement?.a4?"a4":null;
   for (const group of groups) {
     const content = group.pages;
-    if(content.length>1&&content.every(p=>p.width===420&&p.height===595&&!p.placement?.a4)&&
+    if(content.length>1&&content.every(p=>p.width===420&&p.height===595&&!override(p)&&!paperSize(profile?.paper))&&
       ["A5 · Schnittstapel","A5 · gefalztes Heft"].includes(preset)){
       const blank={width:420,height:595,ops:""};
       const start=pages.length;
@@ -285,13 +351,22 @@ export function printPlan(groups, preset, margin = 14) {
     }
     for (let i = 0; i < content.length;) {
       const p = content[i];
-      if(p.placement?.a4) {
-        sheet(group,[p],595,842,"A4 · Einzelblatt (angepasst)");i++;continue;
+      const type=override(p);
+      const legacyA4=type==="a4"&&p.placement?.a4&&!p.placement?.paper;
+      const custom=legacyA4?[595,842]:type?paperSize(type,p.placement):paperSize(profile?.paper,profile);
+      if(custom){
+        const label=type==="a4"?"A4 · Einzelblatt (angepasst)":
+          type?paperKinds.find(([key])=>key===type)?.[1]||"Einzelblatt":paperKinds.find(([key])=>key===profile.paper)?.[1]||"Papierformat";
+        sheet(group,[p],...custom,label);i++;continue;
       }
       if (group.score) {
         const target=preset==="Partitur · A4 skaliert" ? [595,842] : preset==="Partitur · Sonderformat 240 × 320" ? [680,907] : [p.width,p.height];
         const scaled=target[0]!==p.width||target[1]!==p.height;
-        if(!scaled&&!p.placement)pages.push({...p,label:"Partitur · Originalformat",title:group.title,inputs:1,logical:[p.logical].filter(Boolean)});
+        if(!scaled&&!p.placement&&!profile){
+          const slot={x:0,y:0,width:p.width,height:p.height};
+          pages.push({...p,label:"Partitur · Originalformat",title:group.title,inputs:1,logical:[p.logical].filter(Boolean),
+            items:[{slot,area:slot,box:slot,freeX:0,freeY:0,anchorX:50,anchorY:50,number:numbers.get(p),logical:p.logical}]});
+        }
         else sheet(group,[p],...target,scaled?"Partitur · proportional skaliert":"Partitur · Position angepasst");
         i++;continue;
       }
@@ -305,13 +380,13 @@ export function printPlan(groups, preset, margin = 14) {
       const a4 = p.width === 595 && p.height === 842;
       const size = a5 && preset === "A5 · 4 auf A3" ? 4 : a5 && preset === "A5 · 2 auf A4" ? 2 : 1;
       const pack = content.slice(i, i + size);
-      const incompatible=pack.findIndex(q=>q.width!==p.width||q.height!==p.height||q.placement?.a4);
+      const incompatible=pack.findIndex(q=>q.width!==p.width||q.height!==p.height||override(q));
       if(incompatible>=0)pack.splice(incompatible);
       if (a5 && size > 1) {
         sheet(group, pack, size === 4 ? 1191 : 842, size === 4 ? 842 : 595, preset, 2); i += pack.length; continue;
       }
       const next = content[i + 1];
-      if (!group.auxiliary && a4 && next?.width === 595 && next.height === 842 && !next.placement?.a4 && preset === "Gemischt") {
+      if (!group.auxiliary && a4 && next?.width === 595 && next.height === 842 && !override(next) && preset === "Gemischt") {
         sheet(group, [p, next], 1191, 842, "A3 · 2 × A4", 2); i += 2; continue;
       }
       sheet(group, [p], p.width, p.height, a4 ? "A4 · Einzelblatt" : a5 ? "A5 · Einzelblatt" : "Originalformat");

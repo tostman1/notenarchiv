@@ -2,7 +2,7 @@ import {fixtures, voices, editions, scenarios, id, orchestraNames} from "./data.
 import {encode, source, scanPreview, scanValues, scanBoundary, notationRegions, regionBlockers, regionPoints, regionPage} from "./pdf.mjs";
 import {viewer} from "./viewer.mjs";
 import {archiveScores,reviewRole,regionRole,mixedRegions} from "./scores.mjs";
-import {h, icon, button, tool, link, status, tabs, select, input, search, voiceSelect, notationSelect, empty, heading, normalized, duration, attr} from "./ui.mjs";
+import {h, icon, button, tool, link, status, tabs, select, input, search, voiceSelect, notationSelect, empty, heading, normalized, duration, attr, tableGrid, splitAttrs, splitDivider} from "./ui.mjs";
 
 const workOptions = s => [["","Werk auswählen"], ...s.works.map(w => [w.id,w.title])];
 const archiveTabs = ["Stimmen", "Matrix", "Partituren", "Werk & Metadaten", "Herkunft", "Verwendung"];
@@ -153,7 +153,7 @@ function archiveDetail(s,w) {
   const indexed=w.bookletEntries?.[(voice.id>=27?"bass":"upper")+":"+Number(s.forms.bookletNumber||87)];
   let detail;
   if (s.archiveTab==="Matrix") {
-    detail=`<div class="panel-body">${workMatrix(w,true)}</div>`;
+    detail=`<div class="panel-body">${workMatrix(s,w,true)}</div>`;
   } else if (s.archiveTab==="Partituren") {
     detail=archiveScores(s,w);
   } else if (s.archiveTab==="Werk & Metadaten") {
@@ -180,33 +180,44 @@ function archiveDetail(s,w) {
     ${tabs(archiveTabs,s.archiveTab,"archive-tab")}${detail}</section>`;
 }
 const errors = ["Fehler","Quelle fehlt","Unterbrochen"];
-function workMatrix(w,interactive=false){
+function workMatrix(s,w,interactive=false){
+  const stock=v=>w.missing.includes(v.id)?"Fehlt":"Bereit";
+  const rows=[...voices].sort((a,b)=>Number(w.missing.includes(b.id))-Number(w.missing.includes(a.id)));
   return `<div class="stack"><h2>Stimmenbestand</h2>
     <p>${w.missing.length?"Fehlende Teilstimmen: "+w.missing.map(i=>voices[i]?.name).filter(Boolean).join(", "):"Alle vorgesehenen Teilstimmen sind im Demo-Bestand vorhanden."}</p>
-    <div class="table-wrap"><table><thead><tr><th>Teilstimme</th><th>Notensatz</th><th>Bestand</th></tr></thead><tbody>
-      ${[...voices].sort((a,b)=>Number(w.missing.includes(b.id))-Number(w.missing.includes(a.id))).map(v=>`<tr><th scope="row">
-        ${interactive?button(v.name,"matrix-voice",String(v.id)):h(v.name)}</th><td>${h(v.variant)}</td>
-        <td>${status(w.missing.includes(v.id)?"Fehlt":"Bereit")}</td></tr>`).join("")}</tbody></table></div></div>`;
+    ${tableGrid(s,"work-voices",[
+      {id:"part",label:"Teilstimme",value:v=>v.name,cell:v=>interactive?button(v.name,"matrix-voice",String(v.id)):h(v.name)},
+      {id:"notation",label:"Notensatz",value:v=>v.variant,facet:true,width:148},
+      {id:"stock",label:"Bestand",value:stock,cell:v=>status(stock(v)),facet:true,width:96},
+    ],rows,{label:"Stimmenbestand"})}</div>`;
 }
 export function workWorkspace(s,w){
   if(!w)return empty("Werk fehlt","Wähle ein Werk aus dem Archiv.",link("Zum Archiv","archiv","left","btn"));
   return heading("Notenarchiv / Werk bearbeiten",w.title,[w.composer,w.arranger,w.genre,w.duration].filter(Boolean).join(" · "),
     (s.forms.printReturn?.work===w.id?button("Zur Druckvorschau","print-return","",{glyph:"left"}):link("Zurück zum Werk","archiv/"+w.id,"left","btn"))+button("Werkdaten bearbeiten","work-edit",w.id,{glyph:"settings"}))+
-    `<div class="split"><section class="surface">${workMatrix(w)}</section>
+    `<div ${splitAttrs(s,"work")}><section class="surface">${workMatrix(s,w)}</section>
+      ${splitDivider(s,"work")}
       <section class="surface stack"><h2>Werkeinstellungen</h2>
         <label class="inline"><input type="checkbox" ${attr("work-score-toggle",w.id)} ${w.noScore?"checked":""}> Keine Partitur vorgesehen</label>
         <p>Diese Entscheidung gilt für das Werk. Bei Dirigiermappen wird die Position als „Nicht vorgesehen“ angezeigt.</p>
         <h3>Verwendung in Projekten</h3>${s.projects.filter(p=>p.positions.some(slot=>slot.work===w.id)).map(p=>link(p.title,"projekte/"+p.id,"projects","btn")).join("")||"<p>Noch keinem Projekt zugeordnet.</p>"}
       </section></div>`;
 }
+function membersGrid(s){
+  const voice=m=>voices[m.voice]?.name||"", active=m=>m.active?"Aktiv":"Inaktiv";
+  return tableGrid(s,"members",[
+    {id:"name",label:"Mitglied",value:m=>m.name,width:155,cell:m=>`<button class="record" ${attr("member-edit",m.id)}>${h(m.name)}</button><small>${active(m)}</small>`},
+    {id:"group",label:"Orchestergruppe",value:m=>m.ensemble||"",facet:true,width:138},
+    {id:"voice",label:"Reguläre Stimme",value:voice,facet:true,width:133,cell:m=>h(voice(m))+`<small>${h(m.notation)}</small>`},
+    {id:"alternative",label:"Alternative Stimme",value:m=>voices[m.alternateVoice]?.name||"–",width:125},
+    {id:"status",label:"Status",value:active,facet:true,width:82,cell:m=>status(active(m))},
+  ],s.members,{label:"Mitglieder und Stimmen",maxHeight:"64vh"});
+}
 export function masterData(s){
   return heading("Musikalische Organisation","Stammdaten","Mitglieder, Instrumentenzuordnungen und Orchestergruppen.",
     button("Mitglied anlegen","member-edit","",{glyph:"plus",kind:"primary"}))+
-    `<div class="split"><section class="surface stack"><h2>Mitglieder und Stimmen</h2>
-      <div class="table-wrap" style="max-height:68vh"><table class="data-table"><thead><tr><th>Mitglied</th><th>Orchestergruppe</th><th>Reguläre Stimme</th><th>Alternative Stimme</th></tr></thead><tbody>
-      ${s.members.map(m=>`<tr><td><button class="record" ${attr("member-edit",m.id)}>${h(m.name)}</button><small>${m.active?"Aktiv":"Inaktiv"}</small></td>
-        <td>${h(m.ensemble)}</td><td>${h(voices[m.voice]?.name)}<small>${h(m.notation)}</small></td><td>${h(voices[m.alternateVoice]?.name||"–")}</td></tr>`).join("")}
-      </tbody></table></div></section>
+    `<div ${splitAttrs(s,"master")}><section class="surface stack"><h2>Mitglieder und Stimmen</h2>
+      ${membersGrid(s)}</section>${splitDivider(s,"master","Breite der Mitgliederliste")}
       <section class="surface stack"><h2>Orchestergruppen</h2>${orchestraNames(s).map(group=>`<p><strong>${h(group)}</strong> · ${s.members.filter(m=>m.ensemble===group&&m.active).length} aktive Mitglieder</p>`).join("")}
       ${button("Gruppe anlegen","orchestra-edit","",{glyph:"plus"})}</section></div>`;
 }
@@ -383,12 +394,12 @@ export function settings(s) {
   const active=s.settingsTab;
   let content;
   if (active==="Instrumente und Notation") {
-    content=`<div class="split"><section class="surface stack"><div class="section-head"><h2>Mitglieder</h2>${button("Mitglied anlegen","member-edit","",{glyph:"plus"})}</div>
-      <div class="table-wrap" style="max-height:53vh"><table><thead><tr><th>Name</th><th>Projektgruppe / Ensemble</th><th>Reguläre Stimme</th><th>Status</th></tr></thead><tbody>${s.members.map(m=>`<tr><td><button class="record" ${attr("member-edit",m.id)}>${h(m.name)}</button></td><td>${h(m.ensemble)}</td><td>${h(voices[m.voice]?.name)}<small>${h(m.notation)}</small></td><td>${status(m.active?"Aktiv":"Inaktiv")}</td></tr>`).join("")}</tbody></table></div></section>
+    content=`<div ${splitAttrs(s,"catalog")}><section class="surface stack"><div class="section-head"><h2>Mitglieder</h2>${button("Mitglied anlegen","member-edit","",{glyph:"plus"})}</div>
+      ${membersGrid(s)}</section>${splitDivider(s,"catalog")}
       <section class="surface stack"><h2>Stimmenkatalog</h2><div class="table-wrap" style="max-height:55vh">${voices.map(v=>`<p style="padding:5px 0"><strong>${h(v.name)}</strong><br>${h(editions(v.id).join(" / "))}</p>`).join("")}</div></section></div>`;
   } else if (active==="Druckvorlagen") {
     content=`<section class="surface stack"><h2>Druckvorlagen</h2><p>Gemeinsame Vorlage für die Druckvorschau. Physische Drucker sind zurückgestellt.</p>
-      ${s.printTemplates.map(t=>`<div class="inline"><strong>${h(t.name)}</strong><span class="chip">${h(t.layout)}</span><span>${t.margin} pt Rand</span>${button("Öffnen","template-edit",t.id)}</div>`).join("")}${button("Druckvorlage anlegen","template-edit","",{glyph:"plus"})}${link("Gemischten Druckbogen ansehen","szenario/I","print","btn")}</section>`;
+      ${s.printTemplates.map(t=>`<div class="inline"><strong>${h(t.name)}</strong><span class="chip">${h(t.layout)}</span><span>${t.profile?"Ränder gerade / ungerade":t.margin+" pt Rand"}</span>${button("Öffnen","template-edit",t.id)}</div>`).join("")}${button("Druckvorlage anlegen","template-edit","",{glyph:"plus"})}${link("Gemischten Druckbogen ansehen","szenario/I","print","btn")}</section>`;
   } else if (active==="Technische Diagnose") {
     content=`<section class="surface stack"><h2>Lokale Demonstration</h2><p>OCR-Laufzeit fehlt in der Demo. Erkennungsbelege stammen aus festgelegten Beispielen.</p>
       ${s.queue.filter(q=>errors.includes(q.status)).map(q=>task(q.name,q.evidence,"eingang/"+q.id+"?filter=Probleme","warning",status(q.status))).join("")}

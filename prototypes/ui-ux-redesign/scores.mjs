@@ -1,7 +1,7 @@
 import {scoreTypes,scoreCases,resolveScore,realCorpus} from "./score-data.mjs";
 import {fixtures,id} from "./data.mjs";
 import {viewer} from "./viewer.mjs";
-import {heading,h,button,link,select,status,empty,input,attr} from "./ui.mjs";
+import {heading,h,button,link,select,status,empty,input,attr,tableGrid} from "./ui.mjs";
 export {scoreCases};
 const options=values=>values.map(x=>[x,x]);
 const available=await fetch("/corpus-manifest.json").then(r=>r.json()).then(rows=>new Set(rows.map(r=>r.id))).catch(()=>new Set());
@@ -47,10 +47,13 @@ export function projectScores(s,p) {
   <div class="inline">${status(missing.length?missing.length+" offene Partitur(en)":"Partituren vollständig",missing.length?"warn":"good")}
     ${p.conductor?`<span class="chip">${h(p.conductor.types.join(" · "))}</span>`:""}
     ${button("Dirigiermappe vorbereiten","score-output","",{kind:"primary",disabled:!p.conductor,glyph:"export"})}</div>
-  <div class="table-wrap" style="max-height:53vh"><table class="data-table"><thead><tr><th>Position / Werk</th><th>Verfügbarkeit</th><th>Effektive Ausgabe</th><th>Aktionen</th></tr></thead><tbody>
-  ${rows.map(v=>`<tr><td>${v.number}. <strong>${h(v.work?.title)}</strong></td><td>${status(v.state)}</td>
-    <td>${h(v.edition?.type||"–")}<small>${h(v.edition?.label||v.source)}${v.edition?" · "+h(v.source):""}</small></td>
-    <td><div class="actions">${button("Ausgabe wählen","score-choice",v.slot.id,{disabled:v.state==="Nicht vorgesehen"})}${button("Im Archiv ansehen","score-archive",v.work?.id)}${v.work?.id==="w3"&&v.state==="Fehlt"?button("Quelle prüfen","score-review",p.id):""}</div></td></tr>`).join("")}</tbody></table></div></section>`;
+  ${tableGrid(s,"project-scores",[
+    {id:"work",label:"Position / Werk",value:v=>v.work?.title||"",cell:v=>v.number+". "+h(v.work?.title),width:180},
+    {id:"status",label:"Verfügbarkeit",value:v=>v.state,cell:v=>status(v.state),facet:true},
+    {id:"edition",label:"Effektive Ausgabe",value:v=>v.edition?.type||"",width:220,
+      cell:v=>h(v.edition?.type||"–")+`<small>${h(v.edition?.label||v.source)}${v.edition?" · "+h(v.source):""}</small>`},
+    {id:"actions",label:"Aktionen",width:250,cell:v=>`<div class="actions">${button("Ausgabe wählen","score-choice",v.slot.id,{disabled:v.state==="Nicht vorgesehen"})}${button("Im Archiv ansehen","score-archive",v.work?.id)}${v.work?.id==="w3"&&v.state==="Fehlt"?button("Quelle prüfen","score-review",p.id):""}</div>`},
+  ],rows,{label:"Projektpartituren"})}</section>`;
 }
 export function scoreModal(kind,value,{s,project:p}){
   if(kind==="score-conductor")return ["Dirigat zuweisen",select("Dirigierende Person","person",[["","Bitte auswählen"],...s.members.filter(m=>m.active).map(m=>[m.id,m.name])],p?.conductor?.id)+

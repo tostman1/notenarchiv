@@ -20,7 +20,7 @@ export function viewer(key, id, state, opts = {}) {
   const v = state.pages[id] || {};
   const page = v.page || 1, total = opts.total || v.numPages || 1;
   if (!key) return `<div class="document-error"><strong>Quelle fehlt</strong><p>Die Vorschau ist erst nach erneuter Bereitstellung verfügbar.</p></div>`;
-  return `<section class="viewer ${opts.expanded ? "viewer-expanded" : ""}" aria-label="PDF-Vorschau" data-viewer="${h(id)}" data-pdf="${h(key)}" data-fit="${h(opts.fit || "page")}">
+  return `<section class="viewer ${opts.expanded ? "viewer-expanded" : ""}" aria-label="PDF-Vorschau" data-viewer="${h(id)}" data-pdf="${h(key)}" data-fit="${h(opts.fit || "page")}" data-can-rotate="${opts.canRotate!==false}">
     <div class="viewer-bar"><span class="viewer-label">${h(opts.label || "Notenblatt")}</span>
       <div class="viewer-controls">
         ${tool("Vorherige Seite","left","pdf-step",id + ":-1",page <= 1)}
@@ -112,7 +112,7 @@ export async function renderViewers(root, state, generated) {
       else state.pages[id]={numPages:doc.numPages};
       section.dispatchEvent(new CustomEvent("pdfrenderdata",{bubbles:true,detail:{id,total:doc.numPages}}));
       const page = await doc.getPage(number);
-      const rotation = settings.rotation || 0;
+      const rotation = section.dataset.canRotate==="false"?0:settings.rotation||0;
       const natural = page.getViewport({scale: 1, rotation});
       const width = Math.max(area.clientWidth - 40, 100), height = Math.max(area.clientHeight - 36, 100);
       const fit=settings.zoom || section.dataset.fit;

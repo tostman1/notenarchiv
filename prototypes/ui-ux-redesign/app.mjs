@@ -1,9 +1,9 @@
 import {demo,id,voices,editions,fixtures,resolve,availableParticipants,orchestraNames} from "./data.mjs";
 import {home,archive,review,settings,launcher,workWorkspace,masterData,openCount,addWork,regionsFor,filteredQueue,archiveRows,archiveColumns,archiveSort,archiveFacets} from "./views.mjs";
-import {projects,projectTabs,exportView,sampleHistory,makeOutput,updateProject,presets} from "./projects.mjs";
+import {projects,projectTabs,exportView,sampleHistory,makeOutput,outputPages,printProfileFields,updateProject,presets} from "./projects.mjs";
 import {renderViewers} from "./viewer.mjs";
-import {scanDefaults,scanProfiles,scanValues,notationRegions,regionBlockers,regionPoints,validRegionPoints} from "./pdf.mjs";
-import {button,h,icon,input,select,voiceSelect,notationSelect,tool,attr,option,normalized} from "./ui.mjs";
+import {scanDefaults,scanProfiles,scanValues,notationRegions,regionBlockers,regionPoints,validRegionPoints,printProfile} from "./pdf.mjs";
+import {button,h,icon,input,select,voiceSelect,notationSelect,tool,attr,option,normalized,cycleSort} from "./ui.mjs";
 import {scoreAction,scoreField,scoreModal,scoreSubmit,scoreScenario} from "./scores.mjs";
 
 const storage="notenarchiv-prototype-v1", $=selector=>document.querySelector(selector);
@@ -203,10 +203,14 @@ function modalCopy(type,value) {
         select("Status","active",[["true","Aktiv"],["false","Inaktiv"]],String(m?.active??true)):
         select("Musikalische Funktion (optional)","role",[["","Keine"],...["1","2","3","4"].map(x=>[x,"Rolle "+x])],m?.role||"")),"Speichern"];
   }
+  if(type==="print-profile"){
+    const settings=value==="demo"?s.forms.printDemoProfile:value==="output"?s.forms["output:"+p?.id]?.profile:s.forms.printEdits?.[value]?.profile;
+    return ["Papier und Ränder",printProfileFields(settings),"Übernehmen"];
+  }
   if(type==="template-edit"){
     const t=s.printTemplates.find(t=>t.id===value);
     return [t?"Druckvorlage bearbeiten":"Druckvorlage anlegen",input("Name","title",t?.name)+select("Anordnung","layout",options(presets),t?.layout||"Gemischt")+
-      input("Rand (pt)","margin",t?.margin??14,{type:"number",min:0,max:40}),"Speichern"];
+      printProfileFields(t?.profile),"Speichern"];
   }
 }
 const options=values=>values.map(x=>[x,x]);
@@ -301,10 +305,16 @@ function submit() {
       if(kind==="guest-edit")p.participants.push({id:id(),name:v.title.trim(),voice,notation,role:v.role});
       else Object.assign(p.participants.find(m=>m.id===value),{voice,notation,role:v.role});
     });
+  } else if(kind==="print-profile"){
+    const profile=printProfile(v);
+    if(value==="demo")s.forms.printDemoProfile=profile;
+    else if(value==="output"&&p){
+      const setup=s.forms["output:"+p.id]||={};
+      setup.profile=profile;setup.scaleAck=false;s.forms.outputPreview="";
+    } else if(s.forms.printEdits?.[value])s.forms.printEdits[value].profile=profile;
   } else if(kind==="template-edit"){
-    const old=s.printTemplates.find(t=>t.id===value),margin=Number(v.margin);
-    if(!Number.isFinite(margin)||margin<0||margin>40)return formError("Wähle einen Rand von 0 bis 40 Punkt.");
-    const data={id:old?.id||id(),name:v.title.trim(),layout:v.layout,margin};
+    const old=s.printTemplates.find(t=>t.id===value);
+    const data={id:old?.id||id(),name:v.title.trim(),layout:v.layout,margin:old?.margin??14,profile:printProfile(v)};
     if(old)s.printTemplates[s.printTemplates.indexOf(old)]=data;else s.printTemplates.push(data);
   }
   closeDialog();render();announce(kind==="import"?"Indizierung simuliert. Belege sind in der Prüfliste.":"Lokal gespeichert.");
@@ -522,7 +532,7 @@ function projectAction(action,value) {
       s.exports.unshift(output);f.outputPreview=output.id;announce("Demo-PDF erzeugt und mit festem Stand im Exportverlauf gespeichert.");
       requestAnimationFrame(()=>workspace.querySelector(".print-review")?.scrollIntoView({block:"start"}));
     }
-    else announce("Prüfe die Auswahl und fehlende Noten vor dem Export.");
+    else announce("Prüfe Auswahl, fehlende Noten sowie Papierformat und Ränder vor dem Export.");
   } else if(["output-slot","output-cover","output-ack","output-duplex"].includes(action)){
     const d=f["output:"+p.id]||={};
     if(action==="output-slot"){d.slots=toggle(d.slots||[],value);d.ack=false;}
@@ -575,6 +585,11 @@ function act(action,value,el) {
     case "archive-options":s.filter.options=!s.filter.options;break;
     case "piece-filters":f.pieceFilterOpen=!f.pieceFilterOpen;break;
     case "archive-all-filters":s.filter.allFilters=!s.filter.allFilters;break;
+    case "grid-sort":{
+      const [table,column]=value.split(":");
+      const grids=f.tables||={}, prefs=grids[table]||={};
+      prefs.sort=cycleSort(prefs.sort,column);break;
+    }
     case "archive-sort":{
       const sort=archiveSort(s);
       s.filter.sort=sort.key!==value?value+":asc":sort.direction==="asc"?value+":desc":"";
@@ -599,7 +614,7 @@ function act(action,value,el) {
       announce("Fundstelle für Stück "+number+" aufgerufen.");break;
     }
     case "download-fixture":{const a=document.createElement("a");a.href="/media/"+value+".pdf";a.download=value+".pdf";a.click();return;}
-    case "download-generated":if(generated[value])download(value+".pdf",generated[value].bytes);return;
+    case "download-generated":if(generated[value]&&generated[value].downloadable!==false)download(value+".pdf",generated[value].bytes);return;
     case "review-filter":s.reviewFilter=value;syncReviewRoute();break;
     case "review-open":s.reviewId=value;syncReviewRoute();break;
     case "queue-step":{
@@ -634,15 +649,19 @@ function act(action,value,el) {
     }
     case "print-edit-open":{
       const output=s.exports.find(o=>value.endsWith(o.id));
-      (f.printEdits||={})[value]={placements:structuredClone(output?.placements||{}),follow:false};
+      const profile=value==="print-demo"?f.printDemoProfile:output?.profile;
+      (f.printEdits||={})[value]={placements:structuredClone(output?.placements||{}),profile:structuredClone(profile),follow:false};
       break;
     }
     case "print-edit-close":delete f.printEdits[value];break;
     case "print-edit-save":{
       const old=s.exports.find(o=>value.endsWith(o.id)), edit=f.printEdits?.[value];
       if(!old||!edit)return;
-      const next={...structuredClone(old),id:id(),placements:structuredClone(edit.placements),parentOutput:old.id,created:new Date().toISOString()};
+      const next={...structuredClone(old),id:id(),placements:structuredClone(edit.placements),profile:structuredClone(edit.profile),parentOutput:old.id,created:new Date().toISOString()};
+      if(outputPages(next).some(sheet=>sheet.invalid)){announce("Papierformat oder Sperrbereiche korrigieren, bevor die Ausgabe gespeichert wird.");return;}
       s.exports.unshift(next);
+      const nextKey=value.startsWith("current-")?"current-"+next.id:"history-"+next.id;
+      page(nextKey).page=page(value).page||1;
       if(value.startsWith("current-"))f.outputPreview=next.id;
       else {f.historyId=next.id;f.historySlot="";f.historySheet="";}
       delete f.printEdits[value];
@@ -684,11 +703,16 @@ function setField(key,value) {
   if(name==="printPlacement"){
     const editor=s.forms.printEdits?.[a], logical=b+":"+c;
     if(editor){
-      const params=editor.placements[logical]||={};
       const setting=key.split(":").at(-1);
-      params[setting]=setting==="a4"?value==="true":Number(value);
-      editor.logical=logical;editor.follow=true;
+      updatePlacement(a,logical,{[setting]:setting==="paper"?value:Number(value)});
+      if(setting==="paper")delete editor.placements[logical].a4;
     }
+    return;
+  }
+  if(name==="gridSearch"||name==="gridFacet"){
+    const tables=s.forms.tables||={}, prefs=tables[a]||={};
+    if(name==="gridSearch")prefs.query=value;
+    else (prefs.facets||={})[b]=value;
     return;
   }
   if(name==="zoom"){page(a).zoom=value;return;}
@@ -748,8 +772,8 @@ function setField(key,value) {
   if(name==="output"){
     const d=s.forms["output:"+project().id]||={};
     if(a==="layout"&&value.startsWith("template:")){
-      const t=s.printTemplates.find(t=>t.id===value.split(":")[1]);if(t)Object.assign(d,{layout:t.layout,template:value,margin:t.margin});
-    } else {d[a]=value;if(a==="layout"){d.template="";d.margin=14;}}
+      const t=s.printTemplates.find(t=>t.id===value.split(":")[1]);if(t)Object.assign(d,{layout:t.layout,template:value,margin:t.margin,profile:structuredClone(t.profile)});
+    } else {d[a]=value;if(a==="layout"){d.template="";d.margin=14;delete d.profile;}}
     if(a==="kind"){d.layout=value==="Dirigiermappe"?"Partitur · Originalformat":s.layout;d.template="";}
     d.ack=false;d.scaleAck=false;s.forms.outputPreview="";return;
   }
@@ -769,11 +793,12 @@ document.addEventListener("input",event=>{
   const el=event.target;
   if(el.closest("dialog")||!el.dataset.key)return;
   if(el.type==="search"||el.dataset.key.startsWith("regionName:")){setField(el.dataset.key,el.value);render();}
-  if(el.type==="range")el.parentElement.querySelector("output").value=el.value;
+  if(el.type==="range")el.parentElement.querySelector("output").value=el.value+(el.dataset.unit||"");
   if(el.dataset.key==="bookletNumber"){s.forms.bookletNumber=el.value;save();}
 });
 document.addEventListener("keydown",event=>{
   if(dialog.open)return;
+  if(nudgePrint(event))return;
   if(event.key==="Escape"&&workspace.querySelector(".region-context")){
     const menu=workspace.querySelector(".region-context");
     draft(menu.closest("[data-region-frame]").dataset.regionFrame).regionMenu=null;render();return;
@@ -847,8 +872,20 @@ document.addEventListener("pointerup",event=>{
 });
 let layoutResize, transfer;
 const clampNumber=(value,min,max)=>Math.max(min,Math.min(max,value));
+const resizeSelector="[data-resize-column],[data-archive-divider],[data-resize-grid],[data-resize-split]";
+function splitContainer(handle){return handle.closest("[data-adjustable-split],.archive-stage");}
 function setArchiveWidth(handle,width) {
-  if(handle.matches("[data-archive-divider]")){
+  if(handle.dataset.resizeSplit){
+    const key=handle.dataset.resizeSplit, widths=s.forms.splitWidths||={};
+    widths[key]=Math.round(clampNumber(width,28,78));
+    splitContainer(handle).style.setProperty("--workspace-split",widths[key]+"%");
+    handle.setAttribute("aria-valuenow",widths[key]);
+  } else if(handle.dataset.resizeGrid) {
+    const grid=handle.closest("[data-grid]"), key=handle.dataset.resizeGrid;
+    const tables=s.forms.tables||={}, prefs=tables[grid.dataset.grid]||={}, widths=prefs.widths||={};
+    widths[key]=Math.round(clampNumber(width,55,550));
+    grid.querySelector('[data-width-grid="'+key+'"]').style.width=widths[key]+"px";
+  } else if(handle.matches("[data-archive-divider]")){
     s.filter.split=Math.round(clampNumber(width,28,72));
     handle.closest(".archive-stage").style.setProperty("--archive-split",s.filter.split+"%");
     handle.setAttribute("aria-valuenow",s.filter.split);
@@ -860,7 +897,7 @@ function setArchiveWidth(handle,width) {
   }
 }
 document.addEventListener("pointerdown",event=>{
-  const handle=event.target.closest("[data-resize-column],[data-archive-divider]");
+  const handle=event.target.closest(resizeSelector);
   if(!handle||event.button!==0)return;
   handle.setPointerCapture(event.pointerId);
   layoutResize={handle,x:event.clientX,initial:handle.closest("th")?.getBoundingClientRect().width};
@@ -868,8 +905,9 @@ document.addEventListener("pointerdown",event=>{
 document.addEventListener("pointermove",event=>{
   if(!layoutResize)return;
   const {handle,x,initial}=layoutResize;
-  const rect=handle.closest(".archive-stage").getBoundingClientRect();
-  setArchiveWidth(handle,initial?initial+event.clientX-x:(event.clientX-rect.x)*100/rect.width);
+  if(initial){setArchiveWidth(handle,initial+event.clientX-x);return;}
+  const rect=splitContainer(handle).getBoundingClientRect();
+  setArchiveWidth(handle,(event.clientX-rect.x)*100/rect.width);
 });
 function endLayoutResize(){
   if(!layoutResize)return;
@@ -878,12 +916,14 @@ function endLayoutResize(){
 document.addEventListener("pointerup",endLayoutResize);
 document.addEventListener("pointercancel",endLayoutResize);
 document.addEventListener("dblclick",event=>{
-  const handle=event.target.closest("[data-resize-column]");
+  const handle=event.target.closest("[data-resize-column],[data-resize-grid]");
   if(!handle)return;
-  const key=handle.dataset.resizeColumn;
+  const key=handle.dataset.resizeGrid||handle.dataset.resizeColumn;
+  const scope=handle.closest("[data-grid]")||workspace;
+  const cells=handle.dataset.resizeGrid?"data-grid-cell":"data-archive-cell";
   const canvas=document.createElement("canvas").getContext("2d");
   let widest=handle.closest("th").querySelector("button").scrollWidth;
-  for(const cell of workspace.querySelectorAll('[data-archive-cell="'+key+'"]')){
+  for(const cell of scope.querySelectorAll('['+cells+'="'+key+'"]')){
     const parts=cell.children.length?[...cell.children]:[cell];
     for(const text of parts){
       const style=getComputedStyle(text);
@@ -894,12 +934,12 @@ document.addEventListener("dblclick",event=>{
   setArchiveWidth(handle,widest+32);save();
 });
 document.addEventListener("keydown",event=>{
-  const handle=event.target.closest("[data-resize-column],[data-archive-divider]");
+  const handle=event.target.closest(resizeSelector);
   if(!handle||!["ArrowLeft","ArrowRight"].includes(event.key))return;
   event.preventDefault();
   const direction=event.key==="ArrowLeft"?-1:1;
   const initial=handle.closest("th")?.getBoundingClientRect().width;
-  setArchiveWidth(handle,initial?initial+direction*12:(s.filter.split||46)+direction*2);
+  setArchiveWidth(handle,initial?initial+direction*12:Number(handle.getAttribute("aria-valuenow"))+direction*2);
   save();
 });
 function clearDropMarks(){
@@ -1035,4 +1075,56 @@ document.addEventListener("keydown",event=>{
   render();
   [...workspace.querySelectorAll("[data-region-point]")].find(el=>el.dataset.regionPoint===address)?.focus({preventScroll:true});
 });
+function updatePlacement(editorKey,logical,patch){
+  const editor=s.forms.printEdits?.[editorKey];
+  if(!editor)return;
+  const placement=editor.placements[logical]||={};
+  Object.assign(placement,patch,{precise:true});
+  editor.logical=logical;editor.follow=true;
+}
+let printDrag;
+function placementShift(handle,dx,dy){
+  const overlay=handle.closest(".print-overlay"), bounds=overlay.getBoundingClientRect();
+  const freeX=Number(handle.dataset.freeX)*bounds.width/Number(overlay.dataset.printWidth);
+  const freeY=Number(handle.dataset.freeY)*bounds.height/Number(overlay.dataset.printHeight);
+  const x=Number(handle.dataset.anchorX),y=Number(handle.dataset.anchorY);
+  return {anchorX:freeX?clampNumber(x+100*dx/freeX,0,100):x,
+    anchorY:freeY?clampNumber(y+100*dy/freeY,0,100):y,freeX,freeY,x,y};
+}
+document.addEventListener("pointerdown",event=>{
+  const handle=event.target.closest("[data-print-drag]");
+  if(!handle||event.button!==0)return;
+  handle.setPointerCapture(event.pointerId);
+  printDrag={handle,x:event.clientX,y:event.clientY};
+});
+document.addEventListener("pointermove",event=>{
+  if(!printDrag)return;
+  const {handle,x,y}=printDrag;
+  const shift=placementShift(handle,event.clientX-x,event.clientY-y);
+  handle.style.transform=`translate(${(shift.anchorX-shift.x)*shift.freeX/100}px,${(shift.anchorY-shift.y)*shift.freeY/100}px)`;
+  printDrag.shift=shift;
+});
+document.addEventListener("pointerup",()=>{
+  if(!printDrag)return;
+  const {handle,shift}=printDrag;
+  printDrag=null;
+  if(!shift)return;
+  updatePlacement(handle.dataset.printDrag,handle.dataset.logical,
+    {anchorX:Math.round(shift.anchorX*10)/10,anchorY:Math.round(shift.anchorY*10)/10});
+  render();
+});
+document.addEventListener("pointercancel",()=>{
+  if(printDrag){printDrag.handle.style.transform="";printDrag=null;}
+});
+function nudgePrint(event){
+  const handle=event.target.closest("[data-print-drag]");
+  const dir={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[event.key];
+  if(!handle||!dir)return false;
+  event.preventDefault();
+  const key=handle.dataset.printDrag,logical=handle.dataset.logical;
+  updatePlacement(key,logical,{anchorX:clampNumber(Number(handle.dataset.anchorX)+dir[0],0,100),
+    anchorY:clampNumber(Number(handle.dataset.anchorY)+dir[1],0,100)});
+  render();workspace.querySelector("[data-print-drag]")?.focus({preventScroll:true});
+  return true;
+}
 readRoute();
