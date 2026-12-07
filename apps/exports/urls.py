@@ -11,6 +11,7 @@ from apps.exports import (
 )
 
 urlpatterns = [
+    path("artifacts/<uuid:artifact_id>/score-movement/", views.record_score_movement, name="record_score_movement"),
     path(
         "artifacts/<uuid:artifact_id>/score-excerpt/", views.historical_score_excerpt, name="historical_score_excerpt"
     ),

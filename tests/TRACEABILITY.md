@@ -8,7 +8,14 @@ gaps/duplicates, late independent PDF role signals and authenticated read-only
 review without instrumental group context. `tests/test_score_printing.py` adds
 exact historical artifact-page bounds/order and login/POST/oversized-selection
 rejection. Latest combined score-observation/printing/raster checks: 71 passed.
-Historical movement selection and updated conductor insertion remain open.
+The unintegrated history increment adds `tests/test_score_movements.py` for exact
+reviewed historical movement boundaries, actor/visual/hash validation, immutable
+history, overlapping selections, authenticated endpoints and CSRF rejection.
+`tests/test_score_replacement.py` exercises actual original-size and duplex template
+planners with complete geometry/matrix comparison and fail-closed incompatible
+layouts. Combined movement/planner/extraction/publication-DB checks: 62 passed,
+two supported-worker cases skipped on Windows. Worker assertions for real published
+movement extraction await candidate CI; conductor insertion workflow remains open.
 
 In progress, not complete requirement acceptance. `tests/test_score_content.py`
 exercises six explicit roles, part/score database XOR, inspection/confirmation,

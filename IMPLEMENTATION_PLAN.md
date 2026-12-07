@@ -2,7 +2,7 @@
 
 **Revision:** 2.0 — 2026-11-19  
 
-### WP-62 — Conductor score management (core, planned)
+### WP-62 — Conductor score management (core, in progress)
 
 Requirements: CAT-10, AR-31, PR-10, EX-16, UI-07. Decision: DEC-19.
 Reuse WP-54/55/56 content, shared resolver/viewer, templates and PR-129 history.
@@ -15,6 +15,11 @@ review, combined local verification and exact PR/Main CI under DEC-17. Private,
 NAS and physical validation remain separate. No parallel archive, OMR, prototype
 integration or physical submission. Continue dependency-ready approved historical,
 inbox, assessment, template, inventory and folder-import work after this milestone.
+Integrated foundation, bounded compound observations and historical page excerpts:
+PR #131, Main `358d116c7591a111bbdd8780d8fc7f85d7ee940f`, exact Main CI
+`47815529276` passed. Updated-score sheet compatibility and remaining movement
+selection/acceptance are continuing in a separate coherent history batch. This
+does not close WP-62. Current evidence and limitations: `docs/wp62-acceptance.md`.
 **Status:** Ready for owner review; no work package is represented as implemented.  
 **Scope:** Independent development on the basis of `REQUIREMENTS.md`, `ARCHITECTURE.md`, `DECISIONS.md` and `AGENTS.md`.
 

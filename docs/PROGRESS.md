@@ -1,5 +1,37 @@
 # Progress record
 
+### WP-62 foundation integrated; history acceptance continues (2026-12-07)
+
+PR #131 integrated reviewed candidate `1d7c46e5a37ce971ced47e721bbe9c02bdf11fd3`
+after exact PR CI `47810777622` passed. Main merge
+`358d116c7591a111bbdd8780d8fc7f85d7ee940f` passed exact post-merge run
+`47815529276`, including Foundation, Windows and Container/security/worker/OCR.
+The earlier entries below are historical checkpoints, not current PR status.
+
+Continued independently on `feat/wp62-score-history` from that verified Main.
+Original-size replacement compares recorded independent faces without inferred
+pairing; template replacement now compares full scaling matrices and source
+geometry. Planner/instrumental-sheet/score-print regressions passed 54 tests;
+hash-verified mixed-geometry historical PDF extraction checks passed 26 tests.
+Multi-source confirmed score history retained exact ordered/repeated occurrences
+after a later unconfirmed revision; nine content tests passed. Updated conductor
+replacement service/UI, independent cumulative review and current combined checks
+remain in progress. Added POSIX worker-backed historical extraction acceptance;
+its execution is platform-gated locally and must be verified in supported CI.
+
+The unintegrated history increment now includes append-only, explicitly reviewed
+movement boundaries scoped to a hash-pinned historical conductor reading artifact,
+with authenticated creation/selection, bounded display and overlap rejection.
+Movement/planner/extraction/publication-DB regressions passed 62 tests with two
+POSIX-only worker cases skipped locally; a subsequent movement endpoint/viewer
+check passed. Worker cases now exercise real published movement verification and
+extraction, but those new assertions have not yet run in supported CI.
+
+WP-62 is not complete: final conductor replacement and supported end-to-end
+acceptance remain open. No later work package, deployment or physical acceptance
+is claimed. The unattributed local migration timeout and privilege-limited Windows
+symlink observations remain recorded without weakening safeguards.
+
 ### WP-62 resumed verification and compound/history delta (2026-12-07)
 
 Verified exact PR #131 foundation HEAD `d5e1f6704a7d1d3740646c0cbb926e4b3779bc88`

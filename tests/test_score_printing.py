@@ -81,3 +81,39 @@ def test_historical_score_excerpt_rejects_oversized_text_without_extraction(clie
     monkeypatch.setattr(views.reprint, "extract", forbidden)
     response = client.post(reverse("historical_score_excerpt", args=[uuid4()]), {"pages": "1" + " " * 5000 + "2"})
     assert response.status_code == 400
+
+
+def test_historical_score_extraction_verifies_bytes_and_preserves_mixed_geometry(tmp_path, settings):
+    from hashlib import sha256
+    from io import BytesIO
+    from types import SimpleNamespace
+
+    from pypdf import PdfReader, PdfWriter
+
+    from apps.exports.reprint import extract, historical_score_pages
+    from core.files import FileError
+
+    writer = PdfWriter()
+    for width, height in [(842, 1191), (595, 842), (720, 510)]:
+        writer.add_blank_page(width=width, height=height)
+    writer.pages[2].rotate(90)
+    buffer = BytesIO()
+    writer.write(buffer)
+    original = buffer.getvalue()
+    root = tmp_path / "synthetic-exports"
+    root.mkdir()
+    path = root / "score.pdf"
+    path.write_bytes(original)
+    settings.EXPORT_DIR = root
+    settings.DIAGNOSTIC_LOG_DIR = tmp_path / "diagnostics"
+    artifact = SimpleNamespace(relative_path="score.pdf", sha256=sha256(original).hexdigest(), byte_size=len(original))
+    pages = historical_score_pages({"kind": "CONDUCTOR", "page_count": 3}, [1, 3])
+    output = PdfReader(BytesIO(extract(artifact, pages)))
+    assert len(output.pages) == 2
+    assert tuple(output.pages[0].mediabox) == (0, 0, 842, 1191)
+    assert tuple(output.pages[1].mediabox) == (0, 0, 720, 510)
+    assert output.pages[1].rotation == 90
+    assert path.read_bytes() == original
+    path.write_bytes(original + b"changed")
+    with pytest.raises(FileError, match="CONTENT_CHANGED"):
+        extract(artifact, pages)

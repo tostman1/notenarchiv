@@ -7,6 +7,33 @@ documents only. Private association material must not enter Git, CI or external 
 
 ## Automated evidence and remaining coverage
 
+Integrated foundation and compound/page-excerpt milestone: PR #131 candidate
+`1d7c46e5a37ce971ced47e721bbe9c02bdf11fd3`, exact PR run `47810777622`,
+merged Main `358d116c7591a111bbdd8780d8fc7f85d7ee940f`, exact Main run
+`47815529276`: all required checks succeeded. WP-62 remains in progress.
+
+Current unintegrated history batch: replacement planner and existing instrumental
+sheet/score-print regressions passed 54 tests. Full matrix/source geometry replaces
+sign-only scaling comparison; original-size faces are independent and use the
+source-to-output UserUnit ratio. A separate extraction acceptance run passed 26
+tests, including actual hash-verified PDF subprocess extraction of mixed A3/custom
+geometry and rotation, unchanged historical bytes, and rejection after byte changes.
+Conductor replacement service/UI integration and independent batch review are pending.
+Combined current history acceptance: 70 passed, two POSIX worker cases skipped on
+Windows. The supported worker cases now extract exact historical pages from actual
+published reading/print artifacts, compare geometry/rotation and unchanged artifact
+bytes, and select original-size sheets from the stored manifest. Their new assertions
+have not yet executed locally or in candidate CI; the skip is not a passing result.
+
+The next combined movement/history run passed 62 tests with the same two platform
+skips. `tests/test_score_movements.py` exercises real immutable DB movement records,
+exact artifact hashes, visual attestation, original ordering, overlap/duplicate
+rejection, authenticated POST/viewer and oversized input rejection. Its byte-check
+call is mocked only in the DB test; the supported worker test additionally records
+and extracts a movement from actual published verified bytes. This worker assertion
+still awaits candidate CI. Movement coverage metadata and recognition labels never
+create reviewed boundaries automatically.
+
 - `tests/test_score_content.py`: six explicit roles, independent notation metadata,
   visual inspection/confirmation, repeated ordered references, source verification,
   append-only archive preferences, historical metadata pins and instrumental
