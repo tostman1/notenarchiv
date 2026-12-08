@@ -42,8 +42,12 @@ print(json.dumps(str(job.pk)))
 
 
 @pytest.mark.skipif(os.name != "posix", reason="Managed archive publication requires POSIX")
-@pytest.mark.parametrize("role", ["part", "score"])
-def test_real_processed_content_worker_and_historical_exports(tmp_path, role):
+@pytest.mark.parametrize(
+    "roles",
+    [("score",), ("part", "score"), ("score", "part")],
+    ids=["conductor-withdrawal", "instrumental-first", "conductor-first"],
+)
+def test_real_processed_content_worker_and_historical_exports(tmp_path, roles):
     installation = Installation(tmp_path / "synthetic-processed-content")
     raw = installation.root / "raw/mixed/collection.pdf"
     raw.parent.mkdir()
@@ -64,12 +68,28 @@ def test_real_processed_content_worker_and_historical_exports(tmp_path, role):
         )
     )
     job = _process(installation, identities, "adaptive")
-    if role == "part":
+    if roles[0] == "part":
         installation.action("crash-after-link", expected=23)
         installation.recover({"job": job})
     else:
         installation.worker()
-    pins = json.loads(
+    pins = {role: _review(installation, identities, job, role, long_score=len(roles) == 1) for role in roles}
+    _authorize(installation, identities, pins)
+    for _ in roles:
+        installation.worker()
+    export = installation.root / "export"
+    artifacts = {path: path.read_bytes() for path in export.rglob("*.pdf")}
+    assert len(artifacts) == len(roles)
+    replacement = _process(installation, identities, "normalize")
+    installation.worker()
+    _verify_history(installation, identities, pins, replacement)
+    assert {path: path.read_bytes() for path in export.rglob("*.pdf")} == artifacts
+    assert raw.read_bytes() == original
+    assert sum(path.read_bytes() == original for path in (installation.root / "clean").rglob("*.pdf")) == 1
+
+
+def _review(installation, identities, job, role, *, long_score):
+    return json.loads(
         _code(
             installation,
             """
@@ -98,7 +118,7 @@ if role == 'part':
     )
     selections = [{'page': 1, 'map_region': str(region.pk)}, {'page': 1}]
 else:
-    selections = [{'page': 2}]
+    selections = [{'page': 2}] * (17 if data['long_score'] else 1)
 path = reverse('archive_preview:processed_proposal', args=[file.pk])
 client = Client(enforce_csrf_checks=True, HTTP_HOST='localhost')
 assert client.get(path).status_code == 302
@@ -109,6 +129,10 @@ payload = {'edition': edition.pk, 'expected_edition_number': 0, 'selections': js
            'expected_file_revision': file.revision, 'source_version_id': file.source_version_id}
 assert client.post(path, payload).status_code == 403
 protected = {'HTTP_X_CSRFTOKEN': client.cookies[settings.CSRF_COOKIE_NAME].value}
+if data['long_score']:
+    oversized = json.dumps([{'page': 2}] * 501)
+    assert client.post(path, payload | {'selections': oversized}, **protected).status_code == 200
+    assert not edition.revisions.exists()
 if role == 'part':
     clipped = PageRegionRevision.objects.create(
         region=PageRegion.objects.create(source_page=source),
@@ -145,11 +169,15 @@ payload = capture_content(edition.pk)
 loaded = load_content(payload)
 assert payload['schema'].endswith('-v2') and all(entry.processed_selection_id for entry in loaded.inputs)
 assert all(entry.sha256 == file.sha256 for entry in loaded.inputs)
+assert len({item.occurrence_id for item in loaded.inputs}) == len(selections)
 print(json.dumps(payload))
 """,
-            identities | {"job": job, "role": role},
+            identities | {"job": job, "role": role, "long_score": long_score},
         ).splitlines()[-1]
     )
+
+
+def _authorize(installation, identities, pins):
     _code(
         installation,
         """
@@ -165,35 +193,36 @@ from apps.projects.models import Project, ProjectParticipant, ProjectPosition
 
 actor = get_user_model().objects.get(pk=data['actor'])
 arrangement = Arrangement.objects.get(pk=data['arrangement'])
-edition = data['pins']['edition_id']
+pins = data['pins']
 project = Project.objects.create(name='Synthetic reviewed processed material')
 position = ProjectPosition.objects.create(project=project, order=1, arrangement=arrangement)
-if data['role'] == 'score':
-    set_score_preference(arrangement.pk, 'FULL', edition, actor=actor, expected_revision=arrangement.revision)
+if 'score' in pins:
+    set_score_preference(arrangement.pk, 'FULL', pins['score']['edition_id'],
+                         actor=actor, expected_revision=arrangement.revision)
     project.refresh_from_db()
     conductor = add_conductor(project.pk, actor=actor, expected_revision=project.revision, display_name='Synthetic')
-    report = scores.report(project.pk, conductor.pk)
-    assert report['cells'][0]['content'] == data['pins']
-    scores.authorize(project.pk, conductor.pk, scores.token(report, actor), actor=actor)
-else:
+if 'part' in pins:
     part = data['parts'][0]
-    set_content_preference(arrangement.pk, part, edition, actor=actor, expected_revision=arrangement.revision)
+    arrangement.refresh_from_db()
+    set_content_preference(arrangement.pk, part, pins['part']['edition_id'],
+                           actor=actor, expected_revision=arrangement.revision)
     person = ProjectParticipant.objects.create(project=project, guest_id=uuid4(), display_name='Synthetic',
                                                default_part_id=part)
     selection = dict(participant_ids=[person.pk], position_ids=[position.pk], include_content=True)
     report = preflight.build_report(project.pk, **selection)
-    assert report.blocking == 0 and report.payload['cells'][0]['content'] == data['pins']
+    assert report.blocking == 0 and report.payload['cells'][0]['content'] == pins['part']
     snapshot_services.authorize(project.pk, **selection, token=preflight.report_token(report, actor),
                                 acknowledgements=[], actor=actor, kind='FULL')
+if 'score' in pins:
+    report = scores.report(project.pk, conductor.pk)
+    assert report['cells'][0]['content'] == pins['score']
+    scores.authorize(project.pk, conductor.pk, scores.token(report, actor), actor=actor)
 """,
-        identities | {"pins": pins, "role": role},
+        identities | {"pins": pins},
     )
-    installation.worker()
-    export = installation.root / "export"
-    artifacts = {path: path.read_bytes() for path in export.rglob("*.pdf")}
-    assert len(artifacts) == 1
-    replacement = _process(installation, identities, "normalize")
-    installation.worker()
+
+
+def _verify_history(installation, identities, pins, replacement):
     _code(
         installation,
         """
@@ -202,18 +231,27 @@ from django.core.exceptions import ValidationError
 from django.db import IntegrityError, transaction
 from django.conf import settings
 from pathlib import Path
+from pypdf import PdfReader
 from apps.archive.models import EnhancementResult, ProcessedSelection
+from apps.archive.content_contract import confirmed_content_edition
+from apps.archive.content_services import confirm_content, inspect_content
 from apps.archive.processed_content_services import propose_processed
-from apps.exports.content_inputs import load_content
+from apps.exports.content_inputs import capture_content, load_content
 from apps.exports.generation import verified_complete
 from apps.exports.models import GenerationRun
 
 actor = get_user_model().objects.get(pk=data['actor'])
 file = EnhancementResult.objects.get(request__job_id=data['job']).derivative
-old = load_content(data['pins'])
-assert file.review_state == 'PENDING' and all(item.file_id != file.pk for item in old.inputs)
-assert all(item.sha256 != file.sha256 for item in old.inputs)
-assert verified_complete(GenerationRun.objects.get())
+history = {role: load_content(pin) for role, pin in data['pins'].items()}
+old = history['score']
+assert file.review_state == 'PENDING'
+assert all(item.file_id != file.pk and item.sha256 != file.sha256
+           for entry in history.values() for item in entry.inputs)
+runs = list(GenerationRun.objects.all())
+assert len(runs) == len(history) and all(verified_complete(run) for run in runs)
+conductor = next(run for run in runs if run.snapshot.kind == 'CONDUCTOR').artifacts.get()
+rendered = PdfReader(Path(settings.EXPORT_DIR) / conductor.relative_path)
+assert any(abs(float(page.mediabox.width) - 841.89) < .001 for page in rendered.pages)
 try:
     with transaction.atomic():
         ProcessedSelection.objects.filter(pk=old.inputs[0].processed_selection_id).update(bounds_points=[0,0,1,1])
@@ -222,32 +260,51 @@ except IntegrityError:
 else:
     raise AssertionError('Bulk mutation modified reviewed processed bounds')
 try:
-    propose_processed(file.pk, data['pins']['edition_id'], selections=[{'page': 1, 'bounds': [0,0,999,999]}],
+    propose_processed(file.pk, data['pins']['score']['edition_id'], selections=[{'page': 1, 'bounds': [0,0,999,999]}],
                       expected_number=1, expected_file_revision=file.revision,
                       source_version_id=file.source_version_id, actor=actor)
 except (ValidationError, ValueError):
     pass
 else:
     raise AssertionError('An out-of-frame region was accepted')
-assert load_content(data['pins']) == old
+assert {role: load_content(pin) for role, pin in data['pins'].items()} == history
 path = Path(settings.PROCESSED_DIR) / old.inputs[0].relative_path
 saved = path.with_suffix('.synthetic-missing')
 path.rename(saved)
 try:
-    try:
-        load_content(data['pins'])
-    except ValidationError as error:
-        assert 'Historical processed derivative is missing' in str(error)
-    else:
-        raise AssertionError('The missing derivative became eligible')
+    for pin in data['pins'].values():
+        try:
+            load_content(pin)
+        except ValidationError as error:
+            assert 'Historical processed derivative is missing' in str(error)
+        else:
+            raise AssertionError('The missing derivative became eligible')
 finally:
     saved.rename(path)
-assert load_content(data['pins']) == old
+assert {role: load_content(pin) for role, pin in data['pins'].items()} == history
+if len(history) == 2:
+    edition_id = old.edition_id
+    revision = propose_processed(file.pk, edition_id, selections=[{'page': 2}],
+                                 expected_number=1, expected_file_revision=file.revision,
+                                 source_version_id=file.source_version_id, actor=actor)
+    try:
+        confirmed_content_edition(edition_id)
+    except ValidationError:
+        pass
+    else:
+        raise AssertionError('The new processing revision inherited confirmation')
+    inspection = inspect_content(revision.pk, actor=actor, expected_fingerprint=revision.fingerprint,
+                                 visually_reviewed=True)
+    confirm_content(inspection.pk, actor=actor)
+    fresh = load_content(capture_content(edition_id))
+    assert fresh.inputs[0].file_id == file.pk and fresh.inputs[0].sha256 == file.sha256
+    assert {role: load_content(pin) for role, pin in data['pins'].items()} == history
 """,
         identities | {"job": replacement, "pins": pins},
     )
-    if role == "score":
-        historical_file = pins["inputs"][0]["file_id"]
+    if len(pins) == 1:
+        score = pins["score"]
+        historical_file = score["inputs"][0]["file_id"]
         installation.action("review", identities | {"file": historical_file})
         installation.worker()
         _code(
@@ -271,8 +328,5 @@ else:
     raise AssertionError('Withdrawn derivative became eligible for new musical use')
 assert load_content(data['pins']) == old
 """,
-            identities | {"file": historical_file, "pins": pins},
+            identities | {"file": historical_file, "pins": score},
         )
-    assert {path: path.read_bytes() for path in export.rglob("*.pdf")} == artifacts
-    assert raw.read_bytes() == original
-    assert sum(path.read_bytes() == original for path in (installation.root / "clean").rglob("*.pdf")) == 1
