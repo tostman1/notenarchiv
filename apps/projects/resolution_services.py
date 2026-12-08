@@ -213,12 +213,15 @@ class ResolutionSession:
                 from apps.archive.services import ArchiveConflict
 
                 editions = bounded(
-                    archive.ContentEdition.objects.filter(arrangement_id__in=arrangements).select_related(
-                        "part__instrument"
-                    ),
+                    archive.ContentEdition.objects.filter(
+                        arrangement_id__in=arrangements, part__isnull=False, score_role=""
+                    ).select_related("part__instrument"),
                     10_000,
                 )
                 for edition in editions:
+                    # Track instrumental eligibility even before confirmation. Score
+                    # identities belong exclusively to the conductor resolver.
+                    self.parts[edition.part_id] = edition.part
                     try:
                         ordered = confirmed_content_edition(edition.pk, verify=False)
                     except (ValidationError, ArchiveConflict):
@@ -226,7 +229,6 @@ class ResolutionSession:
                     candidate = _ContentCandidate(edition.pk, ordered)
                     self.content_candidates[edition.pk] = candidate
                     self.choices.setdefault((edition.arrangement_id, edition.part_id), []).append(candidate)
-                    self.parts[edition.part_id] = edition.part
         self._verified = {}
         self._current_assignments = {}
 

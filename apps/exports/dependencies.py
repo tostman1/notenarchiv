@@ -92,7 +92,12 @@ def dependency_payload(session):
         ),
     }
     if session.include_content:
-        editions = bounded(archive.ContentEdition.objects.filter(arrangement_id__in=arrangements), 10_000)
+        # The ordinary resolver cannot select scores. Keep its complete instrumental
+        # history/eligibility closure, without consuming bounds on conductor history.
+        editions = bounded(
+            archive.ContentEdition.objects.filter(arrangement_id__in=arrangements, part__isnull=False, score_role=""),
+            10_000,
+        )
         revisions = bounded(archive.ContentEditionRevision.objects.filter(edition_id__in=[e.pk for e in editions]))
         references = bounded(archive.ContentReference.objects.filter(revision_id__in=[r.pk for r in revisions]))
         logical = bounded(

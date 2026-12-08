@@ -71,9 +71,10 @@ Reconstruction or recovery must satisfy the original hash and provenance;
 the binding introduces no automatic reconstruction.
 
 Track B's mixed-role preflight correction landed in PR #136. The local
-combined test runs reference that exact Main code. Final delivery still
-requires exact Main CI, the independent WP-40d review and the coordinated
-integration window. Graphical UX and private DS224+ acceptance remain open.
+combined test runs reference that exact Main code. Main run 48039915707
+verified the correction. Final delivery still requires independent WP-40d
+review, the coordinated integration window and exact CI after Track C is
+integrated. Graphical UX and private DS224+ acceptance remain open.
 
 ## Coordinated delivery
 
@@ -121,3 +122,6 @@ the exact restored artifact. A new processing revision requires fresh
 inspection and confirmation before it can replace the current score.
 The separate conductor withdrawal scenario exercises a 17-occurrence
 proposal, rejects 501 and preserves its publication pin after withdrawal.
+The Ubuntu 24.04 WSL combined run passed 18 cases in 170.55 seconds,
+including Track B's regressions and isolated restore. The separate
+conductor withdrawal case passed in 43.91 seconds.
