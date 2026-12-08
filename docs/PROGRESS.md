@@ -1,5 +1,36 @@
 # Progress record
 
+### Track C frozen candidate and CI timeout checkpoint (2026-12-08)
+
+Draft PR #137: https://github.com/tostman1/notenarchiv/pull/137. The independently
+reviewed implementation candidate is
+`1dc605b518d2b34622f8792ff3deaa07fcaba4ae`, incorporating Main
+`46fbdae602db24ba1171d540ee1784ecb691b032`. The frozen local full run completed:
+2549 passed, 174 skipped, two failures, 1949.90 seconds. Both failures are unchanged
+Windows source-reader tests whose synthetic directory symlink setup raises
+`WinError 1314` before security assertions. This is not a green full run. Ruff
+lint/format (542 files), Django system check, migration drift and requirements
+check passed. Corrected targeted regression previously passed 198 tests with four
+POSIX publication skips. No permissions or security tests were weakened.
+
+The single SHA-bound PR CI wait reached its 2700-second limit (27 observations,
+zero rate-limit waits). Container and Windows checks completed successfully;
+Foundation remained in progress. The waiter reported `result=timeout`,
+`exit_code=3`; the shell returned exit 1. No failed check was reported, but missing
+terminal Foundation evidence is not success. Linux publication/browser verification
+therefore remains unconfirmed. No polling, duplicate wait or Main merge follows.
+
+This documentation checkpoint does not inherit successful exact-head CI from the
+implementation candidate and is not merge-ready. PR #137 remains draft. Before
+resuming delivery, inspect terminal evidence for the recorded candidate once,
+diagnose any actual failures, refresh Main and active migration dependencies, and
+obtain exact final-candidate verification under the canonical bounded workflow.
+Exclusive integration ownership remains unestablished; the previously observed
+parallel archive migration in PR #134 requires actual-schema coordination if
+integrated. Manual MA-055/MA-063, native Windows writable acceptance and private
+NAS acceptance remain separate postponed gates. WP-59/WP-58 are implemented,
+not fully verified or integrated. No other track is taken over.
+
 ### Track C physical screens and cumulative verification (2026-12-08)
 
 Independent cumulative review confirmed four corrections: stale STABLE inbox
