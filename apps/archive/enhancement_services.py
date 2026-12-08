@@ -16,7 +16,7 @@ from apps.jobs.services import queue
 from core import files
 from core.pdf.enhancement import document
 from core.pdf.staging import stage_bytes
-from core.scan_enhancement import algorithm_for, validate
+from core.scan_enhancement import algorithm_for, validate, validate_page_count
 
 
 def source_file(identifier, *, using="default"):
@@ -39,6 +39,7 @@ def enqueue(file, configuration, profile, *, actor, using="default"):
     if os.name != "posix":
         raise ValidationError("Derivative publication requires the supported archive worker.")
     validate(configuration)
+    validate_page_count(configuration, len(file.source_version.page_info))
     actor = services._actor(actor, using)
     publication.verified_bytes(file.pk, using=using)
     identifier = uuid4()

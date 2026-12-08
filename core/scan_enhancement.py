@@ -5,10 +5,12 @@ from dataclasses import dataclass
 
 from PIL import Image, ImageChops, ImageFilter
 
-from core.scan_geometry import checked_corners, rectify
+from core.scan_geometry import checked_corners, move_parallel_edges, rectify, reverse_projection
+from core.scan_tone import THRESHOLD_MODES, TONES, apply_tone
 
 ALGORITHM = "staff-projection-v1"
 FRAME_ALGORITHM = "reviewed-scan-frame-v1"
+PAGE_ALGORITHM = "reviewed-scan-pages-v1"
 MAX_PIXELS = 16_000_000
 DEFAULTS = {
     "deskew": True,
@@ -24,17 +26,65 @@ DEFAULTS = {
 }
 
 
+def _dimensions(value):
+    if (
+        not isinstance(value, (tuple, list))
+        or len(value) != 2
+        or (tuple(value) != (None, None) and any(type(v) not in (int, float) or not 30 <= v <= 600 for v in value))
+    ):
+        raise ValueError("Invalid enhancement target size")
+
+
+def _check_pages(pages):
+    if not isinstance(pages, dict) or not 1 <= len(pages) <= 500:
+        raise ValueError("Invalid per-page settings")
+    for number, frame in pages.items():
+        if (
+            not isinstance(number, str)
+            or not 1 <= len(number) <= 3
+            or not number.isascii()
+            or not number.isdecimal()
+            or number.startswith("0")
+            or int(number) > 500
+        ):
+            raise ValueError("Invalid per-page index")
+        if not isinstance(frame, dict) or set(frame) != {
+            "corners",
+            "edges",
+            "angle",
+            "target_mm",
+            "padding_mm",
+            "tone",
+            "bilevel",
+        }:
+            raise ValueError("Invalid per-page frame")
+        move_parallel_edges(frame["corners"], frame["edges"])
+        _dimensions(frame["target_mm"])
+        if type(frame["angle"]) not in (int, float) or not -180 <= frame["angle"] <= 180:
+            raise ValueError("Invalid rotation")
+        if type(frame["padding_mm"]) not in (int, float) or not 0 <= frame["padding_mm"] <= 30:
+            raise ValueError("Invalid padding")
+        if (
+            frame["tone"] not in TONES
+            or type(frame["bilevel"]) is not bool
+            or (frame["bilevel"] and frame["tone"] not in THRESHOLD_MODES)
+        ):
+            raise ValueError("Invalid scan tone")
+
+
 def validate(value):
-    if not isinstance(value, dict) or value.keys() - {"geometry"} != DEFAULTS.keys():
+    if not isinstance(value, dict) or value.keys() - {"geometry", "pages"} != DEFAULTS.keys():
         raise ValueError("Invalid enhancement settings")
     if any(type(value[key]) is not bool for key in ("deskew", "noise", "shadow", "contrast", "crop")):
         raise ValueError("Invalid enhancement stage")
     for key, lower, upper in (("max_skew", 0.5, 5), ("strength", 1, 50), ("padding_mm", 0, 30)):
         if type(value[key]) not in (int, float) or not lower <= value[key] <= upper:
             raise ValueError("Invalid enhancement parameter")
-    dimensions = value["width_mm"], value["height_mm"]
-    if dimensions != (None, None) and any(type(v) not in (int, float) or not 30 <= v <= 600 for v in dimensions):
-        raise ValueError("Invalid enhancement target size")
+    _dimensions((value["width_mm"], value["height_mm"]))
+    if "pages" in value:
+        if "geometry" in value:
+            raise ValueError("Conflicting page geometry versions")
+        _check_pages(value["pages"])
     if "geometry" in value:
         frame = value["geometry"]
         if not isinstance(frame, dict) or set(frame) != {"page", "corners", "angle", "tone"}:
@@ -50,7 +100,17 @@ def validate(value):
 
 
 def algorithm_for(configuration):
+    if isinstance(configuration, dict) and "pages" in configuration:
+        return PAGE_ALGORITHM
     return FRAME_ALGORITHM if isinstance(configuration, dict) and "geometry" in configuration else ALGORITHM
+
+
+def validate_page_count(configuration, count):
+    pages = configuration.get("pages")
+    if (pages and any(int(number) > count for number in pages)) or (
+        "geometry" in configuration and configuration["geometry"]["page"] > count
+    ):
+        raise ValueError("Reviewed scan page is unavailable")
 
 
 @dataclass(frozen=True)
@@ -103,7 +163,7 @@ def _lighten_background(image, mask, strength):
     return Image.composite(tinted, image, mask)
 
 
-def enhance(image, size_mm, settings):
+def enhance(image, size_mm, settings, *, page_number=1):
     settings = validate(settings)
     _bounded(*image.size)
     if len(size_mm) != 2 or not all(type(v) in (int, float) and math.isfinite(v) and 0 < v <= 1200 for v in size_mm):
@@ -112,23 +172,40 @@ def enhance(image, size_mm, settings):
     image = image.convert("RGB")
     warnings = []
     receipt = None
-    frame = settings.get("geometry")
+    advanced = settings.get("pages", {}).get(str(page_number))
+    frame = advanced or settings.get("geometry")
     if frame:
         source_size = image.size
-        target = settings["width_mm"], settings["height_mm"]
+        target = tuple(advanced["target_mm"]) if advanced else (settings["width_mm"], settings["height_mm"])
+        corners = move_parallel_edges(advanced["corners"], advanced["edges"]) if advanced else frame["corners"]
+        padding = advanced["padding_mm"] if advanced else settings["padding_mm"]
         size = rectify(
-            image, size_mm, frame["corners"], frame["angle"], target, settings["padding_mm"], check_budget=_bounded
+            image,
+            size_mm,
+            corners,
+            frame["angle"],
+            target,
+            padding,
+            check_budget=_bounded,
+            retain_native=bool(advanced),
         )
         image, size_mm = size.image, size.size_mm
         receipt = {
-            "source_corners": frame["corners"],
+            "source_corners": corners,
             "source_raster": list(source_size),
             "output_pixels": list(image.size),
             "output_size_mm": list(size_mm),
             "output_to_source_raster": list(size.transform),
         }
+        if advanced:
+            receipt.update(
+                output_corners=size.output_corners,
+                source_to_output_raster=reverse_projection(size.transform),
+                tone=advanced["tone"],
+                bilevel=advanced["bilevel"],
+            )
         warnings.append("REVIEW_MANUAL_FRAME")
-        if frame["tone"] == "gray":
+        if not advanced and frame["tone"] == "gray":
             image = image.convert("L").convert("RGB")
             warnings.append("REVIEW_GRAYSCALE")
     angle = frame["angle"] if frame else staff_correction(image, settings["max_skew"]) if settings["deskew"] else 0
@@ -188,4 +265,8 @@ def enhance(image, size_mm, settings):
         canvas = Image.new("RGB", (width, height), "white")
         canvas.paste(image, ((width - image.width) // 2, (height - image.height) // 2))
         image = canvas
+    if advanced:
+        image, tone_warning = apply_tone(image, advanced["tone"], advanced["bilevel"])
+        if tone_warning:
+            warnings.append(tone_warning)
     return EnhancedPage(image, size_mm, angle or 0, tuple(warnings), receipt)

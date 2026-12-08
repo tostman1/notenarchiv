@@ -8,6 +8,12 @@
 <div class="review-columns">
 <section>
 <h2>{% translate "Aufbereitung einstellen" %}</h2>
+<details>
+    <summary>{% translate "Einstellungen für einzelne Seiten" %}</summary>
+    <p>{% translate "Beispiel für Seite 1. Kantenabstände stehen im Uhrzeigersinn ab der oberen Kante. Positive Werte verschieben sie nach innen. Zielgröße und Rand sind in Millimetern." %}</p>
+    <pre>{"1":{"corners":[[0,0],[1,0],[1,1],[0,1]],"edges":[0,0,0,0],"angle":0,"target_mm":[null,null],"padding_mm":0,"tone":"adaptive","bilevel":false}}</pre>
+    <p>{% translate "Tonwerte: color (Farbe), gray (Graustufen), normalize (Papierhelligkeit), contrast (Kontrast), global oder adaptive (Schwellwert). bilevel ist bei Schwellwerten optional." %}</p>
+</details>
 {% if profiles %}
 <form method="get">
     <label for="profile">{% translate "Gespeichertes Profil" %}</label>
@@ -38,6 +44,14 @@
 <p>{% translate "Keine eindeutige Papiergrenze erkannt. Die Vorschau verwendet die eingestellten Grenzen." %}</p>
 {% endif %}
 {% for warning in compare.warnings %}<p role="status">{{ warning }}</p>{% endfor %}
+{% if compare.receipt.geometry %}
+<details>
+    <summary>{% translate "Geometriebeleg der Vorschau" %}</summary>
+    <p>{% translate "Quellseite" %} {{ compare.receipt.source_page }} · SHA-256 <code>{{ compare.receipt.source_sha256 }}</code></p>
+    <p>{% translate "Quellrahmen" %} <code>{{ compare.receipt.geometry.source_corners }}</code> · {% translate "Ausgabepixel" %} {{ compare.receipt.geometry.output_pixels|join:" × " }}</p>
+</details>
+{{ compare.receipt|json_script:"scan-preview-receipt" }}
+{% endif %}
 <div class="review-columns">
     <figure><figcaption>{% translate "Original" %}</figcaption><img class="ocr-evidence-image" src="data:image/png;base64,{{ compare.before }}" alt="{% translate 'Originalseite' %}"></figure>
     <figure><figcaption>{% translate "Bearbeitungsvorschau" %}</figcaption><img class="ocr-evidence-image" src="data:image/png;base64,{{ compare.after }}" alt="{% translate 'Aufbereitete Seite' %}"></figure>
