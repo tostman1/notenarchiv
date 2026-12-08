@@ -1,5 +1,132 @@
 # Progress record
 
+### Track C inbox UI checkpoint and physical domain start (2026-12-08)
+
+Local checkpoint `5f69701` adds authenticated German watched-inbox settings,
+signed optimistic policy tokens, retained history and ordinary job/review links.
+The focused core/UI/reference-index run passed 39 tests (18 inbox UI cases).
+Scoped Ruff, Django system check and migration drift check passed. The browser
+scenario was added: its first fixture error was corrected, then actual execution
+failed before driver startup because Node.js is unavailable. No browser pass is
+claimed, and no system installation or security relaxation was attempted.
+POSIX publication/recovery, cumulative independent review and candidate CI remain
+pending. These local commits are not a clean reviewed remote delivery checkpoint.
+
+WP-58 now proceeds with an isolated bounded domain batch: location hierarchy,
+physical inventory identities, explicit counts/acquisition and optimistic edits.
+Reports/UI are not implemented yet. The archive migration overlap with PR #134
+remains a recorded integration dependency; no speculative graph resolution or
+exclusive merge permission is assumed.
+
+### Track C shared migration finding (2026-12-07)
+
+A safe remote refresh observed Main `46fbdae` with WP-62 PRs #132/#133
+integrated, and open PR #135 for score acceptance documentation. No score
+implementation ownership is assumed. Newly observed production PR #134,
+`codex/track-d-wp40d` at `98474b46a88633426ca337cb044bb4234b817c07`, adds
+`archive/0019_pageassessment` after `0018_scorepreference`. Track C already has
+`0019_watched_inbox` with the same archive parent: this is a confirmed migration
+graph conflict if both candidates integrate unchanged, not a prototype defect.
+Inspection shows independent schema operations: PageAssessment creation versus
+InboxWatch/InboxObservation creation and IndexScan.subset addition. The shared
+models registration imports and canonical documentation also overlap. Recommended
+owner is the explicitly coordinated integration owner for PR #134 and Track C;
+resolve the actual final graph after incorporating the chosen integrated Main,
+without rewriting applied migrations or dropping either schema. No speculative
+merge migration or modification of the other track was made. AR-24 and the
+WP-40d assessment contracts remain separate; existing review/confirmation is
+authoritative. Exclusive integration ownership is not established in this session.
+
+Additional isolated inbox checks: `tests/test_inbox.py` now passes 15 tests,
+including a disappearing unbound file and fresh observations when it returns.
+Four new `tests/test_inbox_publication.py` POSIX scenarios cover actual verified
+pending copies, duplicate proposals/replacements, process death before/after
+publication and paused incomplete PDF failure; all four skip on this Windows
+host and need Linux CI. Scoped Ruff passes; requirements checker reports zero
+errors and five structural traceability tests pass. These are incremental local
+results, not package acceptance or exact candidate CI.
+
+### Independent WP-59 / WP-58 production track (2026-12-07)
+
+Owner authorization selects stable watched inbox (AR-24, WP-59) first, then
+physical archive locations/stock/reports (CAT-07, WP-58). This is not a WP-62
+takeover. Dedicated branch `feat/wp59-watched-inbox-wp58-physical` and worktree
+`.dev/worktrees/inbox-physical` start at verified Main
+`358d116c7591a111bbdd8780d8fc7f85d7ee940f` (PR #131 integration; successful Main
+Actions run `47815529276`). Existing worktrees and processes remain untouched.
+The own dependency environment was synchronized with `uv sync --locked`;
+synthetic tests use `NOTENARCHIV_TEST_RUN_ID=wp59-wp58`.
+
+Implementation is in progress, not package acceptance. WP-59 is scoped to
+configured RAW-relative locations, stable observations and the existing
+index/job/publication/recovery pipeline, with no extra service or automatic
+approval. WP-58 reuses catalog and integrated score identities, with independently
+recorded physical availability. `docs/PHYSICAL_ARCHIVE.md` records the planned
+functional/UI boundaries and verification targets; it is not evidence of an
+implemented feature.
+
+Observed parallel PR #132 initially has HEAD
+`7fce75b512eb9c19561c730c4477693572b3f026`: score/history changes include export
+migrations 0019/0020, but no archive/catalog migration overlap at initial
+inspection. Canonical progress/plan/traceability changes may need ordinary
+integration conflict resolution. Final integration remains serialized and
+requires refreshed Main, cumulative independent review, exact candidate CI and
+exact post-merge Main CI. No feature CI, manual owner acceptance, NAS deployment,
+private data access or physical printer work is claimed.
+
+Owner coordination addendum: Track A (Codex) owns the independent prototype and
+usability work; Track B owns WP-62 score recognition/history/replacement; this
+Track C owns only WP-59/WP-58 and associated production contracts. Prototype
+behavior is not an approved production requirement. Cross-track findings must
+identify the WP, observed behavior, reproduction evidence, requirement,
+prototype/production confirmation, recommended owner and integration concern;
+do not duplicate another production track's correction.
+Final Main integration additionally requires an explicitly coordinated single
+integration owner or an existing atomic repository-supported mechanism. Green
+CI alone grants no exclusive merge permission. If exclusivity is unavailable,
+leave a reviewed ready PR and clean remote checkpoint. After the assigned
+milestone, recommend unassigned next work rather than taking another track's WP.
+
+Owner clarification preserves existing visual document inspection, explicit
+musical confirmation and publication for watched input, including combined scans
+and notation. No recognition, historical conductor export or application-wide UX
+redesign is assigned here. Physical inventory must remain valid without digital
+documents and accommodate the integrated confirmed conductor-score identities.
+Actual shared-model/migration dependencies will be reported and resolved through
+additive interfaces, not speculative changes to the other production track.
+
+WP-59 checkpoint: the initial delegated implementation exhausted its step budget
+after pipeline research and unregistered model/configuration drafts. Those drafts
+are incomplete; no watched ingestion or UI acceptance is claimed. An advanced
+bounded implementation batch now covers observation/history, subset indexing and
+the worker hook before UI integration. `docs/WATCHED_INBOX.md` records the planned
+workflow and review boundaries. Focused documentation verification passed:
+`scripts/check_requirements.py` reported zero errors and the requirements
+traceability suite passed 5 tests. Existing reference index/OCR suites passed
+11 tests during research; these are not evidence for the new feature. No feature
+PR, candidate CI, cumulative independent review or clean remote checkpoint exists
+yet.
+
+WP-59 core implementation now adds archive migration `0019_watched_inbox` after
+`0018_scorepreference`, persistent replacement generations, bounded fair directory
+cursors and stable-file subset selection into existing `INDEX_SCAN`. Subset scans
+do not mark unrelated sources missing or publish whole-folder status. Observation
+and job binding share an atomic SQLite transaction; normal overlapping manual
+scans defer watched imports. The existing worker observes only while idle, with
+no additional thread/service. Default `INBOX_ENABLED=false` prevents observation
+and new watched jobs; completion history still reconciles existing jobs.
+
+Actual focused core verification on Windows: 14 inbox tests passed, including
+stable-time/incomplete-sibling behavior, replacement/restart history, duplicate
+reporting, stale fingerprints, atomic binding interruption, disabled completion
+history and subset missing/status safety. Scoped Ruff lint/format passed. The
+implementation batch also passed Django system check and migration drift check;
+reference/core combination reported 15 passed and 16 existing platform skips
+before the additional coordinator cases. These checks do not exercise full POSIX
+publication/recovery. Docker was not found and WSL is not installed; no system
+installation or gate bypass was attempted. Linux CI evidence remains required.
+Authenticated configuration/history UI is in progress; WP-58 remains planned.
+
 ### WP-62 resumed verification and compound/history delta (2026-12-07)
 
 Verified exact PR #131 foundation HEAD `d5e1f6704a7d1d3740646c0cbb926e4b3779bc88`

@@ -1,5 +1,29 @@
 # Implemented acceptance traceability
 
+WP-59 local UI evidence (2026-12-08): 18 inbox UI cases passed within the
+39-test core/UI/reference-index invocation. Auth/CSRF, signed stale-edit rejection,
+worker bookkeeping preservation and processed-versus-confirmed wording are
+covered. `browser/test_inbox.py` requires browser/CI execution: local Node.js is
+unavailable, so no actual browser success is claimed. POSIX publication tests,
+cumulative review and exact candidate CI remain pending.
+
+## WP-59 incremental evidence — AR-24, AR-01, AR-04, AR-13
+
+`tests/test_inbox.py` exercises positive stability time and repeated-observation
+bounds, changing siblings, replacements with retained historical bindings,
+restart cursors, fair bounded enumeration, disabled watching with independent
+manual indexing, atomic binding rollback, uncertain-job retention, completed-job
+reconciliation, unsafe/empty/oversized files, stale fingerprints, byte-duplicate
+summary proposals and subset isolation from whole-folder presence/status.
+The isolated Windows run passed 15 tests, including disappearance and fresh
+stability after return. `tests/test_inbox_publication.py` adds
+four real POSIX scenarios for verified pending CLEAN copies, repeated scans,
+same-byte proposals, replacement generations and actual process death before/
+after publication, plus a paused incomplete PDF failing closed before a completed
+replacement is reobserved; these require Linux CI and are not verified locally.
+No automatic musical confirmation is added. Full combined checks, independent
+cumulative review, exact CI and manual MA-063 remain pending; WP-59 is in progress.
+
 ## WP-62 incremental evidence — CAT-10, AR-31, PR-10, EX-16, UI-07
 
 The resumed delta adds `tests/test_score_observations.py` for spatial label
