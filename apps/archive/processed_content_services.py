@@ -18,6 +18,8 @@ from core.page_geometry import DisplayTransform, PageGeometry
 from core.pdf import Limits, Processor
 from core.scan_geometry import checked_corners, project_point
 
+MAX_PROCESSED_OCCURRENCES = Limits().max_pages
+
 
 @contextmanager
 def preview_processor():
@@ -71,8 +73,8 @@ def propose_processed(
 ):
     """Create fresh logical selections. Rectangles are derivative PDF points."""
     _actor(actor, using)
-    if not isinstance(selections, list) or not 1 <= len(selections) <= 16:
-        raise ValidationError("Select one to sixteen processed occurrences.")
+    if not isinstance(selections, list) or not 1 <= len(selections) <= MAX_PROCESSED_OCCURRENCES:
+        raise ValidationError("Processed occurrences exceed the supported PDF page limit.")
     file = preview_file(file_id, using=using)
     if file.kind != "DERIVATIVE" or not hasattr(file, "enhancement_result"):
         raise ValidationError("An exact published enhancement is required.")
@@ -84,7 +86,9 @@ def propose_processed(
         document = processor.inspect(data)
     if document.sha256 != file.sha256 or len(document.pages) != len(result.pages):
         raise ArchiveConflict()
+    sources = {page.page_index: page for page in file.source_version.pages.using(using)}
     prepared = []
+    digests = {}
     for item in selections:
         if not isinstance(item, dict) or set(item) not in ({"page"}, {"page", "bounds"}, {"page", "map_region"}):
             raise ValidationError("Invalid processed selection.")
@@ -98,7 +102,7 @@ def propose_processed(
             raise ValidationError("Unsupported processed PDF page geometry.")
         if receipt.get("source_page") != index + 1 or not receipt.get("geometry"):
             raise ValidationError("The page requires a versioned processing geometry receipt.")
-        source = file.source_version.pages.using(using).filter(page_index=index).first()
+        source = sources.get(index)
         if source is None:
             raise ValidationError("The original source page is unavailable.")
         bounds = item.get("bounds", list(info.crop_box))
@@ -116,12 +120,14 @@ def propose_processed(
                 raise ValidationError("Mapped region belongs to a different source page.")
             bounds = _mapped_bounds(mapped, receipt["geometry"], info.crop_box)
         geometry = PageGeometry(info.media_box, info.crop_box, info.rotation, info.user_unit)
+        if index not in digests:
+            digests[index] = receipt_fingerprint(result, index)
         prepared.append(
             (
                 source,
                 list(info.crop_box),
                 list(geometry.region(bounds).bounds),
-                receipt_fingerprint(result, index),
+                digests[index],
                 mapped,
             )
         )
@@ -153,23 +159,31 @@ def propose_processed(
         ):
             raise ArchiveConflict()
         inputs = []
+        bindings, logicals = {}, {}
         for source, full, bounds, digest, mapped in prepared:
-            binding, _ = ProcessedPage.objects.using(using).get_or_create(
-                enhancement_id=result.pk,
-                source_page=source,
-                publication_id=file.publication_operation_id,
-                defaults={
-                    "bounds_points": full,
-                    "derivative_sha256": file.sha256,
-                    "receipt_sha256": digest,
-                },
-            )
-            if (binding.bounds_points, binding.derivative_sha256, binding.receipt_sha256) != (
-                full,
-                file.sha256,
-                digest,
-            ):
-                raise ArchiveConflict()
+            key = (source.pk, tuple(bounds), mapped.pk if mapped else None)
+            if key in logicals:
+                inputs.append((logicals[key], file.pk))
+                continue
+            binding = bindings.get(source.pk)
+            if binding is None:
+                binding, _ = ProcessedPage.objects.using(using).get_or_create(
+                    enhancement=result,
+                    source_page=source,
+                    publication=file.publication_operation,
+                    defaults={
+                        "bounds_points": full,
+                        "derivative_sha256": file.sha256,
+                        "receipt_sha256": digest,
+                    },
+                )
+                if (binding.bounds_points, binding.derivative_sha256, binding.receipt_sha256) != (
+                    full,
+                    file.sha256,
+                    digest,
+                ):
+                    raise ArchiveConflict()
+                bindings[source.pk] = binding
             logical = m.LogicalPageRevision.objects.using(using).create(
                 logical_page=m.LogicalPage.objects.using(using).create(),
                 number=1,
@@ -177,5 +191,6 @@ def propose_processed(
                 region_revision=mapped,
             )
             ProcessedSelection.objects.using(using).create(logical_revision=logical, page=binding, bounds_points=bounds)
+            logicals[key] = logical.pk
             inputs.append((logical.pk, file.pk))
         return propose_content(edition_id, expected_number=expected_number, inputs=inputs, using=using)

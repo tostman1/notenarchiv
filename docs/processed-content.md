@@ -5,9 +5,10 @@ ProcessedPage adds the exact published enhancement and its applied file
 operation, derivative SHA-256, verified PDF media bounds and a digest over
 the source hash, algorithm, configuration and page receipt. The enhancement
 result supplies both projective maps. The binding is created after checking
-geometry evidence against the exact derivative. Only pages with a versioned projective receipt
-can be selected. To enable an older page, create and review a new derivative
-with explicit per-page settings.
+geometry evidence against the exact derivative. Pages require a versioned
+projective receipt. For a legacy derivative, create and review a new
+derivative with explicit per-page settings. Existing whole-file approvals
+and legacy export pins keep their original interpretation.
 
 ProcessedSelection attaches derivative PDF-point bounds to a fresh logical
 revision. A mapped proposal also retains the original region revision.
@@ -33,7 +34,7 @@ bound selections.
 
 Open the processed PDF under archive review and choose **Inhalt aus
 bearbeiteter PDF vorschlagen**. Choose an existing part or score edition,
-enter its latest revision number and supply an ordered array of up to 16
+enter its latest revision number and supply an ordered array of up to 500
 selections. Follow the source review link to create an edition if needed.
 `{"page":1}` selects an entire derivative page. A `bounds` array uses
 left, bottom, right, top coordinates in derivative PDF points. `map_region`
@@ -46,6 +47,12 @@ separate workflow. An unconfirmed proposal is ineligible for new outputs.
 Whole-page expansion of a region uses the established full-file approval
 requirement. The form handles sequences from one derivative, with whole
 pages and rectangles in any explicit order. Graphical editing is deferred.
+The 500-occurrence cap matches the existing isolated PDF worker and its
+whole-page review limit. The ordered content manifest supports 1,000
+occurrences independently of this single-PDF form. The 16-source limit
+in the PDF worker applies to input PDFs, and the separate CLEAN region
+editor has its own 16-occurrence limit. Existing byte, memory, pixel and
+runtime limits still apply.
 
 ## Recovery and report scope
 

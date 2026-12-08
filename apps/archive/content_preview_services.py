@@ -5,6 +5,7 @@ from django.http import Http404
 from apps.archive import models as m
 from apps.archive.content_manifest import manifest_fingerprint
 from apps.archive.preview_services import mixed_logical_sequence, region_sequence, whole_page_sequence
+from apps.archive.processed_content_services import MAX_PROCESSED_OCCURRENCES
 
 
 def proposal_context(file, revision_id):
@@ -14,12 +15,13 @@ def proposal_context(file, revision_id):
     revision = m.ContentEditionRevision.objects.filter(pk=revision_id).first()
     if revision is None or revision.fingerprint != manifest_fingerprint(revision.manifest):
         raise Http404
+    maximum = MAX_PROCESSED_OCCURRENCES if file.kind == "DERIVATIVE" else 500
     references = list(
         revision.references.select_related(
             "logical_page_revision__region_revision", "logical_page_revision__source_page"
-        ).order_by("sequence")[:501]
+        ).order_by("sequence")[: maximum + 1]
     )
-    if not 1 <= len(references) <= 500 or len(references) != len(revision.manifest):
+    if not 1 <= len(references) <= maximum or len(references) != len(revision.manifest):
         raise Http404
     identifiers = []
     for reference in references:
@@ -43,7 +45,7 @@ def proposal_context(file, revision_id):
             identifiers.append(None)
         else:
             raise Http404
-    if any(identifier is not None for identifier in identifiers) and len(identifiers) > 16:
+    if file.kind == "BASE" and any(identifier is not None for identifier in identifiers) and len(identifiers) > 16:
         raise Http404
     return revision, identifiers
 
@@ -57,18 +59,14 @@ def proposal_preview(file, revision_id):
 
         with preview_processor() as processor:
             data = preview_bytes(file)
-            selections = []
-            for reference in revision.references.order_by("sequence"):
-                logical = reference.logical_page_revision
-                selected = logical.processed_selection
-                selections.append(
-                    {
-                        "input": 0,
-                        "page": selected.page.page_index,
-                        "bounds": selected.bounds_points,
-                        "orientation": logical.orientation,
-                    }
+            selections = [
+                {"input": 0, "page": page, "bounds": bounds, "orientation": orientation}
+                for page, bounds, orientation in revision.references.order_by("sequence").values_list(
+                    "logical_page_revision__processed_selection__page__source_page__page_index",
+                    "logical_page_revision__processed_selection__bounds_points",
+                    "logical_page_revision__orientation",
                 )
+            ]
             return processor.logical_pages([data], selections)
     orientations = list(
         revision.references.order_by("sequence").values_list("logical_page_revision__orientation", flat=True)[:500]
