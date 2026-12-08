@@ -1132,3 +1132,4 @@ from apps.archive.enhancement_models import (  # noqa: E402, F401
     EnhancementRequest,
     EnhancementResult,
 )
+from apps.archive.processed_content_models import ProcessedPage, ProcessedSelection  # noqa: E402, F401

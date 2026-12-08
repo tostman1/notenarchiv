@@ -2,7 +2,7 @@
 
 from django.urls import path
 
-from apps.archive import music_viewer
+from apps.archive import music_viewer, processed_content_views
 from apps.archive import preview_views as views
 
 app_name = "archive_preview"
@@ -20,6 +20,7 @@ urlpatterns = [
         views.content_proposal_confirm,
         name="content_proposal_confirm",
     ),
+    path("<uuid:file_id>/processed-content/", processed_content_views.propose, name="processed_proposal"),
     path(
         "<uuid:file_id>/content/<uuid:revision_id>/inspect/",
         views.content_proposal_inspect,

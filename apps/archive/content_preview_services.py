@@ -9,7 +9,7 @@ from apps.archive.preview_services import mixed_logical_sequence, region_sequenc
 
 def proposal_context(file, revision_id):
     """Validate the persisted single-publication region manifest without rendering."""
-    if file.kind != "BASE":
+    if file.kind not in ("BASE", "DERIVATIVE"):
         raise Http404
     revision = m.ContentEditionRevision.objects.filter(pk=revision_id).first()
     if revision is None or revision.fingerprint != manifest_fingerprint(revision.manifest):
@@ -31,7 +31,9 @@ def proposal_context(file, revision_id):
             or logical.orientation not in (0, 90, 180, 270)
         ):
             raise Http404
-        if logical.region_revision_id:
+        if file.kind == "DERIVATIVE":
+            identifiers.append(logical.processed_selection.pk)
+        elif logical.region_revision_id:
             if logical.content_bounds_points != logical.region_revision.bounds_points:
                 raise Http404
             identifiers.append(logical.region_revision_id)
@@ -49,6 +51,25 @@ def proposal_context(file, revision_id):
 def proposal_preview(file, revision_id):
     """Render the stored occurrence order, never a newly submitted selection."""
     revision, identifiers = proposal_context(file, revision_id)
+    if file.kind == "DERIVATIVE":
+        from apps.archive.preview_services import preview_bytes
+        from apps.archive.processed_content_services import preview_processor
+
+        with preview_processor() as processor:
+            data = preview_bytes(file)
+            selections = []
+            for reference in revision.references.order_by("sequence"):
+                logical = reference.logical_page_revision
+                selected = logical.processed_selection
+                selections.append(
+                    {
+                        "input": 0,
+                        "page": selected.page.page_index,
+                        "bounds": selected.bounds_points,
+                        "orientation": logical.orientation,
+                    }
+                )
+            return processor.logical_pages([data], selections)
     orientations = list(
         revision.references.order_by("sequence").values_list("logical_page_revision__orientation", flat=True)[:500]
     )

@@ -52,7 +52,7 @@ def pieces(snapshot, pins, processor):
     if policy == "REGIONS":
         return render_editions(editions, snapshot.payload["content_titles"], processor)
     from apps.archive.library_services import verify_file
-    from apps.archive.models import ArchiveFile, SourcePage
+    from apps.archive.models import ArchiveFile, ProcessedSelection, SourcePage
 
     transformed, titles = [], []
     for edition, title, decisions in zip(editions, snapshot.payload["content_titles"], consequences, strict=True):
@@ -61,8 +61,11 @@ def pieces(snapshot, pins, processor):
             if not verify_file(ArchiveFile.objects.get(pk=item.file_id)):
                 raise ValidationError("Whole-page source is not fully confirmed")
             if decision["emit"]:
-                page = SourcePage.objects.get(pk=item.source_page_id)
-                bounds = tuple(float(value) * page.user_unit for value in page.effective_crop_box)
+                if item.processed_selection_id is not None:
+                    bounds = tuple(ProcessedSelection.objects.get(pk=item.processed_selection_id).page.bounds_points)
+                else:
+                    page = SourcePage.objects.get(pk=item.source_page_id)
+                    bounds = tuple(float(value) * page.user_unit for value in page.effective_crop_box)
                 inputs.append(replace(item, bounds_points=bounds, orientation=0))
         if inputs:
             transformed.append(replace(edition, inputs=tuple(inputs)))
@@ -77,7 +80,8 @@ def render_editions(editions, titles, processor):
     sources, indices, total = [], {}, 0
     for edition in editions:
         for item in edition.inputs:
-            if item.file_id in indices:
+            identity = (item.file_id, item.relative_path)
+            if identity in indices:
                 continue
             processor.checkpoint()
             total += item.byte_size
@@ -89,13 +93,13 @@ def render_editions(editions, titles, processor):
             data = preview.snapshot(
                 root, item.relative_path, maximum=item.byte_size, sha256=item.sha256, size=item.byte_size
             )
-            indices[item.file_id] = len(sources)
+            indices[identity] = len(sources)
             sources.append(data)
     result, output_bytes = [], 0
     for ordinal, (edition, title) in enumerate(zip(editions, titles, strict=True)):
         selections = [
             {
-                "input": indices[item.file_id],
+                "input": indices[(item.file_id, item.relative_path)],
                 "page": item.page_index,
                 "bounds": list(item.bounds_points),
                 "orientation": item.orientation,

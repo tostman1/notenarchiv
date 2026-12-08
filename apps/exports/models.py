@@ -141,7 +141,13 @@ class SnapshotContentInput(ImmutableRecord):
         constraints = [models.UniqueConstraint(fields=["snapshot", "ordinal"], name="exports_unique_content_ordinal")]
 
     def clean(self):
-        from apps.exports.content_inputs import SCHEMA, SCORE_SCHEMA, load_content
+        from apps.exports.content_inputs import (
+            PROCESSED_SCHEMA,
+            PROCESSED_SCORE_SCHEMA,
+            SCHEMA,
+            SCORE_SCHEMA,
+            load_content,
+        )
 
         entries = self.snapshot.payload.get("content_editions", [])
         if (
@@ -149,7 +155,7 @@ class SnapshotContentInput(ImmutableRecord):
             or self.snapshot.payload.get("schema") != 2
             or self.ordinal >= len(entries)
             or entries[self.ordinal] != self.payload
-            or self.payload.get("schema") not in {SCHEMA, SCORE_SCHEMA}
+            or self.payload.get("schema") not in (SCHEMA, SCORE_SCHEMA, PROCESSED_SCHEMA, PROCESSED_SCORE_SCHEMA)
             or self.payload.get("confirmation_id") != str(self.confirmation_id)
             or self.payload.get("revision_id") != str(self.confirmation.inspection.revision_id)
             or self.payload.get("fingerprint") != self.confirmation.inspection.fingerprint
@@ -171,7 +177,7 @@ class SnapshotConductorInput(ImmutableRecord):
         ]
 
     def clean(self):
-        from apps.exports.content_inputs import SCORE_SCHEMA, load_content
+        from apps.exports.content_inputs import PROCESSED_SCORE_SCHEMA, SCORE_SCHEMA, load_content
 
         cells = self.snapshot.payload.get("cells", [])
         cell = next(
@@ -189,7 +195,7 @@ class SnapshotConductorInput(ImmutableRecord):
             or self.position.project_id != self.snapshot.project_id
             or cell is None
             or cell.get("content") != self.payload
-            or self.payload.get("schema") != SCORE_SCHEMA
+            or self.payload.get("schema") not in (SCORE_SCHEMA, PROCESSED_SCORE_SCHEMA)
             or self.payload.get("confirmation_id") != str(self.confirmation_id)
         ):
             raise ValidationError("Conductor input must match its exact authorized score cell.")
