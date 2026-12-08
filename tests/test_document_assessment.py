@@ -19,7 +19,7 @@ from apps.jobs.models import Job
 from core.document_assessment import ALGORITHM, assess
 from core.pdf import Processor
 from core.visual_similarity import aspect_bucket, compare, vertical_bucket
-from tests.test_archive_workflow import receipt
+from tests.test_archive_workflow import confirm, draft, receipt
 from tests.test_editions import edition_inputs as _edition_fixture
 from tests.test_preview import preview  # noqa: F401
 
@@ -237,9 +237,12 @@ edition_inputs = _edition_fixture
 
 
 @pytest.mark.django_db
-def test_distinct_confirmed_notation_is_not_a_complete_duplicate_candidate(edition_inputs):
+@pytest.mark.parametrize("shared_part", [False, True])
+def test_distinct_confirmed_notation_is_not_a_complete_duplicate_candidate(edition_inputs, shared_part):
     actor, arrangement, parts, first, _second, make = edition_inputs
-    other = make(4, part=parts[1])
+    other = make(4, confirmed=False)
+    other_parts = parts if shared_part else parts[1:]
+    other = confirm(other, draft(other, actor, arrangement, other_parts), actor, path="Synthetic editions/4.pdf")
     assessment = assess(notation())
     for file in (first, other):
         m.PageAssessment.objects.create(
@@ -256,7 +259,7 @@ def test_distinct_confirmed_notation_is_not_a_complete_duplicate_candidate(editi
     match = next(item for item in candidates if item["file"].pk == other.pk)
     assert match["known_difference"]
     assert not match["full_ordered"]
-    assert "Violinschlüssel" in match["metadata"][0]
+    assert any("Violinschlüssel" in label for label in match["metadata"])
     assert set(
         m.ArchiveAssignment.objects.usable().filter(archive_file__in=[first, other]).values_list("part_id", flat=True)
     ) == {part.pk for part in parts}

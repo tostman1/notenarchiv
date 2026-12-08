@@ -200,7 +200,7 @@ def review(file, *, start=0):
         second = metadata[candidate.pk]
         known_difference = bool(
             (file.arrangement_id and candidate.arrangement_id and file.arrangement_id != candidate.arrangement_id)
-            or (first and second and set(first).isdisjoint(second))
+            or (first and second and first.keys() != second.keys())
         )
         documents.append(
             {

@@ -158,3 +158,30 @@ remain open. No Track C interface or job dependency was added. Coordinate
 migration numbering with other tracks before serialized integration. The
 feature branch is based on Main `46fbdae602db24ba1171d540ee1784ecb691b032`,
 verified by [Main CI 47898313310](https://github.com/tostman1/notenarchiv/actions/runs/47898313310).
+
+## Delivery review
+
+The cumulative review covered the diff from verified Main through
+`98474b46a88633426ca337cb044bb4234b817c07`. PR #134 was clean against
+that Main and [run 47922982477](https://github.com/tostman1/notenarchiv/actions/runs/47922982477)
+verified that exact checkpoint. PR #135 was open and its changes were
+documentation only. Recheck Main and shared migration dependencies after
+the Track B integration window is explicitly released.
+
+- Visual matches are bounded and advisory. The review found that a shared
+  confirmed assignment could hide an additional distinct assignment. Compare
+  confirmed identity sets when both are available, including partial overlap.
+  The regression uses a combined part and a second clef/transposition.
+- Analysis reads verified CLEAN bytes under the existing parser and worker
+  limits. Cache reuse requires the exact source identity or matching byte
+  hash and size, plus the algorithm version. Partial ranges can resume.
+  Unknown parser ownership leaves scratch for explicit recovery.
+- The authenticated entry uses the existing authorized preview source and a
+  CSRF-protected POST. Findings have no path to alter raw documents, decide
+  a disposition, or confirm an edition. A separate reviewer sign-off and
+  Track D integration authorization are still required.
+- Manual frame coordinates and the inverse mapping are versioned with the
+  derivative. Existing tests measure edge notation through rendering and
+  extraction. They leave processed compound publication outside this contract.
+- The intermittent Windows source-reader access-denied error passed isolated
+  reruns on both branches. Its cause remains unknown.
