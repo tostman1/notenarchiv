@@ -1,5 +1,46 @@
 # Progress record
 
+### Stage 1 acceptance consolidation (2026-12-08)
+
+The mixed-role regression is corrected and independently reviewed in PR #136.
+Exact candidate `1ca3708364c5bcf19cce723ad52d4932bd7b0ddc` passed run
+`48032745110`; Main `2326a8062dd7e137553528f2cea12cab2ff577c8` passed
+exact post-merge run `48039915707`, including both actual POSIX mixed-role
+publication cases. Instrumental and conductor selection remain distinct while
+instrumental eligibility and historical dependency closure are preserved.
+Applicable WP-62 software acceptance therefore includes the regression correction,
+not only the earlier PR #133 baseline. Manual and environmental limits remain open.
+
+Stage 1 incorporates the acceptance checkpoint without dropping the later
+regression investigation below. Track B retains integration ownership until
+PRs #135/#138 and their exact post-merge Main gates are complete; handover to
+Track D must be recorded explicitly in the PR conversation. Earlier release and
+pending-verification statements below are chronological records, not current status.
+
+### WP-62 applicable software acceptance complete (2026-12-07)
+
+Final PR #133 candidate `33afdae2adea5652ee3690704f4d9c61123313e7` passed
+exact run `47891372412`, including dedicated conductor browser acceptance.
+Main `46fbdae602db24ba1171d540ee1784ecb691b032` passed exact post-merge
+run `47898313310`: Foundation/Python/browser, Windows, Container/security/actual
+synthetic worker and classification all succeeded. Independent review cleared
+the final scope correction and populated saved-state reopen regression. Local
+combined workflow checks passed 52 tests; final correction checks passed 33.
+
+WP-62 applicable software acceptance is verified across PRs #131/#132/#133.
+Recognition remains uncertain, movement boundaries explicitly reviewed, and
+unsupported insertion layouts fail closed to excerpts/full reprints. Manual
+Product Owner, private notation-quality, NAS, physical and native Windows managed
+write acceptance are not claimed. Local symlink fixtures still require an absent
+privilege; earlier migration timeouts remain unattributed despite isolated passes.
+
+The exclusive Track B integration window is released after this verified Main.
+Track C may integrate WP-59/WP-58 through its own reviewed exact-SHA gates after
+incorporating current Main and checking migration/interface compatibility. No
+other track's implementation or environment was changed. Recommended next
+unassigned milestone: assess WP-40d's remaining advanced scan-quality and visual
+duplicate proposals against current evidence; do not start automatically.
+
 ### WP-62 mixed-role preflight regression investigation (2026-12-08)
 
 PR #136's initial candidate `5bcdfb5e270321c3d2a1736c1b9524b3eb42f669`

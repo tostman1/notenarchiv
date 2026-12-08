@@ -1,7 +1,14 @@
 # Mixed instrumental and conductor-score preflight regression
 
-Status: correction implemented and independently reviewed; CI fixture correction
-under verification (2026-12-08), Track B.
+Status: correction independently reviewed, integrated and exact-SHA verified
+(2026-12-08), Track B.
+
+Corrected PR #136 candidate `1ca3708364c5bcf19cce723ad52d4932bd7b0ddc`
+passed run `48032745110`; Main `2326a8062dd7e137553528f2cea12cab2ff577c8`
+passed exact post-merge run `48039915707`. Both actual POSIX mixed-role worker
+cases passed. The pending statements in the execution history below describe
+earlier checkpoints, not current regression status. Stage 1 documentation/waiter
+consolidation and its explicit handover remain separate integration obligations.
 
 ## Report and ownership
 
