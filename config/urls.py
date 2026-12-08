@@ -54,6 +54,7 @@ urlpatterns = [
     path("projects/", include("apps.projects.urls")),
     path("archive/", include("apps.archive.library_urls")),
     path("archive/", include("apps.archive.index_urls")),
+    path("archive/", include("apps.archive.inbox_urls")),
     path("archive/preview/", include("apps.archive.preview_urls")),
     path("healthz", healthz, name="healthz"),
     path("", account_views.home_view, name="home"),

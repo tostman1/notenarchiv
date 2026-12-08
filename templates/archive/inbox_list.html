@@ -1,0 +1,27 @@
+{% extends "base.html" %}{% load i18n %}
+{% block title %}{% translate "Beobachteter Eingang" %} — Notenarchiv{% endblock %}
+{% block content %}
+<h1>{% translate "Beobachteter Eingang" %}</h1>
+<p><a href="{% url 'archive_index' %}">{% translate "Manuell indizieren" %}</a> · <a href="{% url 'archive_review_queue' %}">{% translate "Prüfwarteschlange" %}</a> · <a href="{% url 'archive_inbox' %}">{% translate "Alle Beobachtungsstandorte" %}</a></p>
+<p>{% translate "RAW bleibt unverändert. Stabilität und verarbeitete Indizierung sind keine musikalische Freigabe. Jede neue oder geänderte PDF vollständig visuell prüfen und ausdrücklich bestätigen." %}</p>
+<p>{% translate "Deaktivieren stoppt neue Beobachtungen. Bereits eingereihte Aufträge werden weder abgebrochen noch freigegeben. Manuelle Indizierung bleibt unabhängig nutzbar." %}</p>
+{% if not inbox_enabled %}<p role="status">{% translate "Globale Beobachtung deaktiviert. Kein Standort wird neu beobachtet, auch wenn er aktiviert ist." %}</p>{% endif %}
+{% if not worker_available %}<p role="status">{% translate "Hintergrunddienst nicht verfügbar. Neue Beobachtungen warten auf einen gesunden Worker." %}</p>{% endif %}
+{% if ocr_notice %}<p role="status">{{ ocr_notice }}</p>{% endif %}
+{% block inbox_body %}
+<p>{% blocktranslate %}{{ enabled_count }} von höchstens {{ max_watches }} gleichzeitig aktiven Standorten.{% endblocktranslate %}</p>
+<p><a href="{% url 'archive_inbox_create' %}">{% translate "Beobachtungsstandort anlegen" %}</a></p>
+<div class="log-table"><table>
+<thead><tr><th>{% translate "RAW-Ordner" %}</th><th>{% translate "Beobachtung" %}</th><th>{% translate "Stabilitätsfenster" %}</th><th>{% translate "Letzter Durchlauf" %}</th><th>{% translate "Aktionen" %}</th></tr></thead>
+<tbody>{% for watch in page %}<tr>
+<td>{{ watch.relative_path|default:_("Gesamtes RAW-Archiv") }}</td>
+<td>{{ watch.current_state_label }}{% if not watch.enabled %} — {% translate "Standort deaktiviert; keine neuen Beobachtungen" %}{% endif %}{% if watch.request_ocr %} · {% translate "Lokale OCR angefordert" %}{% endif %}</td>
+<td>{{ watch.stability_seconds }} {% translate "Sekunden" %} / {{ watch.stable_observations }} {% translate "Beobachtungen" %}</td>
+<td>{{ watch.last_scanned_at|default:_("Noch nicht beobachtet") }}{% if watch.scan_error_message %}<p role="alert">{{ watch.scan_error_message }}</p>{% endif %}</td>
+<td><a href="{% url 'archive_inbox_update' watch.pk %}">{% translate "Einstellungen" %}</a> · <a href="{% url 'archive_inbox_history' watch.pk %}">{% translate "Verlauf" %}</a></td>
+</tr>{% empty %}<tr><td colspan="5">{% translate "Noch keine Beobachtungsstandorte eingerichtet." %}</td></tr>{% endfor %}</tbody>
+</table></div>
+{% if page.has_previous %}<a href="?page={{ page.previous_page_number }}">{% translate "Vorherige Seite" %}</a>{% endif %}
+{% if page.has_next %}<a href="?page={{ page.next_page_number }}">{% translate "Nächste Seite" %}</a>{% endif %}
+{% endblock %}
+{% endblock %}

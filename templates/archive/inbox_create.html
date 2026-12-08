@@ -1,0 +1,10 @@
+{% extends "archive/inbox_list.html" %}{% load i18n %}
+{% block title %}{% translate "Beobachtungsstandort anlegen" %} — Notenarchiv{% endblock %}
+{% block inbox_body %}
+<h2>{% translate "Beobachtungsstandort anlegen" %}</h2>
+<p>{% blocktranslate %}Höchstens {{ max_watches }} Standorte gleichzeitig aktiv. Ohne Aktivierung bleibt ein neuer Standort deaktiviert.{% endblocktranslate %}</p>
+<form method="post" action="{% url 'archive_inbox_create' %}">{% csrf_token %}
+{{ form.as_p }}
+<button type="submit">{% translate "Standort anlegen" %}</button>
+</form>
+{% endblock %}
