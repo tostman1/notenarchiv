@@ -46,7 +46,7 @@ def workspace(request):
         )
     ):
         area = "settings"
-    elif name and name != "home":
+    elif name.startswith("physical_") or (name and name != "home"):
         area = "archive"
     else:
         area = "home"

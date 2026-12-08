@@ -1,0 +1,26 @@
+{% extends "base.html" %}{% load i18n %}
+{% block title %}{{ title }} — Notenarchiv{% endblock %}
+{% block head %}<style>
+@media print {
+    .site-header, .workspace-sidebar, .workspace-context, .workspace-navigation, .physical-controls, .skip-link { display: none !important; }
+    .section-nav { display: none !important; }
+    .layout, main, .log-table { display: block; overflow: visible; }
+    table { font-size: 8pt; } thead { display: table-header-group; }
+    tr { break-inside: avoid; }
+}
+</style>{% endblock %}
+{% block content %}
+<h1>{{ title }}</h1>{% include "catalog/physical_navigation.html" %}
+<form method="get" class="filters physical-controls">{{ form.as_p }}<button type="submit">{% translate "Bericht anzeigen" %}</button></form>
+{% if notice %}
+<h2>{{ report_title }}</h2><p role="note">{{ notice }}</p>
+<p>{% translate "Physische Deckung gilt für den gewählten Standort einschließlich Unterorten; digitale Deckung gilt archivweit. Textsuche filtert Zeilen, nicht die Deckungsberechnung." %}</p>
+<p>{% translate "Null ist eine erfasste Menge bzw. kostenfreie Erwerbung; unbekannt ist nicht null. Pflichtstimmen ohne Inventareintrag enthalten keine erfundenen Kopienzahlen." %}</p>
+<details class="physical-controls"><summary>{% translate "CSV-Spalten und Statuswerte" %}</summary>
+<p>{% translate "CSV: UNKNOWN = unbekannt, COMPLETE = vollständig, INCOMPLETE = unvollständig. EXACT_EDITION = exakte Fassung ohne Ersatz; PART = spielbare Stimme; SCORE_ROLE = Partiturrolle; ARRANGEMENT_PRESENCE / WORK_PRESENCE = irgendein digitales Material zum Arrangement / Werk, nicht alle Stimmen vollständig; REQUIRED_PARTS = Pflichtstimmen. REQUIRED_PART_MISSING = Pflichtstimme ohne verfügbare physische Kopie." %}</p>
+</details>
+<p>{% blocktranslate %}Gesamt: {{ total }} Einträge{% endblocktranslate %}</p>
+<p class="physical-controls"><a href="?{{ csv_filters }}">{% translate "Vollständige Auswahl als CSV" %}</a> · <a href="?{{ print_filters }}">{% translate "Vollständige Druckansicht öffnen" %}</a></p>
+{% if printing %}<p class="physical-controls">{% translate "Mit der Druckfunktion des Browsers drucken. Es wird kein Druckauftrag in der Anwendung erstellt." %}</p>{% endif %}
+{% include "catalog/physical_table.html" %}{% include "catalog/physical_pagination.html" %}
+{% endif %}{% endblock %}

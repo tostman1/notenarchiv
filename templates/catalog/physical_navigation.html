@@ -1,0 +1,7 @@
+{% load i18n %}
+<nav class="catalog-tabs physical-controls" aria-label="{% translate 'Physisches Archiv' %}">
+<a href="{% url 'physical_inventory' %}">{% translate "Inventar" %}</a>
+<a href="{% url 'physical_locations' %}">{% translate "Standorte" %}</a>
+<a href="{% url 'physical_reports' %}">{% translate "Berichte" %}</a>
+<a href="{% url 'catalog_list' 'works' %}">{% translate "Werkkatalog" %}</a>
+</nav>

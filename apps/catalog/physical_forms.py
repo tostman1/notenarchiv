@@ -4,7 +4,8 @@ from django import forms
 from django.utils.translation import gettext_lazy as _
 
 from apps.catalog.forms import RecordForm
-from apps.catalog.models import PhysicalLocation, PhysicalStockItem
+from apps.catalog.models import Arrangement, PhysicalLocation, PhysicalStockItem
+from apps.catalog.physical_reports import ReportKind
 
 
 class LocationForm(RecordForm):
@@ -70,3 +71,38 @@ class PhysicalSearchForm(forms.Form):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.fields["location"].queryset = PhysicalLocation.objects.order_by("name_key", "pk")
+
+
+REPORT_CHOICES = [
+    (ReportKind.INVENTORY, _("Gesamtes Inventar")),
+    (ReportKind.LOCATIONS, _("Standorte und Bestand")),
+    (ReportKind.MISSING_DAMAGED, _("Fehlende und beschädigte Stimmen")),
+    (ReportKind.ABSENT_DIGITAL, _("Ohne verfügbare digitale Fassung")),
+    (ReportKind.DIGITAL_INCOMPLETE, _("Digitale Unvollständigkeit")),
+    (ReportKind.ACQUISITION_HISTORY, _("Erwerbungshistorie")),
+    (ReportKind.PHYSICAL_COMPLETENESS, _("Physische Vollständigkeit")),
+]
+
+
+class PhysicalReportForm(PhysicalSearchForm):
+    arrangement = forms.ModelChoiceField(label=_("Arrangement"), queryset=Arrangement.objects.none(), required=False)
+    kind = forms.ChoiceField(label=_("Bericht"), choices=REPORT_CHOICES)
+    output = forms.ChoiceField(
+        label=_("Ausgabe"),
+        choices=[("stock", _("Berichtszeilen")), ("locations", _("Standortverzeichnis (auch leere Standorte)"))],
+    )
+    format = forms.ChoiceField(
+        label=_("Darstellung"), choices=[("html", _("Bildschirm")), ("csv", _("CSV")), ("print", _("Druckansicht"))]
+    )
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["arrangement"].queryset = Arrangement.objects.select_related("work").order_by(
+            "work__title_key", "edition_key", "pk"
+        )
+
+    def clean(self):
+        values = super().clean()
+        if values.get("output") == "locations" and values.get("kind") != ReportKind.LOCATIONS:
+            self.add_error("output", _("Das Standortverzeichnis ist nur im Standortbericht verfügbar."))
+        return values
