@@ -1,5 +1,7 @@
 """Shared templates and geometry previews using the same export planner."""
 
+from math import hypot
+
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import ValidationError
 from django.db import IntegrityError
@@ -39,6 +41,9 @@ def diagrams(plan):
             if slot["page"] is not None:
                 placement = next(placements)
                 a, b, c, d, e, f = placement.matrix
+                scale = hypot(a, b) * face.user_unit / placement.source.user_unit
+                drawing["scale_percent"] = round(scale * 100, 1)
+                drawing["reduced"] = scale < 0.99
                 x0, y0, x1, y1 = placement.source.crop_box
                 corners = [(a * x + c * y + e, b * x + d * y + f) for x in (x0, x1) for y in (y0, y1)]
                 xs, ys = zip(*corners, strict=True)

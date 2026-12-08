@@ -84,3 +84,35 @@ def test_legacy_identity_and_optional_metadata_validation(edition_inputs):
         m.ContentEdition.objects.create(arrangement=edition_inputs[1], part=edition_inputs[2][0], score_pitch="CONCERT")
     with pytest.raises(ValidationError, match="Movement"):
         m.ContentEdition.objects.create(arrangement=edition_inputs[1], score_role="FULL", movement_coverage=[""])
+
+
+@pytest.mark.django_db
+def test_score_multiple_sources_keep_reviewed_order_and_historical_confirmation(edition_inputs, settings):
+    actor, arrangement, _, first, second, _ = edition_inputs
+    files = [first, second]
+    original = [(settings.CURATED_DIR / file.relative_path).read_bytes() for file in files]
+    logicals = []
+    for file in files:
+        page = m.LogicalPage.objects.create()
+        logicals.append(
+            m.LogicalPageRevision.objects.create(
+                logical_page=page, number=1, source_page=file.source_version.pages.first()
+            )
+        )
+    score = m.ContentEdition.objects.create(
+        arrangement=arrangement, score_role="FULL", score_pitch="CONCERT", movement_coverage=["I", "II"]
+    )
+    reviewed = [(logicals[1].pk, second.pk), (logicals[0].pk, first.pk), (logicals[1].pk, second.pk)]
+    revision = propose_content(score.pk, expected_number=0, inputs=reviewed)
+    inspection = inspect_content(
+        revision.pk, actor=actor, expected_fingerprint=revision.fingerprint, visually_reviewed=True
+    )
+    confirm_content(inspection.pk, actor=actor)
+    historical = capture_content(score.pk)
+    assert [item["file_id"] for item in historical["inputs"]] == [str(second.pk), str(first.pk), str(second.pk)]
+    assert len({item["occurrence_id"] for item in historical["inputs"]}) == 3
+    propose_content(score.pk, expected_number=1, inputs=list(reversed(reviewed)))
+    with pytest.raises(ValidationError):
+        confirmed_content_edition(score.pk)
+    assert load_content(historical).score_metadata["pitch"] == "CONCERT"
+    assert [(settings.CURATED_DIR / file.relative_path).read_bytes() for file in files] == original
