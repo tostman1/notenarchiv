@@ -1,6 +1,7 @@
 # Mixed instrumental and conductor-score preflight regression
 
-Status: correction implemented and independently reviewed; CI pending (2026-12-08), Track B.
+Status: correction implemented and independently reviewed; CI fixture correction
+under verification (2026-12-08), Track B.
 
 ## Report and ownership
 
@@ -61,3 +62,14 @@ another production track is necessary.
   the supported worker cases; those require candidate CI.
 - Exact-head PR CI and exact post-merge Main CI remain pending; this
   record does not claim final regression closure or release the integration window.
+- PR #136 candidate `5bcdfb5e270321c3d2a1736c1b9524b3eb42f669`, Actions run
+  `48025445399`: Foundation reported 2 failed, 2556 passed and 33 skipped.
+  Both failures were the new PDF composition fixture creating its scratch directory
+  with default Linux permissions; the existing private-root safeguard correctly
+  rejected it. Both actual mixed-role managed-worker cases passed in this run.
+  Container, Windows and change classification also passed, but the candidate was
+  not green and was not merged.
+- The fixture now requests mode `0700` explicitly. Security checks are unchanged;
+  independent correction review cleared it, and focused verification passed
+  13 tests with two POSIX skips (112.53 seconds). Replacement exact-SHA CI remains
+  required before integration.

@@ -2,6 +2,15 @@
 
 ### WP-62 mixed-role preflight regression investigation (2026-12-08)
 
+PR #136's initial candidate `5bcdfb5e270321c3d2a1736c1b9524b3eb42f669`
+failed Foundation run `48025445399` only in two new scratch-directory fixtures
+(2556 passed, 33 skipped). Both actual POSIX mixed-role worker cases passed.
+The fixture now requests private mode `0700`, preserving the existing security
+guard. Independent correction review cleared this test-only change; focused
+verification passed 13 tests with two POSIX skips (112.53 seconds). Replacement
+exact-head CI remains pending. No failed candidate
+was merged, and the integration window has not been released.
+
 Track D reported a concrete regression on verified Main
 `46fbdae602db24ba1171d540ee1784ecb691b032`: confirmed score editions enter the
 instrumental resolver's part cache with a null part, causing dependency

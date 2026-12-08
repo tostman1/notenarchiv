@@ -88,7 +88,7 @@ def test_mixed_confirmations_allow_ordinary_preflight(mixed_inputs, order, tmp_p
     snapshot, legacy = load_pinned_inputs(ordinary.snapshot.pk)
     score_pins = conductor_exports.load_pins(score_run.snapshot)
     scratch = tmp_path / "mixed-pdf-scratch"
-    scratch.mkdir()
+    scratch.mkdir(mode=0o700)
     processor = Processor(scratch)
     ordinary_pieces = personal_content_pieces(snapshot, person.pk, processor, legacy_pins=legacy)
     score_pieces = conductor_exports.pieces(
