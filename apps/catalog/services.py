@@ -6,7 +6,17 @@ from django.db.models import F
 from django.db.models.deletion import PROTECT, ProtectedError
 from django.utils.translation import gettext as _
 
-from apps.catalog.models import Arrangement, Classification, ExpectedPart, InstrumentVariant, Part, TemplatePart, Work
+from apps.catalog.models import (
+    Arrangement,
+    Classification,
+    ExpectedPart,
+    InstrumentVariant,
+    Part,
+    PhysicalLocation,
+    PhysicalStockItem,
+    TemplatePart,
+    Work,
+)
 
 
 class EditConflict(ValidationError):
@@ -81,6 +91,10 @@ def _touch_parent(instance):
 
 def save_record(instance, *, expected_revision=0):
     """Validate before and after taking the write lock, excluding stale FK caches."""
+    if isinstance(instance, (PhysicalLocation, PhysicalStockItem)):
+        from apps.catalog.physical_services import save_physical_record
+
+        return save_physical_record(instance, expected_revision=expected_revision)
     instance.full_clean()
     creating = instance._state.adding
     try:
@@ -125,6 +139,10 @@ def save_record(instance, *, expected_revision=0):
 
 
 def delete_record(instance, *, expected_revision):
+    if isinstance(instance, (PhysicalLocation, PhysicalStockItem)):
+        from apps.catalog.physical_services import delete_physical_record
+
+        return delete_physical_record(instance, expected_revision=expected_revision)
     try:
         with transaction.atomic():
             if (
