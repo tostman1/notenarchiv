@@ -1421,3 +1421,6 @@ including an explicit adaptive one-bit request.
 classification is visible next to advisory repeat evidence. The
 [follow-up record](../docs/scan-processing-follow-up.md) describes the
 remaining shared-model decision for processed compound publication.
+The POSIX regression in `tests/test_scan_archive_history.py` proves that an
+adaptive PROCESSED publication preserves confirmed CLEAN project and
+conductor export history and rejects a cross-geometry substitution.

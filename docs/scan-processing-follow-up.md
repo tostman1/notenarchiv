@@ -93,3 +93,17 @@ either the established CLEAN coordinates or the reviewed derivative
 coordinates. Legacy previews and exports would keep their original schema.
 The decision also needs a recovery contract and coordination with the
 score and archive owners.
+
+The Linux archive-history regression publishes a neutral, byte-identical CLEAN
+copy with a faint part and dense A3 score, confirms each CLEAN content edition,
+and creates real project and conductor exports. It then publishes a pending
+adaptive PROCESSED variant. The worker verifies the derivative, preserves both
+existing export bytes and pins, and rejects a PROCESSED substitution under the
+CLEAN content-reference contract. RAW and CLEAN bytes remain identical.
+
+This regression authorizes the project export before confirming the score
+edition. Trying project preflight after both editions exist reproduced an
+existing project defect. `ResolutionSession` adds a score edition's
+`None` part to its part cache and `dependency_payload` attempts to serialize
+it as a model. Both functions are identical to the verified Main baseline.
+Track B coordination is needed for simultaneous mixed-role preflight.
