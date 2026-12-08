@@ -1,5 +1,26 @@
 # Progress record
 
+### Track D immutable processed content (2026-12-08)
+
+DEC-20 is implemented on `codex/track-d-processed-content`, stacked on
+`codex/track-d-scan-processing` at
+`6bcfdaa787ddf34488208c8c9caf8ff22485d348`. The additive migration
+preserves CLEAN manifests and pins. Processed musical proposals record
+the exact applied derivative operation and derivative coordinates.
+The [implementation and acceptance record](processed-content.md)
+describes the review flow, versioned inputs and remaining gate.
+The Windows compatibility suite passed 32 cases. The final Ubuntu worker
+suite passed both single-role production scenarios, including mixed
+selections, native A3, publication recovery and historical verification.
+
+PR #134 remains frozen at `f45b0fe8db18331930b601a979d83f1bf7c966d2`
+with successful exact-head CI run 47996298062. A recorded independent
+sign-off and the Track D integration window remain pending. Track B
+owns the mixed-role preflight failure. The compound scenario with both
+roles eligible in the same project awaits its verified correction.
+Before final CI, reconcile verified Main and shared migration dependencies
+with Tracks B and C. No package integration is recorded here.
+
 ### Track D delivery review and processing follow-up (2026-12-08)
 
 PR #134 remains a separate delivery candidate. Main was still

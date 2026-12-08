@@ -1,0 +1,89 @@
+# Processed musical content under DEC-20
+
+The archive keeps the original SourcePage and its version as provenance.
+ProcessedPage adds the exact published enhancement and its applied file
+operation, derivative SHA-256, verified PDF media bounds and a digest over
+the source hash, algorithm, configuration and page receipt. The enhancement
+result supplies both projective maps. The binding is created after checking
+geometry evidence against the exact derivative. Only pages with a versioned projective receipt
+can be selected. To enable an older page, create and review a new derivative
+with explicit per-page settings.
+
+ProcessedSelection attaches derivative PDF-point bounds to a fresh logical
+revision. A mapped proposal also retains the original region revision.
+Mapping follows source display coordinates, the reviewed projective frame
+and output raster dimensions. It rejects clipped regions or an invalid
+round trip. The enclosing output rectangle can contain additional material
+after rotation or perspective correction. Inspect it on the derivative and
+use a directly selected rectangle if necessary.
+
+Existing ordered manifests retain their original canonical hash. An ordered
+manifest containing processed selections adds the selection UUID to those
+occurrences and uses content-sequence-v2 for its fingerprint. Export inputs
+use confirmed-content-inputs-v2 or confirmed-score-inputs-v2 when they
+include a processed selection. Version 1 entries preserve their shape.
+The loader checks the exact relational occurrence, explicit coordinate-space
+schema and bytes at the pinned publication path. Later whole-file decisions
+can affect new eligibility where the existing snapshot guards permit them.
+Historical pins continue to use their original applied operation. A new
+processing request creates another artifact and cannot update previously
+bound selections.
+
+## Review
+
+Open the processed PDF under archive review and choose **Inhalt aus
+bearbeiteter PDF vorschlagen**. Choose an existing part or score edition,
+enter its latest revision number and supply an ordered array of up to 16
+selections. Follow the source review link to create an edition if needed.
+`{"page":1}` selects an entire derivative page. A `bounds` array uses
+left, bottom, right, top coordinates in derivative PDF points. `map_region`
+uses the original region revision UUID for that same source page.
+
+The proposal viewer uses the exact processed file, then the existing
+inspection and confirmation forms. A pending derivative may be inspected
+and its specific musical revision confirmed. Full-file approval remains a
+separate workflow. An unconfirmed proposal is ineligible for new outputs.
+Whole-page expansion of a region uses the established full-file approval
+requirement. The form handles sequences from one derivative, with whole
+pages and rectangles in any explicit order. Graphical editing is deferred.
+
+## Recovery and report scope
+
+The model uses additive tables. SQLite guards prevent updates and deletions
+of bindings, retroactive binding of used logical revisions, and modification
+of bound enhancement provenance and publication identity. Backup already
+captures SQLite and the PROCESSED tree by default. The relational audit checks
+processed bindings and content history. Historical output validation checks
+the pinned publication receipt and PROCESSED bytes. A missing derivative fails
+the exact processed input verification.
+The archive-wide integrity job checks the current path for each archive
+file. An earlier publication path is verified when reading its historical pin.
+Reconstruction or recovery must satisfy the original hash and provenance;
+the binding introduces no automatic reconstruction.
+
+Track B owns the existing mixed-role preflight defect. Part and conductor
+paths can be exercised independently with real worker publication. Full
+simultaneous compound acceptance depends on the reviewed Track B correction.
+The prototype UX and private DS224+ scan acceptance remain separate.
+
+## Local verification
+
+The Windows focused run passed 32 tests covering CLEAN input compatibility,
+approval, mixed previews, score migration and project pins. Django checks,
+migration drift, requirement traceability, Ruff lint and formatting passed.
+Six supplemental Ubuntu cases covering input pins, relational integrity and
+isolated restore passed alongside the worker run. The two updated worker
+scenarios passed on Ubuntu 24.04 WSL in 84.57 seconds, including process
+startup and test setup.
+
+The separate participant and conductor scenarios both index the synthetic
+compound source, publish page-specific processing, review through the
+authenticated proposal endpoints, set explicit edition preferences and run
+the production export worker. They cover a skewed frame, explicit rotation,
+different media sizes, changed tone and native A3. The participant scenario
+also recovers a worker interruption after file publication, rejects a
+clipped original-region mapping and exports an ordered region and whole
+page. The conductor scenario verifies its original publication after
+whole-file canonicalization and withdrawal. Both preserve prior export,
+RAW and CLEAN bytes through reprocessing, reject a missing exact derivative
+and reverify it when the exact bytes are restored.

@@ -75,7 +75,12 @@ keeps their history. Paired source links support repeat inspection.
 Selecting which pages are used takes a separately reviewed ordered content
 sequence. There is no automatic retained-page recommendation.
 
-## UX-102 processed compound: shared decision required
+## UX-102 processed compound
+
+The [DEC-20 binding](processed-content.md) implements the derivative page and
+selection contract on a stacked branch. The analysis below records the
+CLEAN-only contract at this processing checkpoint. Full simultaneous
+compound acceptance still depends on the Track B preflight correction.
 
 `ContentReference.validate_input` requires a BASE file and exact source
 version. Logical and saved region bounds are points on that source page.
