@@ -16,9 +16,10 @@ No automatic assessment is required for indexing, OCR, confirmation or
 watched-inbox ingestion. Each algorithm-versioned cache row pins the source
 version and physical page index. Identical bytes can reuse measured evidence
 after verification. Repeated and interrupted work skips completed rows.
-Unsupported pages and rendering timeouts after verified parser termination are
-shown as unassessed, and the worker continues with later pages. Scratch with uncertain parser
-ownership blocks further assessment until resolved. RAW, CLEAN and historical
+Unsupported pages and rendering timeouts after verified parser termination
+are shown as unassessed, and the worker continues with later pages. Scratch
+with uncertain parser ownership blocks further assessment until resolved.
+RAW, CLEAN and historical
 derivatives remain separate from this cache.
 
 ## Algorithm and limits
@@ -174,7 +175,9 @@ the Track B integration window is explicitly released.
   confirmed identity sets when both are available, including partial overlap.
   The regressions cover a combined part, a second clef/transposition and
   confirmed playable content with its own reviewed revision and no whole-file
-  assignment.
+  assignment. Advisory evidence checks the current confirmation and source
+  reference. If a per-source metadata bound is exceeded, a partial identity
+  set cannot establish a full ordered match or a confirmed identity difference.
 - Analysis reads verified CLEAN bytes under the existing parser and worker
   limits. Cache reuse requires the exact source identity or matching byte
   hash and size, plus the algorithm version. Partial ranges can resume.

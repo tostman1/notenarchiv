@@ -2,7 +2,7 @@
 
 from collections import defaultdict
 
-from django.db.models import Exists, F, OuterRef
+from django.db.models import Exists, F, OuterRef, Q
 from django.utils.translation import gettext_lazy as _
 
 from apps.archive import models as m
@@ -14,6 +14,7 @@ ANCHORS = 4
 HITS_PER_ANCHOR = 32
 DOCUMENT_LIMIT = 8
 REPEAT_LIMIT = 16
+METADATA_LIMIT = 128
 VISIBLE_REVIEW_STATES = ("PENDING", "APPROVAL_REQUESTED", "CONFIRMED")
 
 LABELS = {
@@ -48,45 +49,63 @@ SCORE_ROLES = {
 
 
 def _metadata(files):
-    part_rows = (
-        m.ArchiveAssignment.objects.usable()
-        .filter(archive_file_id__in=files)
-        .select_related("archive_file", "part__instrument")
-        .order_by("archive_file_id", "pk")[:128]
+    """Return bounded confirmation evidence for each exact visible source."""
+    newer_edition = m.ContentEditionRevision.objects.filter(
+        edition_id=OuterRef("revision__edition_id"), number__gt=OuterRef("revision__number")
     )
-    scores = (
-        m.ContentEdition.objects.filter(
-            revisions__references__archive_file_id__in=files,
-            revisions__inspections__confirmation__isnull=False,
-            part__isnull=True,
-        )
-        .values_list("revisions__references__archive_file_id", "score_role", "score_pitch", "pk")
-        .order_by("revisions__references__archive_file_id", "pk")
-        .distinct()[:128]
+    newer_logical = m.LogicalPageRevision.objects.filter(
+        logical_page_id=OuterRef("logical_page_revision__logical_page_id"),
+        number__gt=OuterRef("logical_page_revision__number"),
     )
-    logical_parts = list(
-        m.ContentReference.objects.filter(
-            archive_file_id__in=files,
-            file_revision=F("archive_file__revision"),
-            revision__inspections__confirmation__isnull=False,
-            revision__edition__part__isnull=False,
-        )
-        .values_list("archive_file_id", "revision__edition__arrangement_id", "revision__edition__part_id")
-        .order_by("archive_file_id", "revision__edition__arrangement_id", "revision__edition__part_id")
-        .distinct()[:128]
+    newer_region = m.PageRegionRevision.objects.filter(
+        region_id=OuterRef("logical_page_revision__region_revision__region_id"),
+        number__gt=OuterRef("logical_page_revision__region_revision__number"),
     )
-    labels = Part.objects.select_related("instrument").in_bulk({part for _, _, part in logical_parts})
-    result = defaultdict(dict)
-    for row in part_rows:
-        result[row.archive_file_id][("part", row.archive_file.arrangement_id, row.part_id)] = str(row.part)
-    for file_id, arrangement, part in logical_parts:
-        result[file_id][("part", arrangement, part)] = str(labels[part])
-    for file_id, role, pitch, edition in scores:
-        pitch_label = {"CONCERT": _("klingend"), "TRANSPOSING": _("transponierend")}.get(pitch)
-        result[file_id][("score", edition)] = (
-            f"{SCORE_ROLES[role]} · {pitch_label}" if pitch_label else SCORE_ROLES[role]
+    current = m.ContentReference.objects.filter(
+        ~Exists(newer_edition),
+        ~Exists(newer_logical),
+        ~Exists(newer_region),
+        Q(revision__edition__part__isnull=True)
+        | Q(revision__edition__part__active=True, revision__edition__part__instrument__active=True),
+        file_revision=F("archive_file__revision"),
+        revision__edition__arrangement__active=True,
+        revision__edition__arrangement__work__active=True,
+        revision__inspections__confirmation__isnull=False,
+    )
+    result, incomplete = {}, set()
+    for file_id in files:
+        legacy = list(
+            m.ArchiveAssignment.objects.usable()
+            .filter(archive_file_id=file_id)
+            .select_related("archive_file", "part__instrument")
+            .order_by("pk")[: METADATA_LIMIT + 1]
         )
-    return result
+        references = current.filter(archive_file_id=file_id)
+        parts = list(
+            references.filter(revision__edition__part__isnull=False)
+            .values_list("revision__edition__arrangement_id", "revision__edition__part_id")
+            .order_by("revision__edition__arrangement_id", "revision__edition__part_id")
+            .distinct()[: METADATA_LIMIT + 1]
+        )
+        scores = list(
+            references.filter(revision__edition__part__isnull=True)
+            .values_list("revision__edition_id", "revision__edition__score_role", "revision__edition__score_pitch")
+            .order_by("revision__edition_id")
+            .distinct()[: METADATA_LIMIT + 1]
+        )
+        if any(len(rows) > METADATA_LIMIT for rows in (legacy, parts, scores)):
+            incomplete.add(file_id)
+        known = {
+            ("part", row.archive_file.arrangement_id, row.part_id): str(row.part) for row in legacy[:METADATA_LIMIT]
+        }
+        parts = parts[:METADATA_LIMIT]
+        labels = Part.objects.select_related("instrument").in_bulk({part for _, part in parts})
+        known.update({("part", arrangement, part): str(labels[part]) for arrangement, part in parts})
+        for edition, role, pitch in scores[:METADATA_LIMIT]:
+            pitch_label = {"CONCERT": _("klingend"), "TRANSPOSING": _("transponierend")}.get(pitch)
+            known[("score", edition)] = f"{SCORE_ROLES[role]} · {pitch_label}" if pitch_label else SCORE_ROLES[role]
+        result[file_id] = known
+    return result, incomplete
 
 
 def _match(left, right):
@@ -194,7 +213,7 @@ def review(file, *, start=0):
     files = {}
     for candidate in eligible[: 2 * DOCUMENT_LIMIT]:
         files.setdefault(candidate.source_version_id, candidate)
-    metadata = _metadata([file.pk, *(other.pk for other in files.values())])
+    metadata, incomplete = _metadata([file.pk, *(other.pk for other in files.values())])
     first = metadata[file.pk]
     documents = []
     for version_id in ranked:
@@ -213,9 +232,10 @@ def review(file, *, start=0):
         # Repeated, nearly identical pages can produce ambiguous off-diagonal hits.
         possible_order_change = any((left != right and (left, left) not in matched) for left, right in matched)
         second = metadata[candidate.pk]
+        metadata_complete = file.pk not in incomplete and candidate.pk not in incomplete
         known_difference = bool(
             (file.arrangement_id and candidate.arrangement_id and file.arrangement_id != candidate.arrangement_id)
-            or (first and second and first.keys() != second.keys())
+            or (metadata_complete and first and second and first.keys() != second.keys())
         )
         documents.append(
             {
@@ -225,7 +245,7 @@ def review(file, *, start=0):
                 "pages": other_total,
                 "assessed": len(compared),
                 "aligned": aligned,
-                "full_ordered": bool(total == other_total == aligned and not known_difference),
+                "full_ordered": bool(total == other_total == aligned and metadata_complete and not known_difference),
                 "possible_order_change": possible_order_change,
                 "pairs": [
                     _observed_pair(*pair)
@@ -241,7 +261,7 @@ def review(file, *, start=0):
         "end": end,
         "window_size": end - start,
         "candidates": documents,
-        "truncated": truncated,
+        "truncated": truncated or bool(incomplete),
         "repetitions": _repetitions(rows),
         "metadata": list(first.values()),
         "geometry_notes": _geometry_warnings(rows),

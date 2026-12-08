@@ -15,6 +15,7 @@ from reportlab.pdfgen.canvas import Canvas
 
 from apps.archive import assessment_review, assessment_services, services
 from apps.archive import models as m
+from apps.archive.content_geometry_services import append_logical_page
 from apps.archive.content_services import confirm_content, inspect_content, propose_content
 from apps.jobs.models import Job
 from core.document_assessment import ALGORITHM, assess
@@ -273,21 +274,24 @@ def get_actor(client):
 
 
 @pytest.mark.django_db
-@pytest.mark.parametrize("same_part", [False, True])
-def test_visual_similarity_uses_confirmed_logical_parts(edition_inputs, same_part):
+@pytest.mark.parametrize("case", ["same", "edition", "logical", "capped"])
+def test_visual_similarity_uses_confirmed_logical_parts(edition_inputs, monkeypatch, case):
     actor, arrangement, parts, _, _, make = edition_inputs
     files = [make(3, confirmed=False), make(4, confirmed=False)]
     evidence = assess(notation())
+    same_part = case in ("same", "capped")
     for file, part in zip(files, [parts[0], parts[0 if same_part else 1]], strict=True):
         logical = m.LogicalPageRevision.objects.create(
             logical_page=m.LogicalPage.objects.create(), source_page=file.source_version.pages.get(), number=1
         )
-        edition = m.ContentEdition.objects.create(arrangement=arrangement, part=part)
-        proposal = propose_content(edition.pk, expected_number=0, inputs=[(logical.pk, file.pk)])
-        inspection = inspect_content(
-            proposal.pk, actor=actor, expected_fingerprint=proposal.fingerprint, visually_reviewed=True
-        )
-        confirm_content(inspection.pk, actor=actor)
+        applicable = parts if case == "capped" else [part]
+        for applicable_part in applicable:
+            edition = m.ContentEdition.objects.create(arrangement=arrangement, part=applicable_part)
+            proposal = propose_content(edition.pk, expected_number=0, inputs=[(logical.pk, file.pk)])
+            inspection = inspect_content(
+                proposal.pk, actor=actor, expected_fingerprint=proposal.fingerprint, visually_reviewed=True
+            )
+            confirm_content(inspection.pk, actor=actor)
         m.PageAssessment.objects.create(
             source_version=file.source_version,
             algorithm=ALGORITHM,
@@ -301,6 +305,21 @@ def test_visual_similarity_uses_confirmed_logical_parts(edition_inputs, same_par
     match = next(item for item in assessment_review.review(files[0])["candidates"] if item["file"].pk == files[1].pk)
     assert match["known_difference"] is not same_part
     assert match["full_ordered"] is same_part
+    if case == "same":
+        return
+    if case == "edition":
+        propose_content(edition.pk, expected_number=1, inputs=[(logical.pk, file.pk)])
+    elif case == "logical":
+        append_logical_page(logical.logical_page_id, expected_number=1, source_page_id=logical.source_page_id)
+    else:
+        monkeypatch.setattr(assessment_review, "METADATA_LIMIT", 1)
+    report = assessment_review.review(files[0])
+    match = next(item for item in report["candidates"] if item["file"].pk == files[1].pk)
+    assert not match["known_difference"]
+    if case == "capped":
+        assert report["truncated"] and not match["full_ordered"]
+    else:
+        assert not match["metadata"]
 
 
 @pytest.mark.django_db
