@@ -1004,8 +1004,9 @@ editions in REF-10 and no destructive merge. Private quality remains WP-40f.
 **Assigned track:** Independent WP-59/WP-58 production track; follows the watched
 inbox milestone. Identity, availability and UI contracts are recorded in
 `docs/PHYSICAL_ARCHIVE.md`; manual acceptance is MA-055. Domain models, serialized
-revision-protected services, typed forms and read-only reports are implemented
-locally; screens are in progress. Combined verification, independent review, CI and
+revision-protected services, typed forms, read-only reports and German screens are
+implemented locally. Independent review corrections have been statically cleared;
+corrected runtime verification, exact-head CI and
 physical acceptance remain separate outstanding gates.
 **Acceptance:** Configurable searchable location hierarchy, independent digital/
 physical availability, copy/part/condition/acquisition fields and all listed
@@ -1016,7 +1017,8 @@ inventory reports. Lending is separately deferred WP-61e.
 **Requirements:** AR-24. **Priority:** Secondary/should.
 **Dependencies:** WP-15/16/56 and worker recovery/storage contracts.
 **Assigned track:** Independent WP-59/WP-58 production track, implementation in
-progress. Existing index/publication and explicit visual/musical review remain
+progress toward verification; core and German settings/history screens are
+implemented locally. Existing index/publication and explicit visual/musical review remain
 authoritative; no alternative ingestion or approval pipeline. Manual acceptance
 is MA-063; current development status is recorded in `docs/PROGRESS.md`.
 **Acceptance:** Incomplete scanner writes are not imported, completed files enter

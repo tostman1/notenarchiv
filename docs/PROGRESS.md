@@ -1,5 +1,57 @@
 # Progress record
 
+### Track C physical screens and cumulative verification (2026-12-08)
+
+Independent cumulative review confirmed four corrections: stale STABLE inbox
+eligibility after stricter saved policy; arrangement reparenting invalidating
+physical work identity; global/unrelated report bounds defeating advertised
+filters; and missing empty-list feedback. Corrections and regression cases are
+implemented in the worktree; runtime checks and independent delta review remain
+pending. Delta review cleared the original four findings but identified one
+remaining dependency-scope issue: standalone digital incompleteness loaded score
+and nonrequired-part editions. Both content-edition and legacy-assignment queries
+now restrict coverage dependencies to required arrangement/part pairs before
+bounds; required and defined-empty regression cases were added. Independent final
+static delta review cleared this finding with no further confirmed issue; runtime
+verification remains pending. Scoped lint and diff checks passed;
+formatting corrections were applied. The running full regression began before these changes and is not
+final-candidate evidence; a frozen corrected candidate needs subsequent combined
+verification and focused independent delta review. No PR approval is claimed.
+
+Local `8ea3d97` adds German authenticated inventory/location screens, optimistic
+edit conflicts, seven report views, full bounded CSV/print results and the empty
+location directory export. The focused UI/forms/catalog UI run passed 55 tests;
+the final wording check passed one focused test. Scoped Ruff, Django system and
+migration checks passed. Coordinator inspection found no unresolved UI defect.
+
+Combined Ruff lint and formatting passed (533 files already formatted). The first
+full pytest invocation was terminated by the tool after its 120-second timeout
+(exit 143); it is not a completed regression result. Pytest was restarted with a
+3600-second budget. That pre-fix/mixed-source run completed with 2479 passed,
+174 skipped and two failures in unchanged `tests/test_source_reader.py`:
+synthetic directory symlink creation raised Windows privilege error 1314 before
+the source-reader assertions. No system permission or security-test changes were
+made. It is neither a green run nor frozen corrected-candidate evidence.
+Corrected targeted regression at `52010f4` passed 198 tests with four POSIX
+publication cases skipped on Windows (64.31 seconds). Repository-wide Ruff lint
+and formatting (533 files), Django system check, migration drift check and the
+requirements checker passed (124 definitions, 61 aliases, zero errors).
+Browser execution remains
+blocked locally by missing Node; POSIX publication cases need Linux verification.
+Remote Main remains `46fbdae602db24ba1171d540ee1784ecb691b032`; open PR #134 HEAD
+`f45b0fe8db18331930b601a979d83f1bf7c966d2` retains the documented parallel archive
+migration conflict. No speculative graph rewrite or Main integration occurred.
+Exclusive integration ownership is still unestablished. Manual MA-055/MA-063 and
+NAS acceptance remain postponed gates.
+
+The reviewed corrections are committed locally as
+`52010f4fc579dab5254f965df00c7faf038ea355`; targeted runtime verification passed,
+but full frozen-candidate Linux/browser CI remains pending.
+A subsequent remote refresh still finds the same Main and PR #134 HEAD. New
+PR #136 (`5bcdfb5e270321c3d2a1736c1b9524b3eb42f669`) changes export dependencies,
+project resolution and score regression records, with no archive/catalog schema
+or inbox-worker overlap in its file list. It remains owned by the score track.
+
 ### Track C physical report checkpoint (2026-12-08)
 
 Local `cd4e26b` adds read-only physical/digital inventory reports and formula-safe

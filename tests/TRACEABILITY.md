@@ -1,5 +1,20 @@
 # Implemented acceptance traceability
 
+## WP-59/WP-58 corrected verification (2026-12-08)
+
+At `52010f4`, the combined inbox, physical domain/forms/reports/UI, existing
+catalog/UI and requirements-traceability selection passed 198 tests; four actual
+POSIX inbox-publication scenarios were skipped on Windows. Repository-wide Ruff,
+Django system/migration checks and requirements validation passed. Independent
+cumulative review and subsequent static delta review cleared policy tightening,
+arrangement reparenting integrity, scoped report bounds, required-only digital
+coverage and empty-list findings; their regression cases are included in this run.
+The earlier mixed-source full regression had 2479 passed, 174 skipped and two
+unchanged source-reader tests failing during Windows symlink fixture setup with
+privilege error 1314. This is not full green verification. Linux publication,
+browser execution (local Node unavailable), exact-head CI and manual MA-055/MA-063
+remain separate outstanding evidence. No security tests or system rights changed.
+
 ## WP-58 incremental domain evidence — CAT-07 (2026-12-08)
 
 `tests/test_physical_archive.py` and existing catalog tests passed 51 cases:

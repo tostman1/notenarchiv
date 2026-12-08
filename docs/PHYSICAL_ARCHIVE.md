@@ -1,8 +1,8 @@
 # Physical archive — WP-58 functional contract
 
-Status: domain models, serialized write services, typed forms and read-only
-reports implemented locally on the isolated WP-59/WP-58 track. Production screens
-remain in progress. This document records boundaries, not verified package acceptance.
+Status: domain models, serialized write services, typed forms, read-only reports
+and German production screens implemented locally on the isolated WP-59/WP-58
+track. This document records boundaries, not verified package acceptance.
 CAT-07 is binding; lending, borrower records, QR labels and licensing are excluded.
 
 ## Existing identity boundaries
@@ -102,6 +102,16 @@ Physical and digital columns must be visibly distinct. Report filter values
 must survive navigation/export/printing. No workflow here approves music,
 changes project assignments, lends material or submits printer jobs.
 
+The implemented routes expose inventory and location lists, location/stock
+create/edit forms and the report chooser through the existing catalog navigation.
+Lists and HTML report results paginate at 25 rows. CSV downloads and print views
+include the complete bounded filtered result, not just the current page; the
+location report has a separate directory export including empty locations.
+Stale writes return HTTP 409 with preserved inputs and a refreshed revision, plus
+an explicit instruction to compare the current record before saving again.
+German labels distinguish physical quantities, database digital status, required
+part completeness and work/arrangement-level presence of any digital material.
+
 ## Verification still required
 
 The focused physical-domain/catalog batch passed 51 tests, including normalized
@@ -127,6 +137,12 @@ error, never a truncated download. Eligibility is cached per musical identity,
 not recalculated per stock row. Legacy coverage uses `legacy_content_edition()`
 with `verify=False`, because the higher-level selection adapter additionally
 verifies files; reports intentionally describe database archive status only.
+
+The UI/forms/existing catalog UI batch passed 55 focused tests; one final wording
+test passed after the last label change. Scoped Ruff, Django system checks and
+migration drift checks passed. Local UI checkpoint: `8ea3d97`. Full combined
+verification and independent cumulative review are in progress; no browser,
+CI or manual acceptance is implied by these focused results.
 
 Automated scenarios must cover hierarchy/search/cycles, identity mismatches,
 score versus instrumental identity, stale edits, constraints and quantities,
