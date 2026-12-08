@@ -1420,7 +1420,17 @@ including an explicit adaptive one-bit request.
 `tests/test_document_assessment.py` checks that the latest manual
 classification is visible next to advisory repeat evidence. The
 [follow-up record](../docs/scan-processing-follow-up.md) describes the
-remaining shared-model decision for processed compound publication.
+processing path and geometry receipts used by DEC-20.
 The POSIX regression in `tests/test_scan_archive_history.py` proves that an
 adaptive PROCESSED publication preserves confirmed CLEAN project and
 conductor export history and rejects a cross-geometry substitution.
+
+## DEC-20 — Processed musical content (AR-20/26, SC-05/06)
+
+`tests/test_processed_content.py` exercises both confirmation orders
+with real worker processing and participant and conductor generation from
+the same compound arrangement. It checks ordered derivative coordinates,
+clipping, native A3 output, interruption recovery, rereview after
+reprocessing, immutable historical pins, exact restoration and withdrawal.
+The longer proposal case exercises 17 occurrences and the explicit
+form and PDF-renderer bound. See the [DEC-20 record](../docs/processed-content.md).

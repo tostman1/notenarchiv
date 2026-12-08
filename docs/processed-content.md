@@ -52,7 +52,9 @@ whole-page review limit. The ordered content manifest supports 1,000
 occurrences independently of this single-PDF form. The 16-source limit
 in the PDF worker applies to input PDFs, and the separate CLEAN region
 editor has its own 16-occurrence limit. Existing byte, memory, pixel and
-runtime limits still apply.
+runtime limits still apply. The enhancement worker also retains its 128 MiB
+aggregate raster budget. The maximum number of source pages that can be
+processed in one derivative depends on their physical dimensions.
 
 ## Recovery and report scope
 
@@ -68,10 +70,25 @@ file. An earlier publication path is verified when reading its historical pin.
 Reconstruction or recovery must satisfy the original hash and provenance;
 the binding introduces no automatic reconstruction.
 
-Track B owns the existing mixed-role preflight defect. Part and conductor
-paths can be exercised independently with real worker publication. Full
-simultaneous compound acceptance depends on the reviewed Track B correction.
-The prototype UX and private DS224+ scan acceptance remain separate.
+Track B's mixed-role preflight correction landed in PR #136. The local
+combined test runs reference that exact Main code. Final delivery still
+requires exact Main CI, the independent WP-40d review and the coordinated
+integration window. Graphical UX and private DS224+ acceptance remain open.
+
+## Coordinated delivery
+
+The scan-processing changes and DEC-20 form one follow-up candidate. They
+share the versioned projective receipt and its publication recovery path.
+Verify them together after the archive migration dependencies have landed.
+
+PR #134 adds `archive.0019_pageassessment`. Track C PR #137 at
+`9a2db4ab298639b8e3a0fbfbf2b0cf3cd2315735` adds
+`archive.0019_watched_inbox`. Both depend on `archive.0018_scorepreference`.
+After PR #134 lands, Track C must reconcile these sibling migrations on
+verified Main. Then update the processed model migration to follow the
+resulting archive leaf and keep the guard migration after the models.
+Inspect the resulting graph and exercise forward migration and restore
+before exact-head verification of the follow-up.
 
 ## Local verification
 
@@ -94,3 +111,13 @@ page. The conductor scenario verifies its original publication after
 whole-file canonicalization and withdrawal. Both preserve prior export,
 RAW and CLEAN bytes through reprocessing, reject a missing exact derivative
 and reverify it when the exact bytes are restored.
+
+The coordinated worker regressions run both part-first and score-first
+confirmation with both editions in one arrangement and project. They run
+participant and conductor preflight and authorize both real PDF jobs after
+both confirmations. They verify native A3 in the generated conductor PDF,
+preserve both historical outputs, reject a missing derivative and reverify
+the exact restored artifact. A new processing revision requires fresh
+inspection and confirmation before it can replace the current score.
+The separate conductor withdrawal scenario exercises a 17-occurrence
+proposal, rejects 501 and preserves its publication pin after withdrawal.
