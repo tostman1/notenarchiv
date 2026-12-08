@@ -1,5 +1,29 @@
 # Progress record
 
+### WP-62 mixed-role preflight regression investigation (2026-12-08)
+
+Track D reported a concrete regression on verified Main
+`46fbdae602db24ba1171d540ee1784ecb691b032`: confirmed score editions enter the
+instrumental resolver's part cache with a null part, causing dependency
+serialization to fail. Track B independently reproduced the database failure and
+implemented instrumental-only candidate and dependency selection. Unconfirmed
+instrumental identities remain tracked for eligibility invalidation. Focused
+verification passed 24 tests with two POSIX managed-worker cases skipped locally;
+independent read-only review found no confirmed code blocker. Broader local
+regressions passed 54 tests with two POSIX skips (155.93 seconds). Exact-candidate
+supported-worker CI remains pending. See
+`docs/wp62-mixed-role-regression.md`.
+Earlier software acceptance does not establish acceptance of this newly reported
+case. The documentation-only checkpoint in PR #135 is preserved and coordinated
+with the correction. The fix is implemented and reviewed, not yet integrated or
+CI-verified. Track B's integration window remains held until exact post-merge CI.
+
+The accidentally nested WP-62 worktree was moved to its registered standard
+absolute path and its clean branch and isolated Python environment verified.
+Delegated tasks must verify that exact absolute root and branch before access;
+shell operations use explicit working directories. WP-60b work remains preserved
+separately, and Track C/D worktrees and execution environments are untouched.
+
 ### WP-62 history integration verified; final workflow assessment (2026-12-07)
 
 PR #132 candidate `7fce75b512eb9c19561c730c4477693572b3f026` passed exact
