@@ -33,6 +33,15 @@ def _has_protected_references(instance):
 
 
 def _validate_references(instance, previous):
+    if (
+        isinstance(instance, Arrangement)
+        and previous is not None
+        and instance.work_id != previous.work_id
+        and PhysicalStockItem.objects.filter(arrangement_id=instance.pk).exclude(work_id=instance.work_id).exists()
+    ):
+        raise ValidationError(
+            {"work": _("Physischer Bestand verwendet dieses Arrangement. Legen Sie für das andere Werk ein neues an.")}
+        )
     if isinstance(instance, Classification) and previous is not None and instance.kind != previous.kind:
         raise ValidationError({"kind": _("Die Art einer vorhandenen Klassifikation bleibt festgelegt.")})
     if previous is not None and isinstance(instance, (Part, InstrumentVariant)):

@@ -159,6 +159,28 @@ def test_ancestor_search_empty_location_and_safe_html(setup):
     assert setup[0].get(reverse("physical_inventory"), {"location": "bad"}).status_code == 400
 
 
+@pytest.mark.parametrize("name", ["physical_inventory", "physical_locations"])
+def test_empty_and_filtered_empty_lists_show_feedback(setup, name):
+    response = setup[0].get(reverse(name), {"q": "No matching synthetic record"})
+    assert response.status_code == 200
+    assert "Keine Einträge für diese Auswahl gefunden." in response.content.decode()
+    assert "keine aktuelle Dateiintegritätsprüfung" in response.content.decode()
+
+
+def test_catalog_arrangement_editor_preserves_physical_work_identity(setup):
+    stock(setup, arrangement=setup[5])
+    arrangement = setup[5]
+    original_work = arrangement.work_id
+    original_revision = arrangement.revision
+    arrangement.work = c.Work.objects.create(title="Other physical synthetic work")
+    from django.core.exceptions import ValidationError
+
+    with pytest.raises(ValidationError, match="Physischer Bestand"):
+        save_record(arrangement, expected_revision=original_revision)
+    arrangement.refresh_from_db()
+    assert arrangement.work_id == original_work and arrangement.revision == original_revision
+
+
 @pytest.mark.parametrize("kind", list(ReportKind))
 def test_all_reports_filters_csv_print_and_no_jobs(setup, kind):
     from apps.jobs.models import Job

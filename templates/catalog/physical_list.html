@@ -5,5 +5,5 @@
 <p>{% translate "Physischer Bestand und digitaler Archivstatus sind unabhängig. Bestand ist keine Freigabe und keine Zusage vollständiger Stimmen." %}</p>
 <p><a class="button" href="{% if directory %}{% url 'physical_location_create' %}{% else %}{% url 'physical_stock_create' %}{% endif %}">{% translate "Neu anlegen" %}</a></p>
 <form method="get" class="filters">{{ form.as_p }}<button type="submit">{% translate "Suchen" %}</button></form>
-{% if page %}<p role="note">{{ notice }}</p>{% include "catalog/physical_table.html" %}{% include "catalog/physical_pagination.html" %}{% endif %}
+{% if notice %}<p role="note">{{ notice }}</p>{% include "catalog/physical_table.html" %}{% include "catalog/physical_pagination.html" %}{% endif %}
 {% endblock %}

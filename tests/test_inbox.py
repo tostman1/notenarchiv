@@ -98,6 +98,24 @@ def test_manual_overlap_does_not_lose_stable_import(setup_inbox):
 
 
 @pytest.mark.django_db
+def test_stricter_policy_revokes_unbound_stable_eligibility(setup_inbox):
+    source, watch, now = setup_inbox
+    source.entries["one.pdf"] = info()
+    manual = indexing.queue_index("inbox")
+    observer = inbox.Observer()
+    observer.tick(now=now)
+    observer.tick(now=now + timedelta(seconds=2))
+    assert m.InboxObservation.objects.get().state == "STABLE"
+    m.InboxWatch.objects.filter(pk=watch.pk).update(stability_seconds=1000, stable_observations=100)
+    Job.objects.filter(pk=manual.pk).update(status="SUCCEEDED")
+    observer.tick(now=now + timedelta(seconds=4))
+    row = m.InboxObservation.objects.get()
+    assert row.state == "OBSERVING" and row.stable_since is None and row.bound_job_id is None
+    assert Job.objects.count() == 1
+    observer.close()
+
+
+@pytest.mark.django_db
 def test_large_directory_fair_bounded_ticks_and_restart(setup_inbox, monkeypatch):
     source, watch, now = setup_inbox
     monkeypatch.setattr(inbox.limits, "MAX_ENTRIES_PER_TICK", 2)

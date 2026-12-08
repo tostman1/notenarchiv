@@ -290,8 +290,10 @@ def test_explicit_entity_bounds(edition_inputs, entity):
         if entity == "revisions":
             for number in range(3):
                 propose_content(identity.pk, expected_number=number, inputs=[(logical.pk, file.pk)])
-        else:
-            propose_content(identity.pk, expected_number=0, inputs=[(logical.pk, file.pk)] * 3)
+            # Historical revisions are not read by current eligibility adapters.
+            assert set(build_reports(limit=2)) == set(ReportKind)
+            return
+        propose_content(identity.pk, expected_number=0, inputs=[(logical.pk, file.pk)] * 3)
     elif entity == "source_pages":
         page = edition_inputs[3].source_version.pages.get()
         # Deliberate recovered extra row: bounds fail before adapting page inventory.
@@ -334,3 +336,122 @@ def test_synthesized_output_bound_and_validation(db):
         build_reports(filters=ReportFilters(location_id="00000000-0000-0000-0000-000000000001"))
     with pytest.raises(ReportLimitError):
         export_csv(PhysicalReport(ReportKind.INVENTORY, ReportFilters(), (ReportRow(),) * 5001))
+
+
+@pytest.mark.parametrize("kind", list(ReportKind))
+def test_filtered_report_recovers_above_global_location_and_arrangement_limit(db, kind):
+    work = c.Work.objects.create(title="Synthetic selected")
+    arrangement = c.Arrangement.objects.create(work=work, expectations_defined=True)
+    root = location("Selected root")
+    child = location("Selected child", root)
+    recorded = stock(arrangement, place=child)
+    for number in range(3):
+        other = c.Arrangement.objects.create(work=c.Work.objects.create(title=f"Unrelated {number}"))
+        stock(other, inventory_id=f"OTHER-{number}", place=location(f"Unrelated {number}"))
+    with pytest.raises(ReportLimitError):
+        build_reports(limit=2)
+    report = build_report(kind, filters=ReportFilters(location_id=child.pk, arrangement_id=arrangement.pk), limit=2)
+    if kind in {ReportKind.MISSING_DAMAGED, ReportKind.DIGITAL_INCOMPLETE}:
+        assert report.rows == ()
+    elif kind == ReportKind.PHYSICAL_COMPLETENESS:
+        assert report.rows[0].physical_completeness == "COMPLETE"
+    else:
+        assert [row.stock_id for row in report.rows] == [recorded.pk]
+        assert report.rows[0].location_path == "Selected root / Selected child"
+    if kind == ReportKind.LOCATIONS:
+        assert [row.location_id for row in report.locations] == [child.pk]
+
+
+def test_unrelated_synthesized_report_limit_does_not_block_inventory(db):
+    arrangement = c.Arrangement.objects.create(work=c.Work.objects.create(title="Synthetic"), expectations_defined=True)
+    part = c.Part.objects.create(instrument=c.InstrumentVariant.objects.create(name="Synthetic"), code="1")
+    c.ExpectedPart.objects.create(arrangement=arrangement, part=part)
+    recorded = stock(arrangement, part=part, missing_count=1)
+    with pytest.raises(ReportLimitError, match="Zeilen"):
+        build_report("missing_damaged", limit=1)
+    assert build_report("inventory", limit=1).rows[0].stock_id == recorded.pk
+
+
+def test_inventory_arrangement_filter_does_not_materialize_entire_location_subtree(db):
+    work = c.Work.objects.create(title="Synthetic")
+    selected = c.Arrangement.objects.create(work=work)
+    unrelated = c.Arrangement.objects.create(work=work)
+    root = location("Root")
+    recorded = stock(selected, place=root)
+    for number in range(4):
+        stock(unrelated, inventory_id=f"OTHER-{number}", place=location(str(number), root))
+    report = build_report("inventory", filters=ReportFilters(location_id=root.pk, arrangement_id=selected.pk), limit=1)
+    assert [row.stock_id for row in report.rows] == [recorded.pk]
+
+
+def test_unrelated_expectations_do_not_block_selected_stock_report(db):
+    arrangement = c.Arrangement.objects.create(work=c.Work.objects.create(title="Synthetic"))
+    instrument = c.InstrumentVariant.objects.create(name="Synthetic")
+    for number in range(3):
+        c.ExpectedPart.objects.create(
+            arrangement=arrangement, part=c.Part.objects.create(instrument=instrument, code=str(number))
+        )
+    recorded = stock(arrangement)
+    assert build_report("inventory", limit=2).rows[0].stock_id == recorded.pk
+    with pytest.raises(ReportLimitError, match="Erwartete Stimmen"):
+        build_report("physical_completeness", limit=2)
+
+
+def test_exact_edition_ignores_unrelated_digital_candidates_and_old_history(edition_inputs):
+    identity, _, logical, file = confirmed(edition_inputs)
+    recorded = stock(edition_inputs[1], part=edition_inputs[2][0], content_edition=identity)
+    for number in range(1, 4):
+        proposal = propose_content(identity.pk, expected_number=number, inputs=[(logical.pk, file.pk)])
+        inspection = inspect_content(
+            proposal.pk, actor=edition_inputs[0], expected_fingerprint=proposal.fingerprint, visually_reviewed=True
+        )
+        confirm_content(inspection.pk, actor=edition_inputs[0])
+        edition(edition_inputs)  # unrelated, unconfirmed digital identities
+    report = build_report("inventory", limit=1)
+    assert report.rows[0].stock_id == recorded.pk and report.rows[0].digital_available
+    assert not build_report("absent_digital", limit=1).rows
+    propose_content(identity.pk, expected_number=4, inputs=[(logical.pk, file.pk)])
+    assert build_report("absent_digital", limit=1).rows[0].stock_id == recorded.pk
+
+
+def test_physical_completeness_does_not_read_unrelated_digital_dependencies(edition_inputs):
+    for _number in range(3):
+        edition(edition_inputs)
+    report = build_report("physical_completeness", limit=1)
+    assert report.rows[0].physical_completeness == "UNKNOWN"
+
+
+def test_digital_incompleteness_does_not_read_location_stock_for_coverage(db):
+    arrangement = c.Arrangement.objects.create(work=c.Work.objects.create(title="Synthetic"), expectations_defined=True)
+    place = location()
+    for number in range(3):
+        stock(arrangement, inventory_id=str(number), place=place)
+    assert build_report("digital_incomplete", filters=ReportFilters(location_id=place.pk), limit=1).rows == ()
+
+
+def test_needed_dependency_limit_is_actionable_not_silent_text_truncation(db):
+    arrangement = c.Arrangement.objects.create(work=c.Work.objects.create(title="Synthetic"))
+    for number in range(3):
+        stock(arrangement, inventory_id=str(number))
+    with pytest.raises(ReportLimitError, match="Suchtext"):
+        build_report("inventory", filters=ReportFilters(text="0", arrangement_id=arrangement.pk), limit=2)
+
+
+@pytest.mark.parametrize("has_required", [True, False])
+def test_digital_incompleteness_ignores_scores_and_nonrequired_parts(db, has_required):
+    arrangement = c.Arrangement.objects.create(work=c.Work.objects.create(title="Coverage"), expectations_defined=True)
+    instrument = c.InstrumentVariant.objects.create(name="Synthetic flute")
+    required = c.Part.objects.create(instrument=instrument, code="required")
+    optional = c.Part.objects.create(instrument=instrument, code="optional")
+    if has_required:
+        c.ExpectedPart.objects.create(arrangement=arrangement, part=required)
+    for role in (m.ContentEdition.ScoreRole.FULL, m.ContentEdition.ScoreRole.STUDY):
+        m.ContentEdition.objects.create(arrangement=arrangement, score_role=role)
+    m.ContentEdition.objects.create(arrangement=arrangement, part=optional)
+    report = build_report("digital_incomplete", filters=ReportFilters(arrangement_id=arrangement.pk), limit=1)
+    if has_required:
+        assert len(report.rows) == 1
+        assert report.rows[0].digital_completeness == "INCOMPLETE"
+        assert len(report.rows[0].missing_parts) == 1
+    else:
+        assert report.rows == ()

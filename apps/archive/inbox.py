@@ -51,6 +51,11 @@ def _observe(watch, path, info, now, using):
         ).total_seconds() >= max(1, watch.stability_seconds):
             row.state = "STABLE"
             row.stable_since = row.stable_since or now
+        else:
+            # Saved stricter policies also apply to observations waiting behind
+            # overlapping scans; a previous STABLE state is not a reservation.
+            row.state = "OBSERVING"
+            row.stable_since = None
     row.save(using=using)
     return row
 
