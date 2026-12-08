@@ -1409,3 +1409,15 @@ or physical/NAS acceptance.
 See [WP-40d evidence](../docs/wp40d-acceptance.md) for UX-101/102/103, exact
 prototype reproduction, synthetic and public-corpus observations, and
 the target NAS and manual gates. No test approves a source from raster evidence.
+
+## Scan-processing follow-up — SC-01/02 and technical UX-101/102/103
+
+The rendered pixel, per-page settings, projective geometry, native media
+and derivative-region tests are in `tests/test_scan_page_processing.py`.
+`tests/test_enhancement_workflow.py` exercises the protected preview and
+the supported POSIX worker's separate PROCESSED review and publication,
+including an explicit adaptive one-bit request.
+`tests/test_document_assessment.py` checks that the latest manual
+classification is visible next to advisory repeat evidence. The
+[follow-up record](../docs/scan-processing-follow-up.md) describes the
+remaining shared-model decision for processed compound publication.

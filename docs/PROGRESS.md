@@ -1,5 +1,21 @@
 # Progress record
 
+### Track D delivery review and processing follow-up (2026-12-08)
+
+PR #134 remains a separate delivery candidate. Main was still
+`46fbdae602db24ba1171d540ee1784ecb691b032` at review. PR #135 was open and
+its diff contained only documentation. The duplicate-review correction
+on PR #134 flags known distinct identities even when the editions share
+one confirmed part. Exact candidate CI and the integration window are
+tracked on PR #134.
+
+The stacked branch `codex/track-d-scan-processing` adds per-page geometry,
+parallel edge changes, projective maps and tonal choices through the same
+preview and PROCESSED publication path. Assessment reports now show the
+latest manual page classification with the source evidence. Processed
+compound publication needs a shared, immutable bridge between derivative
+geometry and content/export pins. [Evidence, limits and decision](scan-processing-follow-up.md).
+
 ### Track D WP-40d development candidate (2026-12-07)
 
 Branch `codex/track-d-wp40d` is based on verified WP-62 Main
