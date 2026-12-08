@@ -161,7 +161,8 @@ def _measure_or_limit(processor, data, index, info):
     try:
         return measure_page(processor, data, index, info)
     except PdfError as error:
-        if error.code not in {"LIMIT_EXCEEDED", "UNSUPPORTED_ANNOTATION", "INVALID_PDF"}:
+        # A parser timeout is reported only after verified process termination.
+        if error.code not in {"LIMIT_EXCEEDED", "TIMEOUT", "UNSUPPORTED_ANNOTATION", "INVALID_PDF"}:
             raise
         return {
             "measurements": {"size_mm": [round(value, 1) for value in info.size_mm], "paper": info.paper},

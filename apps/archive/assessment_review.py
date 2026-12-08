@@ -2,10 +2,11 @@
 
 from collections import defaultdict
 
-from django.db.models import Exists, OuterRef
+from django.db.models import Exists, F, OuterRef
 from django.utils.translation import gettext_lazy as _
 
 from apps.archive import models as m
+from apps.catalog.models import Part
 from core.document_assessment import ALGORITHM, WINDOW_PAGES
 from core.visual_similarity import compare
 
@@ -50,7 +51,7 @@ def _metadata(files):
     part_rows = (
         m.ArchiveAssignment.objects.usable()
         .filter(archive_file_id__in=files)
-        .select_related("part__instrument")
+        .select_related("archive_file", "part__instrument")
         .order_by("archive_file_id", "pk")[:128]
     )
     scores = (
@@ -63,9 +64,23 @@ def _metadata(files):
         .order_by("revisions__references__archive_file_id", "pk")
         .distinct()[:128]
     )
+    logical_parts = list(
+        m.ContentReference.objects.filter(
+            archive_file_id__in=files,
+            file_revision=F("archive_file__revision"),
+            revision__inspections__confirmation__isnull=False,
+            revision__edition__part__isnull=False,
+        )
+        .values_list("archive_file_id", "revision__edition__arrangement_id", "revision__edition__part_id")
+        .order_by("archive_file_id", "revision__edition__arrangement_id", "revision__edition__part_id")
+        .distinct()[:128]
+    )
+    labels = Part.objects.select_related("instrument").in_bulk({part for _, _, part in logical_parts})
     result = defaultdict(dict)
     for row in part_rows:
-        result[row.archive_file_id][("part", row.part_id)] = str(row.part)
+        result[row.archive_file_id][("part", row.archive_file.arrangement_id, row.part_id)] = str(row.part)
+    for file_id, arrangement, part in logical_parts:
+        result[file_id][("part", arrangement, part)] = str(labels[part])
     for file_id, role, pitch, edition in scores:
         pitch_label = {"CONCERT": _("klingend"), "TRANSPOSING": _("transponierend")}.get(pitch)
         result[file_id][("score", edition)] = (

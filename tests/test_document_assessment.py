@@ -15,9 +15,10 @@ from reportlab.pdfgen.canvas import Canvas
 
 from apps.archive import assessment_review, assessment_services, services
 from apps.archive import models as m
+from apps.archive.content_services import confirm_content, inspect_content, propose_content
 from apps.jobs.models import Job
 from core.document_assessment import ALGORITHM, assess
-from core.pdf import Processor
+from core.pdf import PdfError, Processor
 from core.visual_similarity import aspect_bucket, compare, vertical_bucket
 from tests.test_archive_workflow import confirm, draft, receipt
 from tests.test_editions import edition_inputs as _edition_fixture
@@ -272,6 +273,37 @@ def get_actor(client):
 
 
 @pytest.mark.django_db
+@pytest.mark.parametrize("same_part", [False, True])
+def test_visual_similarity_uses_confirmed_logical_parts(edition_inputs, same_part):
+    actor, arrangement, parts, _, _, make = edition_inputs
+    files = [make(3, confirmed=False), make(4, confirmed=False)]
+    evidence = assess(notation())
+    for file, part in zip(files, [parts[0], parts[0 if same_part else 1]], strict=True):
+        logical = m.LogicalPageRevision.objects.create(
+            logical_page=m.LogicalPage.objects.create(), source_page=file.source_version.pages.get(), number=1
+        )
+        edition = m.ContentEdition.objects.create(arrangement=arrangement, part=part)
+        proposal = propose_content(edition.pk, expected_number=0, inputs=[(logical.pk, file.pk)])
+        inspection = inspect_content(
+            proposal.pk, actor=actor, expected_fingerprint=proposal.fingerprint, visually_reviewed=True
+        )
+        confirm_content(inspection.pk, actor=actor)
+        m.PageAssessment.objects.create(
+            source_version=file.source_version,
+            algorithm=ALGORITHM,
+            page=0,
+            measurements=evidence.measurements,
+            warnings=[],
+            fingerprint=evidence.fingerprint,
+            aspect_bucket=aspect_bucket(evidence.measurements["ink_aspect"]),
+            vertical_bucket=vertical_bucket(evidence.fingerprint),
+        )
+    match = next(item for item in assessment_review.review(files[0])["candidates"] if item["file"].pk == files[1].pk)
+    assert match["known_difference"] is not same_part
+    assert match["full_ordered"] is same_part
+
+
+@pytest.mark.django_db
 def test_interrupted_assessment_reuses_completed_pages(preview, settings, tmp_path):  # noqa: F811
     original, _, _ = preview
     scratch = tmp_path / "processor"
@@ -294,6 +326,33 @@ def test_interrupted_assessment_reuses_completed_pages(preview, settings, tmp_pa
     assert m.PageAssessment.objects.get(pk=saved.pk).page == 0
     assert assessment_review.review(file)["assessed"] == 2
     assert target.read_bytes() == data
+
+
+@pytest.mark.django_db
+def test_timed_out_assessment_page_does_not_block_later_pages(preview, settings, tmp_path, monkeypatch):  # noqa: F811
+    original, _, _ = preview
+    scratch = tmp_path / "processor"
+    scratch.mkdir(mode=0o700)
+    data = source_pdf([(notation(count=1), (450, 600)), (notation(count=2), (450, 600))])
+    file, _ = _managed(
+        original.source_version.source_file.folder, "timed-out.pdf", data, Processor(scratch), settings.CURATED_DIR
+    )
+    measure = assessment_services.measure_page
+    pages = []
+
+    def time_out_first_page(processor, pdf, index, info):
+        pages.append(index)
+        if index == 0:
+            raise PdfError("TIMEOUT")
+        return measure(processor, pdf, index, info)
+
+    monkeypatch.setattr(assessment_services, "measure_page", time_out_first_page)
+    assessment_services.run(_context(file))
+    timed_out, measured = m.PageAssessment.objects.filter(source_version=file.source_version).order_by("page")
+    assert timed_out.warnings == ["UNASSESSED"] and timed_out.fingerprint is None
+    assert measured.fingerprint
+    assessment_services.run(_context(file))
+    assert pages == [0, 1]
 
 
 @pytest.mark.django_db

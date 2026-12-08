@@ -1429,7 +1429,8 @@ or physical/NAS acceptance.
 - `tests/test_document_assessment.py` exercises raster metrics, REF-09
   recompression/rescan proposals, REF-10 confirmed notation safeguards,
   order/coverage and repeated-page hints, bounds, authentication/CSRF,
-  byte integrity, algorithm invalidation and interrupted cache resumption.
+  byte integrity, algorithm invalidation, interrupted cache resumption,
+  per-page timeout isolation and independently confirmed playable contents.
 - `tests/test_scan_geometry_workflow.py` checks the REF-27 edge-mark contract
   through original, shared preview, saved derivative, temporary region and
   generated PDF. It also checks uncertain edge proposals, mixed page sizes
