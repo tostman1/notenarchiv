@@ -10,6 +10,20 @@ Integration und manuelle Abnahme sind getrennte Schritte.
 
 ## Zweck, Rolle und Regeln
 
+### WP-62 — Partituren: Software integriert, manuelle Abnahme offen
+
+PRs #131/#132/#133 integrieren Partiturrollen, explizite Prüfung, Dirigentenzuordnung,
+Originalformat-Ausgaben und historische Seiten/Sätze/Blätter. Verifizierter Main:
+`46fbdae602db24ba1171d540ee1784ecb691b032`, CI `47898313310`.
+**Manueller Status: nicht ausgeführt.** Die 24 Fälle in `docs/SCORE_MANAGEMENT.md`
+mit den Nachweisen in `docs/wp62-acceptance.md` dienen als zusätzlicher Abnahmeplan.
+Besonders prüfen: mehrdeutige Direktion, gemischte Scans, fehlende Partitur ohne
+Blockierung der Musiker, A3/Verkleinerungswarnung, explizit geprüfte Satzgrenzen,
+historische Duplex-Rückseiten und nicht einlegekompatible neue Fassungen.
+Seiten-/Satz-Auszüge und vollständige physische Blätter sind getrennte Downloads.
+Private Notenqualität, NAS, echte Drucke und Windows-Schreibfreigabe bleiben eigene
+offene Gates. Synthetische CI setzt keinen dieser Fälle auf „bestanden“.
+
 Gemeinsamer, praxisnaher Abnahmeplan für **Product Owner und Archivar:innen** — von der Indizierung über Prüfung und Projekte bis zu Mappen, Druckvorschau und physischer Abnahme. Maßgeblich sind `REQUIREMENTS.md` (stabile IDs), `IMPLEMENTATION_PLAN.md` (Arbeitspakete) und `DECISIONS.md`. DEC-16 bestimmt: Dieses Dokument ist der Belegplan der manuellen Abnahme; synthetische CI-Ergebnisse errichten **nie** einen manuellen Abnahmestatus.
 
 **Verfügbarkeitskennzeichnung (jeder Fall trägt genau eine):**

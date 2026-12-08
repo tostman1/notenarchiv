@@ -1,5 +1,15 @@
 # Progress record
 
+### Track D Stage 2 baseline refresh (2026-12-08)
+
+Track B released the Stage 2 integration window to Track D after PRs #135
+and #138. PR #134 incorporates Main
+`3cddb3a7e6a2a539395585c75760a7ff210eab7b`, verified by exact Main run
+`48061042413`. The previous WP-40d checkpoint
+`f45b0fe8db18331930b601a979d83f1bf7c966d2` passed exact PR CI run
+`47996298062`. The refresh retains the original WP-40d implementation and
+preserves the WP-62 and Track D progress records below.
+
 ### Track D WP-40d development candidate (2026-12-07)
 
 Branch `codex/track-d-wp40d` is based on verified WP-62 Main
@@ -34,6 +44,80 @@ candidate remain delivery gates. No Main integration window has been assigned.
 WP-59 can start or continue ordinary ingestion independently. Reconcile
 additive archive/jobs migration numbering with intervening Main changes at
 the eventual integration boundary. Private scan and DS224+ checks are open.
+
+### Stage 1 acceptance consolidation (2026-12-08)
+
+The mixed-role regression is corrected and independently reviewed in PR #136.
+Exact candidate `1ca3708364c5bcf19cce723ad52d4932bd7b0ddc` passed run
+`48032745110`; Main `2326a8062dd7e137553528f2cea12cab2ff577c8` passed
+exact post-merge run `48039915707`, including both actual POSIX mixed-role
+publication cases. Instrumental and conductor selection remain distinct while
+instrumental eligibility and historical dependency closure are preserved.
+Applicable WP-62 software acceptance therefore includes the regression correction,
+not only the earlier PR #133 baseline. Manual and environmental limits remain open.
+
+Stage 1 incorporates the acceptance checkpoint without dropping the later
+regression investigation below. Track B retains integration ownership until
+PRs #135/#138 and their exact post-merge Main gates are complete; handover to
+Track D must be recorded explicitly in the PR conversation. Earlier release and
+pending-verification statements below are chronological records, not current status.
+
+### WP-62 applicable software acceptance complete (2026-12-07)
+
+Final PR #133 candidate `33afdae2adea5652ee3690704f4d9c61123313e7` passed
+exact run `47891372412`, including dedicated conductor browser acceptance.
+Main `46fbdae602db24ba1171d540ee1784ecb691b032` passed exact post-merge
+run `47898313310`: Foundation/Python/browser, Windows, Container/security/actual
+synthetic worker and classification all succeeded. Independent review cleared
+the final scope correction and populated saved-state reopen regression. Local
+combined workflow checks passed 52 tests; final correction checks passed 33.
+
+WP-62 applicable software acceptance is verified across PRs #131/#132/#133.
+Recognition remains uncertain, movement boundaries explicitly reviewed, and
+unsupported insertion layouts fail closed to excerpts/full reprints. Manual
+Product Owner, private notation-quality, NAS, physical and native Windows managed
+write acceptance are not claimed. Local symlink fixtures still require an absent
+privilege; earlier migration timeouts remain unattributed despite isolated passes.
+
+The exclusive Track B integration window is released after this verified Main.
+Track C may integrate WP-59/WP-58 through its own reviewed exact-SHA gates after
+incorporating current Main and checking migration/interface compatibility. No
+other track's implementation or environment was changed. Recommended next
+unassigned milestone: assess WP-40d's remaining advanced scan-quality and visual
+duplicate proposals against current evidence; do not start automatically.
+
+### WP-62 mixed-role preflight regression investigation (2026-12-08)
+
+PR #136's initial candidate `5bcdfb5e270321c3d2a1736c1b9524b3eb42f669`
+failed Foundation run `48025445399` only in two new scratch-directory fixtures
+(2556 passed, 33 skipped). Both actual POSIX mixed-role worker cases passed.
+The fixture now requests private mode `0700`, preserving the existing security
+guard. Independent correction review cleared this test-only change; focused
+verification passed 13 tests with two POSIX skips (112.53 seconds). Replacement
+exact-head CI remains pending. No failed candidate
+was merged, and the integration window has not been released.
+
+Track D reported a concrete regression on verified Main
+`46fbdae602db24ba1171d540ee1784ecb691b032`: confirmed score editions enter the
+instrumental resolver's part cache with a null part, causing dependency
+serialization to fail. Track B independently reproduced the database failure and
+implemented instrumental-only candidate and dependency selection. Unconfirmed
+instrumental identities remain tracked for eligibility invalidation. Focused
+verification passed 24 tests with two POSIX managed-worker cases skipped locally;
+independent read-only review found no confirmed code blocker. Broader local
+regressions passed 54 tests with two POSIX skips (155.93 seconds). Exact-candidate
+supported-worker CI remains pending. See
+`docs/wp62-mixed-role-regression.md`.
+Earlier software acceptance does not establish acceptance of this newly reported
+case. The documentation-only checkpoint in PR #135 is preserved and coordinated
+with the correction. The fix is implemented and reviewed, not yet integrated or
+CI-verified. Track B's integration window remains held until exact post-merge CI.
+
+The accidentally nested WP-62 worktree was moved to its registered standard
+absolute path and its clean branch and isolated Python environment verified.
+Delegated tasks must verify that exact absolute root and branch before access;
+shell operations use explicit working directories. WP-60b work remains preserved
+separately, and Track C/D worktrees and execution environments are untouched.
 
 ### WP-62 history integration verified; final workflow assessment (2026-12-07)
 

@@ -71,6 +71,12 @@ privacy, security, review and integration gates.
    independent work on a separate branch/worktree where safe; never modify the
    frozen candidate merely to add unrelated work. A changed head needs new CI.
 8. Read the compact terminal result.
+   A waiter timeout is not a workflow terminal state. If Actions is still running,
+   preserve the frozen SHA: record intermediate observations in local status files
+   or PR comments, not documentation-only candidate commits. Distinguish waiter
+   timeout, running workflow, cancellation, actual failed checks and exact-SHA
+   success. A changed candidate is justified by an actual correction, not an
+   expired local waiting budget.
 9. On success, continue to the next authorized integration action.
 10. On failure, retrieve only the relevant failed job/step information.
 11. Diagnose and fix the actual cause.
