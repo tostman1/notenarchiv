@@ -41,6 +41,7 @@ def test_comparison_and_profile_reuse_never_change_archive(edition_inputs, clien
     advanced = client.post(url, fields | {"action": "compare"})
     assert advanced.status_code == 200
     result = advanced.context["compare"]
+    assert result["receipt"]["algorithm"] == "reviewed-scan-pages-v1"
     assert result["receipt"]["source_sha256"] == source.sha256
     assert result["receipt"]["geometry"]["tone"] == "adaptive"
     assert b"scan-preview-receipt" in advanced.content

@@ -24,7 +24,7 @@ from apps.archive.preview_views import preview_headers
 from core.locking import ProcessLock
 from core.pdf import Limits, Processor
 from core.pdf.enhancement import page
-from core.scan_enhancement import DEFAULTS, validate, validate_page_count
+from core.scan_enhancement import DEFAULTS, algorithm_for, validate, validate_page_count
 from core.scan_geometry import paper_frame
 
 WARNINGS = {
@@ -139,7 +139,12 @@ def _compare(file, number, configuration):
             "correction": result.correction,
             "size_mm": result.size_mm,
             "frame": suggestion,
-            "receipt": {"source_sha256": file.sha256, "source_page": number, "geometry": result.geometry},
+            "receipt": {
+                "algorithm": algorithm_for(configuration),
+                "source_sha256": file.sha256,
+                "source_page": number,
+                "geometry": result.geometry,
+            },
         }
 
 

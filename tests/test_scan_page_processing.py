@@ -11,7 +11,7 @@ from core.pdf import Processor
 from core.pdf.enhancement import document, page
 from core.scan_enhancement import DEFAULTS, PAGE_ALGORITHM, algorithm_for, enhance, validate
 from core.scan_geometry import FULL_FRAME, move_parallel_edges, project_point
-from tests.test_document_assessment import source_pdf
+from tests.test_document_assessment import notation, source_pdf
 from tests.test_scan_geometry_workflow import edge_music
 
 
@@ -42,7 +42,7 @@ def _read(processor, data, index=0):
 def test_adaptive_threshold_preserves_faint_staves_in_rendered_and_saved_pdf(tmp_path):
     processor = Processor(tmp_path)
     original = faded_music()
-    data = source_pdf([(original, (306, 223.2)), (edge_music(), (841.89, 1190.55))])
+    data = source_pdf([(original, (306, 223.2)), (notation(count=14), (841.89, 1190.55))])
     sha256 = hashlib.sha256(data).hexdigest()
     dimensions = processor.inspect(data).pages
     settings = DEFAULTS | {
@@ -62,6 +62,10 @@ def test_adaptive_threshold_preserves_faint_staves_in_rendered_and_saved_pdf(tmp
     actual = processor.inspect(saved).pages
     assert actual[1].size_mm == pytest.approx(dimensions[1].size_mm)
     assert actual[1].paper == "A3"
+    dense_before = sum(_read(processor, data, 1).histogram()[:128])
+    dense_after = sum(_read(processor, saved, 1).histogram()[:128])
+    assert dense_before > 100_000
+    assert dense_after == pytest.approx(dense_before, rel=0.01)
     assert [receipt["source_page"] for receipt in receipts] == [1, 2]
     assert receipts[0]["geometry"] == preview.geometry
     assert ImageChops.difference(_read(processor, saved), preview.image.convert("L")).getbbox() is None
@@ -121,3 +125,5 @@ def test_parallel_edges_and_projective_receipt_round_trip():
     assert project_point(inverse, project_point(geometry["source_to_output_raster"], center)) == pytest.approx(center)
     with pytest.raises(ValueError):
         validate(DEFAULTS | {"pages": {"1": frame(edges=(-0.1, 0, 0, 0))}})
+    with pytest.raises(ValueError):
+        validate(DEFAULTS | {"pages": {"1": frame(target_mm=(50, 80), padding_mm=25)}})

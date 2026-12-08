@@ -64,6 +64,8 @@ def _check_pages(pages):
             raise ValueError("Invalid rotation")
         if type(frame["padding_mm"]) not in (int, float) or not 0 <= frame["padding_mm"] <= 30:
             raise ValueError("Invalid padding")
+        if frame["target_mm"][0] is not None and 2 * frame["padding_mm"] >= min(frame["target_mm"]):
+            raise ValueError("Scan padding exceeds the target area")
         if (
             frame["tone"] not in TONES
             or type(frame["bilevel"]) is not bool
