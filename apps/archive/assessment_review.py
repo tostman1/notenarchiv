@@ -2,7 +2,7 @@
 
 from collections import defaultdict
 
-from django.db.models import Exists, OuterRef
+from django.db.models import Exists, OuterRef, Subquery
 from django.utils.translation import gettext_lazy as _
 
 from apps.archive import models as m
@@ -44,6 +44,7 @@ SCORE_ROLES = {
     "REDUCTION": _("Klavierauszug"),
     "OTHER": _("Weitere Partiturart"),
 }
+MANUAL_STATES = {"UNKNOWN": _("Unklar"), "BLANK": _("Leer"), "CONTENT": _("Inhalt")}
 
 
 def _metadata(files):
@@ -162,6 +163,14 @@ def review(file, *, start=0):
     end = min(start + WINDOW_PAGES, total)
     window = evidence.filter(page__gte=start, page__lt=end)
     rows = list(window.filter(source_version=file.source_version).order_by("page"))
+    latest_classification = m.SourcePageClassification.objects.filter(
+        source_page_id=OuterRef("pk"), source_sha256=file.sha256
+    ).order_by("-created_at", "-pk")
+    manual = dict(
+        m.SourcePage.objects.filter(source_version_id=file.source_version_id, page_index__gte=start, page_index__lt=end)
+        .annotate(manual_state=Subquery(latest_classification.values("classification")[:1]))
+        .values_list("page_index", "manual_state")
+    )
     ranked, anchors, truncated = _candidates(file, rows, evidence)
     eligible = (
         m.ArchiveFile.objects.filter(
@@ -233,6 +242,7 @@ def review(file, *, start=0):
         "pages": [
             {
                 "number": row.page + 1,
+                "manual_classification": MANUAL_STATES.get(manual.get(row.page)),
                 "measurements": row.measurements,
                 "warnings": [LABELS[code] for code in row.warnings if code in LABELS],
             }
