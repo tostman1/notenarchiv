@@ -36,7 +36,7 @@ async function check(origin, watch) {
         assert.equal(await stale.getByLabel("Stabilitätsfenster in Sekunden").inputValue(), "45");
         await page.goto(`${origin}/archive/inbox/${watch}/history/`);
         assert.match(await page.locator("body").innerText(), /Freigabe separat prüfen/);
-        await page.getByText("Frühere Generation", { exact: false }).waitFor();
+        await page.getByRole("cell", { name: "Synthetic inbox/pending.pdf · Frühere Generation", exact: true }).waitFor();
         await page.getByRole("link", { name: "Manuell indizieren", exact: true }).click();
         assert.equal(new URL(page.url()).pathname, "/archive/index/");
         assert.deepEqual(external, []);
