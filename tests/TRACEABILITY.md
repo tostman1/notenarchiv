@@ -1,5 +1,25 @@
 # Implemented acceptance traceability
 
+## WP-58 incremental domain evidence — CAT-07 (2026-12-08)
+
+`tests/test_physical_archive.py` and existing catalog tests passed 51 cases:
+normalized location/inventory uniqueness, bounded hierarchy and subtree checks,
+independent-connection cycle-forming edits, revision conflicts, protected
+references, counts/acquisition constraints, exact musical/score identities and
+physical-only or work/arrangement-only records. Three
+`tests/test_physical_forms.py` cases cover typed filters and editing fields.
+Reports, authenticated screens and browser acceptance are not established by
+these domain/form checks. Combined verification, independent cumulative review,
+exact candidate CI and manual MA-055 remain outstanding.
+
+`tests/test_physical_reports.py` passed 34 focused cases for the seven read-only
+reports: actual confirmed content and legacy availability, exact-edition
+no-fallback, stale/unconfirmed/withdrawn content, conductor roles, independent
+physical counts, required/optional/unknown expectations, ancestor search,
+acquisition unknown-versus-zero, cached eligibility, explicit entity/output
+bounds and formula-safe CSV. No report writes are asserted. Authenticated report
+screens, browser acceptance and combined integration gates remain pending.
+
 WP-59 local UI evidence (2026-12-08): 18 inbox UI cases passed within the
 39-test core/UI/reference-index invocation. Auth/CSRF, signed stale-edit rejection,
 worker bookkeeping preservation and processed-versus-confirmed wording are

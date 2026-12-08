@@ -1002,9 +1002,11 @@ editions in REF-10 and no destructive merge. Private quality remains WP-40f.
 **Requirements:** CAT-07. **Priority:** Secondary/should.
 **Dependencies:** catalog/edition identity and stable content model.
 **Assigned track:** Independent WP-59/WP-58 production track; follows the watched
-inbox milestone. Planned identity, availability and UI contracts are recorded in
-`docs/PHYSICAL_ARCHIVE.md`; manual acceptance is MA-055. No implementation or
-physical acceptance is claimed by that contract alone.
+inbox milestone. Identity, availability and UI contracts are recorded in
+`docs/PHYSICAL_ARCHIVE.md`; manual acceptance is MA-055. Domain models, serialized
+revision-protected services, typed forms and read-only reports are implemented
+locally; screens are in progress. Combined verification, independent review, CI and
+physical acceptance remain separate outstanding gates.
 **Acceptance:** Configurable searchable location hierarchy, independent digital/
 physical availability, copy/part/condition/acquisition fields and all listed
 inventory reports. Lending is separately deferred WP-61e.

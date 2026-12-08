@@ -1,5 +1,42 @@
 # Progress record
 
+### Track C physical report checkpoint (2026-12-08)
+
+Local `cd4e26b` adds read-only physical/digital inventory reports and formula-safe
+CSV. The focused report run passed 34 tests in 65.14 seconds; scoped Ruff lint and
+format checks passed. Actual confirmed-content fixtures cover stale, unconfirmed
+and withdrawn content, score identity and exact-edition no-fallback behavior.
+Physical availability remains explicitly recorded stock; reports create no jobs,
+music confirmations or inventory. Production screens are in progress. This is
+incremental evidence, not combined verification or independent acceptance.
+
+Remote refresh still finds Main `46fbdae602db24ba1171d540ee1784ecb691b032`.
+PR #134 now has HEAD `f45b0fe8db18331930b601a979d83f1bf7c966d2`; its archive
+`0019_pageassessment` still shares parent `0018_scorepreference` with this track's
+`0019_watched_inbox`. No catalog migration, worker or configuration overlap was
+found in that targeted refreshed diff. The actual parallel archive graph still
+needs coordinated resolution at integration; neither branch was modified to
+speculate about the other delivery. Exclusive integration ownership remains
+unestablished, so a green PR alone will not authorize a Main merge.
+
+### Track C physical inventory domain checkpoint (2026-12-08)
+
+Local commit `770f012` adds bounded physical locations, stock and the persisted
+SQLite serialization lock, protected references, current identity validation and
+revision-protected corrections. Physical-only conductor stock does not require a
+PDF. Catalog migration `0007_physical_archive` follows catalog 0006 and archive
+0018, without changing either parallel archive 0019 migration. The focused
+physical/catalog batch passed 51 tests; scoped Ruff, Django system check and
+migration drift check passed. The coordinator reviewed the domain diff; this is
+not the final independent cumulative review.
+
+Typed physical forms add three passing focused tests, with lint/format passing.
+Read-only availability/report implementation is in progress; authenticated
+physical screens, combined verification, browser execution and CI are pending.
+The remote branch checkpoint remains `27214a34bbc237758c084f7969aff210ad7c293f`
+until the next deliberate push; it is not a CI-verified delivery. Manual MA-055,
+NAS/resource acceptance and exclusive Main integration remain separate gates.
+
 ### Track C inbox UI checkpoint and physical domain start (2026-12-08)
 
 Local checkpoint `5f69701` adds authenticated German watched-inbox settings,

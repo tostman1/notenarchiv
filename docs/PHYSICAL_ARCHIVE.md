@@ -1,7 +1,8 @@
 # Physical archive — WP-58 functional contract
 
-Status: planned implementation on the isolated WP-59/WP-58 track. This document
-records implementation boundaries, not verified acceptance or availability.
+Status: domain models, serialized write services, typed forms and read-only
+reports implemented locally on the isolated WP-59/WP-58 track. Production screens
+remain in progress. This document records boundaries, not verified package acceptance.
 CAT-07 is binding; lending, borrower records, QR labels and licensing are excluded.
 
 ## Existing identity boundaries
@@ -33,6 +34,13 @@ cost and notes are explicit archivist data; unknown information remains unknown.
 Changing location or count must not silently replace another archivist's edit.
 Acquisition information must be usable independently of digital content.
 
+Work-only and arrangement-only inventory records are valid: a physical folder
+can hold a work or an edition without asserting which individual parts it
+contains. Only an explicit playable-part association counts toward that required
+part's completeness. A score association uses an explicit score role, not a fake
+instrumental part. Correcting a physical association is an explicit optimistic
+edit; it never rewrites catalog identities, digital confirmations or exports.
+
 ## Independent availability and reports
 
 Physical presence is derived only from physical inventory counts. A confirmed PDF
@@ -55,6 +63,34 @@ Exports must neutralize spreadsheet formula prefixes in user-entered text.
 Bounded query and export behavior must not silently omit rows: use explicit
 limits or streaming, with understandable German feedback where necessary.
 
+### Report semantics
+
+- **Complete inventory:** every matching explicitly recorded stock row, including
+  zero available copies. This means the complete inventory listing, not a claim
+  that every musical edition is complete.
+- **Locations:** stock with its full ancestor path; an ancestor filter includes
+  descendant locations. The location editor/list also exposes empty locations.
+- **Missing/damaged:** explicit missing or damaged quantities plus required
+  playable parts without any usable available stock. These synthesized missing
+  rows have no invented inventory ID, acquisition information or copy quantity.
+- **Absent digital copies:** physical rows whose exact selected digital edition
+  is not currently eligible, or whose musical identity has no eligible digital
+  material when no exact edition was selected. An unavailable explicit edition
+  is not silently replaced by another available edition.
+- **Digital incompleteness:** edition-level required-part coverage independent
+  of physical counts. Unknown expectations remain a visible unknown result;
+  defined empty expectations are not an incomplete edition.
+- **Acquisition history:** recorded acquisition data with unknown dates/costs
+  visibly distinguished from zero cost; stable ordering and preserved filters.
+
+Instrumental digital coverage includes the existing usable whole-file adapter
+and currently confirmed content editions. Score material uses the integrated
+explicit score identity. All read paths remain read-only and must not create
+content revisions, confirmations, assignments or physical records. Report bounds
+must produce an explicit actionable error rather than an apparently complete
+truncated download. Browser printing is a report action only, never a job sent
+to a printer.
+
 ## Production UI / future UX handover
 
 Use the existing authenticated German server-rendered components, normal
@@ -67,6 +103,30 @@ must survive navigation/export/printing. No workflow here approves music,
 changes project assignments, lends material or submits printer jobs.
 
 ## Verification still required
+
+The focused physical-domain/catalog batch passed 51 tests, including normalized
+root/sibling uniqueness, hierarchy/subtree bounds, exact score identities,
+optimistic correction and competing cycle-forming moves. Scoped Ruff, Django
+system checks and migration consistency passed. Catalog migration
+`0007_physical_archive` depends on catalog `0006_wp60a_metadata` and archive
+`0018_scorepreference`; it does not resolve the separately observed parallel
+archive 0019 migration branches. Local domain checkpoint: `770f012`.
+
+Three typed-form tests passed after correcting the date-widget test to inspect
+its actual `input_type`; scoped lint/format passed. Forms alone do not establish
+authenticated screen, report or browser acceptance. Combined local verification,
+independent cumulative review and exact candidate CI remain outstanding.
+
+The read-only report batch passed 34 focused tests, including actual content
+confirmation, stale/unconfirmed/withdrawn eligibility, explicit score roles,
+required/optional/unknown expectations, ancestor filters, bounded output and safe
+CSV cells. Local report checkpoint: `cd4e26b`. `build_reports()` returns all seven
+reports from one transaction-consistent database snapshot; each loaded entity and
+output has an explicit ceiling of 5000 rows. Exceeding it produces an actionable
+error, never a truncated download. Eligibility is cached per musical identity,
+not recalculated per stock row. Legacy coverage uses `legacy_content_edition()`
+with `verify=False`, because the higher-level selection adapter additionally
+verifies files; reports intentionally describe database archive status only.
 
 Automated scenarios must cover hierarchy/search/cycles, identity mismatches,
 score versus instrumental identity, stale edits, constraints and quantities,
