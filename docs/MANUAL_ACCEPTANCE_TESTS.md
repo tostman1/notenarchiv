@@ -217,7 +217,7 @@ Empfohlene Reihung: A → K. Hardware-Fälle (Abschnitt K) nur mit genehmigtem Z
 - **Voraussetzungen / Daten:** Byte-identische Doppelung eines Scans; optisch gleiche, aber neu komprimierte Version; bewusste wiederholte Seite; zwei Editionen desselben Stücks.
 - **Handlung:** 1) Alle Varianten in denselben Batch geben; 2) Duplikaterkennung anzeigen; 3) Jede Variante klassifizieren; 4) Löschen/Zusammenführen nur manuell und explizit versuchen; 5) Historie der Entscheidungen prüfen.
 - **Erwartet / Kriterien:** Exakt-Duplikat (gleiche Bytes) wird als solches markiert; optisch ähnliche nur als Warnung; wiederholte Seiten und andere Editionen werden nicht mit exakten Duplikaten verwechselt. Kein automatisches Entfernen/Überschreiben; unklare Ähnlichkeit ⇒ Warnung, nicht Entscheidung. Fortgeschrittene optische Erkennung (neu komprimierte Kopien vs. andere Ausgabe) ist WP-40d (sekundär) — bis dahin nur Warnung erwarten.
-- **Verfügbarkeit:** Teilweise implementiert: Index meldet byte-identische Quelldateien; integrierte OCR-Prüfung zeigt exakt weiße Raster, Textwidersprüche und gleiche gerenderte Pixel getrennt an. Gleiche Raster sind keine byte-identischen PDF-Seiten und keine musikalische Identität. Der aktuelle Folgebatch enthält dauerhafte manuelle Seitenklassifikation (unbekannt/leer/Inhalt), getrennt von OCR-Hinweisen und ohne Auslassung oder Freigabe. 158 fokussierte Tests bestanden; unabhängige Prüfung, kombinierte Regression und Integrations-CI stehen noch aus. Vollständige Duplikatklassifikation und fortgeschrittene optische Erkennung bleiben offen (WP-40d sekundär). Keine Inhalte werden automatisch entfernt.
+- **Verfügbarkeit:** Der Track-D-Kandidat ergänzt die exakten Treffer um visuelle Vorschläge, Wiederholungen und Qualitätsmesswerte. Unter **Scanqualität und Ähnlichkeit prüfen** einen Abschnitt analysieren. Treffer und vorgeschlagene Seitenpositionen in der PDF-Sichtprüfung vergleichen. Anschließend die bestehende manuelle Seitenklassifikation oder Versionsprüfung verwenden. Grenzen und Softwarebelege stehen im [WP-40d-Nachweis](wp40d-acceptance.md). Die manuelle Abnahme steht aus.
 - **Manueller Status:** nicht ausgeführt · **Tatsächliches Ergebnis:** — · **Defekt:** —
 
 #### MA-019 — Alle Vorschläge ablehnen: Original bleibt, ohne Reparatur
@@ -536,11 +536,11 @@ Empfohlene Reihung: A → K. Hardware-Fälle (Abschnitt K) nur mit genehmigtem Z
 
 #### MA-051 — Scanaufbereitung physische Qualitätsabnahme
 - **Zweck:** Reale Scans (genehmigte, repräsentative, private): Schräglage-Entfernung, Rauschen/Schatten, Zuschnitt; Notenzeichen/Verzierungen/Tempo/Händisches bleiben erhalten; Derivate sind separate, freizugebende Ausgaben.
-- **Anforderungen / WP:** SC-01–03, AR-23, WP-40a–c, WP-41 und WP-40f. Private reale Messung ist ein eigenes Gate.
+- **Anforderungen / WP:** SC-01–03, AR-23, WP-40a–d, WP-41 und WP-40f. Private reale Messung ist ein eigenes Gate.
 - **Voraussetzungen / Daten:** Genehmigte reale Scans auf NAS (nie im Repository/CI); Vorher/Nachher-Vergleich; Parameterprofile.
 - **Handlung:** 1) Pro Stufe Vorher/Nachher-Vorschau; 2) Schräge Seite: Winkelkorrektur in Toleranz, unsichere Winkel mit Warnung; 3) Randnotensatz: Zuschnitt konservativ, Auslassung möglich, keine Verzerrung; 4) Freigabe des Derivats als bevorzugte Edition; 5) Geschwindigkeit/Speicher auf NAS messen; 6) Aggregierte Ergebnisse dokumentieren (nur zusammengefasst, keine Rohdaten).
 - **Erwartet / Kriterien:** Originalbytes (RAW/CLEAN) unverändert; Derivat in PROCESSED mit Quelle/Einstellungen/Algorithmusversion/Hash. Keine destruktiven Standardfilter; unsichere Zuschnitte/Schrägen warnen. Archivar-Acceptance oder explizite Grenzen dokumentiert; synthetische Tests werden nicht als reale Scanvalidierung ausgegeben.
-- **Verfügbarkeit:** Softwareablauf mit synthetischen Scans und unterstütztem Archiv-Worker verfügbar. Private Sichtprüfung und Messungen auf dem NAS bleiben offen.
+- **Verfügbarkeit:** Der Track-D-Kandidat ergänzt den Vorher-/Nachher-Vergleich um manuell überprüfbare Eckpunkte, Drehung und Zielgröße. Die Softwaretests verfolgen randnahe Notation durch Vorschau, Derivat, Bereichsextraktion und Ausgabe. Private Sichtprüfung und Messungen auf dem NAS bleiben offen. [Softwarebelege](wp40d-acceptance.md)
 - **Manueller Status:** nicht ausgeführt · **Tatsächliches Ergebnis:** — · **Defekt:** —
 
 #### MA-052 — OCR-Qualität an realen Beständen (privat)

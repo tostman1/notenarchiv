@@ -15,6 +15,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.utils.translation import gettext as _
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_GET, require_http_methods
+from PIL import Image
 
 from apps.archive import enhancement_services as services
 from apps.archive.models import ArchiveFile, EnhancementProfile
@@ -24,8 +25,11 @@ from core.locking import ProcessLock
 from core.pdf import Limits, Processor
 from core.pdf.enhancement import page
 from core.scan_enhancement import DEFAULTS, validate
+from core.scan_geometry import paper_frame
 
 WARNINGS = {
+    "REVIEW_MANUAL_FRAME": _("Manueller Rahmen. Ausgeschlossene Bereiche im Original und alle Notenzeichen prüfen."),
+    "REVIEW_GRAYSCALE": _("Graustufen aktiv. Farbige und blasse Anmerkungen zum Vergleich im Original prüfen."),
     "SKEW_UNCERTAIN": _("Keine ausreichend eindeutige Schräglage erkannt. Ausrichtung beibehalten."),
     "CROP_NO_CONTENT": _("Kein Inhalt erkannt. Seitenrand beibehalten."),
     "REVIEW_BACKGROUND_ADJUSTMENTS": _(
@@ -49,13 +53,39 @@ class EnhancementForm(forms.Form):
     width_mm = forms.FloatField(label=_("Optionale Zielbreite (mm)"), required=False, min_value=30, max_value=600)
     height_mm = forms.FloatField(label=_("Optionale Zielhöhe (mm)"), required=False, min_value=30, max_value=600)
 
+    corners = forms.JSONField(
+        label=_("Optionale Eckpunkte der Vorschauseite"),
+        help_text=_(
+            "Vier Punkte als [[x,y],…] zwischen 0 und 1. Oben links beginnen, im Uhrzeigersinn weitergehen. "
+            "Mit Rahmen gilt die Zielgröße für diese Seite."
+        ),
+        required=False,
+        widget=forms.TextInput,
+    )
+    manual_angle = forms.FloatField(
+        label=_("Zusätzliche Drehung des Rahmens (Grad)"), min_value=-180, max_value=180, required=False
+    )
+    gray = forms.BooleanField(label=_("Manuell gerahmte Seite in Graustufen"), required=False)
+
     def clean(self):
         data = super().clean()
         if DEFAULTS.keys() <= data.keys():
             try:
-                data["configuration"] = validate({key: data[key] for key in DEFAULTS})
+                configuration = {key: data[key] for key in DEFAULTS}
+                if data.get("corners") is not None:
+                    configuration["geometry"] = {
+                        "page": data.get("page_number"),
+                        "corners": data["corners"],
+                        "angle": data.get("manual_angle") or 0,
+                        "tone": "gray" if data.get("gray") else "color",
+                    }
+                elif data.get("manual_angle") or data.get("gray"):
+                    raise ValueError("A reviewed frame is required")
+                data["configuration"] = validate(configuration)
             except ValueError as exc:
-                raise ValidationError(_("Breite und Höhe gemeinsam angeben und die Grenzwerte prüfen.")) from exc
+                raise ValidationError(
+                    _("Zielgröße und Eckpunkte prüfen. Drehung und Graustufen benötigen einen Rahmen.")
+                ) from exc
         return data
 
 
@@ -87,12 +117,17 @@ def _compare(file, number, configuration):
             raise ValidationError("Preview page is unavailable.")
         original, result = page(processor, source, geometry[number - 1], number - 1, configuration)
         output = BytesIO()
+        with Image.open(BytesIO(original)) as image:
+            frame = paper_frame(image)
+        suggestion = [[round(value, 4) for value in point] for point in frame] if frame else None
         result.image.save(output, format="PNG")
         return {
             "before": base64.b64encode(original).decode("ascii"),
             "after": base64.b64encode(output.getvalue()).decode("ascii"),
             "warnings": [WARNINGS[code] for code in result.warnings],
             "correction": result.correction,
+            "size_mm": result.size_mm,
+            "frame": suggestion,
         }
 
 
@@ -120,14 +155,18 @@ def editor(request, file_id):
         try:
             if data["revision"] != file.revision:
                 raise ValidationError("Source changed.")
-            if action == "profile" and data["name"].strip():
+            if action == "profile" and "geometry" in data["configuration"]:
+                form.add_error(
+                    "corners", _("Seitenrahmen gehören zur jeweiligen Quelldatei und nicht zu einem Profil.")
+                )
+            elif action == "profile" and data["name"].strip():
                 profile = EnhancementProfile.objects.create(
                     name=data["name"].strip(), configuration=data["configuration"]
                 )
                 response = redirect("archive_enhancement", file_id=file.pk)
                 response["Location"] += f"?profile={profile.pk}"
                 return response
-            if action == "compare":
+            elif action == "compare":
                 compare = _compare(file, data["page_number"], data["configuration"])
             elif action == "create":
                 name = chosen.name if chosen and chosen.configuration == data["configuration"] else "Custom"

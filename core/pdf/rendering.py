@@ -3,7 +3,7 @@
 import math
 import struct
 import zlib
-from contextlib import closing
+from contextlib import closing, suppress
 
 import pypdfium2 as pdfium
 
@@ -30,6 +30,26 @@ def _png(bitmap, stream, limit):
     _chunk(stream, b"IEND", b"")
     if stream.tell() > limit:
         raise PdfError("LIMIT_EXCEEDED")
+
+
+def _source_raster(page, info):
+    """Estimate DPI only where one top-level image covers most of the page."""
+    images = page.get_objects(filter=(pdfium.raw.FPDF_PAGEOBJ_IMAGE,), max_depth=1)
+    image = next(images, None)
+    if image is None or next(images, None) is not None:
+        return None
+    left, bottom, right, top = image.get_bounds()
+    x0, y0, x1, y1 = info.crop_box
+    visible = max(0, min(right, x1) - max(left, x0)) * max(0, min(top, y1) - max(bottom, y0))
+    if visible < 0.8 * (x1 - x0) * (y1 - y0):
+        return None
+    matrix = image.get_matrix()
+    width, height = image.get_px_size()
+    sizes = math.hypot(matrix.a, matrix.b) * info.user_unit, math.hypot(matrix.c, matrix.d) * info.user_unit
+    if not all(math.isfinite(value) and value > 0 for value in sizes) or min(width, height) <= 0:
+        return None
+    dpi = [min(100_000, round(pixels * 72 / points)) for pixels, points in zip((width, height), sizes, strict=True)]
+    return {"pixels": [width, height], "dpi": dpi}
 
 
 def render(path, info, request, limits, output):
@@ -65,3 +85,7 @@ def render(path, info, request, limits, output):
             if bitmap.width * bitmap.height > limits.max_pixels:
                 raise PdfError("LIMIT_EXCEEDED")
             _png(bitmap, output, limits.max_output_bytes)
+        if request.get("source_raster"):
+            with suppress(pdfium.PdfiumError, ValueError, OverflowError):
+                return _source_raster(page, info)
+    return None

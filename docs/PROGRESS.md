@@ -1,5 +1,50 @@
 # Progress record
 
+### Track D Stage 2 baseline refresh (2026-12-08)
+
+Track B released the Stage 2 integration window to Track D after PRs #135
+and #138. PR #134 incorporates Main
+`3cddb3a7e6a2a539395585c75760a7ff210eab7b`, verified by exact Main run
+`48061042413`. The previous WP-40d checkpoint
+`f45b0fe8db18331930b601a979d83f1bf7c966d2` passed exact PR CI run
+`47996298062`. The refresh retains the original WP-40d implementation and
+preserves the WP-62 and Track D progress records below.
+
+### Track D WP-40d development candidate (2026-12-07)
+
+Branch `codex/track-d-wp40d` is based on verified WP-62 Main
+`46fbdae602db24ba1171d540ee1784ecb691b032` (exact CI run 47898313310).
+Implemented optional range-based scan measurements and conservative visual
+similarity evidence with reusable page caches and explicit existing review.
+The same processing path renders the manual four-corner frame for preview and
+pending derivative. Original source regions and historical derivatives keep
+their established identities. The [WP-40d record](wp40d-acceptance.md)
+details the prototype clipping reproduction, production geometry tests,
+public score samples and Windows resource measurements.
+
+The combined Windows Python run passed 2,426 cases with 167 platform skips and
+one access-denied error in an existing source-reader directory rename test.
+That test passed isolated reruns on Track D and the verified Main baseline.
+Chrome passed 32 cases with four POSIX skips. The first exact-head PR run
+47906475916 passed Container and Windows. Foundation found three new tests
+whose scratch fixtures used the default directory permissions on Linux.
+The fixtures now create private directories through the existing parser
+contract. The corrected focused suite passed 25 tests in isolated Ubuntu
+24.04 WSL, including the POSIX enhancement publication workflow.
+Exact PR run 47914470432 then passed Foundation and Windows. The Container
+browser smoke received HTTP 500 while submitting the existing index form,
+before any assessment request. The prior candidate's Container job had
+passed. The log identifies the failed endpoint but does not establish a cause.
+The follow-up comparator downweights shared horizontal staff ink. It
+rejected all 66 synthetic different-note pairs sharing staff layout and
+retained all 24 JPEG and resampled copies plus four public-score samples.
+The refined Windows focused suite passed 19 tests.
+Independent review and exact verification of the corrected
+candidate remain delivery gates. No Main integration window has been assigned.
+WP-59 can start or continue ordinary ingestion independently. Reconcile
+additive archive/jobs migration numbering with intervening Main changes at
+the eventual integration boundary. Private scan and DS224+ checks are open.
+
 ### Stage 1 acceptance consolidation (2026-12-08)
 
 The mixed-role regression is corrected and independently reviewed in PR #136.

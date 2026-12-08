@@ -5,7 +5,10 @@ from dataclasses import dataclass
 
 from PIL import Image, ImageChops, ImageFilter
 
+from core.scan_geometry import checked_corners, rectify
+
 ALGORITHM = "staff-projection-v1"
+FRAME_ALGORITHM = "reviewed-scan-frame-v1"
 MAX_PIXELS = 16_000_000
 DEFAULTS = {
     "deskew": True,
@@ -22,7 +25,7 @@ DEFAULTS = {
 
 
 def validate(value):
-    if not isinstance(value, dict) or value.keys() != DEFAULTS.keys():
+    if not isinstance(value, dict) or value.keys() - {"geometry"} != DEFAULTS.keys():
         raise ValueError("Invalid enhancement settings")
     if any(type(value[key]) is not bool for key in ("deskew", "noise", "shadow", "contrast", "crop")):
         raise ValueError("Invalid enhancement stage")
@@ -32,7 +35,22 @@ def validate(value):
     dimensions = value["width_mm"], value["height_mm"]
     if dimensions != (None, None) and any(type(v) not in (int, float) or not 30 <= v <= 600 for v in dimensions):
         raise ValueError("Invalid enhancement target size")
+    if "geometry" in value:
+        frame = value["geometry"]
+        if not isinstance(frame, dict) or set(frame) != {"page", "corners", "angle", "tone"}:
+            raise ValueError("Invalid reviewed scan frame")
+        if type(frame["page"]) is not int or not 1 <= frame["page"] <= 500:
+            raise ValueError("Reviewed scan page is out of range")
+        if type(frame["angle"]) not in (int, float) or not -180 <= frame["angle"] <= 180:
+            raise ValueError("Invalid reviewed scan rotation")
+        if frame["tone"] not in ("color", "gray"):
+            raise ValueError("Invalid scan tone")
+        checked_corners(frame["corners"])
     return value
+
+
+def algorithm_for(configuration):
+    return FRAME_ALGORITHM if isinstance(configuration, dict) and "geometry" in configuration else ALGORITHM
 
 
 @dataclass(frozen=True)
@@ -41,6 +59,7 @@ class EnhancedPage:
     size_mm: tuple[float, float]
     correction: float
     warnings: tuple[str, ...]
+    geometry: dict | None = None
 
 
 def _staff_score(mask, angle):
@@ -92,10 +111,30 @@ def enhance(image, size_mm, settings):
     density = min(image.width / size_mm[0], image.height / size_mm[1])
     image = image.convert("RGB")
     warnings = []
-    angle = staff_correction(image, settings["max_skew"]) if settings["deskew"] else 0
+    receipt = None
+    frame = settings.get("geometry")
+    if frame:
+        source_size = image.size
+        target = settings["width_mm"], settings["height_mm"]
+        size = rectify(
+            image, size_mm, frame["corners"], frame["angle"], target, settings["padding_mm"], check_budget=_bounded
+        )
+        image, size_mm = size.image, size.size_mm
+        receipt = {
+            "source_corners": frame["corners"],
+            "source_raster": list(source_size),
+            "output_pixels": list(image.size),
+            "output_size_mm": list(size_mm),
+            "output_to_source_raster": list(size.transform),
+        }
+        warnings.append("REVIEW_MANUAL_FRAME")
+        if frame["tone"] == "gray":
+            image = image.convert("L").convert("RGB")
+            warnings.append("REVIEW_GRAYSCALE")
+    angle = frame["angle"] if frame else staff_correction(image, settings["max_skew"]) if settings["deskew"] else 0
     if angle is None:
         warnings.append("SKEW_UNCERTAIN")
-    if angle:
+    if angle and not frame:
         width, height = image.size
         sine, cosine = math.sin(abs(math.radians(angle))), math.cos(math.radians(angle))
         _bounded(math.ceil(width * cosine + height * sine) + 2, math.ceil(width * sine + height * cosine) + 2)
@@ -125,7 +164,7 @@ def enhance(image, size_mm, settings):
             image = _lighten_background(image, eligible, settings["strength"])
         warnings.append("REVIEW_BACKGROUND_ADJUSTMENTS")
 
-    if settings["crop"]:
+    if settings["crop"] and not frame:
         # Any departure from white, in any channel, stays inside the crop.
         if bounds:
             left, top, right, bottom = bounds
@@ -141,7 +180,7 @@ def enhance(image, size_mm, settings):
         else:
             warnings.append("CROP_NO_CONTENT")
 
-    if settings["width_mm"] is not None:
+    if settings["width_mm"] is not None and not frame:
         size_mm = settings["width_mm"], settings["height_mm"]
         width, height = (max(1, round(density * extent)) for extent in size_mm)
         _bounded(width, height)
@@ -149,4 +188,4 @@ def enhance(image, size_mm, settings):
         canvas = Image.new("RGB", (width, height), "white")
         canvas.paste(image, ((width - image.width) // 2, (height - image.height) // 2))
         image = canvas
-    return EnhancedPage(image, size_mm, angle or 0, tuple(warnings))
+    return EnhancedPage(image, size_mm, angle or 0, tuple(warnings), receipt)

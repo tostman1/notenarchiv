@@ -177,6 +177,14 @@ class Processor:
             raise ValueError("PDF rendering DPI must be between 1 and 600")
         return self._invoke("render", [data], page=self._page(page), dpi=dpi)
 
+    def assessment_raster(self, data: bytes, page: int):
+        """Return a review sample and optional dominant-raster resolution evidence."""
+        from core.document_assessment import SAMPLE_EDGE
+
+        return self._invoke(
+            "render", [data], page=self._page(page), max_edge=SAMPLE_EDGE, source_raster=True, with_manifest=True
+        )
+
     def thumbnail(self, data: bytes, page=0, *, max_edge=256) -> bytes:
         if type(max_edge) is not int or not 1 <= max_edge <= 2048:
             raise ValueError("PDF thumbnail edge must be between 1 and 2048")

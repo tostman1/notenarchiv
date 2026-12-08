@@ -1009,6 +1009,10 @@ order, orientation and odd-count padding. Indexing never forces extraction.
 listed AR-23 defects, recompressed visual duplicates in REF-09, protected alternate
 editions in REF-10 and no destructive merge. Private quality remains WP-40f.
 
+**Status:** Implemented on the dedicated Track D candidate. See the [WP-40d
+evidence](docs/wp40d-acceptance.md) for UX-101/102/103 follow-up, bounds and
+remaining acceptance. Main integration requires an assigned window.
+
 ### WP-58 — Physical archive locations, stock and reports
 
 **Requirements:** CAT-07. **Priority:** Secondary/should.

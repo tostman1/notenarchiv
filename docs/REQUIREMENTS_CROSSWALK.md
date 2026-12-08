@@ -36,7 +36,7 @@ is hidden by renumbering or by claiming old acceptance for the expanded scope.
 | EXT-09 | PT-08/09, EX-14 | WP-42/45/46 extensions | Changed scope from regular-only/no booklet. Per-final-page parity, binding, duplex and cut/fold acceptance are new REF-21–26/35. |
 | EXT-10 | PT-10, EX-08/13 | WP-36a/38b/45/46 extensions | Partial existing preflight and regular render preview. Region confirmation, exclusions and front/back geometry need new acceptance. |
 | EXT-11 | GR-07/08/12/15, EX-06/11–14 | WP-32/36–39/45/46 extensions | Partial confirmed file resolver/snapshots/reprints. Region replay, shared-page policy and insertion parity require REF-29/30/34–36. |
-| EXT-12 | AR-22/23, SC-02 | WP-56, WP-40d/41 | Partial exact hash safety. Basic blank/duplicate handling is core. Advanced quality/perceptual matching is secondary, REF-09/10/27 when delivered. |
+| EXT-12 | AR-22/23, SC-02 | WP-56, WP-40d/41 | Exact hashes, manual source-page classification, and secondary range-based scan/visual review. See [WP-40d evidence](wp40d-acceptance.md) for REF-09/10/27 and remaining acceptance. |
 | EXT-13 | AR-24, OP-02 | WP-59, WP-15/16 extensions | New secondary/should. Stable-write inbox, history and duplicate protection. Manual import must work with it disabled. |
 | EXT-14 | CAT-07 | WP-58 | New secondary/should. Hierarchical locations, stock/condition, independent physical availability and reports. Lending deferred. |
 | EXT-15 | CAT-06/08, AR-15/25 | WP-11/21 extensions, WP-55/60a | Partial title/alias/part filters. New metadata, collection/movement/location/typo/combined searches need distinct tests. |
@@ -69,7 +69,7 @@ Authorized realistic music stays private for separate quality/hardware acceptanc
 | REF-06 four small pages | AR-20, SC-05 / WP-54/56 | New. Four independently ordered logical regions reference the same unchanged page. |
 | REF-07 open booklet | AR-19/20, SC-05 / WP-56 | New. Left/right proposals or manual definitions preserve configured reading order. |
 | REF-08 blank reverse | AR-22, SC-05 / WP-56 | New. Blank can be suggested or marked manually, remains in source and is excluded only through explicit interpretation. |
-| REF-09 recompressed duplicate | AR-23 / WP-40d | New secondary acceptance. Different hashes with equivalent rendered content produce a possible-duplicate warning, without deletion. |
+| REF-09 recompressed duplicate | AR-23 / WP-40d | Synthetic recompression and sampled public-score rasterization produce possible similarities across different encodings. Integrated review preserves separate byte identity. [Evidence and limitations](wp40d-acceptance.md). |
 | REF-10 alternative edition | AR-22/23, AR-17 / WP-35/40d/56 | Partial coexistence/preference evidence in tests/test_editions.py. Visual matching must retain distinct edition identities and bytes. |
 | REF-11 125-piece A5 booklet | AR-25/26, CAT-05 / WP-54/55/56 | New. One source per instrument, 125 searchable work IDs and no mandatory physical splitting. |
 | REF-12 five works on one page | AR-20/25, CAT-05 / WP-54/55/56 | New. Five distinct content associations share one source page without identity merging. |

@@ -15,6 +15,7 @@ class Job(models.Model):
         ARCHIVE_PUBLISH = "ARCHIVE_PUBLISH"
         GENERATE = "GENERATE"
         SCAN_PROCESS = "SCAN_PROCESS"
+        SCAN_ASSESS = "SCAN_ASSESS"
         PRINT = "PRINT"
 
     class Status(models.TextChoices):
