@@ -1,0 +1,41 @@
+{% load i18n %}
+<fieldset id="scan-page-settings" hidden>
+    <legend>{% translate "Einstellungen für diese Quellseite" %}</legend>
+    <div class="scan-actions">
+        <button type="button" id="scan-accept-frame" hidden>{% translate "Erkannten Papierrahmen übernehmen" %}</button>
+        <button type="button" id="scan-full-frame">{% translate "Ganze Seite als Rahmen verwenden" %}</button>
+        <button type="button" id="scan-reset-page">{% translate "Seiteneinstellungen zurücksetzen" %}</button>
+    </div>
+    <p>{% translate "Für die Bereichsauswahl aus der bearbeiteten PDF benötigt jede ausgewählte Seite einen eigenen Rahmen. Ein Rahmen über die ganze Seite erhält bei neutralen Einstellungen das ursprüngliche Papierformat." %}</p>
+    <label for="scan-angle">{% translate "Drehung (Grad)" %}</label>
+    <input id="scan-angle" type="number" min="-180" max="180" step="any">
+    <label for="scan-padding">{% translate "Weißrand (mm)" %}</label>
+    <input id="scan-padding" type="number" min="0" max="30" step="any">
+    <label for="scan-width">{% translate "Zielbreite (mm)" %}</label>
+    <input id="scan-width" type="number" min="30" max="600" step="any">
+    <label for="scan-height">{% translate "Zielhöhe (mm)" %}</label>
+    <input id="scan-height" type="number" min="30" max="600" step="any">
+    <label for="scan-tone">{% translate "Tonwerte" %}</label>
+    <select id="scan-tone">
+        <option value="color">{% translate "Farbe" %}</option>
+        <option value="gray">{% translate "Graustufen" %}</option>
+        <option value="normalize">{% translate "Papierhelligkeit" %}</option>
+        <option value="contrast">{% translate "Kontrast" %}</option>
+        <option value="global">{% translate "Fester Schwarzweiß-Schwellenwert" %}</option>
+        <option value="adaptive">{% translate "Adaptiver Schwarzweiß-Schwellenwert" %}</option>
+    </select>
+    <label><input id="scan-bilevel" type="checkbox">{% translate "Schwarzweiß als 1-Bit-Bild speichern" %}</label>
+    <details>
+        <summary>{% translate "Eckpunkte und Beschnitt in Prozent" %}</summary>
+        <p>{% translate "Koordinaten beginnen links oben. Positive Kantenwerte verschieben die Kante nach innen." %}</p>
+        <div class="scan-frame-values">
+            {% for label in corner_labels %}
+            <label>{{ label }} X <input data-scan-coordinate="{{ forloop.counter0 }}" data-axis="0" type="number" min="0" max="100" step="any"></label>
+            <label>{{ label }} Y <input data-scan-coordinate="{{ forloop.counter0 }}" data-axis="1" type="number" min="0" max="100" step="any"></label>
+            {% endfor %}
+            {% for label in edge_labels %}
+            <label>{{ label }} <input data-scan-edge-value="{{ forloop.counter0 }}" type="number" min="-15" max="15" step="any"></label>
+            {% endfor %}
+        </div>
+    </details>
+</fieldset>

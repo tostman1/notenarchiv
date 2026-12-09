@@ -4,6 +4,9 @@
 <h1>{% translate "Aufbereitete Ausgabe prüfen" %}</h1>
 <p>{{ evidence.request.profile }} · {{ evidence.request.algorithm }} ·
 <a href="{% url 'archive_preview:viewer' evidence.request.source_id %}">{% translate "Original zum Vergleich ansehen" %}</a></p>
+{% if file.review_state != "WITHDRAWN" and file.review_state != "REJECTED" %}
+<p><a href="{% url 'archive_preview:processed_proposal' file.pk %}">{% translate "Bereiche und Seiten aus dieser Bearbeitung auswählen" %}</a></p>
+{% endif %}
 {% for number, warning in warnings %}<p>{% translate "Seite" %} {{ number }} · {{ warning }}</p>{% endfor %}
 {% if failed_form %}<div role="alert">{{ failed_form.errors }}</div>{% endif %}
 {% include "archive/_pdf_viewer.html" %}

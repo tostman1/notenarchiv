@@ -60,19 +60,21 @@ def save(item, **kwargs):
 
 @pytest.mark.django_db
 def test_explicit_region_edit_preserves_pinned_history_without_approval(editable):
-    first = save(editable)
+    first = save(editable, region_name="Left part")
     logical = m.LogicalPage.objects.create()
     pinned = m.LogicalPageRevision.objects.create(logical_page=logical, number=1, region_revision=first)
     second = save(
         editable,
         region_id=first.region_id,
         expected_region_number=1,
+        region_name="Right part",
         selection={"page": 0, "box": [0.5, 0, 1, 1]},
     )
     assert second.region_id == first.region_id and second.number == 2
     first.refresh_from_db()
     pinned.refresh_from_db()
     assert pinned.region_revision_id == first.pk and first.bounds_points != second.bounds_points
+    assert (first.name, second.name) == ("Left part", "Right part")
     editable.file.refresh_from_db()
     assert editable.file.current_proposal_id is None
     assert m.ContentInspection.objects.count() == m.ContentConfirmation.objects.count() == 0

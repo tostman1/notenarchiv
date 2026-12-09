@@ -5,15 +5,10 @@
 <h1>{% translate "Archivkopie aufbereiten" %}</h1>
 <p class="review-file">{{ file.source_version.source_file.relative_path }}</p>
 <p>{% translate "Die Aufbereitung erzeugt eine eigene Bild-PDF. Die ursprüngliche Archivkopie bleibt erhalten." %}</p>
-<div class="review-columns">
-<section>
+<div id="scan-editor" class="scan-editor" data-mode="{{ scan_editor.mode }}">
+<section class="scan-settings">
 <h2>{% translate "Aufbereitung einstellen" %}</h2>
-<details>
-    <summary>{% translate "Einstellungen für einzelne Seiten" %}</summary>
-    <p>{% translate "Beispiel für Seite 1. Kantenabstände stehen im Uhrzeigersinn ab der oberen Kante. Positive Werte verschieben sie nach innen. Zielgröße und Rand sind in Millimetern." %}</p>
-    <pre>{"1":{"corners":[[0,0],[1,0],[1,1],[0,1]],"edges":[0,0,0,0],"angle":0,"target_mm":[null,null],"padding_mm":0,"tone":"adaptive","bilevel":false}}</pre>
-    <p>{% translate "Tonwerte: color (Farbe), gray (Graustufen), normalize (Papierhelligkeit), contrast (Kontrast), global oder adaptive (Schwellwert). bilevel ist bei Schwellwerten optional." %}</p>
-</details>
+
 {% if profiles %}
 <form method="get">
     <label for="profile">{% translate "Gespeichertes Profil" %}</label>
@@ -23,23 +18,51 @@
     <button>{% translate "Profil laden" %}</button>
 </form>
 {% endif %}
-<form method="post" class="record-form">
-    {% csrf_token %}{{ form.as_p }}
+<form method="post" class="record-form" id="scan-form">
+    {% csrf_token %}{{ form.revision }}{{ form.non_field_errors }}
+    <input type="hidden" name="view_mode" value="{{ scan_editor.mode }}">
+    <input type="hidden" name="expanded" value="{% if scan_editor.expanded %}1{% else %}0{% endif %}">
+    {% include "archive/_scan_page_controls.html" %}
+    <details {% if form.errors %}open{% endif %}>
+        <summary>{% translate "Profil und erweiterte Formulareinstellungen" %}</summary>
+        {% for field in form.visible_fields %}{% if field.name != "page_number" %}
+            {{ field.as_field_group }}
+        {% endif %}{% endfor %}
+        <button name="action" value="profile">{% translate "Als neues Profil speichern" %}</button>
+    </details>
     <button name="action" value="compare" class="primary">{% translate "Vorher und nachher vergleichen" %}</button>
-    <button name="action" value="profile">{% translate "Als neues Profil speichern" %}</button>
     {% if publication_supported %}
-    <button name="action" value="create">{% translate "Neue Bearbeitung zur Prüfung erstellen" %}</button>
+    <button name="action" value="create" {% if preview_stale %}disabled{% endif %}>{% translate "Neue Bearbeitung zur Prüfung erstellen" %}</button>
     {% else %}
     <p>{% translate "Zum Erstellen einer verwalteten Bearbeitung benötigen Sie den unterstützten Linux-Archiv-Worker." %}</p>
     {% endif %}
 </form>
 </section>
-<section class="work-panel">
+<section class="work-panel scan-preview">
 <h2>{% translate "Seitenvergleich" %}</h2>
+<div class="preview-controls">
+    <button form="scan-form" name="action" value="previous" {% if not compare or compare.receipt.source_page <= 1 %}disabled{% endif %}>{% translate "Vorherige Seite" %}</button>
+    {{ form.page_number.label_tag }}
+    <input form="scan-form" id="{{ form.page_number.id_for_label }}" name="page_number" type="number" value="{{ form.page_number.value|default:1 }}" min="1" max="{{ compare.page_count|default:500 }}" required>
+    {% if compare %}<span>/ {{ compare.page_count }}</span>{% endif %}
+    <button form="scan-form" name="action" value="next" {% if not compare or compare.receipt.source_page >= compare.page_count %}disabled{% endif %}>{% translate "Nächste Seite" %}</button>
+    <button form="scan-form" name="action" value="compare">{% translate "Seite öffnen" %}</button>
+    {{ form.page_number.errors }}
+    {% if compare %}
+    <div class="scan-actions" id="scan-view-options" hidden>
+        <button type="button" data-scan-view="before">{% translate "Vorher" %}</button>
+        <button type="button" data-scan-view="after">{% translate "Nachher" %}</button>
+        <button type="button" data-scan-view="both">{% translate "Nebeneinander" %}</button>
+        <button type="button" id="scan-expand" aria-pressed="false">{% translate "Bearbeitungsbereich vergrößern" %}</button>
+    </div>
+    {% endif %}
+</div>
+{% if preview_stale %}<p role="status">{% translate "Die Vorschau zeigt die Profileinstellungen. Korrigieren Sie Ihre Seiteneinstellungen und aktualisieren Sie den Vergleich." %}</p>{% endif %}
+<p id="scan-dirty" role="status" hidden>{% translate "Einstellungen geändert. Aktualisieren Sie den Vergleich und prüfen Sie die Noten an den Rändern." %}</p>
 {% if compare %}
 <p>{% translate "Korrektur in Grad" %} {{ compare.correction|floatformat:2 }} · {{ compare.size_mm.0|floatformat:1 }} × {{ compare.size_mm.1|floatformat:1 }} mm</p>
 {% if compare.frame %}
-<p>{% translate "Vorgeschlagene Papiergrenze. Koordinaten nur nach Vergleich mit dem Original übernehmen oder anpassen." %} <code>{{ compare.frame }}</code></p>
+<p>{% translate "Erkannte Papiergrenze im Original prüfen und bei Bedarf übernehmen." %}</p>
 {% else %}
 <p>{% translate "Keine eindeutige Papiergrenze erkannt. Die Vorschau verwendet die eingestellten Grenzen." %}</p>
 {% endif %}
@@ -52,10 +75,31 @@
 </details>
 {{ compare.receipt|json_script:"scan-preview-receipt" }}
 {% endif %}
-<div class="review-columns">
-    <figure><figcaption>{% translate "Original" %}</figcaption><img class="ocr-evidence-image" src="data:image/png;base64,{{ compare.before }}" alt="{% translate 'Originalseite' %}"></figure>
-    <figure><figcaption>{% translate "Bearbeitungsvorschau" %}</figcaption><img class="ocr-evidence-image" src="data:image/png;base64,{{ compare.after }}" alt="{% translate 'Aufbereitete Seite' %}"></figure>
+<div class="scan-comparison">
+    <figure data-scan-pane="before">
+        <figcaption>{% translate "Original" %}</figcaption>
+        <div id="scan-original">
+            <img src="data:image/png;base64,{{ compare.before }}" alt="{% translate 'Originalseite' %}">
+            <svg id="scan-outline" viewBox="0 0 1000 1000" preserveAspectRatio="none" aria-hidden="true" hidden>
+                <polygon id="scan-proposed-frame"></polygon>
+                <polygon id="scan-applied-frame"></polygon>
+                {% for label in edge_labels %}<line class="scan-draft-edge"></line>{% endfor %}
+            </svg>
+            {% for label in corner_labels %}
+            <button type="button" class="scan-handle scan-corner" data-scan-corner="{{ forloop.counter0 }}" aria-label="{{ label }}" hidden></button>
+            {% endfor %}
+            {% for label in edge_labels %}
+            <button type="button" class="scan-handle scan-edge" data-scan-edge="{{ forloop.counter0 }}" aria-label="{{ label }}" hidden></button>
+            {% endfor %}
+        </div>
+    </figure>
+    <figure data-scan-pane="after">
+        <figcaption>{% translate "Bearbeitungsvorschau" %}</figcaption>
+        <img src="data:image/png;base64,{{ compare.after }}" alt="{% translate 'Aufbereitete Seite' %}">
+    </figure>
 </div>
+{{ scan_editor|json_script:"scan-editor-data" }}
+<script type="module" src="{% static 'archive/scan_editor.mjs' %}"></script>
 {% else %}
 <p>{% translate "Wählen Sie eine Seite und starten Sie den Vergleich. Die Vorschau wird neben den Einstellungen angezeigt." %}</p>
 {% endif %}

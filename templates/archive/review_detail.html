@@ -20,8 +20,8 @@
     <a href="#review-assignment">{% translate "Musik zuordnen" %}</a>
     {% if proposal.state == 'DRAFT' %}<a href="#review-inspection">{% translate "Visuell prüfen und freigeben" %}</a>{% endif %}
 </nav>
-<div class="review-columns">
-<section class="review-document" aria-label="{% translate 'PDF-Inhalt' %}">{% include "archive/_pdf_viewer.html" %}</section>
+<div class="review-columns" id="review-workspace">
+<section class="review-document" aria-label="{% translate 'PDF-Inhalt' %}">{% include "archive/_pdf_viewer.html" with expand_target="review-workspace" %}</section>
 <section aria-label="{% translate 'Zuordnung und Erkennung' %}">
 <h2>{% translate "Erkennungsevidenz – keine Freigabe" %}</h2>
 {% if exact_sources.versions %}<section aria-label="{% translate 'Byte-identische Quellen' %}"><h3>{% translate "Byte-identische Quellen – gleicher vollständiger Hash und gleiche Größe" %}</h3>
@@ -65,13 +65,14 @@
 <label for="merge_first_region">{% translate "Erste Regionsversion" %}</label><select id="merge_first_region" name="first_region" required><option value="">—</option>{% for region in regions %}<option value="{{ region.pk }}">{% translate "Seite" %} {{ region.page_number }} · {{ region.region_id }} · {% translate "Version" %} {{ region.number }}</option>{% endfor %}</select>
 <label for="merge_second_region">{% translate "Zweite Regionsversion" %}</label><select id="merge_second_region" name="second_region" required><option value="">—</option>{% for region in regions %}<option value="{{ region.pk }}">{% translate "Seite" %} {{ region.page_number }} · {{ region.region_id }} · {% translate "Version" %} {{ region.number }}</option>{% endfor %}</select>
 {{ region_merge.merge_acknowledged.as_field_group }}<button>{% translate "Neue vereinigte Region speichern" %}</button></form></details>{% endif %}
-<details><summary>{% translate "Originalseiten ohne Regionsaufteilung als Inhaltsfolge speichern" %}</summary>
+<details id="whole-page-content" {% if retain_page %}open{% endif %}><summary>{% translate "Originalseiten ohne Regionsaufteilung als Inhaltsfolge speichern" %}</summary>
+{% if retain_page %}<p>{% translate "Prüfen Sie die vorausgefüllte Seite und ergänzen Sie alle benötigten Seiten in ihrer Reihenfolge. Der Vorschlag wird erst mit dem Formular gespeichert." %}</p>{% endif %}
 <p>{% translate "Die vollständigen Originalseiten bleiben zusammen. Die explizite Reihenfolge ist nur ein Vorschlag; Sichtprüfung und musikalische Freigabe erfolgen getrennt." %}</p>
 <form method="post">{% csrf_token %}<input type="hidden" name="action" value="whole_page_content">{{ whole_page_content.as_p }}<button>{% translate "Originalseitenfolge als unbestätigten Vorschlag speichern" %}</button></form></details>
 <details><summary>{% translate "Originalseiten und Regionen ausdrücklich kombinieren" %}</summary>
 <p>{% translate "Bis zu acht Positionen in gewünschter Reihenfolge wählen. Ganze Originalseiten bleiben intakt; leere Plätze werden ausgelassen und Wiederholungen bleiben erhalten. Speichern erzeugt nur einen Vorschlag, keine Sichtprüfung oder Freigabe." %}</p>
 <form method="post" id="mixed-content">{% csrf_token %}<input type="hidden" name="action" value="mixed_content">{{ mixed_content.as_p }}
-{% for slot in "12345678" %}<label>{% translate "Gemischte Inhaltsposition" %} {{ slot }} <select name="selection"><option value="">—</option>{% for page in mixed_pages %}<option value="page:{{ page.page_index|add:'1' }}">{% translate "Ganze Originalseite" %} {{ page.page_index|add:'1' }}</option>{% endfor %}{% for region in regions %}<option value="region:{{ region.pk }}">{% translate "Region – Seite" %} {{ region.page_number }} · {{ region.region_id }} · {% translate "Version" %} {{ region.number }}</option>{% endfor %}</select></label><label>{% translate "Drehung der gemischten Position" %} {{ slot }} <select name="mixed_orientation"><option value="0">0°</option><option value="90">90°</option><option value="180">180°</option><option value="270">270°</option></select></label>{% endfor %}
+{% for slot in "12345678" %}<label>{% translate "Gemischte Inhaltsposition" %} {{ slot }} <select name="selection"><option value="">—</option>{% for page in mixed_pages %}<option value="page:{{ page.page_index|add:'1' }}">{% translate "Ganze Originalseite" %} {{ page.page_index|add:'1' }}</option>{% endfor %}{% for region in regions %}<option value="region:{{ region.pk }}">{% translate "Region – Seite" %} {{ region.page_number }} · {% if region.name %}{{ region.name }}{% else %}{{ region.region_id }}{% endif %} · {% translate "Version" %} {{ region.number }}</option>{% endfor %}</select></label><label>{% translate "Drehung der gemischten Position" %} {{ slot }} <select name="mixed_orientation"><option value="0">0°</option><option value="90">90°</option><option value="180">180°</option><option value="270">270°</option></select></label>{% endfor %}
 <button>{% translate "Gemischte Inhaltsfolge als unbestätigten Vorschlag speichern" %}</button></form></details>
 <details><summary>{% translate "Neue musikalische Inhaltsausgabe anlegen" %}</summary>
 <p>{% translate "Vorhandene Ausgaben zuerst prüfen. Eine neue Ausgabe ist eine eigenständige Identität; gleiche Titel werden nicht zusammengeführt. Das Anlegen bestätigt keine Quelle oder Musik und verändert die Ganzdokument-Zuordnung nicht." %}</p>
@@ -105,7 +106,18 @@
 <p>{% translate "Nur Beobachtungen des gerenderten Bildes, keine PDF-, Werk- oder Ausgabenidentität. Alle Originalseiten bleiben erhalten. Es werden keine Auslassungen, Regionen, Zuordnungen, Inspektionen oder Freigaben gespeichert." %}</p>
 {% for hint in raster_conflicts %}<p role="alert"><strong>{% translate "Widerspruch: weißes Raster mit OCR oder PDF-Text – musikalische Evidenz bleibt erhalten" %}</strong> · <button type="button" data-preview-page="{{ hint.number }}">{% translate "Quellseite anzeigen" %} {{ hint.number }}</button></p>{% endfor %}
 {% for hint in raster_hints %}<p><strong>{% translate "Möglicherweise leere Seite – unsicher, visuell prüfen; nicht ausgelassen" %}</strong> · <button type="button" data-preview-page="{{ hint.number }}">{% translate "Quellseite anzeigen" %} {{ hint.number }}</button></p>{% endfor %}
-{% for repeated in repeated_rasters %}<p><strong>{% translate "Gleiches Raster – keine PDF- oder Musikidentität; alle Seiten bleiben erhalten" %}</strong> · {{ repeated.width }} × {{ repeated.height }} · {% for page in repeated.pages %}<button type="button" data-preview-page="{{ page.number }}">{% translate "Quellseite anzeigen" %} {{ page.number }}</button>{% endfor %}</p>{% endfor %}
+{% for repeated in repeated_rasters %}
+<p><strong>{% translate "Gleiches Raster – keine PDF- oder Musikidentität; alle Seiten bleiben erhalten" %}</strong> · {{ repeated.width }} × {{ repeated.height }}</p>
+<ul>
+{% for page in repeated.pages %}
+<li>
+    <button type="button" data-preview-page="{{ page.number }}">{% translate "Quellseite anzeigen" %} {{ page.number }}</button>
+    <a href="{% url 'archive_review_detail' file.pk %}?page={{ page.number }}&amp;retain=1#whole-page-content">{% translate "Seite für die Inhaltsfolge auswählen" %}</a>
+    {% if forloop.first %}<small>{% translate "Erstes Vorkommen · Vorschlag nach Quellreihenfolge" %}</small>{% endif %}
+</li>
+{% endfor %}
+</ul>
+{% endfor %}
 </section>
 {% endif %}
 {% if classification_forms %}
@@ -157,7 +169,7 @@
 {% for slot in "12345678" %}<label>{% translate "Inhaltsplatz" %} {{ slot }} <select name="region"><option value="">—</option>{% for region in regions %}<option value="{{ region.pk }}">{% translate "Seite" %} {{ region.page_number }} · {% translate "Region" %} {{ region.region_id }} · {% translate "Version" %} {{ region.number }}</option>{% endfor %}</select></label><label>{% translate "Drehung im Uhrzeigersinn" %} {{ slot }} <select name="orientation"><option value="0">0°</option><option value="90">90°</option><option value="180">180°</option><option value="270">270°</option></select></label>{% endfor %}
 <button>{% translate "Unbestätigten Inhaltsvorschlag speichern" %}</button></form></details>{% endif %}
 <p>{% translate "Auswählen, Grenzen ändern und speichern erzeugt eine neue Version. Frühere musikalische Verweise bleiben unverändert; keine automatische Freigabe." %}</p>
-{% for region in regions %}<button type="button" disabled data-region-id="{{ region.region_id }}" data-region-number="{{ region.number }}" data-region-page="{{ region.page_number }}" data-region-left="{{ region.display_box.0|floatformat:'6u' }}" data-region-top="{{ region.display_box.1|floatformat:'6u' }}" data-region-right="{{ region.display_box.2|floatformat:'6u' }}" data-region-bottom="{{ region.display_box.3|floatformat:'6u' }}">{% translate "Region bearbeiten – Seite" %} {{ region.page_number }} · {% translate "Version" %} {{ region.number }}</button><details><summary>{% translate "Unbestätigten Regionsauszug ansehen" %} · {{ region.number }}</summary><img class="ocr-evidence-image" loading="lazy" src="{% url 'archive_preview:region_excerpt' file.pk region.pk %}" alt="{% translate 'Vorschau der gespeicherten unbestätigten Region' %}"></details>{% empty %}<p>{% translate "Noch keine geometrischen Regionen gespeichert." %}</p>{% endfor %}
+{% for region in regions %}<button type="button" disabled data-region-id="{{ region.region_id }}" data-region-number="{{ region.number }}" data-region-name="{{ region.name|default_if_none:'' }}" data-region-page="{{ region.page_number }}" data-region-left="{{ region.display_box.0|floatformat:'6u' }}" data-region-top="{{ region.display_box.1|floatformat:'6u' }}" data-region-right="{{ region.display_box.2|floatformat:'6u' }}" data-region-bottom="{{ region.display_box.3|floatformat:'6u' }}">{% if region.name %}{{ region.name }} · {% endif %}{% translate "Region bearbeiten – Seite" %} {{ region.page_number }} · {% translate "Version" %} {{ region.number }}</button><details><summary>{% translate "Unbestätigten Regionsauszug ansehen" %} · {{ region.number }}</summary><img class="ocr-evidence-image" loading="lazy" src="{% url 'archive_preview:region_excerpt' file.pk region.pk %}" alt="{% translate 'Vorschau der gespeicherten unbestätigten Region' %}"></details>{% empty %}<p>{% translate "Noch keine geometrischen Regionen gespeichert." %}</p>{% endfor %}
 {% for candidate in candidates %}<article><p>{% if candidate.method == 'OCR' %}{% translate "Lokale OCR und PDF-Inhalt – keine Freigabe" %} · {% translate "Quellseite (ab 0)" %}: {{ candidate.region.page }} · {% translate "Profil-/Regelkontext" %}: {{ candidate.rule_version }}{% elif candidate.method == 'TEXT_LAYER' %}{% translate "Dateiname und PDF-Text" %}{% else %}{% translate "Nur Dateiname; Inhalt visuell prüfen" %}{% endif %}</p>
 <pre class="evidence">{{ candidate.excerpt }}</pre><p>{{ candidate.proposed_work|default:"—" }} · {{ candidate.proposed_arrangement|default:"—" }}</p>
 {% if candidate.ocr_evidence %}
