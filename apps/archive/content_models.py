@@ -253,6 +253,8 @@ class ContentReference(ImmutableRecord):
             processed.validate_identity()
             if file.pk != processed.page.enhancement.derivative_id:
                 raise ValidationError("Content references require the exact verified processed publication.")
+            if not historical and processed.page.publication_id != file.publication_operation_id:
+                raise ValidationError("Processed content requires the current verified publication.")
         elif file.kind != "BASE" or file.source_version_id != page.source_version_id:
             raise ValidationError("Content references require the exact byte-identical source publication.")
         if file.revision != self.file_revision and (not historical or processed is None):

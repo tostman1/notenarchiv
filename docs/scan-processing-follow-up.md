@@ -79,8 +79,8 @@ sequence. There is no automatic retained-page recommendation.
 
 The [DEC-20 binding](processed-content.md) implements the derivative page and
 selection contract on a stacked branch. The analysis below records the
-CLEAN-only contract at this processing checkpoint. Full simultaneous
-compound acceptance still depends on the Track B preflight correction.
+CLEAN-only contract at this processing checkpoint. The later Track B preflight
+correction enabled the simultaneous compound checks recorded for DEC-20.
 
 `ContentReference.validate_input` requires a BASE file and exact source
 version. Logical and saved region bounds are points on that source page.

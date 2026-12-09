@@ -28,7 +28,8 @@ schema and bytes at the pinned publication path. Later whole-file decisions
 can affect new eligibility where the existing snapshot guards permit them.
 Historical pins continue to use their original applied operation. A new
 processing request creates another artifact and cannot update previously
-bound selections.
+bound selections. New proposals require bindings to the current publication;
+when canonicalization changes the operation, review a fresh selection.
 
 ## Review
 

@@ -378,13 +378,23 @@ if len(history) == 2:
 from django.core.exceptions import ValidationError
 from apps.archive.assessment_review import _metadata
 from apps.archive.content_contract import confirmed_content_edition
-from apps.archive.models import ArchiveFile
+from apps.archive.content_services import propose_content
+from apps.archive.models import ArchiveFile, ContentEdition
 from apps.archive.services import ArchiveConflict, withdraw
 from apps.exports.content_inputs import load_content
 
 file = ArchiveFile.objects.get(pk=data['file'])
 old = load_content(data['pins'])
 assert file.review_state == 'CONFIRMED' and file.relative_path != old.inputs[0].relative_path
+try:
+    propose_content(old.edition_id, expected_number=1,
+                    inputs=[(old.inputs[0].logical_page_revision_id, file.pk)])
+except ValidationError as error:
+    assert 'current verified publication' in error.messages[0]
+else:
+    raise AssertionError('New content reused a selection from a superseded publication')
+assert ContentEdition.objects.get(pk=old.edition_id).revisions.count() == 1
+assert load_content(data['pins']) == old
 withdraw(file.pk, actor=data['actor'], expected_revision=file.revision)
 assert ('score', old.edition_id) not in _metadata([file.derived_from_id])[0][file.derived_from_id]
 try:
