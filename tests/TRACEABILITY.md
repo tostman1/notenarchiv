@@ -1,5 +1,18 @@
 # Implemented acceptance traceability
 
+## Stage 3 migration integration evidence (2026-12-09)
+
+`tests/test_inbox_assessment_migrations.py` passed six isolated SQLite cases:
+fresh installation; upgrades from archive 0018 or either 0019 sibling with
+catalog 0006; exact preservation of catalog/source/job, assessment binary/JSON
+and inbox history/subset records; foreign-key integrity; physical singleton
+seed; repeated migration idempotency; no model drift; and startup/idle worker
+registration. Both historical sibling migrations are unchanged, joined by empty
+`0020_merge_assessment_inbox`. The default database is not rewound by these tests.
+Focused combined integration regression passed 179 tests with 20 Windows POSIX
+skips. Linux publication/browser and exact candidate CI remain separate gates;
+this evidence does not certify NAS, managed Windows writes or physical acceptance.
+
 ## WP-59/WP-58 corrected verification (2026-12-08)
 
 At `52010f4`, the combined inbox, physical domain/forms/reports/UI, existing

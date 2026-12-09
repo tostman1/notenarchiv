@@ -1,5 +1,28 @@
 # Progress record
 
+### Track C refreshed integration verification (2026-12-09)
+
+The valid remote transfer marker was verified and the production branch resumed
+preserved integration checkpoint `38a25507fb740a3bce88ec0ed333996b4d077aa2`,
+without importing transfer-only documentation. Main remains the verified Stage 2
+SHA `6a40faa2898c3334379e5da37d39f57a1b52bb76`; release records in PRs #134
+and #137 assign Stage 3 to Track C.
+
+Focused combined inbox, physical inventory, indexing, assessment, geometry and
+traceability regression passed: 179 passed, 20 POSIX skips in 139.54 seconds.
+The unchanged isolated migration suite retains its six passing fresh/upgrade,
+data-preservation, FK, seed, idempotency, drift and worker-startup results from
+the transfer snapshot. Repository Ruff passed; 553 files passed formatting.
+Django system check found no issues, migration drift was absent, and the
+requirements checker reported 124 definitions, 61 aliases and zero errors.
+
+The prior full Windows suite's two WinError 1314 fixture failures remain an
+environment limitation, not a green result; no privileges or security checks
+changed. Local browser execution still lacks Node. Independent integration review
+and supported exact-head Linux/browser, Container and Windows CI remain delivery
+gates. No production, NAS, native Windows write or physical-print acceptance is
+claimed. Track C has not yet released the integration window.
+
 ### Track C Stage 3 integration preparation (2026-12-09)
 
 Stage 2 release was verified in PRs #134 and #137. Track C holds the exclusive
