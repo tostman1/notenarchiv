@@ -982,7 +982,9 @@ content review and export path. Exercise exact PROCESSED publication,
 mixed whole-page and region selections, revision-bound confirmation,
 preferred part and score outputs, and historical replay. Combined project
 and score acceptance requires Track B's verified mixed-role preflight fix.
-Graphical region interaction remains a separate acceptance item.
+The [production document editor reconciliation](docs/document-editors.md)
+tracks the graphical editor, mixed source and derivative selection workflow,
+and outstanding practical acceptance.
 
 **Requirements:** AR-19–22/25/26, SC-05/06.
 **Dependencies:** WP-54/55 and existing WP-15/16/17/18/19.
@@ -1016,9 +1018,9 @@ order, orientation and odd-count padding. Indexing never forces extraction.
 listed AR-23 defects, recompressed visual duplicates in REF-09, protected alternate
 editions in REF-10 and no destructive merge. Private quality remains WP-40f.
 
-**Status:** Implemented on the dedicated Track D candidate. See the [WP-40d
-evidence](docs/wp40d-acceptance.md) for UX-101/102/103 follow-up, bounds and
-remaining acceptance. Main integration requires an assigned window.
+**Status:** Integrated in PR #134. See the [WP-40d evidence](docs/wp40d-acceptance.md)
+and [production document editor reconciliation](docs/document-editors.md) for
+bounds, evidence and remaining practical acceptance.
 
 ### WP-58 — Physical archive locations, stock and reports
 

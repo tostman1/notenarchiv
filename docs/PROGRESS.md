@@ -1,5 +1,26 @@
 # Progress record
 
+### Track D production document editors (2026-12-09)
+
+Independent branch `codex/track-d-document-editors` starts from PR #140
+Main `4690c8f1f0cdda6c3a8908f6ddf18b4e0f7544f0` and successful exact
+Main CI run `48299192768`. Track B owns Main integration and [PR #139](https://github.com/tostman1/notenarchiv/pull/139).
+The [editor reconciliation](document-editors.md) records UX-101–112, canonical
+coordinates, the migration boundary and practical acceptance.
+
+The scan editor posts per-page settings to the production engine. The source
+and derivative editors support named, movable and resizable rectangles, and
+the derivative editor constructs ordered content from whole pages and regions.
+Result-specific inspection and confirmation use the existing DEC-20 path.
+Assessment links now open the referenced source page, and repeated-raster
+evidence can prefill an explicit content proposal.
+
+Local evidence includes a 124-case Ubuntu regression run, 53 focused Windows
+tests, six Windows Chrome cases and two Ubuntu Chrome cases. The Linux browser
+path uses the real archive worker through named content publication, archive
+preview and project PDF generation. Ruff, Django checks, migration drift and
+requirements consistency passed. Main integration remains assigned to Track B.
+
 ### Track D Stage 4 preparation (2026-12-09)
 
 Stage 2 integrated WP-40d through PR #134. Main
