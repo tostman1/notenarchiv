@@ -1,6 +1,17 @@
 # Dependency-aware delivery sequence
 
-Current execution authority and dependency order are the revision-3 rebaseline
+The 2026-12-09 owner decision ends parallel development tracks. Codex owns the
+unified consolidation within existing review, CI, security and acceptance
+gates. Use the [remaining-work register](REMAINING_WORK.md) for current status.
+The track windows below are historical evidence.
+
+After consolidation, finish selected functionality, transfer approved prototype
+workflows under DEC-18, and complete eligible printer software and operational
+work. Enter WP-63 once selected production functionality and UI are verified.
+Final security, performance and system validation follow WP-63, with manual
+Product Owner acceptance and release under WP-53.
+
+The starting dependency order follows the revision-3 rebaseline
 in IMPLEMENTATION_PLAN.md and DEC-12/13. Portability remains first. Source/content
 compatibility precedes region OCR, and template geometry precedes extended physical
 printing. Earlier separate-PR and stop-after-WP instructions below are historical
@@ -139,9 +150,9 @@ merge dependent PRs in order. Communicate contracts and compare full diffs
 from the recorded base on handoff. These are proposed independent lanes, not
 claims that agents have been dispatched or unimplemented prerequisites exist.
 
-## Complete package register
+## Historical package snapshot
 
-Current snapshot after approved preview publication run `44817372155`. Original dependency IDs below
+Historical snapshot after approved preview publication run `44817372155`. Original dependency IDs below
 apply to the full package; DEC-09 only scopes the documented early slices.
 
 | WP | Scope | Full-scope dependencies | Verified status / remaining gate |

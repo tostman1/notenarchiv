@@ -1,0 +1,89 @@
+# Remaining work and acceptance
+
+This is the current delivery register. [Requirements](../REQUIREMENTS.md) and
+[package definitions](../IMPLEMENTATION_PLAN.md) govern scope and dependencies.
+The [progress record](PROGRESS.md) keeps historical evidence, the
+[traceability matrix](../tests/TRACEABILITY.md) records software scenarios, and
+the [manual checklist](MANUAL_ACCEPTANCE_TESTS.md) defines acceptance procedures.
+
+The 2026-12-09 owner decision ends parallel development. Codex owns consolidation.
+The old track windows and handoff records remain historical. The initial verified
+Main for the consolidation is `ca7ba814144277512d8e843855105106839cc728`, with
+Foundation, Container and Windows successful in
+[Main CI 48343492784](https://github.com/tostman1/notenarchiv/actions/runs/48343492784).
+
+## Verified inherited software
+
+- WP-01–05c, WP-06/07/08/09/10, WP-11–23b, WP-29–39 and WP-47a have implemented,
+  verified software slices. The early preview and later worker/container evidence
+  are recorded in [progress](PROGRESS.md) and [release evidence](RELEASES.md).
+  The corresponding private installation, power-loss and physical acceptance
+  gates remain in the register below.
+- WP-24/25/26/27 and the applicable WP-56 software scope passed exact Main CI
+  `47344606477`. The [software closure](ocr-software-closure.md) lists implemented
+  evidence and known quality limits. WP-28 measurement remains open.
+- WP-40a–d/41, WP-42/57, WP-54/55 and the mixed-role WP-62 software scope have
+  integrated evidence for scan processing, source/content identities, templates,
+  exports and pinned reprints. See [scan acceptance](wp40d-acceptance.md),
+  [content acceptance](wp54-55-acceptance.md) and [mixed roles](wp62-acceptance.md).
+- WP-58/59 production software entered through PR #137. WP-60a and WP-60c have
+  accepted software slices. WP-60b templates, comparison and scoped groups
+  passed exact Main CI `48343492784`. See [physical archive](PHYSICAL_ARCHIVE.md),
+  [watched inbox](WATCHED_INBOX.md) and [productivity](PROJECT_PRODUCTIVITY.md).
+
+## Current register
+
+| ID · related scope | Priority and status | Evidence, dependency and remaining acceptance | Owner authorization |
+| --- | --- | --- | --- |
+| RW-01 · WP-40a–d/41/56 · SC-01/02/05/06, AR-19–23 | Editor integration in progress | PR #141 and its original successful run `48328252815`. Close combined archive/project workflows, populated migration, real worker geometry and pinned PDF evidence against current Main. | Routine integration authorized. Private scan review separately approved. |
+| RW-02 · WP-43 · SC-04 | Optional, integration in progress | The five implementation commits at `7bfe90c6` are authoritative. `3b6a218` supplies WP-60b acceptance documentation only. Confirm both historic project schemas converge, review browser conflict choices and exactly-once receipts, and collect candidate and Main CI. | Routine integration authorized. Private import separately approved. |
+| RW-03 · WP-47b · OP-05/08 | Required, partially implemented | [Bundle commands](BACKUP.md) capture whole SQLite, validated referenced archive bytes and optional exact exports. Exercise isolated restore on the consolidated schema, including the newer archive/project models. Review protected destinations, retention and restore with independent RAW, secret, configuration and image evidence. | Synthetic verification authorized. Owners approve real backup destination, retention and NAS rehearsal. |
+| RW-04 · WP-48/49 · OP-05/06/08 | Required, partially implemented | [German installation](INSTALL.de.md) and [update/rollback](UPDATE.md) cover published and worker-enabled paths. Verify coherent current operator runbooks, exact-image update and isolated rollback using the pre-update complete state. | Synthetic verification authorized. Production changes require approval. |
+| RW-05 · WP-51 · OP-06 | Required, partially implemented | [Inventory](LICENSES.md) has pinned dependencies, notices and image SBOM mechanism. Reconcile all bundled/transitive packages and assets with exact release artifacts and approve project licensing and notices. | Owner approves project licensing and final release. |
+| RW-06 · WP-22/28/40f · OP-02/05, SC-01/02/05/06 | Required acceptance outstanding | Synthetic production workflows and separate private criteria exist. Demonstrate RAW denial, recovery, representative OCR/scan quality and physical results on the approved DS224+ test setup. Record actual resource measurements and decisions. | Separate NAS, private material and physical acceptance approval. |
+| RW-07 · WP-44a/b/45/46 · PT-01–10, EX-08/13/14 | Required printer software blocked on capability evidence | Existing rendered layouts, manifests and replay remain usable. After the approved UX phase, verify supported device/media capabilities, no automatic retry after uncertain submission, duplex and original size, explicit A4 fallback, custom-media handling and compatible insertions. | Separate device operation and acceptance approval. |
+| RW-08 · DEC-18 · UI-01–05, UX-101–112 | Selected UX transfer partially implemented | Evaluate preserved prototype feedback against verified production. Transfer selected modes and workflows and verify navigation, keyboard, filters and authoritative status. See the production disposition below. | Broad transfer and scope need owner approval. |
+| RW-09 · WP-63 · UI-01–05 | Required for v1.0, planned | After selected functionality and approved UX transfer, compare visual, accessibility and performance evidence across three production modes. Evaluate Impeccable and unslop during WP-63. | Owner approves polished UI and evidence before final validation. |
+| RW-10 · WP-50/52/53 · GR-01, GR-13/14, OP-02–08 | Required final system validation pending | Reuse exact-CI software and container tests, perform RAW/ACL, authorization, security and resource audit, then run end-to-end software and private acceptance on the polished release candidate. | Owner approves private acceptance, release and deployment. |
+| RW-11 · WP-06p · DEC-14/15, GR-01–06, OP-05 | Shared runtime verified in scope, native writable release deferred | [Windows evidence](windows-verification.md) covers native read-only and synthetic shared-runtime contracts. Outstanding independent RAW enforcement, writable publication/reconciliation and installed-app acceptance remain gated. | Separate approval for native managed writes and identity/ACL changes. |
+| RW-12 · WP-61d · EX-15 | Study complete, implementation deferred | [Study](wp61d-forscore-feasibility.md) proposes participant-specific PDFs and local ZIP with documented XML, stable identities and manifest comparisons. Require offline iPad import/reimport, metadata, bookmarks, order and annotation/replacement behavior before compatibility claims. | Separate implementation and actual device acceptance approval. |
+| RW-13 · WP-61a–c/e–h · AR-27–30, CAT-09, SC-07, UI-06 | Deferred by approved decision | Preserve [individual package scopes](../IMPLEMENTATION_PLAN.md#wp-61ah--deferred-independently-prioritized-backlog). Each remains subject to its own licensing, identity, platform or privacy acceptance. | Separate prioritization and implementation approval. |
+| RW-14 · DEC-17 · OP-06 | CI optimization baseline comparison pending | Prior completed Foundation jobs took 34:14–52:38, with pytest 30:55–48:52 and browser 3:09–4:11. After consolidated baseline, profile collection and durations, test balanced runner shards/independent browser execution, preserve exact-SHA gates and require negative controls before adopting optimization. | Bounded evaluation authorized by the owner addendum. |
+| RW-15 · WP-60b · PR-08/09 | Optional tracking deferred | Group preparation, estimates, scoped actions and revision comparison are verified. Manual print-progress tracking is optional. Submission and physical output status require independent evidence. | Reprioritization only if the owner elects to add it. |
+
+## Production disposition of prototype feedback
+
+The [archived prototype](https://github.com/tostman1/notenarchiv/tree/57d1f3bd5f5371ad135e038fa816efb2a7657a03/prototypes/ui-ux-redesign)
+retains its complete TODO, handoff, feedback ledger, production notes, design and
+screenshots. Each prototype finding has a linked production disposition below.
+
+- UX-101–103: scan, named derivative regions, independent approval and exact source-page navigation are in the editor delivery. Private quality and full operator workflow verification remain RW-01/06.
+- UX-104: reproduce recovered-file navigation, filtered-out selections and bulk scope in production. Review draft coordinates across PDF page changes under RW-08.
+- UX-105: guided modes and checklists need a production scope decision. Preserve explicit operator choices and distinguish manual checklist activity from authoritative review/output state under RW-08.
+- UX-106: direct feedback delivery requires separate recipient, consent, privacy and retention decisions under RW-08.
+- UX-107: WP-60b scoped matrix correction is software-verified. Verify large-matrix keyboard and filter behavior with representative NAS workloads under RW-08/10.
+- UX-108: canonical catalog, parts and saved defaults are in production. Compare richer facets and alternate-voice workflows under RW-08.
+- UX-109: pinned replacement and historical variants have software evidence. Reproduce remaining label, variant and reprint scope concerns under RW-08.
+- UX-110: keyboard and viewer tests exist. High zoom, assistive technology and supported browser acceptance remain RW-08/09.
+- UX-111: mixed-role software acceptance exists. Print, NAS and private source validation remain RW-06/07/10.
+- UX-112: the remaining UX transfer is subject to owner approval and precedes WP-63 under RW-08/09.
+
+## Checkpoint disposition
+
+- Editor PR #141 starts from `b5d0f8e8d0e126531637961be93849b162252c43`.
+  Main acquired WP-60b after that checkpoint. The archive and project migrations
+  are independent. Refresh the editor PR before exact delivery verification.
+- WP-43 primary `7bfe90c6a63dc004fc123893c40b7743391b4696` has the five import
+  commits. Secondary `3b6a218b1711a51a865058fc320e2399066d1027` adds WP-60b
+  documentation to Main. Preserve that evidence and adopt the single import path.
+- Preserve UX prototype `57d1f3bd5f5371ad135e038fa816efb2a7657a03`
+  with its valid transfer marker. Keep it as a production reference.
+- Recover forScore study `3790a330ed4268a3a0e6fc4035beefda3e716e65` and the
+  WP-63 planning patch `00189f0170ae1546f7cc49b8191d93308fc36976`.
+  Preserve subsequent implementation-plan changes. These, the editor and WP-43
+  heads are explicitly authorized checkpoints without normal transfer markers.
+- Local `c74093d86b62532c6ac4bd5b9cc8ac3e03b1eb91` is ahead of its original
+  processed-content upstream, but its source implementation and 500-occurrence
+  behavior already entered Stage 4 and Main through PR #140. Keep the branch
+  as recovery evidence. The registered Codex worktrees were clean at inventory.
+  The separately recorded OpenCode clone was unavailable on the consolidation host.
