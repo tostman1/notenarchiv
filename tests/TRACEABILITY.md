@@ -1,5 +1,18 @@
 # Implemented acceptance traceability
 
+## Combined editor, numbered import and installation restore
+
+The existing Linux processed-content workflow exercises actual archive worker
+publication, score preference, historical exports, named regions and recorded
+DEC-20 bindings. Its expanded synthetic restore case also records watched-inbox
+evidence, physical stock, a confirmed numbered import and a frozen project
+template. Restore verifies byte-identical derivative and historical output
+PDFs, the immutable selection guard, foreign keys and exact populated rows for
+the archive, catalog, project and export records. Linux passed the case and all
+five focused project migration cases. The separate Windows restart case
+successfully replayed a valid receipt created before the project migration join.
+These local results precede exact delivery CI and private DSM acceptance.
+
 ## WP-43 consolidation against verified WP-60b
 
 Projects migration `0020` joins the preserved `0016` productivity and `0019`
