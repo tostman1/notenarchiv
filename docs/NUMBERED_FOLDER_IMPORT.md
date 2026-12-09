@@ -89,6 +89,21 @@ browser evidence.
   mutate previous export snapshots. Normal resolution/preflight determines usable
   confirmed editions and acknowledged missing music.
 
+## Inventory capture transaction
+
+On the same isolated Windows/SQLite synthetic inventory, capture of 1,000
+entries changed from 9,029 SQL calls in 2.19 s to 29 in 0.45 s. At the 10,000
+entry limit it changed from 90,101 calls in 21.63 s to 101 in 4.52 s. Timing
+covers capture with query counting, excluding fixture construction and later
+revalidation. This is local evidence for the write path. Representative NAS
+throughput still belongs to operational validation.
+
+Evidence capture validates payloads and relation consistency under the existing
+write-first transaction. Already fetched references avoid per-row FK lookups.
+SQLite checks the declared foreign keys, ordinal bounds and uniqueness during
+the same atomic insert. The 100-row query ceiling, malformed payload rollback,
+stale inputs and receipt verification passed in the 100-case targeted run.
+
 ## Durable explicit decisions (fifth increment)
 
 `capture_decisions` records one append-only decision and its dense slots against

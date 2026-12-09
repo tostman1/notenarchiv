@@ -139,7 +139,14 @@ def _evidence_rows(proposal, snapshot):
             ordinal=ordinal,
             payload=asdict(reference),
         )
-        row.full_clean()
+        # The writer lock holds these fetched references stable. Dense ordinals
+        # are generated here, then checked by the database during bulk insertion.
+        # Keep payload and model validation while avoiding per-row FK and constraint queries.
+        row.full_clean(
+            exclude={"proposal", "index_entry", "pinned_source_version", "pinned_source_file"},
+            validate_unique=False,
+            validate_constraints=False,
+        )
         rows.append(row)
     return rows
 

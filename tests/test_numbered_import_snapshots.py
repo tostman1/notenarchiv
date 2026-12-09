@@ -133,6 +133,17 @@ def test_bulk_capture_validates_each_payload_and_rolls_back(context, monkeypatch
     assert not m.NumberedImportEvidence.objects.exists()
 
 
+def test_capture_batches_evidence_without_per_entry_queries(context, django_assert_max_num_queries):
+    for number in range(2, 101):
+        _copy("default", context[2], context[3].folder, f"{ALT1}/{number:03d}_Synthetic{number}.pdf")
+
+    with django_assert_max_num_queries(40):
+        proposal = capture(context)
+
+    assert proposal.evidence.count() == 100
+    assert service.validate_current(proposal.pk) == (service.OK, None)
+
+
 def test_strict_payload_and_pin_validation(context):
     proposal = capture(context)
     row = proposal.evidence.get()
