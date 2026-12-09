@@ -88,6 +88,14 @@ claim physical submission, print success or insertion compatibility from estimat
 
 ## Acceptance targets
 
+Software integration verified in PR #139: candidate
+`3f2668075bab26ed020621567d0b514a47502726`, merged Main
+`ca7ba814144277512d8e843855105106839cc728`, exact Main CI `48343492784`.
+Foundation, Container and Windows checks passed, including CI synthetic browser
+and publication coverage. Independent cumulative and integration reviews CLEAR.
+The following remain acceptance contracts; real private NAS/manual acceptance,
+physical printing and native Windows managed writes are not implied.
+
 - Real database capture, immutable guards, legacy unavailable states and conflict
   handling; add/remove/replace/reorder/reserve and participant/conductor changes.
 - Template inheritance combinations, new identities and scoped remapping; source

@@ -1,5 +1,26 @@
 # Progress record
 
+### Track B WP-60b software acceptance and window release (2026-12-09)
+
+- PR #139 exact refreshed candidate `3f2668075bab26ed020621567d0b514a47502726`
+  passed Foundation, Container and Windows checks. Merged Main
+  `ca7ba814144277512d8e843855105106839cc728` passed exact post-merge CI
+  `48343492784`, verified by the SHA-bound deterministic waiter.
+- WP-60b software integration is verified; independent cumulative and integration
+  reviews are CLEAR. CI includes synthetic browser, worker and publication checks.
+  Local full Windows evidence remains 2482 passed, 172 skipped, two pre-existing
+  symlink privilege failures, not a green local full run. No root-cause claim is
+  made for previously recorded intermittent observations.
+- Manual/NAS acceptance, physical printing, deployment and native Windows managed
+  writes remain separately gated. Optional print-progress tracking is not implemented.
+- Track B explicitly released the exclusive WP-60b integration window in PR #139
+  comment 7558425090. Continuing WP-43 on `feat/wp43-numbered-part-folder` from
+  verified Main; draft preparation only, no merge until another assigned window.
+- Archived UX-107 is covered by bounded/scoped matrix correction and regression;
+  UX-108 saved defaults and canonical role/edition resolution are preserved;
+  UX-109 uses existing pinned-manifest replacement/history contracts and WP-60b
+  conservative advice. No visual redesign or physical compatibility claim.
+
 ### Track B WP-60b Stage 4 compatibility integration (2026-12-09)
 
 - Owner assigned Track B the exclusive WP-60b integration window after Track D
