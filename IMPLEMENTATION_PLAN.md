@@ -892,7 +892,7 @@ scope. Transfer selected prototype workflows in the approved GUI phase. WP-63
 polishes the verified production experience after that transfer.
 
 **Scope:** Establish a consistent, documented design system and apply it across
-all three modes. Cover navigation, forms, tables, dialogs, status feedback and
+all production modes selected under DEC-18. Cover navigation, forms, tables, dialogs, status feedback and
 loading, empty and error states. Preserve the Django/HTMX architecture, all
 functional requirements, the mode-specific workflows and their permissions,
 German localization and local asset delivery.
@@ -911,7 +911,7 @@ Skill installation and execution are outside current development scope.
 
 **Acceptance:**
 
-- Record the shared components and centralized tokens. Verify the three
+- Record the shared components and centralized tokens. Verify the selected
   modes, existing navigation and representative end-to-end workflows against
   the functional baseline, including HTMX updates and full-page navigation.
 - Run deterministic visual regression tests on representative screens and
@@ -925,7 +925,7 @@ Skill installation and execution are outside current development scope.
   Meet existing performance budgets and resolve material regressions before
   final system validation on the polished candidate.
 - Product Owner reviews the proposed direction and explicitly approves the
-  final UI and evidence for all three modes. Record approval before entering
+  final UI and evidence for the selected modes. Record approval before entering
   final system validation and the v1.0 release gate.
 
 ### WP-50 — Final security and RAW audit
