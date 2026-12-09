@@ -23,7 +23,14 @@ passed (545 files); the format-only library correction follows checkpoint
 `57f5570` whose format check identified one file. The first full cumulative pytest
 was terminated by the shell's 120-second background timeout (exit 143), not by a
 reported test failure. Restarted once with a 3600-second tool limit and isolated
-root `wp60b-cumulative-final`; result pending, not green. The existing preflight
+root `wp60b-cumulative-final`; completed **2482 passed, 172 skipped, 2 failed in
+1516.11 seconds**. Both failures are existing source-reader symlink fixtures
+(`test_native_reparses_and_hardlinks_are_never_trusted_sources` and
+`test_replaced_child_directory_cannot_redirect_a_later_source_read`) failing at
+`Path.symlink_to` with Windows error 1314, before the security assertion. Tests
+and machine privileges remain unchanged; this is not a green full local run.
+POSIX publication and other platform-gated skips remain unverified locally.
+The existing preflight
 browser scenario now checks correction-link scope and selected matrix filters;
 local execution remains unavailable without Node. Fresh independent review scope
 includes all resumed increments, not only the inherited delta.
