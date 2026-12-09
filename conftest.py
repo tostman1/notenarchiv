@@ -35,6 +35,7 @@ def content_history_transactional_cleanup(request):
         + import_module("apps.archive.migrations.0009_content_confirmation_guards").TABLES
         + import_module("apps.archive.migrations.0013_sourcepageclassification").TABLES
         + (import_module("apps.archive.migrations.0014_automaticproposaldismissal").TABLE,)
+        + import_module("apps.projects.migrations.0016_projectrevisionstate_projecttemplate").TABLES
         + ("archive_scorepreference", "exports_snapshotconductorinput", "exports_scoremovementboundary")
     )
     catalog_tables = (

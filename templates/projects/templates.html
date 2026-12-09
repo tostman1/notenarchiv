@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Projektvorlagen – {{ project.name }}</h1>
+<p>Eine Vorlage speichert den aktuellen Projektstand unveränderlich. Spätere Änderungen am Ursprungsprojekt ändern die Vorlage nicht.</p>
+<h2>Aktuellen Stand als Vorlage speichern</h2>
+<form method="post">{% csrf_token %}<input type="hidden" name="action" value="freeze">{{ freeze_form.as_p }}<button type="submit">Vorlage speichern</button></form>
+<h2>Neues Projekt aus Vorlage</h2>
+<p>Übernehmen Sie nur die ausdrücklich ausgewählten Gruppen. Die Stückliste bleibt gemeinsam; Projekt- und Gastidentitäten werden neu angelegt. Notationsauswahl benötigt Stückliste, Teilnehmende, Leitung und Ensemble. Verfügbare Noten werden anschließend durch die normale Vorprüfung geprüft.</p>
+<form method="post">{% csrf_token %}<input type="hidden" name="action" value="instantiate">{{ creation_form.as_p }}<button type="submit">Neues Projekt anlegen</button></form>
+{% endblock %}

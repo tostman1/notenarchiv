@@ -1,5 +1,28 @@
 # Progress record
 
+### WP-60b preserved implementation checkpoint (2026-12-09)
+
+Track B resumed `feat/wp60b-project-productivity` in its verified standard
+absolute worktree. Existing uncommitted work was preserved. Frozen project
+templates, explicit inheritance/remapping, immutable configuration checkpoints,
+structural revision comparison, grouped preparation and historical output advice
+now have straightforward German functional interfaces.
+
+The initial unfinished revision batch produced ten failing tests. Undefined
+assignment keys, order comparison and recipient attribution were corrected;
+fixture baselines now use public edits rather than pretending revision 1 held
+later directly-created rows. Immutable-trigger tests use rollback-safe transactions.
+The repaired revision suite passed 16 tests; its broader project/resolution batch
+passed 49. Coordinator combined productivity verification passed **33 tests in
+29.83 seconds**; Ruff passed. These are overlapping runs, not additive totals.
+
+Status: **in progress**, not reviewed integration or complete WP-60b acceptance.
+Cumulative independent review, compatibility with current Main, remaining
+production workflow assessments and exact-candidate CI remain outstanding.
+No Main merge is authorized during the other tracks' integration sequence.
+Private/NAS, physical printing and native Windows managed writes remain separate.
+
+
 ### WP-62 history integration verified; final workflow assessment (2026-12-07)
 
 PR #132 candidate `7fce75b512eb9c19561c730c4477693572b3f026` passed exact

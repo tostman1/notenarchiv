@@ -564,7 +564,19 @@ class EnsembleChange(Record):
 
 # Separate module keeps global rule/audit definitions focused; Django discovers
 # these concrete models through the installed app's canonical models module.
+from apps.projects.productivity_models import (  # noqa: E402,F401
+    ProjectRevisionState,
+    RevisionUnavailable,
+    canonical_bytes,
+    capture_state,
+    latest_state,
+    serialize_project,
+    serialize_row,
+    state_for,
+    validate_payload,
+)
 from apps.projects.rule_models import GlobalReplacementRule, GlobalRuleState, RuleChange  # noqa: E402,F401
+from apps.projects.template_models import ProjectTemplate  # noqa: E402,F401
 
 
 class MatrixChange(Record):

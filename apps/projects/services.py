@@ -30,13 +30,19 @@ def reviewer(actor):
 
 
 def record_revision(project, actor, event, data=None):
-    return m.ProjectRevision.objects.create(
+    revision = m.ProjectRevision.objects.create(
         project=project,
         actor=actor,
         revision=project.revision,
         event=event,
         data=data or {field: getattr(project, field) for field in FIELDS},
     )
+    # Atomic checkpoint of the full bounded configuration graph; bounded DB
+    # reads only (graph_rows), no PDF/hash disk I/O under the writer lock.
+    from apps.projects.productivity_models import capture_state
+
+    capture_state(project, revision)
+    return revision
 
 
 @contextmanager

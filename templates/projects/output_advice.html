@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Ausgabestand – {{ project.name }}</h1>
+<p>Hinweise ändern keine historischen Dateien und erzeugen keine neuen Ausgaben. Vor einem Neudruck die aktuelle Vorprüfung öffnen; Einlegekompatibilität wird ausschließlich im gesonderten Ersatzblattverfahren geprüft.</p>
+{% if error %}<p role="alert">{{ error }}</p>{% endif %}
+{% for item in advice %}<section><h2>{{ item.name }} – Projektstand {{ item.revision }}</h2>
+{% if item.potentially_outdated %}<p>Möglicherweise veraltet: aktuelle Vorprüfung für diese Person empfohlen.</p>{% else %}<p>Keine Änderung durch den aktuellen Auswahlvergleich festgestellt. Historische Ausgabe behalten.</p>{% endif %}
+{% if item.physical_sheets != None %}<p>{{ item.physical_sheets }} physische Blätter laut gespeichertem Druckmanifest (keine Druckerübermittlung).</p>{% else %}<p>Keine bestätigte physische Blattzahl verfügbar.</p>{% endif %}
+<a href="{% url 'generation_preview' item.artifact_id %}">Historische Ausgabe ansehen</a>
+{% if item.conductor_id %}<a href="{% url 'project_scores' project.pk %}?conductor={{ item.conductor_id }}">Leitungs-Vorprüfung</a>{% elif item.participant_id %}<a href="{% url 'project_preflight' project.pk %}?participants={{ item.participant_id }}">Instrumental-Vorprüfung</a>{% endif %}
+</section>{% empty %}<p>Keine abgeschlossenen Ausgaben.</p>{% endfor %}
+{% endblock %}
