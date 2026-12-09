@@ -24,9 +24,27 @@ again on 2026-11-20 with uv 0.13.1 and CPython 3.12.14):
 | pytest-django | 4.14.0 (dev) | BSD-3-Clause | Verified from metadata (WP-02) |
 | ruff | 0.14.5 (dev) | MIT | Verified from metadata (classifier) |
 
-Transitive dependencies (asgiref, colorama, iniconfig, packaging, pluggy,
-pygments, sqlparse, tzdata) are recorded in `uv.lock`; their licenses are
-accounted for in WP-51 when the full inventory is finalized.
+## Locked transitive Python dependencies
+
+Checked against the exact locked versions and the installed wheel metadata and
+notices on 2026-12-09. The direct table already includes two runtime transitives,
+Pillow and charset-normalizer.
+
+| Package | Locked version | Wheel license evidence | Scope |
+| --- | --- | --- | --- |
+| asgiref | 3.13.0 | BSD-3-Clause, metadata and LICENSE | Runtime |
+| sqlparse | 0.6.1 | BSD-3-Clause, LICENSE with non-endorsement clause | Runtime |
+| tzdata | 2026.6 | Apache-2.0, metadata and notices | Windows runtime |
+| colorama | 0.4.6 | BSD-3-Clause, LICENSE.txt with non-endorsement clause | Windows test dependency |
+| iniconfig | 2.3.1 | MIT, SPDX metadata and LICENSE | Test dependency |
+| packaging | 26.3 | Apache-2.0 OR BSD-2-Clause, SPDX metadata and both license texts | Test dependency |
+| pluggy | 1.7.0 | MIT, metadata and LICENSE | Test dependency |
+| Pygments | 2.21.0 | BSD-2-Clause, SPDX metadata and LICENSE | Test dependency |
+
+The dependency versions and wheel hashes remain locked. Final WP-51 acceptance
+must reconcile the native libraries, operating-system packages, assets and
+notices against the exact distribution SBOM. The owner still approves the
+application's own license and copyright holder.
 
 The preview Linux runtime additionally ships asgiref 3.13.0 (BSD-3-Clause,
 package metadata) and sqlparse 0.6.1 (BSD-3-Clause, installed LICENSE including
@@ -79,14 +97,12 @@ silently rendering replacement glyphs. Other bundled ReportLab font license file
 
 ## Regeneration
 
-To re-check metadata for the locked environment:
+Use `uv.lock` for the resolved versions and hashes. Inspect the locked
+distribution's metadata and bundled notices for its license. For example:
 
 ```sh
-uv pip show --format=freeze $(uv pip list | cut -d' ' -f1)
+uv run --locked python -c "from importlib.metadata import distribution; d=distribution('Django'); print(d.metadata['License-Expression'] or d.metadata['License']); print(d.metadata.get_all('License-File'))"
 ```
-
-or inspect `uv.lock`, which carries `license = ...` fields per resolved
-package.
 
 ## PDF native foundation (WP-17, 2026-11-21)
 
