@@ -1,16 +1,61 @@
 {% extends "base.html" %}
-{% load i18n %}
+{% load static i18n %}
 {% block content %}
 <h1>{% translate "Inhalt aus bearbeiteter PDF vorschlagen" %}</h1>
 <p>{{ file.relative_path }}</p>
 <p><a href="{% url 'archive_review_detail' file.derived_from_id %}">{% translate "Original prüfen, Bereiche nachschlagen oder Inhaltsausgabe anlegen" %}</a></p>
-<p>{% translate "Wählen Sie eine vorhandene Inhaltsausgabe. Jede Seite beginnt bei 1. Bereiche verwenden PDF-Punkte ab der linken unteren Ecke der bearbeiteten Seite." %}</p>
-<pre>[{"page":1},{"page":2,"bounds":[15,20,280,400]}]</pre>
-<p>{% translate "Für einen gespeicherten Originalbereich geben Sie statt des Rechtecks die ID der Originalrevision an. Prüfen Sie danach jede Seite des Vorschlags." %}</p>
-<pre>[{"page":1,"map_region":"UUID"}]</pre>
-<form method="post">
-    {% csrf_token %}
-    {{ form.as_p }}
-    <button type="submit">{% translate "Vorschlag zur Sichtprüfung öffnen" %}</button>
-</form>
+<div class="review-columns" id="processed-workspace">
+    {% include "archive/_pdf_viewer.html" with expand_target="processed-workspace" editor_thumbnails=True %}
+    <form method="post" id="ocr-selection" class="record-form">
+        {% csrf_token %}
+        {{ form.non_field_errors }}
+        {% for field in form.hidden_fields %}{{ field }}{{ field.errors }}{% endfor %}
+        {{ form.edition.as_field_group }}
+        {{ form.expected_edition_number.as_field_group }}
+        <section id="processed-sequence" hidden
+            data-page="{% translate 'Seite' %}"
+            data-whole="{% translate 'Ganze Seite' %}"
+            data-region="{% translate 'Ausschnitt' %}"
+            data-mapped="{% translate 'Übertragener Originalbereich' %}">
+            <h2>{% translate "Bereiche und Seiten" %}</h2>
+            <p>{% translate "Ziehen Sie einen Bereich auf oder geben Sie seine Grenzen in Prozent ab links oben ein. Fügen Sie jede Auswahl in gewünschter Reihenfolge hinzu." %}</p>
+            <input name="page" type="hidden" value="1">
+            <div class="scan-frame-values">
+                <label>{% translate "Links (%)" %}<input name="left" type="number" min="0" max="100" step="any" value="0"></label>
+                <label>{% translate "Oben (%)" %}<input name="top" type="number" min="0" max="100" step="any" value="0"></label>
+                <label>{% translate "Rechts (%)" %}<input name="right" type="number" min="0" max="100" step="any" value="100"></label>
+                <label>{% translate "Unten (%)" %}<input name="bottom" type="number" min="0" max="100" step="any" value="100"></label>
+            </div>
+            <label for="processed-name">{% translate "Regionsname" %}</label>
+            <input id="processed-name" type="text" maxlength="80">
+            <div class="scan-actions">
+                <button type="button" id="ocr-draw">{% translate "Bereich aufziehen" %}</button>
+                <button type="button" id="ocr-reset">{% translate "Auswahl zurücksetzen" %}</button>
+                <button type="button" id="processed-add-region" disabled>{% translate "Ausschnitt hinzufügen" %}</button>
+                <button type="button" id="processed-add-page" disabled>{% translate "Ganze Seite hinzufügen" %}</button>
+            </div>
+            <h3>{% translate "Vorgeschlagene Inhaltsfolge" %}</h3>
+            <ol id="processed-items"></ol>
+            <div class="scan-actions">
+                <button type="button" id="processed-replace" disabled>{% translate "Ausschnitt aktualisieren" %}</button>
+                <button type="button" id="processed-up" disabled>{% translate "Nach oben" %}</button>
+                <button type="button" id="processed-down" disabled>{% translate "Nach unten" %}</button>
+                <button type="button" id="processed-remove" disabled>{% translate "Aus Auswahl entfernen" %}</button>
+            </div>
+            <p id="processed-unavailable" role="status" hidden>{% translate "Diese Seite hat keinen Geometriebeleg. Erstellen Sie in der Scanaufbereitung eine neue Bearbeitung mit Seiteneinstellungen." %}</p>
+        </section>
+        <details id="processed-advanced" open>
+            <summary>{% translate "Erweiterte Koordinaten und Originalbereiche" %}</summary>
+            <p>{% translate "Rechtecke verwenden PDF-Punkte ab der linken unteren Ecke der bearbeiteten Seite. Übertragene Originalbereiche verweisen auf eine genaue Regionsrevision." %}</p>
+            <pre>[{"page":1},{"page":2,"bounds":[15,20,280,400]},{"page":3,"map_region":"UUID"}]</pre>
+            {{ form.selections.as_field_group }}
+        </details>
+        <button type="submit">{% translate "Vorschlag zur Sichtprüfung öffnen" %}</button>
+    </form>
+</div>
+{{ processed_pages|json_script:"processed-pages" }}
+{% endblock %}
+{% block scripts %}
+<script type="module" src="{% static 'archive/processed_editor.mjs' %}"></script>
+<script type="module" src="{% static 'archive/preview.mjs' %}"></script>
 {% endblock %}

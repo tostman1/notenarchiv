@@ -2,6 +2,7 @@
 
 import base64
 import os
+from contextlib import suppress
 from io import BytesIO
 from pathlib import Path
 
@@ -25,7 +26,7 @@ from core.locking import ProcessLock
 from core.pdf import Limits, Processor
 from core.pdf.enhancement import page
 from core.scan_enhancement import DEFAULTS, algorithm_for, validate, validate_page_count
-from core.scan_geometry import paper_frame
+from core.scan_geometry import FULL_FRAME, paper_frame
 
 WARNINGS = {
     "REVIEW_TONE": _("Tonwerte angepasst. Blasse Notenzeichen und Handschrift mit dem Original vergleichen."),
@@ -139,6 +140,7 @@ def _compare(file, number, configuration):
             "correction": result.correction,
             "size_mm": result.size_mm,
             "frame": suggestion,
+            "page_count": min(len(geometry), 500),
             "receipt": {
                 "algorithm": algorithm_for(configuration),
                 "source_sha256": file.sha256,
@@ -167,7 +169,15 @@ def editor(request, file_id):
         initial=(chosen.configuration if chosen else DEFAULTS) | {"revision": file.revision},
     )
     compare = None
-    if request.method == "POST" and form.is_valid():
+    preview_stale = False
+    baseline = chosen.configuration if chosen else DEFAULTS
+    view_mode = request.POST.get("view_mode")
+    if view_mode not in {"before", "after", "both"}:
+        view_mode = "both"
+    if request.method == "GET":
+        with suppress(ValidationError, OSError, ValueError):
+            compare = _compare(file, 1, baseline)
+    elif form.is_valid():
         action, data = request.POST.get("action"), form.cleaned_data
         try:
             if data["revision"] != file.revision:
@@ -183,8 +193,11 @@ def editor(request, file_id):
                 response = redirect("archive_enhancement", file_id=file.pk)
                 response["Location"] += f"?profile={profile.pk}"
                 return response
-            elif action == "compare":
-                compare = _compare(file, data["page_number"], data["configuration"])
+            elif action in {"compare", "previous", "next"}:
+                number = data["page_number"] + {"previous": -1, "next": 1}.get(action, 0)
+                compare = _compare(file, number, data["configuration"])
+                form.data = form.data.copy()
+                form.data["page_number"] = number
             elif action == "create":
                 name = chosen.name if chosen and chosen.configuration == data["configuration"] else "Custom"
                 job = services.enqueue(file, data["configuration"], name, actor=request.user)
@@ -195,6 +208,14 @@ def editor(request, file_id):
             form.add_error(
                 None, _("Aufbereitung nicht verfügbar. Dateistand, Seite, Profilname oder Archiv-Worker prüfen.")
             )
+    if request.method == "POST" and compare is None and form.errors:
+        raw_number = request.POST.get("page_number", "")
+        number = int(raw_number) if raw_number.isascii() and raw_number.isdecimal() and len(raw_number) <= 3 else 1
+        if not 1 <= number <= min(len(file.source_version.page_info), 500):
+            number = 1
+        with suppress(ValidationError, OSError, ValueError):
+            compare = _compare(file, number, baseline)
+            preview_stale = True
     return preview_headers(
         render(
             request,
@@ -203,9 +224,20 @@ def editor(request, file_id):
                 "file": file,
                 "form": form,
                 "compare": compare,
+                "preview_stale": preview_stale,
                 "publication_supported": os.name == "posix",
                 "profiles": EnhancementProfile.objects.order_by("name", "pk")[:50],
                 "profile": chosen,
+                "corner_labels": (_("Oben links"), _("Oben rechts"), _("Unten rechts"), _("Unten links")),
+                "edge_labels": (_("Obere Kante"), _("Rechte Kante"), _("Untere Kante"), _("Linke Kante")),
+                "scan_editor": {
+                    "page": compare["receipt"]["source_page"] if compare else None,
+                    "frame": compare["frame"] if compare else None,
+                    "applied": (compare["receipt"]["geometry"] or {}).get("source_corners") if compare else None,
+                    "fullFrame": FULL_FRAME,
+                    "mode": view_mode,
+                    "expanded": request.POST.get("expanded") == "1",
+                },
             },
         )
     )

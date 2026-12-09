@@ -6,7 +6,7 @@
 <p>{% translate "Diese Präferenz gilt nur für die genaue Bearbeitung und Partiturart. Projekt- und Vorkommenswahlen haben Vorrang. Speichern bestätigt keine Musik." %}</p>
 <p>{% translate "Aktuelle Partiturausgabe" %}: {{ preference.edition_id|default:"—" }}</p>
 {% else %}
-<p>{% translate "Die Präferenz gilt nur für diese Bearbeitung und spielbare Stimme. Explizite Ausgabenwahlen haben Vorrang. Das Speichern bestätigt keine Musik. Die vollständige Projektverwendung von Inhaltsausgaben ist noch nicht verfügbar." %}</p>
+<p>{% translate "Die Präferenz gilt für diese Bearbeitung und spielbare Stimme. Explizite Ausgabenwahlen im Projekt haben Vorrang." %}</p>
 {% if error %}<p role="alert">{{ error }}</p>{% endif %}
 <p>{% translate "Aktuelle Inhaltsausgabe" %}: {{ preference.content_edition_id|default:"—" }} · {% translate "Aktuelle Ganzdatei-Ausgabe" %}: {{ preference.assignment_id|default:"—" }}</p>
 {% endif %}

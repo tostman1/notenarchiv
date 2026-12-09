@@ -122,6 +122,12 @@ class RegionRevisionForm(forms.Form):
     source_version_id = forms.UUIDField(widget=forms.HiddenInput)
     region_id = forms.UUIDField(required=False, widget=forms.HiddenInput)
     expected_region_number = forms.IntegerField(min_value=0, widget=forms.HiddenInput, initial=0)
+    region_name = forms.CharField(label=_("Regionsname"), required=False, max_length=80)
+
+    def clean_region_name(self):
+        if self.add_prefix("region_name") in self.data:
+            return self.cleaned_data["region_name"]
+        return None
 
 
 class ContentEditionCreationForm(forms.Form):

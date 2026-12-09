@@ -33,6 +33,7 @@ class PageRegionRevision(ImmutableRecord):
     bounds_points = models.JSONField()
     geometry_schema = models.CharField(max_length=48, default=SCHEMA)
     page_fingerprint = models.CharField(max_length=64)
+    name = models.CharField(max_length=80, blank=True, null=True)
     transform_chain = models.JSONField(default=list, blank=True)
 
     def clean(self):

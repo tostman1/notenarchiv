@@ -651,6 +651,13 @@ def detail(request, file_id):
     all_source_pages = list(
         m.SourcePage.objects.filter(source_version_id=file.source_version_id).order_by("page_index")[:500]
     )
+    available_pages = {source_page.page_index + 1 for source_page in all_source_pages}
+    initial_page = int(state.get("page", "1"))
+    if initial_page not in available_pages:
+        initial_page = 1
+    retain_page = request.GET.get("retain") == "1" and any(
+        item["number"] == initial_page for group in repeated_rasters for item in group["pages"]
+    )
     # Bound AFTER selecting history per page, not by globally truncating rows:
     # a heavily edited page must never hide another page's current manual state.
     manual_history = {}
@@ -756,7 +763,9 @@ def detail(request, file_id):
             "repeated_rasters": repeated_rasters,
             "region_hints": region_hints,
             "region_application_choices": region_application_choices,
-            "ocr_selection": forms.OcrSelectionForm(),
+            "initial_page": initial_page,
+            "retain_page": retain_page,
+            "ocr_selection": forms.OcrSelectionForm(initial={"page": initial_page}),
             "ocr_notice": ERRORS.get(ocr_runtime.problem()),
             "region_split": forms.RegionSplitForm(),
             "region_merge": forms.RegionMergeForm(
@@ -777,7 +786,11 @@ def detail(request, file_id):
                 auto_id="mixed_content_%s",
             ),
             "whole_page_content": forms.WholePageContentForm(
-                initial={"expected_file_revision": file.revision, "source_version_id": file.source_version_id},
+                initial={
+                    "expected_file_revision": file.revision,
+                    "source_version_id": file.source_version_id,
+                    "page_numbers": str(initial_page) if retain_page else "",
+                },
                 auto_id="whole_page_%s",
             ),
             "region_content": forms.RegionContentForm(

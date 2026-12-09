@@ -119,6 +119,7 @@ class ProcessedSelection(ImmutableRecord):
     )
     page = models.ForeignKey(ProcessedPage, on_delete=models.PROTECT)
     bounds_points = models.JSONField()
+    name = models.CharField(max_length=80, blank=True, null=True)
 
     def validate_identity(self):
         logical = reference(self, "logical_revision")
