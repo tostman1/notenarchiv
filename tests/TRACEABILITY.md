@@ -11,6 +11,11 @@ PDFs, the immutable selection guard, foreign keys and exact populated rows for
 the archive, catalog, project and export records. Linux passed the case and all
 five focused project migration cases. The separate Windows restart case
 successfully replayed a valid receipt created before the project migration join.
+The numbered-folder Chrome case also compares the before/after import
+revisions, saves the new list as a named template and instantiates only the
+common list and reserves into a new project with fresh position identities.
+The separate form IDs and visible template name were verified with the four
+existing template cases and the browser case on Windows.
 These local results precede exact delivery CI and private DSM acceptance.
 
 ## WP-43 consolidation against verified WP-60b

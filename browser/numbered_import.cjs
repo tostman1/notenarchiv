@@ -45,6 +45,24 @@ async function run(origin, fixture) {
         await page.getByRole("link", { name: "Gemeinsame Stückliste öffnen" }).click();
         await page.getByText("Synthetic catalog title", { exact: false }).first().waitFor();
 
+        await page.getByRole("link", { name: "Projektübersicht" }).click();
+        await page.getByRole("link", { name: "Projektrevisionen vergleichen" }).click();
+        await page.getByLabel("Ausgangsrevision").fill("1");
+        await page.getByLabel("Vergleichsrevision").fill("2");
+        await submit("Revisionen vergleichen", 200);
+        await page.getByRole("heading", { name: "Revision 1 → 2" }).waitFor();
+        assert.equal(await page.getByRole("cell", { name: "Hinzugefügt", exact: true }).count(), 3);
+
+        await page.getByRole("link", { name: "Zurück zum Projekt" }).click();
+        await page.getByRole("link", { name: "Projektvorlagen" }).click();
+        await page.getByLabel("Vorlagenname").fill("Synthetic imported list template");
+        await submit("Vorlage speichern", 200);
+        await page.locator("#id_instantiate_template").selectOption({ label: "Synthetic imported list template" });
+        await page.getByLabel("Neuer Projektname").fill("Synthetic imported template project");
+        await page.getByLabel("Gemeinsame Stückliste und Reserven").check();
+        await submit("Neues Projekt anlegen", 200);
+        await page.getByRole("heading", { name: "Synthetic imported template project", exact: true }).waitFor();
+
         for (const invalid of [fixture.stale, fixture.corrupt]) {
             assert.equal((await page.goto(origin + invalid)).status(), 409);
             await page.getByText("Vorschlag nicht mehr aktuell oder nicht verwendbar.", { exact: false }).waitFor();

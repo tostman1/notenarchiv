@@ -11,6 +11,7 @@ from django.urls import reverse
 from apps.catalog.models import Arrangement, Work
 from apps.projects import models as m
 from apps.projects.numbered_import_snapshots import capture_proposal
+from apps.projects.services import record_revision
 from tests.test_numbered_import import _copy, _folder
 from tests.test_numbered_import_snapshots import context  # noqa: F401
 
@@ -20,6 +21,7 @@ def test_numbered_folder_import_in_browser(context, settings, tmp_path, request)
     actor, project, scan, first = context
     actor.set_password("Synthetic-import-browser-135")
     actor.save()
+    record_revision(project, actor, "CREATED")
     settings.STATIC_ROOT = tmp_path / "static"
     call_command("collectstatic", interactive=False, verbosity=0)
     folder = _folder("default", "Stimmen/Other")
@@ -60,3 +62,10 @@ def test_numbered_folder_import_in_browser(context, settings, tmp_path, request)
     ]
     assert m.PositionChange.objects.filter(project=project).count() == 3
     assert stale.positions.get().pk == existing.pk
+    clone = m.Project.objects.get(name="Synthetic imported template project")
+    assert clone.duplicated_from_id == project.pk
+    original = list(project.positions.order_by("order"))
+    copied = list(clone.positions.order_by("order"))
+    assert [row.arrangement_id for row in copied] == [row.arrangement_id for row in original]
+    assert not {row.pk for row in original} & {row.pk for row in copied}
+    assert m.ProjectTemplate.objects.get().source_revision == receipt.project_revision.revision
