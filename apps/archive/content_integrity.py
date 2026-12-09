@@ -28,8 +28,26 @@ def report(*, using="default", limit=10000):
             cursor.execute("PRAGMA foreign_key_check")
             if cursor.fetchone() is not None:
                 failures.append("FOREIGN_KEY_INTEGRITY")
-        for model in (m.SourceDocument, m.SourcePage, m.LogicalPageRevision, m.ContentEditionRevision):
+        for model in (
+            m.SourceDocument,
+            m.SourcePage,
+            m.LogicalPageRevision,
+            m.ContentEditionRevision,
+            m.ProcessedPage,
+            m.ProcessedSelection,
+        ):
             counts[model._meta.model_name] = model.objects.using(using).count()
+        for model in (m.ProcessedPage, m.ProcessedSelection):
+            records = model.objects.using(using).order_by("pk")
+            for index, record in enumerate(records.iterator(chunk_size=100)):
+                if index >= limit:
+                    failures.append("PROCESSED_BINDING_LIMIT")
+                    break
+                try:
+                    record.validate_identity()
+                except (ValidationError, ValueError, TypeError, KeyError, IndexError):
+                    failures.append("PROCESSED_BINDING_INTEGRITY")
+                    break
         versions = m.SourceVersion.objects.using(using).filter(pdf_state="VALID").order_by("pk")
         for index, version in enumerate(versions.iterator(chunk_size=100)):
             if index >= limit:
@@ -51,7 +69,7 @@ def report(*, using="default", limit=10000):
                 if len(references) != len(revision.manifest):
                     raise ValidationError("Reference inventory mismatch.")
                 for reference in references:
-                    reference.validate_input()
+                    reference.validate_input(historical=True)
             except (ValidationError, ValueError, TypeError, KeyError, IndexError):
                 failures.append("CONTENT_HISTORY_INTEGRITY")
                 break

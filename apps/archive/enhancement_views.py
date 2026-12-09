@@ -24,10 +24,12 @@ from apps.archive.preview_views import preview_headers
 from core.locking import ProcessLock
 from core.pdf import Limits, Processor
 from core.pdf.enhancement import page
-from core.scan_enhancement import DEFAULTS, validate
+from core.scan_enhancement import DEFAULTS, algorithm_for, validate, validate_page_count
 from core.scan_geometry import paper_frame
 
 WARNINGS = {
+    "REVIEW_TONE": _("Tonwerte angepasst. Blasse Notenzeichen und Handschrift mit dem Original vergleichen."),
+    "REVIEW_THRESHOLD": _("Schwellwert aktiv. Dünne Linien, Vorzeichen und Handschrift im Vergleich prüfen."),
     "REVIEW_MANUAL_FRAME": _("Manueller Rahmen. Ausgeschlossene Bereiche im Original und alle Notenzeichen prüfen."),
     "REVIEW_GRAYSCALE": _("Graustufen aktiv. Farbige und blasse Anmerkungen zum Vergleich im Original prüfen."),
     "SKEW_UNCERTAIN": _("Keine ausreichend eindeutige Schräglage erkannt. Ausrichtung beibehalten."),
@@ -66,6 +68,12 @@ class EnhancementForm(forms.Form):
         label=_("Zusätzliche Drehung des Rahmens (Grad)"), min_value=-180, max_value=180, required=False
     )
     gray = forms.BooleanField(label=_("Manuell gerahmte Seite in Graustufen"), required=False)
+    pages = forms.JSONField(
+        label=_("Optionale Einstellungen pro Seite (JSON)"),
+        help_text=_("Für einzelne Seiten Rahmen, Rand, Zielgröße und Tonverarbeitung festlegen."),
+        required=False,
+        widget=forms.Textarea(attrs={"rows": 3}),
+    )
 
     def clean(self):
         data = super().clean()
@@ -81,6 +89,8 @@ class EnhancementForm(forms.Form):
                     }
                 elif data.get("manual_angle") or data.get("gray"):
                     raise ValueError("A reviewed frame is required")
+                if data.get("pages") is not None:
+                    configuration["pages"] = data["pages"]
                 data["configuration"] = validate(configuration)
             except ValueError as exc:
                 raise ValidationError(
@@ -115,6 +125,7 @@ def _compare(file, number, configuration):
         geometry = processor.inspect(source).pages
         if not 1 <= number <= len(geometry):
             raise ValidationError("Preview page is unavailable.")
+        validate_page_count(configuration, len(geometry))
         original, result = page(processor, source, geometry[number - 1], number - 1, configuration)
         output = BytesIO()
         with Image.open(BytesIO(original)) as image:
@@ -128,6 +139,12 @@ def _compare(file, number, configuration):
             "correction": result.correction,
             "size_mm": result.size_mm,
             "frame": suggestion,
+            "receipt": {
+                "algorithm": algorithm_for(configuration),
+                "source_sha256": file.sha256,
+                "source_page": number,
+                "geometry": result.geometry,
+            },
         }
 
 
@@ -155,7 +172,7 @@ def editor(request, file_id):
         try:
             if data["revision"] != file.revision:
                 raise ValidationError("Source changed.")
-            if action == "profile" and "geometry" in data["configuration"]:
+            if action == "profile" and {"geometry", "pages"}.intersection(data["configuration"]):
                 form.add_error(
                     "corners", _("Seitenrahmen gehören zur jeweiligen Quelldatei und nicht zu einem Profil.")
                 )

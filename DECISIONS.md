@@ -1,5 +1,19 @@
 # Decisions and validation register
 
+## Immutable processed musical content — 2026-12-08
+
+**DEC-20 — Approved by the owner.** Reviewed content may pin an immutable
+PROCESSED page and selection as an alternative to the established CLEAN
+coordinate space. The processed binding retains the original page, exact
+enhancement result, applied publication and derivative hash. Ordered
+manifests and export inputs with a processed selection declare version 2.
+Existing CLEAN manifests and
+historical export pins keep their original interpretation. A new mapped
+selection requires visual inspection and confirmation on the derivative.
+Use existing verified publication and DEC-15 recovery. No visually similar
+substitution is authorized. Track B retains the mixed-role preflight fix and
+the current Main integration window.
+
 ## Conductor material and parallel production development — 2026-12-07
 
 **DEC-19 — Approved by the owner.** Conductor score management is core WP-62.

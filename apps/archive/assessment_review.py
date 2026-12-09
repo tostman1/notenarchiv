@@ -2,7 +2,7 @@
 
 from collections import defaultdict
 
-from django.db.models import Exists, F, OuterRef, Q
+from django.db.models import Exists, F, OuterRef, Q, Subquery
 from django.utils.translation import gettext_lazy as _
 
 from apps.archive import models as m
@@ -46,6 +46,7 @@ SCORE_ROLES = {
     "REDUCTION": _("Klavierauszug"),
     "OTHER": _("Weitere Partiturart"),
 }
+MANUAL_STATES = {"UNKNOWN": _("Unklar"), "BLANK": _("Leer"), "CONTENT": _("Inhalt")}
 
 
 def _metadata(files):
@@ -64,7 +65,7 @@ def _metadata(files):
     current = m.ContentReference.objects.filter(
         ~Exists(newer_edition),
         ~Exists(newer_logical),
-        ~Exists(newer_region),
+        ~Exists(newer_region) | Q(logical_page_revision__processed_selection__isnull=False),
         Q(revision__edition__part__isnull=True)
         | Q(revision__edition__part__active=True, revision__edition__part__instrument__active=True),
         file_revision=F("archive_file__revision"),
@@ -80,7 +81,27 @@ def _metadata(files):
             .select_related("archive_file", "part__instrument")
             .order_by("pk")[: METADATA_LIMIT + 1]
         )
-        references = current.filter(archive_file_id=file_id)
+        processed = m.ProcessedSelection.objects.filter(
+            logical_revision_id=OuterRef("logical_page_revision_id"),
+            page__enhancement__derivative_id=OuterRef("archive_file_id"),
+            page__enhancement__request__source_id=file_id,
+            page__source_page__source_version_id=OuterRef("archive_file__source_version_id"),
+            page__publication__state="APPLIED",
+            page__publication__intent__state="APPLIED",
+        )
+        references = current.filter(
+            Q(archive_file_id=file_id)
+            | (
+                Q(
+                    archive_file__derived_from_id=file_id,
+                    archive_file__kind="DERIVATIVE",
+                    archive_file__root_kind="PROCESSED",
+                    archive_file__publication_state="AVAILABLE",
+                    archive_file__review_state__in=VISIBLE_REVIEW_STATES,
+                )
+                & Exists(processed)
+            )
+        )
         parts = list(
             references.filter(revision__edition__part__isnull=False)
             .values_list("revision__edition__arrangement_id", "revision__edition__part_id")
@@ -196,6 +217,14 @@ def review(file, *, start=0):
     end = min(start + WINDOW_PAGES, total)
     window = evidence.filter(page__gte=start, page__lt=end)
     rows = list(window.filter(source_version=file.source_version).order_by("page"))
+    latest_classification = m.SourcePageClassification.objects.filter(
+        source_page_id=OuterRef("pk"), source_sha256=file.sha256
+    ).order_by("-created_at", "-pk")
+    manual = dict(
+        m.SourcePage.objects.filter(source_version_id=file.source_version_id, page_index__gte=start, page_index__lt=end)
+        .annotate(manual_state=Subquery(latest_classification.values("classification")[:1]))
+        .values_list("page_index", "manual_state")
+    )
     ranked, anchors, truncated = _candidates(file, rows, evidence)
     eligible = (
         m.ArchiveFile.objects.filter(
@@ -268,6 +297,7 @@ def review(file, *, start=0):
         "pages": [
             {
                 "number": row.page + 1,
+                "manual_classification": MANUAL_STATES.get(manual.get(row.page)),
                 "measurements": row.measurements,
                 "warnings": [LABELS[code] for code in row.warnings if code in LABELS],
             }

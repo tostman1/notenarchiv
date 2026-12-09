@@ -174,12 +174,18 @@ def historical_report(source_id, participant_ids, position_ids):
             verified.add(pin.archive_file_id)
     if source.payload.get("schema") == 3:
 
-        def verify_content_source(file):
-            if file.pk not in verified:
+        def verify_content_source(file, *, operation=None):
+            from apps.archive.library_services import verify_processed_publication
+
+            key = (file.pk, operation.pk) if operation is not None else file.pk
+            if key not in verified:
                 charge(file)
-                if not verify_publication(file):
+                available = (
+                    verify_processed_publication(file, operation) if operation is not None else verify_publication(file)
+                )
+                if not available:
                     return False
-                verified.add(file.pk)
+                verified.add(key)
             return True
 
         load_project_content_pins(

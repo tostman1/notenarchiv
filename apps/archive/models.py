@@ -275,6 +275,7 @@ class IndexScan(Record):
     job = models.OneToOneField("jobs.Job", on_delete=models.PROTECT, related_name="index_scan")
     selected_path = models.CharField(max_length=1024, blank=True)
     inventory_ready = models.BooleanField(default=False)
+    subset = models.BooleanField(default=False)
     completed = models.BooleanField(default=False)
     error_code = models.CharField(max_length=40, blank=True)
 
@@ -1132,3 +1133,5 @@ from apps.archive.enhancement_models import (  # noqa: E402, F401
     EnhancementRequest,
     EnhancementResult,
 )
+from apps.archive.inbox_models import InboxObservation, InboxWatch  # noqa: E402, F401
+from apps.archive.processed_content_models import ProcessedPage, ProcessedSelection  # noqa: E402, F401

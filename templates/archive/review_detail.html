@@ -14,6 +14,9 @@
     {% if file.kind == "BASE" and file.publication_state == "AVAILABLE" and file.review_state != "WITHDRAWN" and file.review_state != "REJECTED" %}
     <a href="{% url 'archive_assessment' file.pk %}">{% translate "Scanqualität und Ähnlichkeit prüfen" %}</a>
     {% endif %}
+    {% if file.kind == "DERIVATIVE" and file.publication_state == "AVAILABLE" %}
+    <a href="{% url 'archive_preview:processed_proposal' file.pk %}">{% translate "Inhalt aus bearbeiteter PDF vorschlagen" %}</a>
+    {% endif %}
     <a href="#review-assignment">{% translate "Musik zuordnen" %}</a>
     {% if proposal.state == 'DRAFT' %}<a href="#review-inspection">{% translate "Visuell prüfen und freigeben" %}</a>{% endif %}
 </nav>

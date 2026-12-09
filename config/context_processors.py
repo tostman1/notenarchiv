@@ -18,7 +18,7 @@ def workspace(request):
     if not match or not request.user.is_authenticated:
         return {}
     name = match.url_name or ""
-    if name.startswith(("archive_index", "archive_review", "archive_ocr", "archive_enhancement")):
+    if name.startswith(("archive_index", "archive_review", "archive_ocr", "archive_enhancement", "archive_inbox")):
         area = "intake"
     elif name.startswith(("project_", "matrix_", "ensemble_")) and name not in {
         "project_exports",
@@ -46,7 +46,7 @@ def workspace(request):
         )
     ):
         area = "settings"
-    elif name and name != "home":
+    elif name.startswith("physical_") or (name and name != "home"):
         area = "archive"
     else:
         area = "home"

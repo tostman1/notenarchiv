@@ -10,6 +10,7 @@ from apps.archive.models import EnhancementProfile
 from core.scan_enhancement import DEFAULTS
 from tests.test_archive_publication import installation as _installation
 from tests.test_editions import edition_inputs as _fixture
+from tests.test_scan_page_processing import frame
 
 edition_inputs = _fixture
 installation = _installation
@@ -36,10 +37,23 @@ def test_comparison_and_profile_reuse_never_change_archive(edition_inputs, clien
     assert (original.read_bytes(), original.stat().st_mtime_ns) == before
     assert not source.derivatives.exists()
 
+    fields["pages"] = json.dumps({"1": frame(tone="adaptive", bilevel=True)})
+    advanced = client.post(url, fields | {"action": "compare"})
+    assert advanced.status_code == 200
+    result = advanced.context["compare"]
+    assert result["receipt"]["algorithm"] == "reviewed-scan-pages-v1"
+    assert result["receipt"]["source_sha256"] == source.sha256
+    assert result["receipt"]["geometry"]["tone"] == "adaptive"
+    assert b"scan-preview-receipt" in advanced.content
+
 
 @pytest.mark.skipif(os.name != "posix", reason="Managed PROCESSED publication requires POSIX")
-@pytest.mark.parametrize("interrupt", [False, True], ids=["normal", "recovered-after-link"])
-def test_worker_derivative_stays_pending_until_exact_visual_review(installation, interrupt):
+@pytest.mark.parametrize(
+    ("interrupt", "adaptive"),
+    [(False, False), (True, False), (False, True)],
+    ids=["normal", "recovered-after-link", "adaptive-page"],
+)
+def test_worker_derivative_stays_pending_until_exact_visual_review(installation, interrupt, adaptive):
     identities = installation.action("setup")
     installation.worker()
     raw = installation.root / "raw" / "correct.pdf"
@@ -52,9 +66,10 @@ def test_worker_derivative_stays_pending_until_exact_visual_review(installation,
             "from apps.archive.enhancement_services import enqueue,source_file\n"
             "from core.scan_enhancement import DEFAULTS\n"
             "actor=get_user_model().objects.get(pk=data['actor'])\n"
-            "job=enqueue(source_file(data['file']),DEFAULTS,'Synthetic profile',actor=actor)\n"
+            "configuration=DEFAULTS | data['configuration']\n"
+            "job=enqueue(source_file(data['file']),configuration,'Synthetic profile',actor=actor)\n"
             "print(json.dumps({**data,'scan':str(job.pk)}))",
-            identities,
+            identities | {"configuration": {"pages": {"1": frame(tone="adaptive", bilevel=True)}} if adaptive else {}},
         )
     )
     if interrupt:
@@ -72,6 +87,9 @@ def test_worker_derivative_stays_pending_until_exact_visual_review(installation,
             "assert (file.root_kind,file.review_state,file.publication_state)==('PROCESSED','PENDING','AVAILABLE')\n"
             "assert not file.assignments.exists() and not ArchiveFile.objects.usable().filter(pk=file.pk).exists()\n"
             "assert file.derived_from_id==result.request.source_id and len(result.pages)==1\n"
+            "if data['configuration']:\n"
+            "    assert file.processing_version=='reviewed-scan-pages-v1'\n"
+            "    assert result.pages[0]['geometry']['tone']=='adaptive' and result.pages[0]['geometry']['bilevel']\n"
             "actor=get_user_model().objects.get(pk=data['actor'])\n"
             "proposal=services.create_proposal(file.pk,arrangement_id=data['arrangement'],part_ids=[data['parts'][0]],"
             "actor=actor,expected_revision=file.revision)\n"

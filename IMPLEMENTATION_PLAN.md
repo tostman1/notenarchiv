@@ -977,7 +977,14 @@ indexing and explicit shared-page policy. Existing simple workflows remain valid
 
 ### WP-56 — Compound ingestion and graphical segmentation
 
-**Requirements:** AR-19–22/25, SC-05/06.
+DEC-20 adds immutable processed-page and selection bindings to the existing
+content review and export path. Exercise exact PROCESSED publication,
+mixed whole-page and region selections, revision-bound confirmation,
+preferred part and score outputs, and historical replay. Combined project
+and score acceptance requires Track B's verified mixed-role preflight fix.
+Graphical region interaction remains a separate acceptance item.
+
+**Requirements:** AR-19–22/25/26, SC-05/06.
 **Dependencies:** WP-54/55 and existing WP-15/16/17/18/19.
 **Implement:** Reviewable logical-page/group/region proposals and editor through
 existing archive UI, manual batch inputs, continuation handling, blank/duplicate
@@ -1017,6 +1024,13 @@ remaining acceptance. Main integration requires an assigned window.
 
 **Requirements:** CAT-07. **Priority:** Secondary/should.
 **Dependencies:** catalog/edition identity and stable content model.
+**Assigned track:** Independent WP-59/WP-58 production track; follows the watched
+inbox milestone. Identity, availability and UI contracts are recorded in
+`docs/PHYSICAL_ARCHIVE.md`; manual acceptance is MA-055. Domain models, serialized
+revision-protected services, typed forms, read-only reports and German screens are
+implemented locally. Independent review corrections have been statically cleared;
+corrected runtime verification, exact-head CI and
+physical acceptance remain separate outstanding gates.
 **Acceptance:** Configurable searchable location hierarchy, independent digital/
 physical availability, copy/part/condition/acquisition fields and all listed
 inventory reports. Lending is separately deferred WP-61e.
@@ -1025,6 +1039,11 @@ inventory reports. Lending is separately deferred WP-61e.
 
 **Requirements:** AR-24. **Priority:** Secondary/should.
 **Dependencies:** WP-15/16/56 and worker recovery/storage contracts.
+**Assigned track:** Independent WP-59/WP-58 production track, implementation in
+progress toward verification; core and German settings/history screens are
+implemented locally. Existing index/publication and explicit visual/musical review remain
+authoritative; no alternative ingestion or approval pipeline. Manual acceptance
+is MA-063; current development status is recorded in `docs/PROGRESS.md`.
 **Acceptance:** Incomplete scanner writes are not imported, completed files enter
 review once, history survives restart, duplicates are proposals and manual
 ingestion works with watching disabled. No direct scanner integration.

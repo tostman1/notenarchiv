@@ -245,6 +245,13 @@ and PreferredEdition remain usable through a whole-document compatibility adapte
 The shared resolver returns one resolved content edition with a uniform ordered
 input contract, including legacy whole-file editions.
 
+Under DEC-20, ProcessedPage binds source-page identity to an enhancement
+result, its applied publication and verified derivative media bounds. The
+receipt pins the transform in both directions. ProcessedSelection supplies a
+fresh logical revision with exact derivative-space bounds and retains any
+original region it was mapped from. Reviewed processed occurrences use
+versioned export pins and verify the originally applied path and hash.
+
 Collection and ordered CollectionMembership model independent works. Separate
 typed WorkRelationship rows model parent/movement, medley constituent and related
 arrangement/edition relationships. Validate cycles and incompatible relationship

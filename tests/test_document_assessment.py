@@ -17,6 +17,7 @@ from apps.archive import assessment_review, assessment_services, services
 from apps.archive import models as m
 from apps.archive.content_geometry_services import append_logical_page
 from apps.archive.content_services import confirm_content, inspect_content, propose_content
+from apps.archive.page_classification_services import record_classification
 from apps.jobs.models import Job
 from core.document_assessment import ALGORITHM, assess
 from core.pdf import PdfError, Processor
@@ -211,10 +212,21 @@ def test_scan_review_uses_exact_versions_and_never_approves(preview, client, set
     for file in (source, reordered, exact, partial):
         assessment_services.run(_context(file))
     assessment_services.run(_context(source))
+    for classification in ("UNKNOWN", "CONTENT"):
+        record_classification(
+            source.pk,
+            page=2,
+            classification=classification,
+            actor=actor,
+            expected_file_revision=source.revision,
+            source_version_id=source.source_version_id,
+        )
     report = assessment_review.review(source)
     assert report["total"] == report["assessed"] == 3
     assert report["geometry_notes"]
     assert report["repetitions"][0]["right"] == 3
+    assert str(report["pages"][2]["manual_classification"]) == "Inhalt"
+    assert report["pages"][0]["manual_classification"] is None
     candidates = {item["file"].pk: item for item in report["candidates"]}
     assert exact.pk not in candidates
     assert candidates[reordered.pk]["possible_order_change"]

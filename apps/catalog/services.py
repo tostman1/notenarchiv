@@ -6,7 +6,17 @@ from django.db.models import F
 from django.db.models.deletion import PROTECT, ProtectedError
 from django.utils.translation import gettext as _
 
-from apps.catalog.models import Arrangement, Classification, ExpectedPart, InstrumentVariant, Part, TemplatePart, Work
+from apps.catalog.models import (
+    Arrangement,
+    Classification,
+    ExpectedPart,
+    InstrumentVariant,
+    Part,
+    PhysicalLocation,
+    PhysicalStockItem,
+    TemplatePart,
+    Work,
+)
 
 
 class EditConflict(ValidationError):
@@ -23,6 +33,15 @@ def _has_protected_references(instance):
 
 
 def _validate_references(instance, previous):
+    if (
+        isinstance(instance, Arrangement)
+        and previous is not None
+        and instance.work_id != previous.work_id
+        and PhysicalStockItem.objects.filter(arrangement_id=instance.pk).exclude(work_id=instance.work_id).exists()
+    ):
+        raise ValidationError(
+            {"work": _("Physischer Bestand verwendet dieses Arrangement. Legen Sie für das andere Werk ein neues an.")}
+        )
     if isinstance(instance, Classification) and previous is not None and instance.kind != previous.kind:
         raise ValidationError({"kind": _("Die Art einer vorhandenen Klassifikation bleibt festgelegt.")})
     if previous is not None and isinstance(instance, (Part, InstrumentVariant)):
@@ -81,6 +100,10 @@ def _touch_parent(instance):
 
 def save_record(instance, *, expected_revision=0):
     """Validate before and after taking the write lock, excluding stale FK caches."""
+    if isinstance(instance, (PhysicalLocation, PhysicalStockItem)):
+        from apps.catalog.physical_services import save_physical_record
+
+        return save_physical_record(instance, expected_revision=expected_revision)
     instance.full_clean()
     creating = instance._state.adding
     try:
@@ -125,6 +148,10 @@ def save_record(instance, *, expected_revision=0):
 
 
 def delete_record(instance, *, expected_revision):
+    if isinstance(instance, (PhysicalLocation, PhysicalStockItem)):
+        from apps.catalog.physical_services import delete_physical_record
+
+        return delete_physical_record(instance, expected_revision=expected_revision)
     try:
         with transaction.atomic():
             if (

@@ -1,0 +1,20 @@
+{% extends "archive/inbox_list.html" %}{% load i18n %}
+{% block title %}{% translate "Beobachtungsverlauf" %} — Notenarchiv{% endblock %}
+{% block inbox_body %}
+<h2>{% translate "Beobachtungsverlauf" %}: {{ watch.relative_path|default:_("Gesamtes RAW-Archiv") }}</h2>
+{% if not watch.enabled %}<p role="status">{% translate "Standort deaktiviert; keine neuen Beobachtungen" %}</p>{% endif %}
+<p>{% translate "Gleicher Pfad mit geänderten Bytes erzeugt eine neue Beobachtung. Frühere Generationen und Auftragsbindungen bleiben erhalten. Doppelte Bytes sind nur Prüfvorschläge, keine Erlaubnis zum Zusammenführen oder Löschen." %}</p>
+<p><a href="{% url 'archive_inbox_update' watch.pk %}">{% translate "Einstellungen" %}</a></p>
+<div class="log-table"><table>
+<thead><tr><th>{% translate "Datei / Generation" %}</th><th>{% translate "Beobachtungsstatus" %}</th><th>{% translate "Erste / letzte Beobachtung" %}</th><th>{% translate "Auftrag / musikalische Prüfung" %}</th></tr></thead>
+<tbody>{% for row in page %}<tr>
+<td>{{ row.relative_path }} · {% if row.current %}{% translate "Aktuelle Generation" %}{% else %}{% translate "Frühere Generation" %}{% endif %}</td>
+<td>{{ row.state_label }}{% if row.detail_message %}<p>{{ row.detail_message }}</p>{% endif %}</td>
+<td>{{ row.first_seen_at }} / {{ row.last_seen_at }}</td>
+<td>{% if row.bound_job_id %}<a href="{% url 'job_detail' row.bound_job_id %}">{% translate "Indizierungsauftrag" %}: {{ row.bound_job.status_label }}</a>{% else %}{% translate "Kein Auftrag eingereiht" %}{% endif %}
+{% for file in row.source_version.inbox_review_files %}<p><a href="{% url 'archive_review_detail' file.pk %}">{% translate "Musikalische Prüfung öffnen" %}</a></p>{% empty %}<p><a href="{% url 'archive_review_queue' %}">{% translate "Prüfwarteschlange" %}</a></p>{% endfor %}</td>
+</tr>{% empty %}<tr><td colspan="4">{% translate "Noch keine Dateien beobachtet." %}</td></tr>{% endfor %}</tbody>
+</table></div>
+{% if page.has_previous %}<a href="?page={{ page.previous_page_number }}">{% translate "Vorherige Seite" %}</a>{% endif %}
+{% if page.has_next %}<a href="?page={{ page.next_page_number }}">{% translate "Nächste Seite" %}</a>{% endif %}
+{% endblock %}

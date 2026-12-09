@@ -1,0 +1,12 @@
+{% extends "archive/inbox_list.html" %}{% load i18n %}
+{% block title %}{% translate "Beobachtung einstellen" %} — Notenarchiv{% endblock %}
+{% block inbox_body %}
+<h2>{% translate "Beobachtung einstellen" %}: {{ watch.relative_path|default:_("Gesamtes RAW-Archiv") }}</h2>
+<p>{% translate "Der RAW-Ordner bleibt fest. Für einen anderen Ordner einen neuen Standort anlegen; bisheriger Verlauf bleibt erhalten." %}</p>
+{% if not watch.enabled %}<p role="status">{% translate "Standort deaktiviert; keine neuen Beobachtungen" %}</p>{% endif %}
+<form method="post" action="{% url 'archive_inbox_update' watch.pk %}">{% csrf_token %}
+{{ form.as_p }}
+<button type="submit">{% translate "Einstellungen speichern" %}</button>
+</form>
+<p><a href="{% url 'archive_inbox_update' watch.pk %}">{% translate "Aktuelle Einstellungen neu laden" %}</a> · <a href="{% url 'archive_inbox_history' watch.pk %}">{% translate "Verlauf" %}</a></p>
+{% endblock %}

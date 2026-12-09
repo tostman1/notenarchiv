@@ -36,6 +36,7 @@ def content_history_transactional_cleanup(request):
         + import_module("apps.archive.migrations.0013_sourcepageclassification").TABLES
         + (import_module("apps.archive.migrations.0014_automaticproposaldismissal").TABLE,)
         + ("archive_scorepreference", "exports_snapshotconductorinput", "exports_scoremovementboundary")
+        + import_module("apps.archive.migrations.0022_processed_content_guards").TABLES
     )
     # NEW project checkpoint tables only: their session DELETE guard must not
     # collide with the migration trigger name, and both (session plus the
