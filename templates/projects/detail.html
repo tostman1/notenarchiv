@@ -1,6 +1,9 @@
 {% extends "base.html" %}{% load i18n music_duration %}
 {% block title %}{{ project.name }} — Notenarchiv{% endblock %}
 {% block content %}{% include 'projects/_workspace.html' %}
+<p><a href="{% url 'project_templates' project.pk %}">{% translate "Projektvorlagen" %}</a></p>
+<p><a href="{% url 'project_output_advice' project.pk %}">{% translate "Ausgabestand und Neudruckhinweise" %}</a></p>
+<p><a href="{% url 'project_revision_comparison' project.pk %}">{% translate "Projektrevisionen vergleichen" %}</a></p>
 <div class="page-heading"><h1>{{ project.name }}</h1>{% if project.status == 'ACTIVE' %}<a href="{% url 'project_edit' project.pk %}">{% translate "Projekt bearbeiten" %}</a>{% endif %}</div>
 <p><a href="{% url 'project_scores' project.pk %}">{% translate "Partituren für die musikalische Leitung" %}</a></p>
 <p><span class="status-tag">{{ project.get_status_display }}</span></p>
@@ -12,6 +15,7 @@
 {% else %}<a class="action-primary" href="{% url 'project_matrix' project.pk %}">{% translate "Zuordnungsmatrix öffnen" %}</a>{% endif %}
 </section>
 <h2 class="section-heading">{% translate "Ausgaben" %}</h2>
+<p><a href="{% url 'project_group_preparation' project.pk %}">{% translate "Gruppierte Vorbereitung und Seitenumfang" %}</a></p>
 <p><a href="{% url 'project_preflight' project.pk %}">{% translate "Vorprüfung und Fehlnotenbericht" %}</a></p>
 <p><a href="{% url 'project_excerpt' project.pk %}">{% translate "Projektauszug / verlorene Einzelstimme" %}</a> · <a href="{% url 'project_contents_export' project.pk %}">{% translate "Nur Inhaltsverzeichnis" %}</a> · <a href="{% url 'project_exports' project.pk %}">{% translate "Erstellte Aufträge und exakter Nachdruck" %}</a></p>
 <p><a href="{% url 'project_ensemble' project.pk %}">{% translate "Ensemble-Rollen und Zuordnungen" %}</a></p>

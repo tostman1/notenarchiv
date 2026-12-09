@@ -1,5 +1,142 @@
 # Progress record
 
+### Track B WP-60b Stage 4 compatibility integration (2026-12-09)
+
+- Owner assigned Track B the exclusive WP-60b integration window after Track D
+  released Stage 4. Verified Main `4690c8f1f0cdda6c3a8908f6ddf18b4e0f7544f0`
+  and successful exact Main CI `48299192768` (Foundation, Container and Windows).
+- Incorporated that Main into the existing reviewed WP-60b branch. The sole
+  conflict was this progress record; both complete histories are preserved.
+  Processed-content guards, inbox, physical inventory and publication changes
+  remain intact. No production compatibility correction was needed.
+- Focused productivity/processed-content/inbox-migration tests: **49 passed,
+  3 POSIX publication skips in 122.61s**. Matrix/preflight, physical/inbox UI,
+  instrumental and mixed-score resolution: **124 passed, 2 managed-publication
+  Windows skips in 107.96s**. Ruff lint/format (574 files), Django check, migration
+  drift and staged whitespace checks passed. Prior Windows privilege limitations
+  and intermittent integrity observations remain documented without weakening tests.
+- Fresh independent integration review is CLEAR with no findings: byte-preserved
+  parent deltas, additive guard union, migration DAG and DEC-20/export contracts.
+  Refreshed exact-head PR CI remains pending. No merge or acceptance is claimed.
+  WP-43 is authorized only
+  after WP-60b completion; its later merge requires another integration window.
+
+### Track B WP-60b cumulative review follow-up (2026-12-09)
+
+- Fresh independent Qwen review of the cumulative delta against incorporated Main
+  `6a40faa2898c3334379e5da37d39f57a1b52bb76` cleared functional/history integrity,
+  with minor follow-ups and explicit acceptance gaps. No Main merge authorization.
+- Separated project test-session DELETE trigger names from migration guards;
+  reinstated migration DELETE guards after disposable flush, preserved UPDATE
+  guards, and exercised consecutive protected transactional commits/teardowns.
+- History now labels captured versus unavailable legacy comparison states via a
+  single annotated query. Archived history/output views remain authenticated and
+  read-only; saved-default grouping and atomic 8 MiB capture limits are documented.
+- Final four-suite follow-up: **33 passed in 38.92s**. Full Ruff lint/format (545
+  files), Django checks, migration drift and requirements consistency passed.
+  Initial new test assumptions were repaired (existing baseline/multiple states).
+  One intermediate run had an integrity-verification failure in an unchanged
+  conductor content test; isolated diagnostic passed (6 tests in 17.36s) and the
+  complete follow-up passed. No root-cause repair of that observation is claimed.
+- Prior full local result remains 2482 passed, 172 skipped, 2 existing Windows
+  symlink privilege failures, not green. Local browser/Container acceptance remains
+  unavailable. Final fresh-context follow-up review of `828e3b8..662f241` is CLEAR
+  with no major findings; it confirmed guard restoration/teardown, legacy labels
+  and read-only archived access. Exact-head PR CI remains pending. The candidate
+  must remain frozen during its deterministic SHA-bound wait. Track B has no
+  Main merge authority until an exclusive integration window is assigned.
+  No private data, native managed writes, deployment or physical printing occurred.
+
+### Track B WP-60b grouped handoff and revision details (2026-12-09)
+
+- Added saved project instrument and ensemble-role selection, deduplicated with
+  explicit recipients. Personal assignments, common full-folder list and normal
+  acknowledgements remain authoritative. Scoped links reuse existing preflight,
+  historical library and secure ZIP, with bounded validated recipient query lists.
+- Revision UI exposes captured before/after row and assignment values and model
+  field labels; it does not reconstruct historic catalogue names or exact bytes.
+- Group/library regression: 28 passed in 70.47s; expanded group/history subset:
+  9 passed in 15.81s; combined revision comparison/UI and group tests: 27 passed
+  in 25.81s. These overlap. Full Ruff check passed. Initial optional BeautifulSoup
+  import was unavailable; replaced by existing response-context assertions without
+  adding a dependency. No browser, complete suite, independent clearance or CI yet.
+- In progress; independent inherited-delta review remains pending. No Main merge,
+  private archive, deployment or physical printing. Next: finish concrete review
+  findings and cumulative template/history acceptance, then freeze a PR candidate.
+
+Follow-up: complete template graph remapping/optional-role regression: 4 passed
+in 11.17s. Migration drift: no changes detected. Ruff check and format check:
+passed (545 files); the format-only library correction follows checkpoint
+`57f5570` whose format check identified one file. The first full cumulative pytest
+was terminated by the shell's 120-second background timeout (exit 143), not by a
+reported test failure. Restarted once with a 3600-second tool limit and isolated
+root `wp60b-cumulative-final`; completed **2482 passed, 172 skipped, 2 failed in
+1516.11 seconds**. Both failures are existing source-reader symlink fixtures
+(`test_native_reparses_and_hardlinks_are_never_trusted_sources` and
+`test_replaced_child_directory_cannot_redirect_a_later_source_read`) failing at
+`Path.symlink_to` with Windows error 1314, before the security assertion. Tests
+and machine privileges remain unchanged; this is not a green full local run.
+POSIX publication and other platform-gated skips remain unverified locally.
+The existing preflight
+browser scenario now checks correction-link scope and selected matrix filters;
+local execution remains unavailable without Node. Fresh independent review scope
+includes all resumed increments, not only the inherited delta.
+
+### Track B WP-60b resumed UX-107 increment (2026-12-09)
+
+Recovered the existing clean branch at valid remote transfer
+`2fd82b6a3b6ec00e96252d02a83d963f12815513`; no implementation was restarted.
+The original reviewer session cannot be resumed from this session, so a fresh
+focused read-only Qwen review of the inherited WP-60b delta is running.
+
+Reproduced missing cell-scoped correction navigation from preflight. Added a
+read-only common-position matrix filter and exact person/position links, with
+scope retained after HTMX corrections. An initial performance regression exposed
+an arrangement/work N+1 in the new dropdown; eager loading fixed the cause.
+Focused preflight/matrix/edit/batch/performance verification: **67 passed in
+67.75 seconds**, with identical 109-query counts for small and synthetic 100x50
+matrix windows. Targeted Ruff passed; formatting was then applied. No browser,
+full-suite or CI result is claimed. Node/npm/Docker are unavailable in this shell.
+UX-108 saved-default preservation already has production regression coverage;
+no default-selection defect has been established. Group preparation and remaining
+template/revision acceptance are next. WP-60b remains **in progress**; no Main
+merge authority, deployment, private archive or physical printing was used.
+
+### Track B controlled WP-60b handoff (2026-12-09)
+
+Implementation work stopped at the owner's checkpoint request. The transfer
+preserves checkpoint `7d381a0c081bdf2afeb347793ef83158542fae43` and incorporates
+Main `6a40faa2898c3334379e5da37d39f57a1b52bb76`; the progress conflict preserves
+both workstream records. The already-running focused Main-refresh verification
+completed **66 passed in 66.72 seconds**. No additional regression was started
+for the handoff. Cumulative independent review remains pending; WP-60b is
+in progress, not CI-verified or merge-ready. No WP-60b PR or frozen candidate
+exists. `docs/HANDOFF.md` records the precise resume action, remaining acceptance
+and the other tracks' exclusive integration ownership. Track B must not merge
+Main until a subsequent window is explicitly assigned.
+
+### WP-60b preserved implementation checkpoint (2026-12-09)
+
+Track B resumed `feat/wp60b-project-productivity` in its verified standard
+absolute worktree. Existing uncommitted work was preserved. Frozen project
+templates, explicit inheritance/remapping, immutable configuration checkpoints,
+structural revision comparison, grouped preparation and historical output advice
+now have straightforward German functional interfaces.
+
+The initial unfinished revision batch produced ten failing tests. Undefined
+assignment keys, order comparison and recipient attribution were corrected;
+fixture baselines now use public edits rather than pretending revision 1 held
+later directly-created rows. Immutable-trigger tests use rollback-safe transactions.
+The repaired revision suite passed 16 tests; its broader project/resolution batch
+passed 49. Coordinator combined productivity verification passed **33 tests in
+29.83 seconds**; Ruff passed. These are overlapping runs, not additive totals.
+
+Status: **in progress**, not reviewed integration or complete WP-60b acceptance.
+Cumulative independent review, compatibility with current Main, remaining
+production workflow assessments and exact-candidate CI remain outstanding.
+No Main merge is authorized during the other tracks' integration sequence.
+Private/NAS, physical printing and native Windows managed writes remain separate.
+
 ### Track D Stage 4 preparation (2026-12-09)
 
 Stage 2 integrated WP-40d through PR #134. Main

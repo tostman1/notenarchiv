@@ -65,8 +65,11 @@ def matrix_page(project_id, *, row_page=None, column_page=None, filters=None):
             people_query = people_query.filter(pk=filters["participant"])
         if filters.get("instrument"):
             people_query = people_query.filter(default_part__instrument_id=filters["instrument"])
+        positions_query = project.positions.filter(active=True)
+        if filters.get("position"):
+            positions_query = positions_query.filter(pk=filters["position"])
         row_ids = Paginator(
-            project.positions.filter(active=True).order_by("order", "pk").values_list("pk", flat=True), ROWS_PER_PAGE
+            positions_query.order_by("order", "pk").values_list("pk", flat=True), ROWS_PER_PAGE
         ).get_page(row_page)
         column_ids = Paginator(
             people_query.order_by("display_name", "pk").values_list("pk", flat=True),

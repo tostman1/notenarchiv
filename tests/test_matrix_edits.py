@@ -138,6 +138,7 @@ def test_auth_csrf_htmx_success_stale_error_and_default_keeps_override(resolver_
     url = reverse("matrix_cell_edit", args=[project.pk, positions[0].pk, people[2].pk])
     token = s.choice_token(first.assignments.get(), actor)
     data = payload(positions[0], people[2], token)
+    data.update(participant=str(people[2].pk), position=str(positions[0].pk))
     assert client.post(url, data).status_code == 302
     client.force_login(actor)
     csrf = Client(enforce_csrf_checks=True)
@@ -145,6 +146,9 @@ def test_auth_csrf_htmx_success_stale_error_and_default_keeps_override(resolver_
     assert csrf.post(url, data).status_code == 403
     response = client.post(url, data, HTTP_HX_REQUEST="true")
     assert response.status_code == 200 and response.context["project"].revision == 2
+    assert response.context["navigation"]["position"] == str(positions[0].pk)
+    assert [row["position"].pk for row in response.context["rows"]] == [positions[0].pk]
+    assert [person.pk for person in response.context["participants"]] == [people[2].pk]
     assert "Persönliche Stimme und exakte Ausgabe gespeichert" in response.content.decode()
     assert client.post(url, data, HTTP_HX_REQUEST="true").status_code == 409
     default = reverse("matrix_default_edit", args=[project.pk, people[2].pk])

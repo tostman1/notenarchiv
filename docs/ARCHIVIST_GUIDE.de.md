@@ -1,5 +1,19 @@
 # Notenarchiv im Alltag
 
+## Projektvorlagen und Vergleich
+
+Vorlagen übernehmen nur die ausdrücklich ausgewählten Projektbereiche. Gespeicherte
+Projekt-Standardstimmen bleiben maßgeblich; spätere Mitgliederänderungen ersetzen
+sie nicht automatisch. Instrumentgruppen verwenden diese gespeicherten Stimmen,
+persönliche Zuordnungen bleiben bei der Vorbereitung wirksam.
+
+Auch archivierte Projekte erlauben das Lesen ihrer Geschichte und Ausgabehinweise.
+Alte Revisionen ohne gespeicherten Vergleichsstand werden ausdrücklich markiert.
+Vergleiche ändern keine historischen Ausgaben und starten keine Neuerzeugung.
+Überschreitet ein Vergleichsstand die Größenbegrenzung von 8 MiB, wird die gesamte
+Änderung zurückgenommen. Wenden Sie sich für eine unterstützte Wiederherstellung
+an die Administration; löschen Sie keine unveränderliche Geschichte.
+
 Dieser Leitfaden richtet sich an Archivar:innen. Die Schritte lassen sich
 mit der synthetischen Testinstallation üben. Verwenden Sie für die
 Vorbereitung der Installation die [Installationsanleitung](INSTALL.de.md).

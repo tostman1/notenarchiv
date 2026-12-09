@@ -38,6 +38,11 @@ def content_history_transactional_cleanup(request):
         + ("archive_scorepreference", "exports_snapshotconductorinput", "exports_scoremovementboundary")
         + import_module("apps.archive.migrations.0022_processed_content_guards").TABLES
     )
+    # NEW project checkpoint tables only: their session DELETE guard must not
+    # collide with the migration trigger name, and both (session plus the
+    # migration DELETE guard) are dropped for disposable transactional teardown
+    # flush.  The migration UPDATE guards are never touched.
+    project_tables = import_module("apps.projects.migrations.0016_projectrevisionstate_projecttemplate").TABLES
     catalog_tables = (
         import_module("apps.catalog.migrations.0003_catalog_association_history").TABLES
         + import_module("apps.catalog.migrations.0005_association_current_guards").TABLES
@@ -50,6 +55,16 @@ def content_history_transactional_cleanup(request):
                     f"CREATE TRIGGER IF NOT EXISTS {table}_delete_guard BEFORE DELETE ON {table} "
                     "BEGIN SELECT RAISE(ABORT, 'immutable content history'); END"
                 )
+        for table in project_tables:
+            if table in existing:
+                cursor.execute(
+                    f"CREATE TRIGGER IF NOT EXISTS {table}_delete_guard BEFORE DELETE ON {table} "
+                    "BEGIN SELECT RAISE(ABORT, 'immutable project checkpoint'); END"
+                )
+                cursor.execute(
+                    f"CREATE TRIGGER IF NOT EXISTS {table}_session_delete_guard BEFORE DELETE ON {table} "
+                    "BEGIN SELECT RAISE(ABORT, 'immutable project checkpoint'); END"
+                )
         for table in catalog_tables:
             if table in existing:
                 cursor.execute(
@@ -60,6 +75,9 @@ def content_history_transactional_cleanup(request):
     if marker.kwargs.get("transaction"):
         with connection.cursor() as cursor:
             for table in tables:
+                cursor.execute(f"DROP TRIGGER IF EXISTS {table}_delete_guard")
+            for table in project_tables:
+                cursor.execute(f"DROP TRIGGER IF EXISTS {table}_session_delete_guard")
                 cursor.execute(f"DROP TRIGGER IF EXISTS {table}_delete_guard")
             for table in catalog_tables:
                 cursor.execute(f"DROP TRIGGER IF EXISTS {table}_immutable_delete")

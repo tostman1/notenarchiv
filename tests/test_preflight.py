@@ -116,6 +116,32 @@ def test_preflight_auth_csrf_subset_ack_and_no_project_mutation(resolver_inputs,
     assert csrf.post(url, values).status_code == 403
 
 
+def test_preflight_correction_link_targets_exact_cell(resolver_inputs, client):
+    from html import unescape
+    from urllib.parse import parse_qs, urlsplit
+
+    actor, project, _arr, _parts, people, positions, *_ = resolver_inputs
+    client.force_login(actor)
+    response = client.post(
+        reverse("project_preflight", args=[project.pk]),
+        {"participants": [str(people[2].pk)], "positions": [str(positions[1].pk)], "action": "inspect"},
+    )
+    assert response.status_code == 200
+    import re
+
+    links = re.findall(r'href="([^"]+)"[^>]*data-matrix-correction', response.content.decode())
+    assert len(links) == 1
+    target = urlsplit(unescape(links[0]))
+    assert target.path == reverse("project_matrix", args=[project.pk])
+    assert parse_qs(target.query) == {"participant": [str(people[2].pk)], "position": [str(positions[1].pk)]}
+    matrix = client.get(unescape(links[0]))
+    assert matrix.status_code == 200
+    assert [row["position"].pk for row in matrix.context["rows"]] == [positions[1].pk]
+    assert [person.pk for person in matrix.context["participants"]] == [people[2].pk]
+    project.refresh_from_db()
+    assert project.revision == 1
+
+
 def test_inspection_once_per_shared_file_and_limits(resolver_inputs, monkeypatch):
     actor, project, _arr, parts, people, positions, first, *_ = resolver_inputs
     for position in positions[:2]:

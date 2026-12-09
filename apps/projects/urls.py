@@ -7,11 +7,20 @@ from apps.projects import (
     matrix_views,
     participant_views,
     preflight_views,
+    productivity_views,
+    revision_views,
     rule_views,
+    template_views,
     views,
 )
 
 urlpatterns = [
+    path("<uuid:project_id>/revisions/compare/", revision_views.comparison, name="project_revision_comparison"),
+    path("<uuid:project_id>/output-advice/", productivity_views.outputs, name="project_output_advice"),
+    path("<uuid:project_id>/templates/", template_views.templates, name="project_templates"),
+    path(
+        "<uuid:project_id>/group-preparation/", productivity_views.group_preparation, name="project_group_preparation"
+    ),
     path("<uuid:project_id>/excerpts/", preflight_views.preflight, {"kind": "EXCERPT"}, name="project_excerpt"),
     path("<uuid:project_id>/preflight/", preflight_views.preflight, name="project_preflight"),
     path("<uuid:project_id>/matrix/", matrix_views.matrix, name="project_matrix"),
