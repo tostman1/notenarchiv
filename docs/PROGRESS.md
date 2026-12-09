@@ -20,8 +20,13 @@
 Follow-up: complete template graph remapping/optional-role regression: 4 passed
 in 11.17s. Migration drift: no changes detected. Ruff check and format check:
 passed (545 files); the format-only library correction follows checkpoint
-`57f5570` whose format check identified one file. Full cumulative pytest has been
-started once in isolated root `wp60b-cumulative-20261209`; result pending, not green.
+`57f5570` whose format check identified one file. The first full cumulative pytest
+was terminated by the shell's 120-second background timeout (exit 143), not by a
+reported test failure. Restarted once with a 3600-second tool limit and isolated
+root `wp60b-cumulative-final`; result pending, not green. The existing preflight
+browser scenario now checks correction-link scope and selected matrix filters;
+local execution remains unavailable without Node. Fresh independent review scope
+includes all resumed increments, not only the inherited delta.
 
 ### Track B WP-60b resumed UX-107 increment (2026-12-09)
 
