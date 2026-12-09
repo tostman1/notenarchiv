@@ -1,5 +1,23 @@
 # Progress record
 
+### Track C container security correction (2026-12-09)
+
+Exact candidate `3d008f3f7b16e344694775c880a1fd083d04df55` completed CI run
+`48252293754`: Foundation (including Linux/browser) and Windows passed; Container
+failed its unchanged HIGH/CRITICAL security gate. Trivy identified Alpine
+`sqlite-libs` 3.53.4-r0 with CVE-2026-119373, CVE-2026-119374 and
+CVE-2026-119379, fixed in 3.54.1-r0. The Alpine v3.24 main x86_64 repository
+lists that fixed package (published 2026-12-08).
+
+The narrow correction pins `sqlite-libs=3.54.1-r0` in the existing shared
+`python-base` security-update layer and adds it to the build/runtime pin regression.
+No scanner suppression, migration rewrite or application behavior change is made.
+Focused pin/traceability tests passed (six); scoped Ruff lint/format and diff
+checks passed. Fresh-context integration review passed without blocking findings;
+unchanged integration evidence remains valid. The corrected container still requires
+independent delta review and a new exact-head CI run before merge. Stage 3 remains
+with Track C; no deployment or Stage 4 release is claimed.
+
 ### Track C refreshed integration verification (2026-12-09)
 
 The valid remote transfer marker was verified and the production branch resumed
