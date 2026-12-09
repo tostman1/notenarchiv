@@ -1,0 +1,6 @@
+{% load i18n %}{% if page %}
+<nav class="physical-controls" aria-label="{% translate 'Berichtsseiten' %}">
+<p>{% blocktranslate with number=page.number total=page.paginator.num_pages count=page.paginator.count %}Seite {{ number }} von {{ total }} · {{ count }} Einträge{% endblocktranslate %}</p>
+{% if page.has_previous %}<a href="?{{ filters }}&amp;page={{ page.previous_page_number }}">{% translate "Zurück" %}</a>{% endif %}
+{% if page.has_next %}<a href="?{{ filters }}&amp;page={{ page.next_page_number }}">{% translate "Weiter" %}</a>{% endif %}
+</nav>{% endif %}

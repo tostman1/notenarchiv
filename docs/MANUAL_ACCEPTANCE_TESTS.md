@@ -574,9 +574,9 @@ Empfohlene Reihung: A → K. Hardware-Fälle (Abschnitt K) nur mit genehmigtem Z
 - **Zweck:** Konfigurierbare, durchsuchbare Lagerort-Hierarchie (Gebäude/Raum/Schrank/Regal/Fach/Mappe/Kiste); physische und digitale Verfügbarkeit unabhängig; Inventarberichte (vollständig, Orte, fehlende/defekte Teile, fehlende digitale Kopien, digitale Unvollständigkeit, Erwerbungshistorie).
 - **Anforderungen / WP:** CAT-07; WP-58 (noch offen, sekundär).
 - **Voraussetzungen / Daten:** Lagerortstruktur des Vereins; Werke mit physischer Verfügbarkeit (teilweise fehlend/defekt) und digitaler Verfügbarkeit unabhängig.
-- **Handlung:** 1) Hierarchie anlegen, Werke/Sätze zuordnen; 2) Suche über Orte; 3) Verfügbarkeit physisch/digital getrennt setzen; 4) Alle Berichte erzeugen/drucken/exportieren.
+- **Handlung:** 1) Gebäude/Raum/Schrank/Regal/Fach/Mappe/Kiste anlegen; zyklische oder unzulässige Elternzuordnung ablehnen. 2) Werke/Arrangements/Stimmen und ausdrücklich als Partitur gekennzeichnetes Material zuordnen; falsches Werk/Arrangement ablehnen. 3) Inventarnummer, verfügbare/fehlende/defekte Exemplare, Zustand, Erwerbungsdatum/-kosten und Notizen erfassen. 4) Über den vollständigen Ortspfad suchen. 5) Physisch vorhandenes Material ohne PDF sowie bestätigte PDFs ohne physischen Bestand vergleichen; ungeprüfte/zurückgezogene PDFs gelten nicht als bestätigt verfügbar. 6) Erforderliche Stimme ohne Bestandszeile als fehlend und unbekannte Besetzung als unbekannt anzeigen. 7) Vollbestand, Orte, fehlende/defekte Stimmen, fehlende digitale Kopien, digitale Unvollständigkeit und Erwerbungshistorie filtern, exportieren und im Browser drucken. 8) Gleichzeitige Änderung in zwei Sitzungen prüfen: veraltete Änderung darf nicht still überschreiben.
 - **Erwartet / Kriterien:** Orte durchsuchbar und konfigurierbar; Unabhängigkeit der Verfügbarkeiten (physisch vorhanden ≠ digital vorhanden); Berichte vollständig und exportierbar; keine Verletzung von Kernarbeitsabläufen (Leihe ist WP-61e, separater).
-- **Verfügbarkeit:** Nicht implementiert (WP-58, sekundär).
+- **Verfügbarkeit:** WP-58-Datenmodell, gegen veraltete Änderungen geschützte Speicherdienste, Formulare und lesende Berichte lokal implementiert; Produktionsoberflächen in Arbeit. Fokussierte synthetische Tests sind keine ausgeführte manuelle Abnahme. Vollständige Softwareprüfung, unabhängige Prüfung und CI stehen noch aus.
 - **Manueller Status:** nicht ausgeführt · **Tatsächliches Ergebnis:** — · **Defekt:** —
 
 #### MA-056 — Endabnahme: kompletter privater Workflow auf dem NAS
@@ -644,6 +644,16 @@ Empfohlene Reihung: A → K. Hardware-Fälle (Abschnitt K) nur mit genehmigtem Z
 - **Verfügbarkeit:** In Browser- und Datenbanktests mit isolierten synthetischen Dateien prüfbar. Die native Windows-Entwicklervorschau kann vorhandene verifizierte Kopien anzeigen. Das Anlegen verwalteter Kopien und neuer exportierter PDFs erfordert den unterstützten Archiv-Worker.
 - **Manueller Status:** nicht ausgeführt · **Tatsächliches Ergebnis:** — · **Defekt:** —
 
+#### MA-063 — Stabiler beobachteter Eingang, Unterbrechung und Dubletten
+
+- **Zweck:** Fertige Scannerdateien gelangen genau über den normalen Archivfluss in die Prüfung; laufende Schreibvorgänge, Neustarts und wiederholte Beobachtungen erzeugen keine unkontrollierten Doppelaufträge.
+- **Anforderungen / WP:** AR-24, AR-01, AR-04, AR-13; WP-59.
+- **Voraussetzungen / Daten:** Unterstützter Archiv-Worker mit getrennten synthetischen RAW/CLEAN/STATUS-Wurzeln; konfigurierbarer Eingangsordner; gültige Test-PDF, langsam geschriebene Test-PDF, gleiche Bytes unter anderem Namen, defekte und zu große Testdatei. Kein Scannerzugriff erforderlich.
+- **Handlung:** 1) Eingang deaktiviert lassen und manuell indizieren. 2) Beobachtung aktivieren und eine Datei abschnittsweise schreiben; über mehrere Beobachtungen Größe/Inhalt ändern. 3) Datei fertigstellen und die konfigurierte Stabilitätszeit abwarten; gleichzeitig eine zweite Datei noch schreiben. 4) Fertige Datei wiederholt beobachten und Worker neu starten. 5) Datei unter demselben Namen ersetzen; Stabilitätsbeobachtung und neue Version prüfen. 6) Identische Bytes unter anderem Namen anbieten; Dublettenvorschlag prüfen. 7) Verarbeitung vor und nach Veröffentlichung unterbrechen; wieder starten und Auftrags-/Verarbeitungshistorie abgleichen. 8) Defekte, zu große, verschwundene und nicht sicher lesbare Dateien prüfen. 9) Eingang deaktivieren und erneut manuell indizieren.
+- **Erwartet / Kriterien:** Noch veränderte Dateien werden nicht vorschnell verarbeitet, stabile Geschwister unabhängig davon erkannt. Wiederholungen/Neustart erzeugen keinen doppelten aktiven Verarbeitungsauftrag. Ersetzungen brauchen neue Beobachtung und neue Sichtprüfung. Gleiche Bytes sind ein Vorschlag, keine automatische musikalische Zuordnung, Freigabe oder Löschung. Bestehende Indexierung, Hashprüfung, unveränderliche CLEAN-Veröffentlichung und Wiederherstellung bleiben maßgeblich. RAW bleibt unverändert. Deutsche Zustände/Fehler und dauerhafte Historie sind verständlich. Beobachtung benötigt keinen zusätzlichen Dienst und sperrt manuelle Indexierung nicht dauerhaft.
+- **Verfügbarkeit:** Geplante Implementierung im unabhängigen WP-59-Track; noch kein ausgeführter Software- oder manueller Abnahmenachweis. Native Windows-Schreibzugänge bleiben unter DEC-15 gesperrt; private NAS-/Ressourcenmessung benötigt eigene Autorisierung.
+- **Manueller Status:** nicht ausgeführt · **Tatsächliches Ergebnis:** — · **Defekt:** —
+
 ## M — Abdeckungsübersicht
 
 | Abschnitt | Szenario-Gruppe | Fälle |
@@ -660,6 +670,7 @@ Empfohlene Reihung: A → K. Hardware-Fälle (Abschnitt K) nur mit genehmigtem Z
 | J | Snapshots, Abbruch/Wiederherstellung, fehlende CLEAN, Sicherung | MA-043 – MA-046 |
 | K | Physisch: DS224+, Drucker, Marschbuch, Scanaufbereitung, OCR-Real, Windows, Reale Migration, Lagerorte, Endabnahme | MA-047 – MA-057 |
 | L | Unicode/Navigation, OCR-Druckbilder, unvollständige Bücher, gleichzeitige Korrekturen, Notenbetrachter | MA-058 – MA-062 |
+| N | Beobachteter Eingang: Stabilität, Ersetzung, Dubletten, Neustart, deaktivierte Beobachtung | MA-063 |
 
 **Traceability:** Die konkreten Anforderungs-/WP-Verweise stehen je Fall; die Übersicht gruppiert Szenarien, behauptet keine vollständige Abdeckung aller IDs. Zurückgestellte Erweiterungen (z. B. Leihe, QR, Lizenzunterlagen, externe Metadaten und forScore) behalten ihre Roadmap-Priorität und benötigen bei späterer Umsetzung eigene Fälle.
 

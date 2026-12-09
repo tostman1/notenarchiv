@@ -1,0 +1,8 @@
+{% extends "base.html" %}{% load i18n %}
+{% block title %}{{ title }} — Notenarchiv{% endblock %}
+{% block content %}
+<h1>{{ title }}</h1>{% include "catalog/physical_navigation.html" %}
+<p>{% translate "Nur den physischen Bestand ändern. Digitale Freigaben und frühere Ausgaben bleiben unverändert." %}</p>
+{% if record %}<p><a target="_blank" rel="noopener" href="{% if directory %}{% url 'physical_location_edit' record.pk %}{% else %}{% url 'physical_stock_edit' record.pk %}{% endif %}">{% translate "Aktuellen Eintrag zum Vergleichen öffnen" %}</a></p>{% endif %}
+<form method="post">{% csrf_token %}{{ form.as_p }}<button type="submit">{% translate "Speichern" %}</button></form>
+{% endblock %}

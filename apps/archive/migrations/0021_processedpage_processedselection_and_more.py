@@ -7,7 +7,7 @@ from django.db import migrations, models
 
 class Migration(migrations.Migration):
     dependencies = [
-        ("archive", "0019_pageassessment"),
+        ("archive", "0020_merge_assessment_inbox"),
     ]
 
     operations = [

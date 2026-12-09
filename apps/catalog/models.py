@@ -319,3 +319,8 @@ from apps.catalog.collection_models import (  # noqa: E402,F401
     WorkAlternativeTitle,
     WorkRelationship,
 )
+from apps.catalog.physical_models import (  # noqa: E402,F401
+    PhysicalHierarchyLock,
+    PhysicalLocation,
+    PhysicalStockItem,
+)

@@ -56,5 +56,5 @@ def remove(apps, schema_editor):
 
 
 class Migration(migrations.Migration):
-    dependencies = [("archive", "0020_processedpage_processedselection_and_more")]
+    dependencies = [("archive", "0021_processedpage_processedselection_and_more")]
     operations = [migrations.RunPython(install, remove)]

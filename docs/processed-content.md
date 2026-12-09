@@ -82,12 +82,12 @@ The scan-processing changes and DEC-20 form one follow-up candidate. They
 share the versioned projective receipt and its publication recovery path.
 Verify them together after the archive migration dependencies have landed.
 
-PR #134 added `archive.0019_pageassessment`. Track C PR #137 adds
-`archive.0019_watched_inbox` and owns reconciliation of these siblings.
-After Track C releases its window with exact verified Main, place the
-processed model migration after the resulting archive leaf and keep the
-guard migration after the models. Inspect the graph and exercise forward
-migration and restore before exact-head verification of the follow-up.
+PR #137 joined the two `archive.0019` migrations in
+`archive.0020_merge_assessment_inbox`. Its Main merge
+`502d2c5e119776a1ee6f4f8c623b40cfa29c2275` passed exact CI run `48267726782`.
+Stage 4 adds the processed models in `archive.0021_processedpage_processedselection_and_more`
+and the guards in `archive.0022_processed_content_guards`. The inbox, physical
+inventory and page assessment schemas and historical migrations are preserved.
 
 ## Local verification
 

@@ -1,5 +1,77 @@
 # Implemented acceptance traceability
 
+## Stage 3 migration integration evidence (2026-12-09)
+
+`tests/test_inbox_assessment_migrations.py` passed six isolated SQLite cases:
+fresh installation; upgrades from archive 0018 or either 0019 sibling with
+catalog 0006; exact preservation of catalog/source/job, assessment binary/JSON
+and inbox history/subset records; foreign-key integrity; physical singleton
+seed; repeated migration idempotency; no model drift; and startup/idle worker
+registration. Both historical sibling migrations are unchanged, joined by empty
+`0020_merge_assessment_inbox`. The default database is not rewound by these tests.
+Focused combined integration regression passed 179 tests with 20 Windows POSIX
+skips. Linux publication/browser and exact candidate CI remain separate gates;
+this evidence does not certify NAS, managed Windows writes or physical acceptance.
+
+## WP-59/WP-58 corrected verification (2026-12-08)
+
+At `52010f4`, the combined inbox, physical domain/forms/reports/UI, existing
+catalog/UI and requirements-traceability selection passed 198 tests; four actual
+POSIX inbox-publication scenarios were skipped on Windows. Repository-wide Ruff,
+Django system/migration checks and requirements validation passed. Independent
+cumulative review and subsequent static delta review cleared policy tightening,
+arrangement reparenting integrity, scoped report bounds, required-only digital
+coverage and empty-list findings; their regression cases are included in this run.
+The earlier mixed-source full regression had 2479 passed, 174 skipped and two
+unchanged source-reader tests failing during Windows symlink fixture setup with
+privilege error 1314. This is not full green verification. Linux publication,
+browser execution (local Node unavailable), exact-head CI and manual MA-055/MA-063
+remain separate outstanding evidence. No security tests or system rights changed.
+
+## WP-58 incremental domain evidence — CAT-07 (2026-12-08)
+
+`tests/test_physical_archive.py` and existing catalog tests passed 51 cases:
+normalized location/inventory uniqueness, bounded hierarchy and subtree checks,
+independent-connection cycle-forming edits, revision conflicts, protected
+references, counts/acquisition constraints, exact musical/score identities and
+physical-only or work/arrangement-only records. Three
+`tests/test_physical_forms.py` cases cover typed filters and editing fields.
+Reports, authenticated screens and browser acceptance are not established by
+these domain/form checks. Combined verification, independent cumulative review,
+exact candidate CI and manual MA-055 remain outstanding.
+
+`tests/test_physical_reports.py` passed 34 focused cases for the seven read-only
+reports: actual confirmed content and legacy availability, exact-edition
+no-fallback, stale/unconfirmed/withdrawn content, conductor roles, independent
+physical counts, required/optional/unknown expectations, ancestor search,
+acquisition unknown-versus-zero, cached eligibility, explicit entity/output
+bounds and formula-safe CSV. No report writes are asserted. Authenticated report
+screens, browser acceptance and combined integration gates remain pending.
+
+WP-59 local UI evidence (2026-12-08): 18 inbox UI cases passed within the
+39-test core/UI/reference-index invocation. Auth/CSRF, signed stale-edit rejection,
+worker bookkeeping preservation and processed-versus-confirmed wording are
+covered. `browser/test_inbox.py` requires browser/CI execution: local Node.js is
+unavailable, so no actual browser success is claimed. POSIX publication tests,
+cumulative review and exact candidate CI remain pending.
+
+## WP-59 incremental evidence — AR-24, AR-01, AR-04, AR-13
+
+`tests/test_inbox.py` exercises positive stability time and repeated-observation
+bounds, changing siblings, replacements with retained historical bindings,
+restart cursors, fair bounded enumeration, disabled watching with independent
+manual indexing, atomic binding rollback, uncertain-job retention, completed-job
+reconciliation, unsafe/empty/oversized files, stale fingerprints, byte-duplicate
+summary proposals and subset isolation from whole-folder presence/status.
+The isolated Windows run passed 15 tests, including disappearance and fresh
+stability after return. `tests/test_inbox_publication.py` adds
+four real POSIX scenarios for verified pending CLEAN copies, repeated scans,
+same-byte proposals, replacement generations and actual process death before/
+after publication, plus a paused incomplete PDF failing closed before a completed
+replacement is reobserved; these require Linux CI and are not verified locally.
+No automatic musical confirmation is added. Full combined checks, independent
+cumulative review, exact CI and manual MA-063 remain pending; WP-59 is in progress.
+
 ## WP-62 consolidated software acceptance
 
 PR #136 corrected the later mixed-role regression: exact candidate
@@ -1466,4 +1538,8 @@ the same compound arrangement. It checks ordered derivative coordinates,
 clipping, native A3 output, interruption recovery, rereview after
 reprocessing, immutable historical pins, exact restoration and withdrawal.
 The longer proposal case exercises 17 occurrences and the explicit
-form and PDF-renderer bound. See the [DEC-20 record](../docs/processed-content.md).
+  form and PDF-renderer bound. It also checks direct-note authorization on the
+  replacement derivative and isolated backup/restore of a historical processed
+  pin and both PDF exports. `tests/test_inbox_assessment_migrations.py` covers
+  upgrade from the Stage 3 merged graph with existing assessment, watched inbox
+  and physical stock records. See the [DEC-20 record](../docs/processed-content.md).

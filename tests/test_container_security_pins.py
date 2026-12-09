@@ -13,6 +13,7 @@ def test_alpine_security_updates_are_shared_by_build_and_runtime():
         "ssl_client=1.37.0-r32",
         "libcrypto3=3.5.10-r0",
         "libssl3=3.5.10-r0",
+        "sqlite-libs=3.54.1-r0",
     ):
         assert package in base
     assert "FROM python-base\n" in dockerfile

@@ -167,6 +167,9 @@ def run_worker(lock_path, *, once=False, poll_seconds=1, shutdown=None, using="d
     Recovery requires this canonical OS lock, not a lease-expiry assumption.
     """
     shutdown = shutdown or threading.Event()
+    from apps.archive.inbox import Observer
+
+    observer = Observer()
     try:
         lock = ProcessLock(lock_path)
         lock.__enter__()
@@ -183,6 +186,8 @@ def run_worker(lock_path, *, once=False, poll_seconds=1, shutdown=None, using="d
                     attempt = queue.claim_next(lease, using=using)
                     if attempt is not None:
                         execute(attempt, monitor)
+                    else:
+                        observer.tick(using=using)
                     if once:
                         break
                     if attempt is None:
@@ -190,4 +195,5 @@ def run_worker(lock_path, *, once=False, poll_seconds=1, shutdown=None, using="d
         finally:
             queue.release_worker(lease, using=using)
     finally:
+        observer.close()
         lock.__exit__()
