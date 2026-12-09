@@ -3,6 +3,7 @@
 from django import forms
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import ValidationError
+from django.db.models import Exists, OuterRef
 from django.shortcuts import get_object_or_404, render
 from django.utils.translation import gettext_lazy as _
 from django.views.decorators.cache import never_cache
@@ -99,7 +100,9 @@ def comparison(request, project_id):
             "project": project,
             "form": form,
             "difference": difference,
-            "history": project.history.order_by("-revision")[:100],
+            "history": project.history.annotate(
+                has_state=Exists(m.ProjectRevisionState.objects.filter(revision_id=OuterRef("pk")))
+            ).order_by("-revision")[:100],
             "affected_people": affected_people,
             "affected_conductors": affected_conductors,
             "changed_settings": [project._meta.get_field(name).verbose_name for name in difference.changed_fields]

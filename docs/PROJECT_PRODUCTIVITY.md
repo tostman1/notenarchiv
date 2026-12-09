@@ -35,6 +35,15 @@ CI-waiter changes are preserved from Main `6a40faa2898c3334379e5da37d39f57a1b52b
 
 ## Revision comparison
 
+Archived project comparison and output history remain available as authenticated,
+read-only views. Preparation and template creation require an active project.
+The history list distinguishes captured checkpoints from legacy events without
+checkpoints; unavailable legacy configuration is never reconstructed.
+
+Checkpoint capture is bounded to 8 MiB. Exceeding this limit rejects the edit and
+rolls back the graph, revision and checkpoint together. Supported recovery is
+required before further edits; deleting immutable history is not a recovery path.
+
 New project edits retain a bounded immutable configuration checkpoint alongside
 the existing revision event. Existing historical event payloads are not rewritten
 or misrepresented as complete graph snapshots. Comparison is same-project and

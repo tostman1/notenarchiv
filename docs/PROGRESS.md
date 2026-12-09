@@ -1,5 +1,27 @@
 # Progress record
 
+### Track B WP-60b cumulative review follow-up (2026-12-09)
+
+- Fresh independent Qwen review of the cumulative delta against incorporated Main
+  `6a40faa2898c3334379e5da37d39f57a1b52bb76` cleared functional/history integrity,
+  with minor follow-ups and explicit acceptance gaps. No Main merge authorization.
+- Separated project test-session DELETE trigger names from migration guards;
+  reinstated migration DELETE guards after disposable flush, preserved UPDATE
+  guards, and exercised consecutive protected transactional commits/teardowns.
+- History now labels captured versus unavailable legacy comparison states via a
+  single annotated query. Archived history/output views remain authenticated and
+  read-only; saved-default grouping and atomic 8 MiB capture limits are documented.
+- Final four-suite follow-up: **33 passed in 38.92s**. Full Ruff lint/format (545
+  files), Django checks, migration drift and requirements consistency passed.
+  Initial new test assumptions were repaired (existing baseline/multiple states).
+  One intermediate run had an integrity-verification failure in an unchanged
+  conductor content test; isolated diagnostic passed (6 tests in 17.36s) and the
+  complete follow-up passed. No root-cause repair of that observation is claimed.
+- Prior full local result remains 2482 passed, 172 skipped, 2 existing Windows
+  symlink privilege failures, not green. Local browser/Container acceptance remains
+  unavailable. Final focused independent review and exact-head PR CI are pending.
+  No private data, native managed writes, deployment or physical printing occurred.
+
 ### Track B WP-60b grouped handoff and revision details (2026-12-09)
 
 - Added saved project instrument and ensemble-role selection, deduplicated with

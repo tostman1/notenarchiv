@@ -8,6 +8,60 @@ resolver_inputs = resolver_inputs_fixture
 
 
 @pytest.mark.django_db
+def test_history_marks_legacy_and_captured_revisions_and_archived_reads(resolver_inputs, client):
+    from apps.projects import models as m
+
+    actor, project, *_ = resolver_inputs
+    project = m.Project.objects.create(name="Synthetic legacy history")
+    m.ProjectRevision.objects.create(
+        project=project, revision=project.revision, actor=actor, event="LEGACY_EVENT", data={"legacy": True}
+    )
+    with edit(project.pk, project.revision, actor=actor, event="CAPTURED_EVENT"):
+        pass
+    project.refresh_from_db()
+    captured_revision = project.revision
+    with edit(project.pk, project.revision, actor=actor, event="ARCHIVED") as current:
+        current.status = "ARCHIVED"
+        current.save()
+    client.force_login(actor)
+    url = reverse("project_revision_comparison", args=[project.pk])
+    response = client.get(url)
+    assert response.status_code == 200
+    states = {row.revision: row.has_state for row in response.context["history"]}
+    assert states[captured_revision] is True
+    assert states[captured_revision - 1] is False
+    assert "Vergleichsstand verfügbar" in response.content.decode()
+    assert "Kein gespeicherter Vergleichsstand" in response.content.decode()
+    assert client.get(reverse("project_output_advice", args=[project.pk])).status_code == 200
+    assert client.post(url).status_code == 405
+    project.refresh_from_db()
+    assert project.revision == captured_revision + 1
+
+
+@pytest.mark.django_db(transaction=True)
+@pytest.mark.parametrize("attempt", [1, 2])
+def test_checkpoint_session_guards_protect_commits_and_allow_teardown(resolver_inputs, attempt):
+    from django.db import IntegrityError, connection, transaction
+
+    from apps.projects import models as m
+
+    actor, project, *_ = resolver_inputs
+    with edit(project.pk, project.revision, actor=actor, event="GUARD_BASELINE"):
+        pass
+    state = m.ProjectRevisionState.objects.filter(project=project).order_by("-revision_number").first()
+    with connection.cursor() as cursor:
+        cursor.execute("SELECT name FROM sqlite_master WHERE type='trigger'")
+        names = {row[0] for row in cursor.fetchall()}
+    for table in ("projects_projectrevisionstate", "projects_projecttemplate"):
+        assert {f"{table}_delete_guard", f"{table}_session_delete_guard", f"{table}_update_guard"} <= names
+    with pytest.raises(IntegrityError), transaction.atomic():
+        m.ProjectRevisionState.objects.filter(pk=state.pk).delete()
+    with pytest.raises(IntegrityError), transaction.atomic():
+        m.ProjectRevisionState.objects.filter(pk=state.pk).update(fingerprint="0" * 64)
+    assert m.ProjectRevisionState.objects.filter(pk=state.pk).exists()
+
+
+@pytest.mark.django_db
 def test_comparison_is_scoped_read_only_and_requires_captured_history(resolver_inputs, client):
     actor, project, *_ = resolver_inputs
     with edit(project.pk, project.revision, actor=actor, event="COMPARISON_BASELINE"):
