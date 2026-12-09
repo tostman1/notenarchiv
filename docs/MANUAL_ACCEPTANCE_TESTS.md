@@ -654,6 +654,18 @@ Empfohlene Reihung: A → K. Hardware-Fälle (Abschnitt K) nur mit genehmigtem Z
 - **Verfügbarkeit:** Geplante Implementierung im unabhängigen WP-59-Track; noch kein ausgeführter Software- oder manueller Abnahmenachweis. Native Windows-Schreibzugänge bleiben unter DEC-15 gesperrt; private NAS-/Ressourcenmessung benötigt eigene Autorisierung.
 - **Manueller Status:** nicht ausgeführt · **Tatsächliches Ergebnis:** — · **Defekt:** —
 
+## O — Nummerierte Stimmenordner
+
+#### MA-064 — Nummern-/Titelkonflikte und gemeinsame Projektliste
+
+- **Zweck:** Nummerierte Stimmenordner liefern nur überprüfbare Vorschläge für eine gemeinsame Projektliste, keine automatische Zuordnung oder Notenfreigabe.
+- **Anforderungen / WP:** SC-04, AR-01, AR-04, PR-01, PR-02, PR-03; WP-43.
+- **Voraussetzungen / Daten:** Leeres synthetisches Projekt; abgeschlossene normale Indexierung von Stimmenordnern mit `1_Titel.pdf`, `3_Titel.pdf`, widersprüchlichen Titeln für dieselbe Nummer, ungültigem Namen und Nicht-PDF. Aktive Katalogeinträge; unbestätigte und bestätigte Testversionen. Zweites Projekt mit vorhandenen Positionen.
+- **Handlung:** 1) Vorschlag aus dem abgeschlossenen Index erfassen; alle Beweise und Ausschlüsse prüfen. 2) Titelkonflikte ausdrücklich entscheiden und Katalogausgaben bewusst auswählen. 3) Nummernlücke einmal als Reserve, in einem separaten Projekt als ausdrücklich bestätigte gemeinsame Neunummerierung behandeln. 4) Entscheidungen vor der Übernahme kontrollieren; Übernahme bestätigen und denselben Auftrag wiederholen. 5) Vor einer separaten Übernahme Projekt, Quelle oder Katalogeintrag ändern; veraltete Entscheidung erneut bestätigen. 6) Übernahme in das bereits gefüllte Projekt versuchen. 7) Matrix, Vorprüfung und frühere Exporte vergleichen; unbestätigte PDFs separat im normalen Prüfablauf behandeln.
+- **Erwartet / Kriterien:** Unklare, ausgeschlossene und widersprüchliche Beweise bleiben sichtbar und benötigen ausdrückliche Entscheidungen. Keine Zuordnung allein aus Dateinamen. Reserve oder Neunummerierung betrifft die gesamte gemeinsame Liste. Erfolgreiche Übernahme erzeugt genau eine Projektänderung mit Historie; Wiederholung erzeugt weder doppelte Positionen noch eine weitere Revision. Veraltete oder manipulierte Eingaben und vorhandene Positionen werden ohne Teiländerungen abgelehnt. RAW/CLEAN und frühere Exporte bleiben unverändert. Import bestätigt keine PDFs und erzeugt keine persönliche Sonderliste; normale Freigabe und Vorprüfung bleiben verbindlich.
+- **Verfügbarkeit:** WP-43-Feature-Track; tatsächliche lokale Softwareprüfung und Integrationsfreigabe siehe `PROGRESS.md`. Dieser Fall ist kein NAS-, Browser- oder manueller Abnahmenachweis.
+- **Manueller Status:** nicht ausgeführt · **Tatsächliches Ergebnis:** — · **Defekt:** —
+
 ## M — Abdeckungsübersicht
 
 | Abschnitt | Szenario-Gruppe | Fälle |
@@ -671,6 +683,7 @@ Empfohlene Reihung: A → K. Hardware-Fälle (Abschnitt K) nur mit genehmigtem Z
 | K | Physisch: DS224+, Drucker, Marschbuch, Scanaufbereitung, OCR-Real, Windows, Reale Migration, Lagerorte, Endabnahme | MA-047 – MA-057 |
 | L | Unicode/Navigation, OCR-Druckbilder, unvollständige Bücher, gleichzeitige Korrekturen, Notenbetrachter | MA-058 – MA-062 |
 | N | Beobachteter Eingang: Stabilität, Ersetzung, Dubletten, Neustart, deaktivierte Beobachtung | MA-063 |
+| O | Nummerierte Stimmenordner: Konflikte, Reserven/Neunummerierung, Übernahme, Wiederholung, veraltete Eingaben | MA-064 |
 
 **Traceability:** Die konkreten Anforderungs-/WP-Verweise stehen je Fall; die Übersicht gruppiert Szenarien, behauptet keine vollständige Abdeckung aller IDs. Zurückgestellte Erweiterungen (z. B. Leihe, QR, Lizenzunterlagen, externe Metadaten und forScore) behalten ihre Roadmap-Priorität und benötigen bei späterer Umsetzung eigene Fälle.
 

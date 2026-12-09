@@ -84,6 +84,7 @@ def library_selection(request, project_id):
             "filters_active": bool(set(form.changed_data) - {"q", "sort"}),
             "at": request.GET.get("at", ""),
             "position": request.GET.get("position", ""),
+            "import_lookup": request.GET.get("import_lookup") == "1",
         },
         status=200 if valid else 400,
     )

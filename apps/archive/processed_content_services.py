@@ -90,8 +90,16 @@ def propose_processed(
     prepared = []
     digests = {}
     for item in selections:
-        if not isinstance(item, dict) or set(item) not in ({"page"}, {"page", "bounds"}, {"page", "map_region"}):
+        if not isinstance(item, dict) or item.keys() - {"name"} not in (
+            {"page"},
+            {"page", "bounds"},
+            {"page", "map_region"},
+        ):
             raise ValidationError("Invalid processed selection.")
+        name = item.get("name", "")
+        if not isinstance(name, str) or len(name) > 80 or "\x00" in name:
+            raise ValidationError("Invalid processed selection name.")
+        name = name.strip() or None
         index = item["page"]
         if type(index) is not int or not 1 <= index <= len(document.pages):
             raise ValidationError("Invalid processed page number.")
@@ -129,6 +137,7 @@ def propose_processed(
                 list(geometry.region(bounds).bounds),
                 digests[index],
                 mapped,
+                name,
             )
         )
     with transaction.atomic(using=using):
@@ -160,8 +169,8 @@ def propose_processed(
             raise ArchiveConflict()
         inputs = []
         bindings, logicals = {}, {}
-        for source, full, bounds, digest, mapped in prepared:
-            key = (source.pk, tuple(bounds), mapped.pk if mapped else None)
+        for source, full, bounds, digest, mapped, name in prepared:
+            key = (source.pk, tuple(bounds), mapped.pk if mapped else None, name)
             if key in logicals:
                 inputs.append((logicals[key], file.pk))
                 continue
@@ -190,7 +199,9 @@ def propose_processed(
                 source_page=source if mapped is None else None,
                 region_revision=mapped,
             )
-            ProcessedSelection.objects.using(using).create(logical_revision=logical, page=binding, bounds_points=bounds)
+            ProcessedSelection.objects.using(using).create(
+                logical_revision=logical, page=binding, bounds_points=bounds, name=name
+            )
             logicals[key] = logical.pk
             inputs.append((logical.pk, file.pk))
         return propose_content(edition_id, expected_number=expected_number, inputs=inputs, using=using)

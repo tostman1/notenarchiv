@@ -11,6 +11,7 @@ from django.views.decorators.http import require_http_methods
 
 from apps.archive.preview_services import preview_file
 from apps.archive.preview_views import preview_headers
+from apps.archive.processed_content_models import SUPPORTED_PAGE_ALGORITHMS
 from apps.archive.processed_content_services import propose_processed
 from apps.archive.review_forms import RegionContentForm
 
@@ -48,4 +49,16 @@ def propose(request, file_id):
             )
         else:
             return redirect("archive_preview:content_proposal_viewer", file_id=file.pk, revision_id=revision.pk)
-    return preview_headers(render(request, "archive/processed_content_proposal.html", {"file": file, "form": form}))
+    result = file.enhancement_result
+    pages = []
+    if result.request.algorithm in SUPPORTED_PAGE_ALGORITHMS:
+        pages = [
+            index
+            for index, receipt in enumerate(result.pages, 1)
+            if receipt.get("source_page") == index and receipt.get("geometry")
+        ]
+    return preview_headers(
+        render(
+            request, "archive/processed_content_proposal.html", {"file": file, "form": form, "processed_pages": pages}
+        )
+    )

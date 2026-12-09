@@ -59,7 +59,12 @@
 <p>{% translate "Vergleichen Sie beide Quellseiten. Eine Leermeldung erfassen Sie bei der Sichtprüfung; die Auswahl der verwendeten Seiten erfolgt in der bestätigten Inhaltsreihenfolge." %}</p>
 <ul>{% for pair in report.repetitions %}
 <li><a href="{% url 'archive_review_detail' file.pk %}?page={{ pair.left }}">{% translate "Seite" %} {{ pair.left }}</a> ↔
-<a href="{% url 'archive_review_detail' file.pk %}?page={{ pair.right }}">{% translate "Seite" %} {{ pair.right }}</a></li>
+<a href="{% url 'archive_review_detail' file.pk %}?page={{ pair.right }}">{% translate "Seite" %} {{ pair.right }}</a>
+· {% translate "Bilddetailunterschied" %} {{ pair.detail_difference }} %
+· {% translate "Unterschied der Notenspuren" %} {{ pair.notation_difference }} %
+{% if pair.left_warnings or pair.right_warnings %}
+<ul><li>{% translate "Erste Seite" %} · {{ pair.left_warnings|join:" " }}</li><li>{% translate "Zweite Seite" %} · {{ pair.right_warnings|join:" " }}</li></ul>
+{% endif %}</li>
 {% endfor %}</ul>
 {% endif %}
 {% if report.candidates %}

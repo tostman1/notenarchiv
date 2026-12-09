@@ -217,7 +217,7 @@ apply to the full package; DEC-09 only scopes the documented early slices.
 | WP-41 | Scan enhancement UI and derivatives | WP-40a, WP-40b, WP-40c, WP-20a, WP-23a | Planned |
 | WP-42 | Marchbook project and print layout | WP-38b, WP-41 | Planned |
 | WP-40f | Private visual quality acceptance | WP-41, WP-42, WP-22 | Planned |
-| WP-43 | Optional numbered part-folder adapter | WP-15, WP-30, WP-27 | Planned (optional) |
+| WP-43 | Optional numbered part-folder adapter | WP-15, WP-30, WP-27 | Implemented locally; cumulative review/verification and delivery open (optional; Track D integration gate) |
 | WP-44b | Printer adapter and capability settings | WP-44a, WP-05b, WP-38b | Planned |
 | WP-45 | Print preview, submission and status | WP-44b, WP-38b, WP-39 | Planned |
 | WP-46 | Explicit A4 fallback and custom media | WP-45, WP-42 | Planned |

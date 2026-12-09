@@ -170,6 +170,12 @@ def test_white_raster_is_standalone_uncertain_readonly_with_actual_page_navigati
     assert response.context["repeated_rasters"][0]["pages"] == [{"page": 0, "number": 1}, {"page": 2, "number": 3}]
     assert "Gleiches Raster – keine PDF- oder Musikidentität" in html
     assert "Unsicher – musikalisch prüfen" in html
+    retained = client.get(reverse("archive_review_detail", args=[file.pk]), {"page": 3, "retain": 1})
+    assert retained.context["initial_page"] == 3 and retained.context["retain_page"]
+    assert retained.context["whole_page_content"]["page_numbers"].value() == "3"
+    other = client.get(reverse("archive_review_detail", args=[file.pk]), {"page": 2, "retain": 1})
+    assert other.context["initial_page"] == 2 and not other.context["retain_page"]
+    assert not other.context["whole_page_content"]["page_numbers"].value()
     assert state(file) == before and target.read_bytes() == source_bytes
     client.logout()
     assert client.get(reverse("archive_review_detail", args=[file.pk])).status_code == 302

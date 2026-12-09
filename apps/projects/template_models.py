@@ -24,5 +24,8 @@ class ProjectTemplate(Record):
             raise ValidationError("A template name is required.")
         validate_configuration(self.configuration, self.fingerprint)
 
+    def __str__(self):
+        return self.name
+
     class Meta:
         ordering = ["name", "id"]

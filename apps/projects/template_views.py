@@ -44,8 +44,12 @@ class InstantiateForm(forms.Form):
 def templates(request, project_id):
     project = get_object_or_404(Project, pk=project_id, status="ACTIVE")
     freezing = request.method == "POST" and request.POST.get("action") == "freeze"
-    freeze_form = FreezeForm(request.POST if freezing else None, initial={"revision": project.revision})
-    creation_form = InstantiateForm(request.POST if request.method == "POST" and not freezing else None)
+    freeze_form = FreezeForm(
+        request.POST if freezing else None, initial={"revision": project.revision}, auto_id="id_freeze_%s"
+    )
+    creation_form = InstantiateForm(
+        request.POST if request.method == "POST" and not freezing else None, auto_id="id_instantiate_%s"
+    )
     status = 200
     if request.method == "POST":
         form = freeze_form if freezing else creation_form
