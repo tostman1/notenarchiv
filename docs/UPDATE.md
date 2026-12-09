@@ -16,14 +16,14 @@ add `-f FILE` consistently when its name is not a Compose default.
 Published `v0.1.0-preview.1` artifacts remain immutable. New simple-install source
 files do not update that image or authorize publishing a further release.
 
-## Update
+## Update the historical web-only preview
 
 1. Read the release notes and actual schema/storage compatibility statement.
    Download the new installation bundle and digest. Keep the old bundle/digest.
-2. Stop web/gateway and any worker; finish one-shot tools. Current-source archive
-   installations require [BACKUP.md](BACKUP.md); the historical published image uses
-   the preview procedure. Make and verify the full preview
-   restore point in [RESTORE.md](RESTORE.md), including secret and config.
+2. Stop the preview web and gateway services and finish any one-shot tools.
+   Make and verify the preview restore point in [RESTORE.md](RESTORE.md), including
+   the secret and configuration. For a worker-enabled archive installation, use
+   the procedure in the following section and a complete [backup](BACKUP.md).
 3. Change the shared `image` (simple) or APP_IMAGE (advanced) to the new approved digest. Keep host roots and the secret
    deliberate and unchanged unless a reviewed migration explicitly requires it.
 4. Run host validation (`preflight-host.sh --simple UID GID ROOT` as the service

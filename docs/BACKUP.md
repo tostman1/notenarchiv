@@ -83,6 +83,24 @@ copied privately; no actual installation data goes to Git/CI/logs/AI services.
 5. Record private source digest/time/acceptance. Cleanup and production cutover
    require deliberate separately authorized action, never automatic restore.
 
+## Consolidated synthetic restore evidence
+
+The SQLite backup captures the full database with its foreign keys and
+history guards. The archive scan, catalog, project and export records travel
+with their exact associations. The expanded Linux test restores populated
+score identities and preferences, watched-inbox records, physical stock,
+named source regions, processed selections and DEC-20 bindings, project
+templates and revision history, and numbered-folder proposals and receipts.
+It compares saved rows, derivative and historical output hashes and bytes,
+then confirms that the restored processed-selection delete guard still applies.
+See [software traceability](../tests/TRACEABILITY.md).
+
+Keep exports in the bundle when the retention policy requires the existing
+bytes of generated PDFs. Their database snapshots and manifests preserve
+provenance with or without the optional export files. Exercise download and
+compatible reprint in the remapped isolated installation. Complete the private
+retention and restore rehearsal before production use.
+
 ## Hyper Backup and retention
 
 After capture succeeds, select the sealed bundle directory in the private
