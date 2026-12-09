@@ -26,7 +26,7 @@ Stop after WP-39. No extra worktrees, NAS/private data, printer communication,
 release, deployment, force-push or branch deletion. Older authorization paragraphs
 below are historical checkpoints, not additional current scope.
 
-Owner authorization 2026-11-22 (current): implement WP-34 → WP-35 → WP-32 →
+Historical owner authorization 2026-11-22: implement WP-34 → WP-35 → WP-32 →
 WP-33a → WP-33b → WP-33c sequentially in the primary worktree, separate PRs,
 reviewed final-head CI and post-merge main CI. Base `7f07243`, verified run
 `45049924473`. Stop after WP-33c; no extra worktrees, NAS/private data, deploy,
@@ -132,7 +132,7 @@ already included via PR #5. No implementation is duplicated from those clones.
    and full acceptance WP-53. Early runbooks/scans are reused and extended;
    they do not replace these final gates.
 
-## Useful grouping and independent agent lanes
+## Historical parallel development lanes
 
 | Group | Codex lane | OpenCode lane | Integration boundary |
 | --- | --- | --- | --- |
@@ -143,7 +143,7 @@ already included via PR #5. No implementation is duplicated from those clones.
 | Output and scan | WP-37/38 output/layout services | WP-40a/b/c enhancement and WP-41 UI after prerequisites | Shared PDF APIs agreed first; exact hashes/approval retained |
 | Operations | Container/release integration owner | Runbook/acceptance review and authorized private NAS evidence | Never run concurrent live migrations/deployments |
 
-Use separate feature branches/worktrees from the same verified base. Do not
+The parallel workflow used separate feature branches/worktrees from the verified base. Its rules directed agents not to
 have both agents edit shared configuration, base templates, migration chains
 or progress snapshots simultaneously; designate an integration owner and
 merge dependent PRs in order. Communicate contracts and compare full diffs

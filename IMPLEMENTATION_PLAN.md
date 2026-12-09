@@ -876,8 +876,9 @@ open. See `docs/PROGRESS.md` and `docs/UPDATE.md`.
 
 **Entry gate:** Functional and UI features selected for v1.0 are complete and
 verified, including the approved transfer from the archived UX prototype.
-Inventory the three planned experience modes, their production entry points,
-workflows and shared components. Capture a baseline with synthetic fixtures.
+Inventory each experience mode selected for production under DEC-18, its entry
+points, workflows and shared components. The prototype defines three modes
+for the owner to consider during that transfer. Capture a baseline with synthetic fixtures.
 Schedule WP-63 before the final WP-50 and WP-52 validation passes and WP-53
 full acceptance and v1.0 release.
 
@@ -1227,4 +1228,7 @@ Test layers: unit tests for naming/safety/matching/format/layout/resolver and st
 Use [the remaining-work register](docs/REMAINING_WORK.md) for current delivery
 status and acceptance. The package descriptions above define scope and prerequisites.
 
-Maintain a concise status record as actual work progresses (may be a separate `docs/PROGRESS.md` later): WP ID, approved scope, status, commit/PR, test evidence, blockers and next recommendation. All WPs are **Planned** at this specification revision. No Git change, dependency installation, application execution, NAS operation or deployment is implied by this plan.
+Record package history, test evidence and exact delivery references in
+[PROGRESS.md](docs/PROGRESS.md). The original specification began with its
+packages planned. The currently verified scope and open acceptance are recorded
+in the remaining-work register.
