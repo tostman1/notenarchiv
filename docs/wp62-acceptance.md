@@ -1,11 +1,44 @@
 # WP-62 score acceptance record
 
-Status: in progress; this is not a release, NAS or physical acceptance record.
+Status: applicable software acceptance verified and integrated; this is not a
+release, NAS, private notation-quality or physical acceptance record.
 The authoritative target scenarios are the 24 numbered cases in
 [SCORE_MANAGEMENT.md](SCORE_MANAGEMENT.md). Use synthetic or explicitly authorized
 documents only. Private association material must not enter Git, CI or external AI.
 
+## Mixed-role regression acceptance supplement (2026-12-08)
+
+The earlier software acceptance baseline is supplemented by PR #136, not used
+to dismiss the later confirmed regression. Exact candidate
+`1ca3708364c5bcf19cce723ad52d4932bd7b0ddc` passed run `48032745110`;
+Main `2326a8062dd7e137553528f2cea12cab2ff577c8` passed run `48039915707`.
+Actual database/resolver tests cover instrumental-only, score-only and mixed
+arrangements, both confirmation orders, ordinary/conductor preflight and PDF
+generation, meaningful instrumental dependency invalidation and retained history.
+Both supported POSIX worker cases passed. The initial candidate's two Linux
+scratch-fixture failures were corrected with private mode `0700`; no security
+guard or assertion was weakened. Manual, private NAS, physical and native Windows
+managed-write acceptance remain unclaimed.
+
 ## Automated evidence and remaining coverage
+
+### Final software acceptance
+
+PR #133 candidate `33afdae2adea5652ee3690704f4d9c61123313e7` passed exact
+run `47891372412`, including the dedicated conductor browser scenario and all
+required Foundation, Windows, Container/security/worker and classification checks.
+Merge Main `46fbdae602db24ba1171d540ee1784ecb691b032` passed exact run
+`47898313310`. Independent review cleared mixed/repeated-scope guards and
+populated-state reopen checks. Local combined workflow checks passed 52 tests;
+the final scope/movement/printing delta passed 33. See
+`wp62-workflow-assessment.md` for bounded cross-track findings.
+
+The 24 target cases below have applicable synthetic software evidence across the
+three integrated milestones. Explicit uncertainty and manual boundaries are the
+intended behavior, not automatic classification or OMR. Private readability,
+NAS performance, physical printing and native Windows managed-write acceptance
+remain open. Historical checkpoint pending states below are superseded by the
+exact integrated worker/browser runs, not rewritten as past successes.
 
 ### Current integrated history milestone
 
@@ -140,7 +173,9 @@ Windows symlink fixtures). Conductor publication ownership was subsequently foun
  timeout cause remains unresolved. Both local symlink fixtures still fail before
  assertions with WinError 1314; the current token lacks symbolic-link privilege.
  No system settings, elevation or security assertions were changed.
- The waiter default is now 2700 seconds (45 minutes); 76 regressions passed.
+  That checkpoint used a 2700-second (45-minute) waiter; 76 regressions passed.
+  PR #138 subsequently changes the bounded default to 3600 seconds (60 minutes),
+  without changing Actions job timeouts or candidate verification safeguards.
 
 ## Postponed owner/private/physical acceptance
 
@@ -158,12 +193,12 @@ Historical score PDF-page selection now validates exact artifact indices and ori
 order and extracts only verified historical output, with authenticated POST access.
 Individual print-page excerpts explicitly are not complete duplex-sheet replacements.
 Explicit visually reviewed movement-boundary recording and selection are implemented
-in the current feature branch; they are pinned to the exact historical reading
+in integrated production; they are pinned to the exact historical reading
 artifact and never inferred from OCR. Updated conductor insertion service/UI now has
 database-backed regression coverage. Supported-worker verification of reviewed
-movements and updated insertion is added to the POSIX acceptance case, but its new
-assertions still await candidate CI. Do not demonstrate
-unverified functionality as production success.
+movements and updated insertion passed the PR #132 and exact Main gates recorded
+above. These synthetic software checks do not establish physical readability or
+private-data acceptance.
 
 No physical printer submission/discovery (DEC-18), native Windows managed archive
 write acceptance (DEC-15), private OCR-quality acceptance or production deployment

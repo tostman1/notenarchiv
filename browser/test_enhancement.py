@@ -5,6 +5,7 @@ from pathlib import Path
 
 import pytest
 
+from apps.jobs.models import Job
 from tests.test_editions import edition_inputs as _fixture
 
 edition_inputs = _fixture
@@ -22,3 +23,4 @@ def test_scan_comparison_browser(edition_inputs, live_server, settings, tmp_path
         timeout=75,
     )
     assert not source.derivatives.exists()
+    assert Job.objects.get(kind=Job.Kind.SCAN_ASSESS).payload["file"] == str(source.pk)

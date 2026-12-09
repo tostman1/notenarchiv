@@ -22,3 +22,6 @@ class ArchiveConfig(AppConfig):
         from apps.archive.enhancement_services import register as register_enhancement
 
         register_enhancement()
+        from apps.archive.assessment_services import register as register_assessment
+
+        register_assessment()

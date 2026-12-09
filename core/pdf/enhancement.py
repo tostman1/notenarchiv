@@ -17,13 +17,19 @@ MAX_RASTER_BYTES = 128 * 1024**2
 
 def page(processor, source, geometry, index, configuration):
     original = processor.render(source, index, dpi=DPI)
+    settings = configuration
+    if configuration.get("geometry", {}).get("page") != index + 1 and "geometry" in configuration:
+        settings = {key: value for key, value in configuration.items() if key != "geometry"}
+        settings.update(width_mm=None, height_mm=None)
     with Image.open(BytesIO(original)) as image:
-        result = enhance(image, geometry.size_mm, configuration)
+        result = enhance(image, geometry.size_mm, settings)
     return original, result
 
 
 def document(processor, source, configuration):
     geometry = processor.inspect(source).pages
+    if configuration.get("geometry", {}).get("page", 1) > len(geometry):
+        raise PdfError("INVALID_PAGE")
     predicted = sum(round(info.width_points * DPI / 72) * round(info.height_points * DPI / 72) * 3 for info in geometry)
     if predicted > MAX_RASTER_BYTES:
         raise PdfError("LIMIT_EXCEEDED")
@@ -43,7 +49,10 @@ def document(processor, source, configuration):
         pdf.setPageSize((width, height))
         pdf.drawImage(ImageReader(result.image), 0, 0, width=width, height=height)
         pdf.showPage()
-        receipts.append({"correction": result.correction, "warnings": list(result.warnings)})
+        receipt = {"correction": result.correction, "warnings": list(result.warnings)}
+        if result.geometry is not None:
+            receipt.update(geometry=result.geometry, source_page=index + 1)
+        receipts.append(receipt)
     pdf.save()
     if not 0 < output.tell() <= processor.limits.max_output_bytes:
         raise PdfError("LIMIT_EXCEEDED")
