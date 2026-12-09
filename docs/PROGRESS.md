@@ -17,6 +17,12 @@
   private archive, deployment or physical printing. Next: finish concrete review
   findings and cumulative template/history acceptance, then freeze a PR candidate.
 
+Follow-up: complete template graph remapping/optional-role regression: 4 passed
+in 11.17s. Migration drift: no changes detected. Ruff check and format check:
+passed (545 files); the format-only library correction follows checkpoint
+`57f5570` whose format check identified one file. Full cumulative pytest has been
+started once in isolated root `wp60b-cumulative-20261209`; result pending, not green.
+
 ### Track B WP-60b resumed UX-107 increment (2026-12-09)
 
 Recovered the existing clean branch at valid remote transfer

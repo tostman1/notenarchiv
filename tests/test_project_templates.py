@@ -101,3 +101,43 @@ def test_template_creation_is_revision_and_actor_gated(resolver_inputs):
         instantiate(template.pk, name="Unauthorized new project", groups=["positions"], actor=actor)
     template.refresh_from_db()
     assert template.name == "Retained source"
+
+
+@pytest.mark.django_db
+def test_template_remaps_complete_local_graph_and_optional_roles(resolver_inputs):
+    from apps.projects import ensemble_services as ensemble
+
+    actor, project, _, parts, people, positions, *_ = resolver_inputs
+    role = ensemble.save_role(
+        project.pk, code="B", label="Synthetic brass", actor=actor, expected_revision=project.revision
+    )
+    project.refresh_from_db()
+    ensemble.assign_role(project.pk, people[1].pk, role.pk, actor=actor, expected_revision=project.revision)
+    project.refresh_from_db()
+    ensemble.save_mapping(
+        project.pk,
+        role_id=role.pk,
+        instrument_id=parts[1].instrument_id,
+        part_id=parts[1].pk,
+        position_id=positions[0].pk,
+        actor=actor,
+        expected_revision=project.revision,
+    )
+    project.refresh_from_db()
+    m.PartOverride.objects.create(project=project, participant=people[0], position=positions[0], desired_part=parts[0])
+    template = freeze(project.pk, name="Synthetic graph", actor=actor, expected_revision=project.revision)
+    before = template.configuration
+    clone = instantiate(template.pk, name="Synthetic remapped graph", groups=GROUPS, actor=actor)
+    mapping = m.EnsembleMapping.objects.get(project=clone)
+    assert mapping.project_id == clone.pk
+    assert mapping.role.project_id == clone.pk and mapping.role_id != role.pk
+    assert mapping.position.project_id == clone.pk and mapping.position_id != positions[0].pk
+    override = m.PartOverride.objects.get(project=clone)
+    assert override.participant.project_id == clone.pk and override.position.project_id == clone.pk
+    assert override.participant_id != people[0].pk and override.position_id != positions[0].pk
+    assert override.desired_part_id == parts[0].pk
+    isolated = instantiate(template.pk, name="Synthetic saved defaults only", groups=["participants"], actor=actor)
+    assert not isolated.roles.exists()
+    assert not isolated.participants.exclude(role=None).exists()
+    template.refresh_from_db()
+    assert template.configuration == before
