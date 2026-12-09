@@ -1,6 +1,8 @@
 # WP-60b project productivity
 
-Status: in progress; not yet software-verified or integration-ready.
+Status: implemented and independently reviewed; exact-head CI and integration
+remain pending. The full local Windows run is not green (two existing symlink
+privilege failures); see `PROGRESS.md` for exact evidence and platform limitations.
 
 ## Current implementation evidence
 

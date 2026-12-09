@@ -19,7 +19,11 @@
   complete follow-up passed. No root-cause repair of that observation is claimed.
 - Prior full local result remains 2482 passed, 172 skipped, 2 existing Windows
   symlink privilege failures, not green. Local browser/Container acceptance remains
-  unavailable. Final focused independent review and exact-head PR CI are pending.
+  unavailable. Final fresh-context follow-up review of `828e3b8..662f241` is CLEAR
+  with no major findings; it confirmed guard restoration/teardown, legacy labels
+  and read-only archived access. Exact-head PR CI remains pending. The candidate
+  must remain frozen during its deterministic SHA-bound wait. Track B has no
+  Main merge authority until an exclusive integration window is assigned.
   No private data, native managed writes, deployment or physical printing occurred.
 
 ### Track B WP-60b grouped handoff and revision details (2026-12-09)
