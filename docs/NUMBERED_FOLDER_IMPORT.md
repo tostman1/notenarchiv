@@ -1,0 +1,56 @@
+# Numbered part-folder adapter (WP-43)
+
+## Scope and current status
+
+SC-04 permits an optional adapter for existing `part/number_title.pdf` folders,
+for example `Altsax-1/01_Radetzkymarsch.pdf`. WP-43 is in progress, not delivered.
+Its first increment is a pure proposal planner with synthetic fixtures. Durable
+integration, decision/confirmation screens and manual acceptance are unfinished.
+
+`core.numbered_folders.plan_numbered_folders` accepts at most 10,000 supplied
+relative references, retains every input entry, and returns immutable entries,
+observed parts, gap evidence and one shared positions proposal. Numbers are
+bounded to the existing project's 1,000-position limit; at most 10,000 gap records
+are permitted, checked before expansion. Unsafe/malformed references become
+explicit rejected evidence; whole-input or gap exhaustion raises `ValueError`
+without a partial result. Aggregates are deterministic across input ordering.
+Normalized titles are hints only; original paths and folder labels are retained.
+
+Development is isolated on `feat/wp43-numbered-part-folder-import`, based on
+verified Main `502d2c5e119776a1ee6f4f8c623b40cfa29c2275`. Track D owns the Stage 4
+Main integration window; this branch must not merge during that ownership.
+
+## Integration contracts
+
+- Select an authorized RAW-relative root through the existing indexing interface.
+  Use `apps.archive.indexing.queue_index`; do not implement another file copier,
+  write RAW, weaken Windows safeguards or bypass durable recovery. CLEAN remains
+  real, byte-identical and hash-verified. Existing version histories survive.
+- Derive proposal evidence from the selected index inventory, not arbitrary
+  client-supplied filesystem roots. Pin scan, paths and source versions/hashes
+  when persisting a proposal. Failed or unsafe entries remain visible; do not
+  silently discard them to present a complete import.
+- Treat part labels, numbers and titles as untrusted hints only. They do not
+  identify an approved arrangement, compatible edition or playable part. Even
+  agreeing filenames require explicit catalog decisions and normal visual review
+  of new or changed PDF versions. Existing unchanged confirmed hashes may be reused
+  only through the ordinary archive contracts.
+- Propose one shared project list, never one list per part or participant.
+  Conflicting titles/numbers and duplicate per-part positions require a decision.
+  Missing parts and numbering gaps are evidence, not permission for personal
+  omissions. Gaps require explicit shared reserve decisions or an explicitly
+  reviewed common renumbering; do not automatically create reserve positions.
+- Confirmation must use the existing short write-first project revision boundary
+  and position history. Reject stale project/proposal/source evidence; retain
+  the proposal and decisions for recovery. Do not overwrite a populated list or
+  mutate previous export snapshots. Normal resolution/preflight determines usable
+  confirmed editions and acknowledged missing music.
+
+## Remaining verification
+
+The planner's focused tests are not end-to-end import acceptance. Later increments
+must exercise safe indexing integration, pinned evidence, conflict decisions,
+explicit confirmation, authorization/CSRF, stale-edit rollback, idempotency and
+history preservation. Supported CI and independent cumulative review apply at the
+meaningful candidate boundary. Private NAS and manual acceptance remain separate;
+no actual notes or personal data belong in fixtures, Git, CI or external AI.

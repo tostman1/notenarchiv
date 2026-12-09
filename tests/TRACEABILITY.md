@@ -1,5 +1,27 @@
 # Implemented acceptance traceability
 
+## WP-43 / SC-04 first increment (in progress)
+
+`tests/test_numbered_folders.py` exercises the pure, immutable, bounded proposal
+planner: shared positions across parts; title/number and duplicate conflicts;
+unsafe/malformed references; Unicode comparison; deterministic aggregates;
+missing-number evidence without automatic positions; whole-input and gap bounds.
+Fourteen planner tests and five traceability tests passed locally. Existing
+project/persistence regression passed eleven tests. This is not end-to-end import
+acceptance: pinned indexing evidence, durable decisions, explicit confirmation,
+German UI and cumulative review/CI remain unfinished.
+
+## Track C Stage 3 delivered (2026-12-09)
+
+The pending CI gates in the historical records below are now satisfied for the
+delivered candidate: PR #137 exact-head run `48259689167` at
+`4fe5c5a755122ccf643949506dda4885424ea02d` and exact post-merge Main run
+`48267726782` at `502d2c5e119776a1ee6f4f8c623b40cfa29c2275` passed Foundation,
+Container and Windows. Independent integration and security-pin delta reviews
+passed. This includes supported Linux publication/browser execution, without
+changing local Windows fixture privileges. NAS/manual and physical acceptance
+remain separate. Stage 3 ownership is released to Track D in PRs #137 and #134.
+
 ## Stage 3 migration integration evidence (2026-12-09)
 
 `tests/test_inbox_assessment_migrations.py` passed six isolated SQLite cases:

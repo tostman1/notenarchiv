@@ -1,5 +1,40 @@
 # Progress record
 
+### Track C Stage 3 delivered; WP-43 started (2026-12-09)
+
+PR #137 merged WP-59 watched inbox and WP-58 physical inventory as
+`502d2c5e119776a1ee6f4f8c623b40cfa29c2275`. Independent fresh-context integration
+and SQLite security-pin delta reviews passed without blocking findings. Exact
+PR candidate `4fe5c5a755122ccf643949506dda4885424ea02d` passed CI run
+`48259689167`; exact post-merge Main passed run `48267726782`. Both runs passed
+Foundation, Container and Windows through the deterministic SHA-bound waiter.
+The historical migration siblings remain unchanged and are joined additively;
+fresh-install, upgrade, data-preservation and drift evidence is retained below.
+
+The machine-readable Stage 3 release to Track D for Stage 4 is posted in PR #137
+(comment `7547311118`) and PR #134 (comment `7547312028`), including exact verified
+Main SHA and run URL. Track C no longer owns Main integration.
+
+WP-43 is **in progress**, independently on
+`feat/wp43-numbered-part-folder-import` from the verified merge above. First
+increment: a pure, bounded numbered-folder proposal planner and synthetic tests;
+existing secure indexing, explicit archive review and the single shared project
+list remain authoritative. Persistence, conflict decisions, confirmation and
+German UI integration are unfinished. No WP-43 merge is authorized while Track D
+owns the integration window.
+
+The first planner increment passed fourteen synthetic planner tests plus five
+traceability tests, scoped Ruff lint/format and diff checks. Existing project and
+persistence regression passed eleven tests. Duplicate evidence and aggregate
+ordering are explicit; gap expansion is bounded before allocation and number
+limits match the existing 1,000-position shared list. This checkpoint has no PR
+CI and is not complete WP-43 acceptance; cumulative independent review and
+delivery verification remain later gates.
+
+Local Windows fixture privilege limitations remain historical local evidence,
+not relaxed checks. NAS/manual MA-055/MA-063, native Windows managed writes,
+physical printing and production deployment are not claimed by this delivery.
+
 ### Track C container security correction (2026-12-09)
 
 Exact candidate `3d008f3f7b16e344694775c880a1fd083d04df55` completed CI run
