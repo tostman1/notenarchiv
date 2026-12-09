@@ -59,6 +59,38 @@ replacement is reobserved; these require Linux CI and are not verified locally.
 No automatic musical confirmation is added. Full combined checks, independent
 cumulative review, exact CI and manual MA-063 remain pending; WP-59 is in progress.
 
+## WP-62 consolidated software acceptance
+
+PR #136 corrected the later mixed-role regression: exact candidate
+`1ca3708364c5bcf19cce723ad52d4932bd7b0ddc` passed run `48032745110`;
+Main `2326a8062dd7e137553528f2cea12cab2ff577c8` passed run `48039915707`.
+Both actual POSIX mixed-role publication tests passed, alongside the full
+Foundation, Windows and Container checks. Earlier pending/checkpoint statements
+below are historical; private/manual/physical acceptance remains separate.
+
+WP-62 CAT-10/AR-31/PR-10/EX-16/UI-07 applicable software acceptance is integrated
+through PR #133 (`33afdae2adea5652ee3690704f4d9c61123313e7`, exact run
+`47891372412`) and Main `46fbdae602db24ba1171d540ee1784ecb691b032`, exact
+run `47898313310`. `browser/test_conductor_scores.py` exercises real confirmed
+content viewing, repeated preparation, token rejection and authorized conductor
+pins; `tests/test_wp62_workflow_scope.py` checks populated saved state and explicit
+single download scope. Earlier linked worker/migration/recognition/history tests
+remain authoritative. Synthetic completion is not manual/physical acceptance.
+
+## WP-62 mixed-role regression — PR-10, EX-16, CAT-10
+
+`tests/test_mixed_role_preflight.py` reproduces the confirmed instrumental/score
+coexistence failure using the database and production resolver. Coverage includes
+both confirmation orders, single-role arrangements, ordinary and conductor
+authorization/PDF composition, retained historical pins, instrumental eligibility
+and content dependency invalidation, and exclusion of score-only dependencies
+from ordinary selection. Two supported-platform worker cases verify published
+ordinary/conductor outputs and unchanged source/history; these are skipped on the
+local Windows managed-write gate and require candidate CI. Focused supplied
+verification: 24 passed, two skipped; independent inspection cleared the fix.
+Combined regressions passed 54 tests with two POSIX skips. Integration evidence is recorded in
+`docs/wp62-mixed-role-regression.md`; no new CI success is implied here.
+
 ## WP-62 incremental evidence — CAT-10, AR-31, PR-10, EX-16, UI-07
 
 History integration: PR #132 exact candidate `7fce75b512eb9c19561c730c4477693572b3f026`
@@ -1450,3 +1482,22 @@ check and the requirements structural checker passed separately. This is partial
 manual blank handling, not output exclusion, comprehensive
 AR-22/SC-05/WP-56 acceptance, recognition accuracy, full regression, CI integration
 or physical/NAS acceptance.
+
+## WP-40d — Advanced document assessment (AR-23, SC-02)
+
+- `tests/test_document_assessment.py` exercises raster metrics, REF-09
+  recompression/rescan proposals, REF-10 confirmed notation safeguards,
+  order/coverage and repeated-page hints, bounds, authentication/CSRF,
+  byte integrity, algorithm invalidation, interrupted cache resumption,
+  per-page timeout isolation and independently confirmed playable contents.
+- `tests/test_scan_geometry_workflow.py` checks the REF-27 edge-mark contract
+  through original, shared preview, saved derivative, temporary region and
+  generated PDF. It also checks uncertain edge proposals, mixed page sizes
+  and rejection of invalid corner geometry.
+- `browser/test_enhancement.py` exercises the German manual frame form,
+  rendered preview, entry from the existing review workspace and the
+  durable analysis job request in Chrome.
+
+See [WP-40d evidence](../docs/wp40d-acceptance.md) for UX-101/102/103, exact
+prototype reproduction, synthetic and public-corpus observations, and
+the target NAS and manual gates. No test approves a source from raster evidence.

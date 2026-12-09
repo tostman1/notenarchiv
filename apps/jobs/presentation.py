@@ -9,6 +9,7 @@ KINDS = {
     "ARCHIVE_PUBLISH": _("Archivfreigabe"),
     "GENERATE": _("Ausgabe erstellen"),
     "SCAN_PROCESS": _("Scanaufbereitung"),
+    "SCAN_ASSESS": _("Scanqualität und Ähnlichkeit prüfen"),
     "PRINT": _("Druckauftrag"),
 }
 STATUSES = {

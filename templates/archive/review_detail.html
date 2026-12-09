@@ -11,6 +11,9 @@
 <nav class="section-nav review-jumps" aria-label="{% translate 'Werkzeuge für diese Version' %}">
     <a href="#pdf-preview">{% translate "PDF ansehen" %}</a>
     {% if file.kind == 'BASE' %}<a href="#review-regions">{% translate "Seiten und Bereiche bearbeiten" %}</a>{% endif %}
+    {% if file.kind == "BASE" and file.publication_state == "AVAILABLE" and file.review_state != "WITHDRAWN" and file.review_state != "REJECTED" %}
+    <a href="{% url 'archive_assessment' file.pk %}">{% translate "Scanqualität und Ähnlichkeit prüfen" %}</a>
+    {% endif %}
     <a href="#review-assignment">{% translate "Musik zuordnen" %}</a>
     {% if proposal.state == 'DRAFT' %}<a href="#review-inspection">{% translate "Visuell prüfen und freigeben" %}</a>{% endif %}
 </nav>

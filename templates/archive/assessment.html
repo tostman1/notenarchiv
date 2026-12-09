@@ -1,0 +1,86 @@
+{% extends "base.html" %}
+{% load i18n %}
+{% block title %}{% translate "Scanqualität und Ähnlichkeit" %}{% endblock %}
+{% block content %}
+<h1>{% translate "Scanqualität und Ähnlichkeit" %}</h1>
+<p>{{ file.source_version.source_file.relative_path }} · {% translate "Quellversion" %} {{ file.source_version_id }}</p>
+<p><a href="{% url 'archive_review_detail' file.pk %}">{% translate "Zur Sichtprüfung und Seitenklassifikation" %}</a></p>
+{% if windows|length > 1 %}
+<nav aria-label="{% translate 'Analyseabschnitte' %}">
+    {% for section in windows %}
+    <a href="?start={{ section.start }}"{% if section.active %} aria-current="page"{% endif %}>{{ section.first }}–{{ section.end }}</a>
+    {% endfor %}
+</nav>
+{% endif %}
+<p>{% blocktranslate with assessed=report.assessed count_pages=report.window_size first=report.first end=report.end %}Analysierte Seiten im Abschnitt {{ first }}–{{ end }}: {{ assessed }} von {{ count_pages }}.{% endblocktranslate %}</p>
+{% if report.cached < report.window_size %}
+<form method="post">
+    {% csrf_token %}
+    <button type="submit">{% translate "Scananalyse anfordern" %}</button>
+</form>
+{% endif %}
+<p>{% translate "Die Messungen sind Hinweise für die Sichtprüfung. Die visuelle Ähnlichkeit erkennt kleine Noten-, Tonart- oder Handschriftänderungen unter Umständen nicht. Seiten, Editionen und Freigaben bleiben erhalten." %}</p>
+
+{% if report.metadata %}<p>{% translate "Bestätigte Zuordnungen" %} · {{ report.metadata|join:", " }}</p>{% endif %}
+{% if exact_sources.versions %}
+<h2>{% translate "Byte-identische Quellen" %}</h2>
+<ul>{% for source in exact_sources.versions %}<li>{{ source.source_file.relative_path }} · {{ source.pk }}</li>{% endfor %}</ul>
+{% if exact_sources.truncated %}<p>{% translate "Anzeige auf 20 exakte Treffer begrenzt." %}</p>{% endif %}
+{% endif %}
+{% for warning in report.geometry_notes %}<p>{{ warning }}</p>{% endfor %}
+{% if report.pages %}
+<h2>{% translate "Seitenbeobachtungen" %}</h2>
+<ul>
+{% for page in report.pages %}
+<li>
+    <a href="{% url 'archive_review_detail' file.pk %}?page={{ page.number }}">{% translate "Seite" %} {{ page.number }}</a>
+    · {{ page.measurements.size_mm|join:" × " }} mm
+    {% if page.measurements.source_raster %} · {{ page.measurements.source_raster.dpi|join:" × " }} dpi {% translate "des seitenfüllenden Bildes" %}{% endif %}
+    {% if page.warnings %}<ul>{% for warning in page.warnings %}<li>{{ warning }}</li>{% endfor %}</ul>{% endif %}
+    {% if page.measurements.sample %}
+    <details>
+        <summary>{% translate "Messwerte der Stichprobe" %}</summary>
+        <dl>
+            <dt>{% translate "Bildgröße der Stichprobe" %}</dt><dd>{{ page.measurements.sample|join:" × " }} px</dd>
+            <dt>{% translate "Anteil erkannter dunkler Spuren (0–1)" %}</dt><dd>{{ page.measurements.ink_fraction }}</dd>
+            <dt>{% translate "Helligkeitsunterschied im Hintergrund (0–255)" %}</dt><dd>{{ page.measurements.background_spread }}</dd>
+            {% if page.measurements.ink_contrast %}<dt>{% translate "Kontrast der erkannten Spuren (0–255)" %}</dt><dd>{{ page.measurements.ink_contrast }}</dd>{% endif %}
+            {% if page.measurements.deskew_degrees %}<dt>{% translate "Geschätzte Korrekturdrehung" %}</dt><dd>{{ page.measurements.deskew_degrees }}°</dd>{% endif %}
+        </dl>
+    </details>
+    {% endif %}
+</li>
+{% endfor %}
+</ul>
+{% endif %}
+{% if report.repetitions %}
+<h2>{% translate "Möglicherweise wiederholte Seiten" %}</h2>
+<ul>{% for pair in report.repetitions %}
+<li><a href="{% url 'archive_review_detail' file.pk %}?page={{ pair.left }}">{% translate "Seite" %} {{ pair.left }}</a> ↔
+<a href="{% url 'archive_review_detail' file.pk %}?page={{ pair.right }}">{% translate "Seite" %} {{ pair.right }}</a></li>
+{% endfor %}</ul>
+{% endif %}
+{% if report.candidates %}
+<h2>{% translate "Visuell ähnliche Quellen" %}</h2>
+{% for candidate in report.candidates %}
+<section>
+    <h3>{{ candidate.file.source_version.source_file.relative_path }}</h3>
+    <p>{% translate "Quellversion" %} {{ candidate.file.source_version_id }}{% if candidate.metadata %} · {{ candidate.metadata|join:", " }}{% endif %}</p>
+    <p>{% blocktranslate with aligned=candidate.aligned assessed=candidate.assessed pages=candidate.pages %}Ähnliche Seiten an gleicher Position: {{ aligned }}. Vergleichsquelle: {{ pages }} Seiten, davon {{ assessed }} im betrachteten Abschnitt erfasst.{% endblocktranslate %}</p>
+    {% if candidate.known_difference %}<p>{% translate "Unterschiedliche bestätigte Zuordnungen oder Werkfassungen. Beide Ausgaben getrennt prüfen." %}</p>{% endif %}
+    {% if candidate.possible_order_change %}<p>{% translate "Ähnliche Seiten an anderer Position. Reihenfolge oder fehlende Seiten prüfen." %}</p>{% endif %}
+    {% if candidate.full_ordered %}<p>{% translate "Alle Seiten zeigen ähnliche Strukturen in gleicher Reihenfolge. Musikalische Gleichheit bleibt ungeprüft." %}</p>{% endif %}
+    <ul>{% for pair in candidate.pairs %}
+        <li><a href="{% url 'archive_review_detail' file.pk %}?page={{ pair.left }}">{% translate "Quellseite" %} {{ pair.left }}</a> ({{ pair.left_geometry|join:" × " }} mm) ↔
+        <a href="{% url 'archive_review_detail' candidate.file.pk %}?page={{ pair.right }}">{% translate "Vergleichsseite" %} {{ pair.right }}</a> ({{ pair.right_geometry|join:" × " }} mm) ·
+        {% translate "Unterschied der normierten Bilddetails" %} {{ pair.detail_difference }} % ·
+        {% translate "Unterschied bei abgeschwächten horizontalen Linien" %} {{ pair.notation_difference }} %
+        {% if pair.left_warnings or pair.right_warnings %}
+        <ul><li>{% translate "Quellseite" %} · {{ pair.left_warnings|join:" " }}</li><li>{% translate "Vergleichsseite" %} · {{ pair.right_warnings|join:" " }}</li></ul>
+        {% endif %}</li>
+    {% endfor %}</ul>
+</section>
+{% endfor %}
+{% endif %}
+{% if report.truncated %}<p>{% translate "Die Suche verwendet begrenzte Stichproben. Weitere ähnliche Quellen können vorhanden sein." %}</p>{% endif %}
+{% endblock %}
