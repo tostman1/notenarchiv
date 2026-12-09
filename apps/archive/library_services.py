@@ -284,3 +284,26 @@ def verify_publication(file, *, using=None):
     except (ValidationError, ValueError, OSError):
         return False
     return True
+
+
+def verify_processed_publication(file, operation):
+    """Verify a pinned derivative receipt and its original path independently of review state."""
+    if (
+        file.root_kind != "PROCESSED"
+        or operation.archive_file_id != file.pk
+        or operation.target_root != file.root_kind
+        or operation.state != "APPLIED"
+    ):
+        return False
+    try:
+        operation.clean()
+        preview.snapshot(
+            settings.PROCESSED_DIR,
+            operation.target_path,
+            maximum=min(settings.PDF_MAX_BYTES, 104_857_600),
+            sha256=file.sha256,
+            size=file.byte_size,
+        )
+    except (ValidationError, ValueError, OSError):
+        return False
+    return True

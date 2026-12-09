@@ -1,8 +1,8 @@
 """Ordered immutable musical inputs, including unchanged whole-file editions.
 
 This adapter does not create confirmations, rewrite legacy IDs or modify snapshots.
-Derivatives deliberately remain whole-file inputs: source-page metadata describes
-the original PDF, not the processed artifact.
+Legacy whole-file derivatives keep their established input shape. Processed
+logical content pins its own immutable selection and coordinate space.
 """
 
 from dataclasses import dataclass
@@ -31,6 +31,32 @@ class ContentInput:
     logical_page_revision_id: UUID | None = None
     bounds_points: tuple[float, float, float, float] | None = None
     orientation: int = 0
+    processed_selection_id: UUID | None = None
+
+
+def reference_input(reference):
+    """Resolve coordinates from the exact relational occurrence."""
+    file = reference.archive_file
+    logical = reference.logical_page_revision
+    original = logical.source_page if logical.source_page_id else logical.region_revision.region.source_page
+    selection = getattr(logical, "processed_selection", None)
+    return ContentInput(
+        occurrence_id=reference.pk,
+        sequence=reference.sequence,
+        file_id=file.pk,
+        file_revision=reference.file_revision,
+        source_version_id=original.source_version_id,
+        sha256=file.sha256,
+        byte_size=file.byte_size,
+        root_kind=file.root_kind,
+        relative_path=selection.page.publication.target_path if selection else file.relative_path,
+        source_page_id=original.pk,
+        page_index=selection.page.page_index if selection else original.page_index,
+        logical_page_revision_id=logical.pk,
+        bounds_points=tuple(selection.bounds_points if selection else logical.content_bounds_points),
+        orientation=logical.orientation,
+        processed_selection_id=selection.pk if selection else None,
+    )
 
 
 @dataclass(frozen=True)
@@ -152,31 +178,9 @@ def confirmed_content_edition(edition_id, *, using="default", verify=True, expec
     references = sorted(_latest(revision, using), key=lambda item: item.sequence)
     if verify:
         _verify_publications(references)
-    inputs = []
-    for ref in references:
-        file = ref.archive_file
-        logical = ref.logical_page_revision
-        page = logical.source_page if logical.source_page_id else logical.region_revision.region.source_page
-        inputs.append(
-            ContentInput(
-                occurrence_id=ref.pk,
-                sequence=ref.sequence,
-                file_id=file.pk,
-                file_revision=ref.file_revision,
-                source_version_id=page.source_version_id,
-                sha256=file.sha256,
-                byte_size=file.byte_size,
-                root_kind=file.root_kind,
-                relative_path=file.relative_path,
-                source_page_id=page.pk,
-                page_index=page.page_index,
-                logical_page_revision_id=logical.pk,
-                bounds_points=tuple(logical.content_bounds_points),
-                orientation=logical.orientation,
-            )
-        )
+    inputs = tuple(reference_input(ref) for ref in references)
     # Eligibility recheck after external verification; no fallback to older revisions.
     _latest(revision, using)
     return ResolvedContentEdition(
-        edition.pk, edition.arrangement_id, edition.part_id, tuple(inputs), score_metadata=edition.score_metadata
+        edition.pk, edition.arrangement_id, edition.part_id, inputs, score_metadata=edition.score_metadata
     )

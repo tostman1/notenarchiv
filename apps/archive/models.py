@@ -1134,3 +1134,4 @@ from apps.archive.enhancement_models import (  # noqa: E402, F401
     EnhancementResult,
 )
 from apps.archive.inbox_models import InboxObservation, InboxWatch  # noqa: E402, F401
+from apps.archive.processed_content_models import ProcessedPage, ProcessedSelection  # noqa: E402, F401

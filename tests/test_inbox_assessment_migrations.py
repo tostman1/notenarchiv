@@ -17,6 +17,8 @@ ASSESSMENT = ("archive", "0019_pageassessment")
 INBOX = ("archive", "0019_watched_inbox")
 MERGE = ("archive", "0020_merge_assessment_inbox")
 PHYSICAL = ("catalog", "0007_physical_archive")
+PROCESSED_MODELS = ("archive", "0021_processedpage_processedselection_and_more")
+PROCESSED_GUARDS = ("archive", "0022_processed_content_guards")
 
 
 @pytest.fixture
@@ -84,14 +86,18 @@ def _seed_existing(apps, database):
     create("archive", "FolderArrangementProposal", folder_id=folder.pk, arrangement_id=arrangement.pk)
     job = create("jobs", "Job", kind="INDEX_SCAN", payload={"path": "synthetic", "ocr": False})
     create("archive", "IndexScan", job_id=job.pk, selected_path="synthetic", completed=True)
-    return version, job
+    return version, job, work
 
 
 def _assert_final_schema(apps, database):
     executor = MigrationExecutor(database)
     assert not executor.loader.detect_conflicts()
-    assert executor.loader.graph.leaf_nodes("archive") == [MERGE]
-    assert {BASE_ARCHIVE, ASSESSMENT, INBOX, MERGE, PHYSICAL} <= set(executor.loader.applied_migrations)
+    leaf = executor.loader.graph.leaf_nodes("archive")
+    assert len(leaf) == 1
+    assert {MERGE, PROCESSED_MODELS, PROCESSED_GUARDS} <= set(executor.loader.graph.forwards_plan(leaf[0]))
+    assert {BASE_ARCHIVE, ASSESSMENT, INBOX, MERGE, PHYSICAL, PROCESSED_MODELS, PROCESSED_GUARDS} <= set(
+        executor.loader.applied_migrations
+    )
     merge = executor.loader.get_migration(*MERGE)
     assert set(merge.dependencies) == {ASSESSMENT, INBOX}
     assert merge.operations == []
@@ -99,6 +105,8 @@ def _assert_final_schema(apps, database):
         ("archive", "PageAssessment"),
         ("archive", "InboxWatch"),
         ("archive", "InboxObservation"),
+        ("archive", "ProcessedPage"),
+        ("archive", "ProcessedSelection"),
         ("catalog", "PhysicalLocation"),
         ("catalog", "PhysicalStockItem"),
     ):
@@ -114,6 +122,9 @@ def _assert_final_schema(apps, database):
     with database.cursor() as cursor:
         assert cursor.execute("PRAGMA foreign_keys").fetchone() == (1,)
         assert cursor.execute("PRAGMA foreign_key_check").fetchall() == []
+        assert cursor.execute(
+            "SELECT name FROM sqlite_master WHERE type='trigger' AND name='archive_bound_processed_publication'"
+        ).fetchone()
 
 
 def test_fresh_install_combines_assessment_inbox_and_physical_archive(migration_database):
@@ -125,11 +136,14 @@ def test_fresh_install_combines_assessment_inbox_and_physical_archive(migration_
     _assert_final_schema(apps, database)
 
 
-@pytest.mark.parametrize("archive_target", [BASE_ARCHIVE, ASSESSMENT, INBOX], ids=["0018", "assessment", "inbox"])
+@pytest.mark.parametrize(
+    "archive_target", [BASE_ARCHIVE, ASSESSMENT, INBOX, MERGE], ids=["0018", "assessment", "inbox", "stage3"]
+)
 def test_upgrade_preserves_existing_records_and_both_branch_models(migration_database, archive_target):
     database = migration_database
-    apps = _migrate(database, [archive_target, BASE_CATALOG])
-    version, job = _seed_existing(apps, database)
+    stage3 = archive_target == MERGE
+    apps = _migrate(database, [archive_target, PHYSICAL if stage3 else BASE_CATALOG])
+    version, job, work = _seed_existing(apps, database)
     labels = [
         ("catalog", "Work"),
         ("catalog", "Arrangement"),
@@ -140,7 +154,7 @@ def test_upgrade_preserves_existing_records_and_both_branch_models(migration_dat
         ("jobs", "Job"),
         ("archive", "IndexScan"),
     ]
-    if archive_target == ASSESSMENT:
+    if archive_target in (ASSESSMENT, MERGE):
         apps.get_model("archive", "PageAssessment").objects.using(database.alias).create(
             source_version_id=version.pk,
             algorithm="synthetic-v1",
@@ -152,7 +166,7 @@ def test_upgrade_preserves_existing_records_and_both_branch_models(migration_dat
             vertical_bucket=8,
         )
         labels.append(("archive", "PageAssessment"))
-    if archive_target == INBOX:
+    if archive_target in (INBOX, MERGE):
         watch = (
             apps.get_model("archive", "InboxWatch")
             .objects.using(database.alias)
@@ -189,10 +203,26 @@ def test_upgrade_preserves_existing_records_and_both_branch_models(migration_dat
             job_id=subset_job.pk, selected_path="synthetic", inventory_ready=True, subset=True
         )
         labels.extend([("archive", "InboxWatch"), ("archive", "InboxObservation")])
+    if stage3:
+        location = (
+            apps.get_model("catalog", "PhysicalLocation")
+            .objects.using(database.alias)
+            .create(kind="BUILDING", name="Synthetic archive", name_key="synthetic archive")
+        )
+        apps.get_model("catalog", "PhysicalStockItem").objects.using(database.alias).create(
+            inventory_id="Fixture-01",
+            inventory_key="fixture-01",
+            available_count=3,
+            location_id=location.pk,
+            work_id=work.pk,
+        )
+        labels.extend([("catalog", "PhysicalLocation"), ("catalog", "PhysicalStockItem")])
     before = {label: _rows(apps, database, label) for label in labels}
     applied_before = set(MigrationExecutor(database).loader.applied_migrations)
-    assert MERGE not in applied_before and PHYSICAL not in applied_before
-    if archive_target != BASE_ARCHIVE:
+    assert {PROCESSED_MODELS, PROCESSED_GUARDS}.isdisjoint(applied_before)
+    if stage3:
+        assert {ASSESSMENT, INBOX, MERGE, PHYSICAL} <= applied_before
+    elif archive_target != BASE_ARCHIVE:
         assert archive_target in applied_before
         assert ({ASSESSMENT, INBOX} - {archive_target}).isdisjoint(applied_before)
 
@@ -200,7 +230,7 @@ def test_upgrade_preserves_existing_records_and_both_branch_models(migration_dat
     _assert_final_schema(final_apps, database)
     for label, expected in before.items():
         actual = _rows(final_apps, database, label)
-        if label == ("archive", "IndexScan") and archive_target != INBOX:
+        if label == ("archive", "IndexScan") and archive_target not in (INBOX, MERGE):
             expected = [dict(row, subset=False) for row in expected]
         assert actual == expected, label
     after = {label: _rows(final_apps, database, label) for label in labels}

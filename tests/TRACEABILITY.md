@@ -1514,3 +1514,32 @@ or physical/NAS acceptance.
 See [WP-40d evidence](../docs/wp40d-acceptance.md) for UX-101/102/103, exact
 prototype reproduction, synthetic and public-corpus observations, and
 the target NAS and manual gates. No test approves a source from raster evidence.
+
+## Scan-processing follow-up — SC-01/02 and technical UX-101/102/103
+
+The rendered pixel, per-page settings, projective geometry, native media
+and derivative-region tests are in `tests/test_scan_page_processing.py`.
+`tests/test_enhancement_workflow.py` exercises the protected preview and
+the supported POSIX worker's separate PROCESSED review and publication,
+including an explicit adaptive one-bit request.
+`tests/test_document_assessment.py` checks that the latest manual
+classification is visible next to advisory repeat evidence. The
+[follow-up record](../docs/scan-processing-follow-up.md) describes the
+processing path and geometry receipts used by DEC-20.
+The POSIX regression in `tests/test_scan_archive_history.py` proves that an
+adaptive PROCESSED publication preserves confirmed CLEAN project and
+conductor export history and rejects a cross-geometry substitution.
+
+## DEC-20 — Processed musical content (AR-20/26, SC-05/06)
+
+`tests/test_processed_content.py` exercises both confirmation orders
+with real worker processing and participant and conductor generation from
+the same compound arrangement. It checks ordered derivative coordinates,
+clipping, native A3 output, interruption recovery, rereview after
+reprocessing, immutable historical pins, exact restoration and withdrawal.
+The longer proposal case exercises 17 occurrences and the explicit
+  form and PDF-renderer bound. It also checks direct-note authorization on the
+  replacement derivative and isolated backup/restore of a historical processed
+  pin and both PDF exports. `tests/test_inbox_assessment_migrations.py` covers
+  upgrade from the Stage 3 merged graph with existing assessment, watched inbox
+  and physical stock records. See the [DEC-20 record](../docs/processed-content.md).

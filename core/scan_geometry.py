@@ -61,6 +61,63 @@ def paper_frame(image):
     return ((x0 / width, y0 / height), (x1 / width, y0 / height), (x1 / width, y1 / height), (x0 / width, y1 / height))
 
 
+def move_parallel_edges(corners, offsets):
+    """Offset TL-TR, TR-BR, BR-BL, BL-TL inward in normalized source units."""
+    corners = checked_corners(corners)
+    if (
+        not isinstance(offsets, (list, tuple))
+        or len(offsets) != 4
+        or any(type(value) not in (int, float) or not -0.15 <= value <= 0.15 for value in offsets)
+    ):
+        raise ValueError("Invalid parallel edge offsets")
+    lines = []
+    for (x, y), (next_x, next_y), offset in zip(corners, corners[1:] + corners[:1], offsets, strict=True):
+        length = math.hypot(next_x - x, next_y - y)
+        a, b = (y - next_y) / length, (next_x - x) / length
+        lines.append((a, b, a * x + b * y + offset))
+    intersections = []
+    for (a, b, c), (d, e, f) in zip(lines[-1:] + lines[:-1], lines, strict=True):
+        determinant = a * e - b * d
+        if abs(determinant) < 1e-10:
+            raise ValueError("Scan edges do not intersect reliably")
+        x, y = (c * e - b * f) / determinant, (a * f - c * d) / determinant
+        intersections.append(tuple(0 if abs(v) < 1e-12 else 1 if abs(v - 1) < 1e-12 else v for v in (x, y)))
+    return checked_corners(intersections)
+
+
+def reverse_projection(transform):
+    """Invert an eight-coefficient Pillow projective map as a 3×3 matrix."""
+    a, b, c, d, e, f, g, h = transform
+    inverse = (
+        e - f * h,
+        c * h - b,
+        b * f - c * e,
+        f * g - d,
+        a - c * g,
+        c * d - a * f,
+        d * h - e * g,
+        b * g - a * h,
+        a * e - b * d,
+    )
+    determinant = a * inverse[0] + b * inverse[3] + c * inverse[6]
+    if not math.isfinite(determinant) or abs(determinant) < 1e-12:
+        raise ValueError("Degenerate scan projection")
+    return inverse
+
+
+def project_point(matrix, point):
+    """Map a continuous raster point using homogeneous coefficients."""
+    a, b, c, d, e, f, g, h, i = matrix
+    x, y = point
+    scale = g * x + h * y + i
+    if not math.isfinite(scale) or abs(scale) < 1e-12:
+        raise ValueError("Point outside the projective domain")
+    result = (a * x + b * y + c) / scale, (d * x + e * y + f) / scale
+    if not all(map(math.isfinite, result)):
+        raise ValueError("Invalid scan projection")
+    return result
+
+
 def _frame_mask(size, points):
     image = Image.new("L", size)
     ImageDraw.Draw(image).polygon(points, fill=255)
@@ -91,11 +148,15 @@ class Rectification:
     image: Image.Image
     size_mm: tuple[float, float]
     transform: tuple[float, ...]
+    output_corners: tuple[tuple[float, float], ...]
 
 
-def rectify(image, size_mm, corners, angle, target_mm, padding_mm, *, check_budget):
+def rectify(image, size_mm, corners, angle, target_mm, padding_mm, *, check_budget, retain_native=False):
     """Compose the reviewed frame, rotation and output placement for one resampling."""
     source = tuple((x * image.width, y * image.height) for x, y in checked_corners(corners))
+    if retain_native and corners == FULL_FRAME and angle == padding_mm == 0 and target_mm == (None, None):
+        check_budget(*image.size)
+        return Rectification(image, size_mm, (1, 0, 0, 0, 1, 0, 0, 0), source)
     top, right, bottom, left = [math.dist(a, b) for a, b in zip(source, source[1:] + source[:1], strict=True)]
     width, height = (top + bottom) / 2, (left + right) / 2
     radians = math.radians(angle)
@@ -136,4 +197,4 @@ def rectify(image, size_mm, corners, angle, target_mm, padding_mm, *, check_budg
     # Pixels outside the reviewed frame belong to the margin, even when the
     # projection can map them back to other pixels within the source image.
     projected = Image.composite(projected, Image.new("RGB", output, "white"), _frame_mask(output, target))
-    return Rectification(projected, physical, inverse)
+    return Rectification(projected, physical, inverse, target)

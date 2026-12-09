@@ -27,7 +27,9 @@ def _latest(revision, using):
     if revision.edition.revisions.using(using).order_by("-number").values_list("pk", flat=True).first() != revision.pk:
         raise ArchiveConflict()
     references = list(
-        revision.references.using(using).select_related("logical_page_revision__logical_page", "archive_file")
+        revision.references.using(using).select_related(
+            "logical_page_revision__logical_page", "logical_page_revision__processed_selection", "archive_file"
+        )
     )
     if len(references) != len(revision.manifest):
         raise ValidationError("Content proposal is incomplete.")
@@ -42,7 +44,7 @@ def _latest(revision, using):
             != logical.pk
         ):
             raise ArchiveConflict()
-        if logical.region_revision_id:
+        if logical.region_revision_id and not hasattr(logical, "processed_selection"):
             region = logical.region_revision
             if (
                 region.region.revisions.using(using).order_by("-number").values_list("pk", flat=True).first()
@@ -60,7 +62,7 @@ def _latest(revision, using):
 
 
 def propose_content(edition_id, *, expected_number, inputs, using="default"):
-    """Inputs are explicit (logical revision UUID, BASE publication UUID) pairs."""
+    """Inputs pin explicit logical revisions and their exact publications."""
     inputs = list(inputs)
     if not 1 <= len(inputs) <= 1000:
         raise ValidationError("Content proposals require one to 1000 occurrences.")
@@ -74,6 +76,11 @@ def propose_content(edition_id, *, expected_number, inputs, using="default"):
         if expected_number != current:
             raise ArchiveConflict()
         files = m.ArchiveFile.objects.using(using).in_bulk([item[1] for item in inputs])
+        processed = dict(
+            m.ProcessedSelection.objects.using(using)
+            .filter(logical_revision_id__in=[item[0] for item in inputs])
+            .values_list("logical_revision_id", "pk")
+        )
         manifest = []
         for logical_id, file_id in inputs:
             file = files.get(file_id)
@@ -87,6 +94,8 @@ def propose_content(edition_id, *, expected_number, inputs, using="default"):
                     "file_revision": file.revision,
                 }
             )
+            if logical_id in processed:
+                manifest[-1]["processed_selection_id"] = str(processed[logical_id])
         revision = m.ContentEditionRevision.objects.using(using).create(
             edition=edition, number=current + 1, manifest=manifest, fingerprint=manifest_fingerprint(manifest)
         )
