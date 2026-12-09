@@ -9,6 +9,7 @@ from apps.catalog.models import InstrumentVariant
 class MatrixFilters(forms.Form):
     q = forms.CharField(label=_("Teilnehmende suchen"), required=False, max_length=160)
     participant = forms.UUIDField(label=_("Teilnehmende"), required=False, widget=forms.Select)
+    position = forms.UUIDField(label=_("Gemeinsame Position"), required=False, widget=forms.Select)
     instrument = forms.UUIDField(label=_("Instrumentenvariante"), required=False, widget=forms.Select)
     deviation = forms.ChoiceField(
         label=_("Abweichungen"),
@@ -32,6 +33,15 @@ class MatrixFilters(forms.Form):
             ("", _("Alle Teilnehmenden")),
             *[(pk, name) for pk, name, _ in people],
         ]
+        self.fields["position"].widget.choices = [
+            ("", _("Alle Positionen")),
+            *[
+                (item.pk, f"{item.order}. {item.arrangement or _('Reserve')}")
+                for item in project.positions.filter(active=True)
+                .select_related("arrangement__work")
+                .order_by("order", "pk")[:1001]
+            ],
+        ]
         self.fields["instrument"].widget.choices = [
             ("", _("Alle Instrumentenvarianten")),
             *[
@@ -46,5 +56,7 @@ class MatrixFilters(forms.Form):
 def navigation_values(data):
     """Only allow bounded view state through GET/POST navigation, not business input."""
     return {
-        key: str(data.get(key, ""))[:160] for key in ("q", "participant", "instrument", "deviation") if data.get(key)
+        key: str(data.get(key, ""))[:160]
+        for key in ("q", "participant", "position", "instrument", "deviation")
+        if data.get(key)
     }

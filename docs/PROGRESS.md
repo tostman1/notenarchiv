@@ -1,5 +1,25 @@
 # Progress record
 
+### Track B WP-60b resumed UX-107 increment (2026-12-09)
+
+Recovered the existing clean branch at valid remote transfer
+`2fd82b6a3b6ec00e96252d02a83d963f12815513`; no implementation was restarted.
+The original reviewer session cannot be resumed from this session, so a fresh
+focused read-only Qwen review of the inherited WP-60b delta is running.
+
+Reproduced missing cell-scoped correction navigation from preflight. Added a
+read-only common-position matrix filter and exact person/position links, with
+scope retained after HTMX corrections. An initial performance regression exposed
+an arrangement/work N+1 in the new dropdown; eager loading fixed the cause.
+Focused preflight/matrix/edit/batch/performance verification: **67 passed in
+67.75 seconds**, with identical 109-query counts for small and synthetic 100x50
+matrix windows. Targeted Ruff passed; formatting was then applied. No browser,
+full-suite or CI result is claimed. Node/npm/Docker are unavailable in this shell.
+UX-108 saved-default preservation already has production regression coverage;
+no default-selection defect has been established. Group preparation and remaining
+template/revision acceptance are next. WP-60b remains **in progress**; no Main
+merge authority, deployment, private archive or physical printing was used.
+
 ### Track B controlled WP-60b handoff (2026-12-09)
 
 Implementation work stopped at the owner's checkpoint request. The transfer

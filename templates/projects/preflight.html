@@ -15,6 +15,7 @@
 {% for row in report.rows %}<section class="preflight-position" data-position="{{ row.position.pk }}"><h3>{{ row.position.order }}. {{ row.position.arrangement|default:'Reserve' }}</h3>
 {% for cell in row.cells %}<div class="preflight-cell" data-participant="{{ cell.resolution.participant_id }}" data-status="{{ cell.resolution.status }}">
 <h4>{{ cell.person.display_name }}</h4>
+{% if cell.resolution.status != 'RESERVE' %}<p><a href="{% url 'project_matrix' project.pk %}?participant={{ cell.resolution.participant_id }}&amp;position={{ row.position.pk }}" data-matrix-correction>{% translate "Diese Zuordnung in der Matrix korrigieren" %}</a></p>{% endif %}
 <p><strong>{% if cell.blocking %}{% translate "Blockierender Fehler" %}{% elif cell.missing %}{% translate "Bestätigung erforderlich" %}{% else %}{% translate "Hinweis / Zuordnung" %}{% endif %}: {{ cell.resolution.status_label }}</strong></p>
 <p>{% translate "Gewünscht" %}: {{ cell.desired_part|default:'—' }} · {% translate "Tatsächliche Stimme" %}: {{ cell.effective_part|default:'—' }}</p>
 <p>{{ cell.resolution.part_origin_label }} · {{ cell.resolution.edition_origin_label }} · {{ cell.replacement_label }}</p>
