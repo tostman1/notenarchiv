@@ -5,6 +5,7 @@ from apps.projects import (
     list_views,
     matrix_edit_views,
     matrix_views,
+    numbered_import_views,
     participant_views,
     preflight_views,
     rule_views,
@@ -12,6 +13,17 @@ from apps.projects import (
 )
 
 urlpatterns = [
+    path("<uuid:project_id>/numbered-import/", numbered_import_views.overview, name="project_numbered_import"),
+    path(
+        "<uuid:project_id>/numbered-import/proposals/<uuid:proposal_id>/",
+        numbered_import_views.decisions,
+        name="project_numbered_decisions",
+    ),
+    path(
+        "<uuid:project_id>/numbered-import/decisions/<uuid:decision_id>/",
+        numbered_import_views.confirmation,
+        name="project_numbered_confirm",
+    ),
     path("<uuid:project_id>/excerpts/", preflight_views.preflight, {"kind": "EXCERPT"}, name="project_excerpt"),
     path("<uuid:project_id>/preflight/", preflight_views.preflight, name="project_preflight"),
     path("<uuid:project_id>/matrix/", matrix_views.matrix, name="project_matrix"),

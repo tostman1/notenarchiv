@@ -1,0 +1,11 @@
+{% extends "base.html" %}{% load i18n %}
+{% block content %}{% include "projects/_workspace.html" %}
+<h1>{% translate "Gemeinsame Stückliste verbindlich übernehmen" %}</h1>
+{{ form.non_field_errors }}
+<p><a href="{% url 'project_numbered_decisions' project.pk decision.proposal_id %}">{% translate "Vollständige gespeicherte Inventarevidenz und Konflikte prüfen" %}</a></p>
+<p>{% translate "Keine PDF-Freigabe. Vorprüfung und normale Sichtprüfung bleiben erforderlich. Ein Projekt mit bisherigen Positionen wird nicht überschrieben." %}</p>
+{% if not current and not receipt %}<p role="alert">{% translate "Die gespeicherte Entscheidung ist nicht mehr aktuell. Neu erfassen und prüfen; Übernahme wird abgelehnt." %}</p>{% endif %}
+<p>{{ decision.mode }} · {% translate "Konfliktbestätigungen" %}: {{ decision.conflict_acks|join:", " }} · {% translate "Ausgeschlossene Inventareinträge" %}: {{ decision.excluded_evidence_ids|join:", " }}</p>
+<ol>{% for slot in slots %}<li>{% translate "Originalnummer" %} {{ slot.source_number }} · {% if slot.reserve %}{% translate "Gemeinsame Reserve" %}{% else %}{{ slot.arrangement }}{% endif %}</li>{% endfor %}</ol>
+{% if receipt %}<p role="status">{% translate "Import bereits genau einmal übernommen." %} {% translate "Projektrevision" %}: {{ receipt.project_revision.revision }} · {% translate "Beleg" %}: {{ receipt.pk }}</p><p><a href="{% url 'project_piece_list' project.pk %}">{% translate "Gemeinsame Stückliste öffnen" %}</a></p>{% else %}<form method="post">{% csrf_token %}{{ form.as_p }}<button>{% translate "Jetzt verbindlich übernehmen" %}</button></form>{% endif %}
+{% endblock %}

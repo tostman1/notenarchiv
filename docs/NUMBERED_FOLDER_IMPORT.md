@@ -4,9 +4,10 @@
 
 SC-04 permits an optional adapter for existing `part/number_title.pdf` folders,
 for example `Altsax-1/01_Radetzkymarsch.pdf`. WP-43 is in progress, not delivered.
-Its first increment is a pure proposal planner with synthetic fixtures. Durable
-integration, decision/confirmation screens and manual acceptance are unfinished.
-The second increment adds a read-only adapter for existing completed inventories.
+The planner, durable captures/decisions, atomic confirmation with restart-safe
+receipts and German review screens are implemented locally. Cumulative review,
+delivery verification and manual acceptance remain separate gates. The following
+increment descriptions retain their original boundaries.
 
 The third increment adds capture-only persistence. `capture_proposal` in
 `apps.projects.numbered_import_snapshots` obtains the existing SQLite writer
@@ -18,7 +19,7 @@ cannot be captured. Project revision, positions, archive approval and history ar
 not changed. `validate_current` checks stored integrity and authoritative project,
 inventory and source evidence without rewriting history. It is a read-only status
 check, not locked final confirmation or filesystem-byte verification. There are
-still no durable decisions, idempotency token, confirmation action or German UI.
+no list mutation or confirmation in this capture-only stage.
 
 The fourth increment is the pure `core.numbered_folder_decisions` compiler.
 Every observed number requires an explicit arrangement UUID hint or shared reserve
@@ -91,14 +92,48 @@ arrangement/work checks. Rejected inventory rows and planner-rejected references
 are acknowledged by their exact index-entry UUIDs; their evidence is retained.
 Every slot is validated before bounded insertion, with atomic rollback on failure.
 The canonical digest covers the pinned proposal and all decision/acknowledgement
-fields. This records choices only: no list mutation, PDF approval, confirmation
-or idempotency is implemented yet.
+fields. This stage records choices only: no list mutation or PDF approval.
 
-## Remaining verification
+## Stored-decision validation and atomic confirmation
 
-The planner's focused tests are not end-to-end import acceptance. Later increments
-must exercise safe indexing integration, pinned evidence, conflict decisions,
-explicit confirmation, authorization/CSRF, stale-edit rollback, idempotency and
-history preservation. Supported CI and independent cumulative review apply at the
-meaningful candidate boundary. Private NAS and manual acceptance remain separate;
+The sixth increment adds read-only `validate_decision`: strict bounded stored
+fields and slot order must match the recompiled authoritative proposal, exact
+acknowledgements, active catalog choices and the recorded canonical digest.
+Decision catalog evidence pins selected arrangement/work identities, revisions,
+title, composer, arranger and edition in the canonical digest. Catalog edits,
+including active-to-active work reassignment, fail closed before confirmation
+mutations. Accepted UUID selections are normalized before compilation. Additive
+migration 0019 leaves historical decisions' pins NULL rather than inventing
+reviewed evidence; unconfirmed legacy decisions need fresh decision capture.
+Stale or corrupt records fail closed without repair. This is review evidence,
+not a final transaction, byte check, PDF approval or list confirmation.
+
+`confirm_import` first serializes through the project writer boundary, then
+revalidates the decision before incrementing the project revision. It refuses
+populated lists and atomically creates dense shared positions, position history,
+one project revision and an append-only receipt (additive migration 0018).
+The receipt binds proposal, decision, digest, actor, token and expected revision.
+An identical retry returns the receipt even after restart without replaying the
+mutation; conflicting retries fail closed. No archive approval or file operation
+occurs. Normal review, resolution and preflight remain authoritative.
+
+The German project screens reuse completed normal index inventories, expose all
+frozen evidence, require explicit arrangement/reserve choices and exact conflict/
+exclusion acknowledgements, and separate decision capture from confirmation.
+Authenticated POST actions retain CSRF protection. The arrangement lookup displays
+identities without adding pieces to the project.
+
+## Verification boundaries
+
+Initial combined synthetic WP-43 and traceability verification passed 148 tests, including
+authorization/CSRF, stale/tampered evidence, rollback, concurrent SQLite confirmation,
+restart retries and migration/history preservation. This is not delivery or manual
+acceptance. Supported CI and independent cumulative review apply at the
+meaningful candidate boundary. The independent review's catalog-pinning and UUID
+normalization findings were fixed and passed independent delta review. The fixer
+ran 182 numbered tests successfully; final coordinator numbered/traceability
+verification passed **187 tests**, repository-wide Ruff lint/format and the
+requirement checker. The earlier full Windows suite had two known symlink fixture
+privilege failures and is not a green full-suite result. No delivery CI is claimed.
+Private NAS and manual acceptance remain separate;
 no actual notes or personal data belong in fixtures, Git, CI or external AI.

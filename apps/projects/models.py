@@ -570,6 +570,7 @@ from apps.projects.numbered_import_models import (  # noqa: E402,F401
     NumberedImportDecisionSlot,
     NumberedImportEvidence,
     NumberedImportProposal,
+    NumberedImportReceipt,
 )
 from apps.projects.rule_models import GlobalReplacementRule, GlobalRuleState, RuleChange  # noqa: E402,F401
 

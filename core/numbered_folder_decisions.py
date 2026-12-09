@@ -28,6 +28,7 @@ review or musical completeness; the later durable service does.
 
 import re
 from dataclasses import dataclass
+from uuid import UUID
 
 from core.numbered_folders import MAX_NUMBER, NumberedFolderPosition, NumberedFolderProposal
 
@@ -63,7 +64,7 @@ def _uuid_or_reserve(value):
         return None
     if not isinstance(value, str) or _UUID.fullmatch(value) is None:
         raise ValueError("arrangement selections must be canonical UUID strings or explicit None")
-    return value
+    return str(UUID(value))
 
 
 def _int_set(values, name):

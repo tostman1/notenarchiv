@@ -2,6 +2,50 @@
 
 ### Track C Stage 3 delivered; WP-43 started (2026-12-09)
 
+Seventh increment implemented locally: atomic shared-list confirmation, protected
+durable receipt (additive migration 0018), authenticated German capture/decision/
+confirmation screens and read-only arrangement identity lookup. Exact retries
+survive restart without another revision or list/history mutation; mismatched
+requests, populated lists and stale/tampered evidence fail closed. Archive review
+and approval are untouched. Final combined numbered-import/compiler/planner and
+traceability run passed **148 tests**; repository-wide Ruff lint/format passed.
+Full Windows suite: **2736 passed, 176 skipped, 2 failed** in 1261.08 seconds.
+Both failures are the previously recorded `test_source_reader.py` synthetic
+symlink setup failures (`WinError 1314`, missing local privilege), not a green
+full-suite result; security tests/permissions remain unchanged. Django check,
+migration drift check and requirement checker passed (124 definitions, 61 aliases).
+Browser checks remain unavailable locally because Node is absent.
+Independent cumulative review found two blockers, both now resolved and confirmed
+by independent delta review without blocking findings. Decision digests now pin
+bounded arrangement/work identities, revisions and identifying fields; catalog
+drift fails closed before confirmation mutations. Accepted UUIDs are canonicalized
+before compilation and digesting. Additive migration 0019 preserves legacy decisions
+with NULL pins without invented backfill; unconfirmed legacy decisions require
+fresh capture. The fixer ran all numbered tests: **182 passed**; scoped Ruff and
+Django checks/drift passed. Final coordinator combined numbered/traceability
+verification passed **187 tests** in 141.32 seconds; repository-wide Ruff lint
+and format checks and the requirement checker passed. This is a reviewed remote
+checkpoint candidate, not a green full-suite or delivery/CI verification.
+The earlier full-suite result predates these fixes. No WP-43
+CI, merge, NAS/browser/manual acceptance or delivery is claimed; Track D retains
+the integration window. MA-064 remains explicitly not executed.
+
+Sixth increment implemented locally: read-only stored-decision revalidation checks
+bounded header/slot shapes, exact stored-versus-compiled slot order, source/project
+and catalog liveness, conflict/exclusion acknowledgements and canonical digest.
+Swapped source numbers are rejected rather than silently reordered. Combined
+focused regression passed 105 tests (18 new revalidation cases); scoped Ruff
+lint/format passed. Independent delta review is pending. This is not final
+confirmation, filesystem byte verification or delivery CI. The resumed WP-43
+work also adds manual acceptance case MA-064, explicitly not executed.
+
+Resume checkpoint: the initial implementation subtask reached its step limit
+without a provider error. It independently ran 30 decision/revalidation tests
+and 100 combined WP-43 tests under `wp43-qwen-completion`, all passing. These
+results cover the existing capture and validation stages only. Confirmation,
+idempotency receipts and German UI were completed in the seventh increment above;
+the initial subtask results alone did not cover them.
+
 Fifth increment: append-only explicit decision headers and dense slots, additive
 projects migration 0017, exact conflict/rejected-evidence acknowledgements and
 active catalog checks under the existing project writer boundary. Invalid slot
@@ -11,8 +55,9 @@ traceability regression passed 87 tests; two isolated fresh/upgrade migration
 tests passed. Scoped Ruff lint/format, Django checks and migration drift passed.
 Fresh-context independent delta review passed without blocking findings, including
 39 decision/compiler tests and 29 adjacent adapter/capture tests run by the reviewer.
-Confirmation, idempotency and German UI
-remain unfinished; no WP-43 CI, delivery or Main integration is claimed.
+At that checkpoint, confirmation, idempotency and German UI remained unfinished;
+the seventh increment above supersedes that implementation status. No WP-43 CI,
+delivery or Main integration is claimed.
 
 PR #137 merged WP-59 watched inbox and WP-58 physical inventory as
 `502d2c5e119776a1ee6f4f8c623b40cfa29c2275`. Independent fresh-context integration
@@ -31,8 +76,9 @@ WP-43 is **in progress**, independently on
 `feat/wp43-numbered-part-folder-import` from the verified merge above. First
 increment: a pure, bounded numbered-folder proposal planner and synthetic tests;
 existing secure indexing, explicit archive review and the single shared project
-list remain authoritative. Capture persistence and explicit decision recording
-are implemented locally; confirmation and German UI integration are unfinished.
+list remain authoritative. Capture persistence, explicit decisions, confirmation
+and German UI are implemented locally; cumulative verification/review and delivery
+remain open.
 No WP-43 merge is authorized while Track D
 owns the integration window.
 
@@ -50,16 +96,17 @@ failed/unsafe/non-PDF/stale/missing/mismatched sources. Only current matching va
 COPIED sources reach the naming planner; SKIPPED is non-PDF evidence, not a copy.
 Canonical root validation and bounded fetching fail closed. Combined adapter,
 planner and traceability tests passed 35 tests; scoped Ruff lint/format passed.
-No durable decisions, confirmation, database writes or UI have been implemented.
+At the second-increment checkpoint, durable decisions, confirmation, database
+writes and UI had not yet been implemented.
 
 Fresh-context independent review of checkpoints `24bf397` and
 `afba15f8d674388c5bb4fce4e1b2ae4baa69c743` passed without blocking findings.
 The review verified read-only boundaries, bounded evidence, source eligibility,
 canonical root handling and a single shared list proposal. Its optional finding
 is that changed-source presence currently uses the fail-closed missing-source
-label. A third increment is underway for immutable, durable proposal capture
-under a project-revision writer boundary; it does not yet authorize confirmation
-or project-list changes. No WP-43 PR CI or merge is claimed.
+label. The subsequent third increment implemented immutable, durable proposal
+capture under a project-revision writer boundary, without authorizing confirmation
+or project-list changes at that stage. No WP-43 PR CI or merge is claimed.
 
 Third increment implemented locally: append-only proposal/evidence models,
 additive projects migration 0016 and capture-only service. Conditional project

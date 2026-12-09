@@ -121,3 +121,11 @@ def test_outputs_are_immutable_and_input_is_not_mutated():
         first.slots = ()
     with pytest.raises(AttributeError):
         first.slots[0].reserve = False
+
+
+def test_uuid_selections_are_canonicalized_without_mutating_inputs():
+    canonical = "abcdefab-cdef-4abc-8def-abcdefabcdef"
+    decisions = {1: canonical.upper(), 2: canonical}
+    compiled = compile_import_decisions(_proposal(1, 2), MODE_PRESERVE, decisions, set(), False)
+    assert [slot.arrangement_id for slot in compiled.slots] == [canonical, canonical]
+    assert decisions[1] == canonical.upper()

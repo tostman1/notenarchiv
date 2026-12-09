@@ -22,7 +22,7 @@ evidence rows stay untouched and preserved.
 
 IDs are strict UUID strings (``set``/``frozenset``), bounded by
 ``MAX_CAPTURE_IDS``; the canonical digest covers the proposal's snapshot
-digest and every decision, acknowledgement and slot field.  Slots are
+digest and every decision, acknowledgement, catalog pin and slot field. Slots are
 validated before ``bulk_create`` and any invalid capture rolls back
 atomically.  No idempotency is claimed: later confirmation needs it.
 """
@@ -37,7 +37,7 @@ from apps.catalog.models import Arrangement
 from apps.projects import models as m
 from apps.projects import numbered_import as ni
 from apps.projects import numbered_import_snapshots as snapshots
-from apps.projects.numbered_import_models import MAX_CAPTURE_IDS, UUID_PATTERN
+from apps.projects.numbered_import_models import MAX_CAPTURE_IDS, UUID_PATTERN, validate_catalog_pins
 from apps.projects.services import ProjectConflict, reviewer
 from core.numbered_folder_decisions import MODE_PRESERVE, MODE_RENUMBER, compile_import_decisions
 from core.numbered_folders import CANDIDATE as PLANNER_CANDIDATE
@@ -148,7 +148,9 @@ def capture_decisions(
             if slot.arrangement_id in arrangements:
                 continue
             try:
-                found = Arrangement.objects.get(pk=UUID(slot.arrangement_id), active=True, work__active=True)
+                found = Arrangement.objects.select_related("work").get(
+                    pk=UUID(slot.arrangement_id), active=True, work__active=True
+                )
             except (Arrangement.DoesNotExist, ValidationError, ValueError):
                 raise ValidationError("Every selected arrangement must be active in the catalog.") from None
             arrangements[slot.arrangement_id] = found
@@ -168,7 +170,8 @@ def capture_decisions(
         if excluded != (rejected_evidence | planner_rejected):
             raise ValidationError("excluded_evidence_ids must acknowledge exactly the rejected evidence.")
 
-        digest = _decision_digest(proposal, compiled, excluded)
+        catalog_pins = _catalog_pins(arrangements)
+        digest = _decision_digest(proposal, compiled, excluded, catalog_pins)
         decision = m.NumberedImportDecision.objects.create(
             proposal=proposal,
             creator=user,
@@ -176,6 +179,7 @@ def capture_decisions(
             renumber_ack=compiled.mode == MODE_RENUMBER,
             conflict_acks=sorted(compiled.acknowledged_conflicts),
             excluded_evidence_ids=sorted(excluded),
+            catalog_pins=catalog_pins,
             digest=digest,
         )
         try:
@@ -187,7 +191,29 @@ def capture_decisions(
         return decision
 
 
-def _decision_digest(proposal, compiled, excluded):
+def _catalog_pins(arrangements):
+    """Freeze revision contracts and displayed musical identity, not live FK names."""
+    pins = {
+        "version": 1,
+        "arrangements": [
+            {
+                "arrangement_id": str(arrangement.pk),
+                "arrangement_revision": arrangement.revision,
+                "work_id": str(arrangement.work_id),
+                "work_revision": arrangement.work.revision,
+                "title": arrangement.work.title,
+                "composer": arrangement.work.composer,
+                "arranger": arrangement.arranger,
+                "edition": arrangement.edition,
+            }
+            for _, arrangement in sorted(arrangements.items())
+        ],
+    }
+    validate_catalog_pins(pins)
+    return pins
+
+
+def _decision_digest(proposal, compiled, excluded, catalog_pins):
     """Canonical digest over the proposal snapshot digest and all decision fields."""
     from apps.projects.preflight_services import fingerprint
 
@@ -199,6 +225,7 @@ def _decision_digest(proposal, compiled, excluded):
             "renumber_ack": compiled.mode == MODE_RENUMBER,
             "conflict_acks": sorted(compiled.acknowledged_conflicts),
             "excluded_evidence_ids": sorted(excluded),
+            "catalog_pins": catalog_pins,
             "slots": [
                 {
                     "order": slot.order,

@@ -1,7 +1,7 @@
 """Immutable durable capture of a WP-43 numbered import proposal and its decisions.
 
-This module registers only the append-only persistence models for the
-capture stage of WP-43.  A :class:`NumberedImportProposal` is one frozen
+This module registers the append-only persistence models for WP-43.
+A :class:`NumberedImportProposal` is one frozen
 evidence snapshot: it pins the capturing project revision, the exact indexed
 inventory, the capturing actor and the canonical snapshot digest.  Each
 :class:`NumberedImportEvidence` row stores the strict bounded
@@ -10,13 +10,15 @@ inventory, the capturing actor and the canonical snapshot digest.  Each
 A :class:`NumberedImportDecision` references one immutable proposal and
 records the explicit, caller-compiled decisions for the single shared list:
 mode, renumber acknowledgement, conflict acknowledgements, the explicit
-excluded-evidence acknowledgement and the canonical decision digest.  Each
+excluded-evidence acknowledgement, frozen catalog pins and the canonical
+decision digest. Each
 :class:`NumberedImportDecisionSlot` freezes one dense position of that
 compiled list.  Decision capture is still decision capture only: no
 confirmation, no PDF approval, no list, archive or project revision mutation.
 
-Capture is deliberately capture-only: no workflow state, no confirmation,
-no list or archive mutation.  The models deny every update and delete so the
+The receipt pins exactly one committed confirmation and its resulting revision
+and position identities. Capture records alone cause no list or archive mutation.
+Instance saves deny updates and deletes so the
 captured evidence stays historical; FK targets are PROTECT so referenced
 histories are retained.
 """
@@ -123,6 +125,47 @@ def validate_evidence_payload(value):
             raise ValidationError(f"Evidence field {name} is invalid.")
 
 
+def validate_catalog_pins(value):
+    """Strict versioned catalog evidence; NULL legacy captures fail closed."""
+    if type(value) is not dict or set(value) != {"version", "arrangements"}:
+        raise ValidationError("Trustworthy catalog pins are required.")
+    if type(value["version"]) is not int or value["version"] != 1:
+        raise ValidationError("Catalog pins have an invalid schema version.")
+    rows = value["arrangements"]
+    if type(rows) is not list or len(rows) > MAX_SLOTS:
+        raise ValidationError("Catalog pins must contain bounded arrangement evidence.")
+    bounded_json(value, maximum=2_097_152)
+    names = {
+        "arrangement_id",
+        "arrangement_revision",
+        "work_id",
+        "work_revision",
+        "title",
+        "composer",
+        "arranger",
+        "edition",
+    }
+    ids = []
+    for row in rows:
+        if type(row) is not dict or set(row) != names:
+            raise ValidationError("Catalog pin fields are invalid.")
+        for name in ("arrangement_id", "work_id"):
+            item = row[name]
+            if type(item) is not str or UUID_PATTERN.fullmatch(item) is None or str(UUID(item)) != item:
+                raise ValidationError("Catalog pin identities must be canonical UUID strings.")
+        for name in ("arrangement_revision", "work_revision"):
+            if type(row[name]) is not int or not 1 <= row[name] <= 2_147_483_647:
+                raise ValidationError("Catalog pin revisions are invalid.")
+        for name, maximum in (("title", 200), ("composer", 160), ("arranger", 160), ("edition", 160)):
+            if type(row[name]) is not str or len(row[name]) > maximum:
+                raise ValidationError("Catalog pin identifying fields are invalid.")
+        if not row["title"]:
+            raise ValidationError("Catalog pin title is required.")
+        ids.append(row["arrangement_id"])
+    if ids != sorted(set(ids)):
+        raise ValidationError("Catalog pins must contain unique arrangements in canonical order.")
+
+
 class NumberedImportProposal(Record):
     """Immutable capture of one indexed numbered-folder import proposal."""
 
@@ -212,6 +255,8 @@ class NumberedImportDecision(Record):
     ``excluded_evidence_ids`` are the bounded JSON fields the pure compiler
     and the catalog service already validated.  ``digest`` is the canonical
     fingerprint of every decision field plus the proposal's snapshot digest.
+    ``catalog_pins`` freezes selected arrangement/work revisions and identifying
+    fields; NULL is retained only for legacy rows and is never trustworthy.
     """
 
     proposal = models.ForeignKey(NumberedImportProposal, on_delete=models.PROTECT, related_name="decisions")
@@ -220,6 +265,7 @@ class NumberedImportDecision(Record):
     renumber_ack = models.BooleanField()
     conflict_acks = models.JSONField(default=list, blank=True)
     excluded_evidence_ids = models.JSONField(default=list, blank=True)
+    catalog_pins = models.JSONField(null=True, default=None)
     digest = models.CharField(max_length=64)
 
     def clean(self):
@@ -233,6 +279,7 @@ class NumberedImportDecision(Record):
             raise ValidationError("Decision digest is required.")
         _number_list(self.conflict_acks, "conflict_acks")
         _id_list(self.excluded_evidence_ids, "excluded_evidence_ids")
+        validate_catalog_pins(self.catalog_pins)
 
     class Meta:
         ordering = ["created_at", "id"]
@@ -290,6 +337,39 @@ class NumberedImportDecisionSlot(Record):
 
     def __str__(self):
         return f"Numbered import decision slot · {self.order} · {str(self.pk)[:8]}"
+
+
+class NumberedImportReceipt(Record):
+    """Immutable exactly-once confirmation, bound to the complete request."""
+
+    proposal = models.OneToOneField(NumberedImportProposal, on_delete=models.PROTECT, related_name="receipt")
+    decision = models.OneToOneField(NumberedImportDecision, on_delete=models.PROTECT, related_name="receipt")
+    token = models.UUIDField(unique=True)
+    creator = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT)
+    expected_revision = models.PositiveBigIntegerField()
+    decision_digest = models.CharField(max_length=64)
+    project_revision = models.OneToOneField("projects.ProjectRevision", on_delete=models.PROTECT)
+    position_ids = models.JSONField()
+
+    def clean(self):
+        if not self._state.adding:
+            raise ValidationError("Numbered import receipts are append-only.")
+        if self.decision.proposal_id != self.proposal_id or self.decision.digest != self.decision_digest:
+            raise ValidationError("Receipt must match the exact proposal and decision.")
+        if (
+            self.expected_revision != self.proposal.captured_project_revision
+            or self.project_revision.project_id != self.proposal.project_id
+            or self.project_revision.revision != self.expected_revision + 1
+        ):
+            raise ValidationError("Receipt must pin the exact project revision.")
+        _id_list(self.position_ids, "position_ids")
+        if not 1 <= len(self.position_ids) <= MAX_SLOTS:
+            raise ValidationError("Receipt positions must be bounded and nonempty.")
+
+    class Meta:
+        constraints = [
+            models.CheckConstraint(condition=Q(expected_revision__gte=1), name="projects_receipt_revision"),
+        ]
 
 
 def _number_list(value, name):
