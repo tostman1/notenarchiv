@@ -180,6 +180,7 @@ OMP_THREAD_LIMIT = env.omp_thread_limit
 # --- Feature flags ---------------------------------------------------------
 
 PRINT_ENABLED = env.print_enabled
+INBOX_ENABLED = env.inbox_enabled
 
 LOGGING = logging_config(env.debug_mode, env.service, env.log_dir, file_logging=file_logging_enabled())
 DIAGNOSTIC_LOG_DIR = env.log_dir

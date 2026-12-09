@@ -1,5 +1,317 @@
 # Progress record
 
+### Track C container security correction (2026-12-09)
+
+Exact candidate `3d008f3f7b16e344694775c880a1fd083d04df55` completed CI run
+`48252293754`: Foundation (including Linux/browser) and Windows passed; Container
+failed its unchanged HIGH/CRITICAL security gate. Trivy identified Alpine
+`sqlite-libs` 3.53.4-r0 with CVE-2026-119373, CVE-2026-119374 and
+CVE-2026-119379, fixed in 3.54.1-r0. The Alpine v3.24 main x86_64 repository
+lists that fixed package (published 2026-12-08).
+
+The narrow correction pins `sqlite-libs=3.54.1-r0` in the existing shared
+`python-base` security-update layer and adds it to the build/runtime pin regression.
+No scanner suppression, migration rewrite or application behavior change is made.
+Focused pin/traceability tests passed (six); scoped Ruff lint/format and diff
+checks passed. Fresh-context integration review passed without blocking findings;
+unchanged integration evidence remains valid. The corrected container still requires
+independent delta review and a new exact-head CI run before merge. Stage 3 remains
+with Track C; no deployment or Stage 4 release is claimed.
+
+### Track C refreshed integration verification (2026-12-09)
+
+The valid remote transfer marker was verified and the production branch resumed
+preserved integration checkpoint `38a25507fb740a3bce88ec0ed333996b4d077aa2`,
+without importing transfer-only documentation. Main remains the verified Stage 2
+SHA `6a40faa2898c3334379e5da37d39f57a1b52bb76`; release records in PRs #134
+and #137 assign Stage 3 to Track C.
+
+Focused combined inbox, physical inventory, indexing, assessment, geometry and
+traceability regression passed: 179 passed, 20 POSIX skips in 139.54 seconds.
+The unchanged isolated migration suite retains its six passing fresh/upgrade,
+data-preservation, FK, seed, idempotency, drift and worker-startup results from
+the transfer snapshot. Repository Ruff passed; 553 files passed formatting.
+Django system check found no issues, migration drift was absent, and the
+requirements checker reported 124 definitions, 61 aliases and zero errors.
+
+The prior full Windows suite's two WinError 1314 fixture failures remain an
+environment limitation, not a green result; no privileges or security checks
+changed. Local browser execution still lacks Node. Independent integration review
+and supported exact-head Linux/browser, Container and Windows CI remain delivery
+gates. No production, NAS, native Windows write or physical-print acceptance is
+claimed. Track C has not yet released the integration window.
+
+### Track C Stage 3 integration preparation (2026-12-09)
+
+Stage 2 release was verified in PRs #134 and #137. Track C holds the exclusive
+Stage 3 integration window. Exact Main `6a40faa2898c3334379e5da37d39f57a1b52bb76`
+passed Foundation, Container and Windows in Actions run `48083773758`.
+The preserved PR #137 checkpoint `456f60d396c4040239103129b00ed6537ed9e5df`
+includes the independently reviewed exact-cell browser locator correction.
+Its missing obsolete CI event is not recovered or treated as verification.
+
+Main is incorporated without changing either sibling archive migration.
+Additive `0020_merge_assessment_inbox` joins `0019_pageassessment` and
+`0019_watched_inbox` with no schema operations. Both model registrations and
+both tracks' progress/traceability records are preserved. Migration compatibility,
+focused regression, independent integration review and exact candidate CI remain
+required before merge. No pending CI observation will cause a documentation-only
+push. The integrated deterministic waiter has a 60-minute bound.
+
+Known local Windows symlink-fixture failures and unavailable Node remain recorded;
+no expensive full Windows rerun, privilege changes or weakened tests are planned.
+Manual MA-055/MA-063, DS224+ and native Windows writable acceptance are separate.
+After exact post-merge Main success, release Stage 4 to Track D in PR conversations.
+WP-43 is authorized only after this delivery and window release; it may not merge
+while Track D owns integration.
+
+### Track C frozen candidate and CI timeout checkpoint (2026-12-08)
+
+Draft PR #137: https://github.com/tostman1/notenarchiv/pull/137. The independently
+reviewed implementation candidate is
+`1dc605b518d2b34622f8792ff3deaa07fcaba4ae`, incorporating Main
+`46fbdae602db24ba1171d540ee1784ecb691b032`. The frozen local full run completed:
+2549 passed, 174 skipped, two failures, 1949.90 seconds. Both failures are unchanged
+Windows source-reader tests whose synthetic directory symlink setup raises
+`WinError 1314` before security assertions. This is not a green full run. Ruff
+lint/format (542 files), Django system check, migration drift and requirements
+check passed. Corrected targeted regression previously passed 198 tests with four
+POSIX publication skips. No permissions or security tests were weakened.
+
+The single SHA-bound PR CI wait reached its 2700-second limit (27 observations,
+zero rate-limit waits). Container and Windows checks completed successfully;
+Foundation remained in progress. The waiter reported `result=timeout`,
+`exit_code=3`; the shell returned exit 1. No failed check was reported, but missing
+terminal Foundation evidence is not success. Linux publication/browser verification
+therefore remains unconfirmed. No polling, duplicate wait or Main merge follows.
+
+This documentation checkpoint does not inherit successful exact-head CI from the
+implementation candidate and is not merge-ready. PR #137 remains draft. Before
+resuming delivery, inspect terminal evidence for the recorded candidate once,
+diagnose any actual failures, refresh Main and active migration dependencies, and
+obtain exact final-candidate verification under the canonical bounded workflow.
+Exclusive integration ownership remains unestablished; the previously observed
+parallel archive migration in PR #134 requires actual-schema coordination if
+integrated. Manual MA-055/MA-063, native Windows writable acceptance and private
+NAS acceptance remain separate postponed gates. WP-59/WP-58 are implemented,
+not fully verified or integrated. No other track is taken over.
+
+### Track C physical screens and cumulative verification (2026-12-08)
+
+Independent cumulative review confirmed four corrections: stale STABLE inbox
+eligibility after stricter saved policy; arrangement reparenting invalidating
+physical work identity; global/unrelated report bounds defeating advertised
+filters; and missing empty-list feedback. Corrections and regression cases are
+implemented in the worktree; runtime checks and independent delta review remain
+pending. Delta review cleared the original four findings but identified one
+remaining dependency-scope issue: standalone digital incompleteness loaded score
+and nonrequired-part editions. Both content-edition and legacy-assignment queries
+now restrict coverage dependencies to required arrangement/part pairs before
+bounds; required and defined-empty regression cases were added. Independent final
+static delta review cleared this finding with no further confirmed issue; runtime
+verification remains pending. Scoped lint and diff checks passed;
+formatting corrections were applied. The running full regression began before these changes and is not
+final-candidate evidence; a frozen corrected candidate needs subsequent combined
+verification and focused independent delta review. No PR approval is claimed.
+
+Local `8ea3d97` adds German authenticated inventory/location screens, optimistic
+edit conflicts, seven report views, full bounded CSV/print results and the empty
+location directory export. The focused UI/forms/catalog UI run passed 55 tests;
+the final wording check passed one focused test. Scoped Ruff, Django system and
+migration checks passed. Coordinator inspection found no unresolved UI defect.
+
+Combined Ruff lint and formatting passed (533 files already formatted). The first
+full pytest invocation was terminated by the tool after its 120-second timeout
+(exit 143); it is not a completed regression result. Pytest was restarted with a
+3600-second budget. That pre-fix/mixed-source run completed with 2479 passed,
+174 skipped and two failures in unchanged `tests/test_source_reader.py`:
+synthetic directory symlink creation raised Windows privilege error 1314 before
+the source-reader assertions. No system permission or security-test changes were
+made. It is neither a green run nor frozen corrected-candidate evidence.
+Corrected targeted regression at `52010f4` passed 198 tests with four POSIX
+publication cases skipped on Windows (64.31 seconds). Repository-wide Ruff lint
+and formatting (533 files), Django system check, migration drift check and the
+requirements checker passed (124 definitions, 61 aliases, zero errors).
+Browser execution remains
+blocked locally by missing Node; POSIX publication cases need Linux verification.
+Remote Main remains `46fbdae602db24ba1171d540ee1784ecb691b032`; open PR #134 HEAD
+`f45b0fe8db18331930b601a979d83f1bf7c966d2` retains the documented parallel archive
+migration conflict. No speculative graph rewrite or Main integration occurred.
+Exclusive integration ownership is still unestablished. Manual MA-055/MA-063 and
+NAS acceptance remain postponed gates.
+
+The reviewed corrections are committed locally as
+`52010f4fc579dab5254f965df00c7faf038ea355`; targeted runtime verification passed,
+but full frozen-candidate Linux/browser CI remains pending.
+A subsequent remote refresh still finds the same Main and PR #134 HEAD. New
+PR #136 (`5bcdfb5e270321c3d2a1736c1b9524b3eb42f669`) changes export dependencies,
+project resolution and score regression records, with no archive/catalog schema
+or inbox-worker overlap in its file list. It remains owned by the score track.
+
+### Track C physical report checkpoint (2026-12-08)
+
+Local `cd4e26b` adds read-only physical/digital inventory reports and formula-safe
+CSV. The focused report run passed 34 tests in 65.14 seconds; scoped Ruff lint and
+format checks passed. Actual confirmed-content fixtures cover stale, unconfirmed
+and withdrawn content, score identity and exact-edition no-fallback behavior.
+Physical availability remains explicitly recorded stock; reports create no jobs,
+music confirmations or inventory. Production screens are in progress. This is
+incremental evidence, not combined verification or independent acceptance.
+
+Remote refresh still finds Main `46fbdae602db24ba1171d540ee1784ecb691b032`.
+PR #134 now has HEAD `f45b0fe8db18331930b601a979d83f1bf7c966d2`; its archive
+`0019_pageassessment` still shares parent `0018_scorepreference` with this track's
+`0019_watched_inbox`. No catalog migration, worker or configuration overlap was
+found in that targeted refreshed diff. The actual parallel archive graph still
+needs coordinated resolution at integration; neither branch was modified to
+speculate about the other delivery. Exclusive integration ownership remains
+unestablished, so a green PR alone will not authorize a Main merge.
+
+### Track C physical inventory domain checkpoint (2026-12-08)
+
+Local commit `770f012` adds bounded physical locations, stock and the persisted
+SQLite serialization lock, protected references, current identity validation and
+revision-protected corrections. Physical-only conductor stock does not require a
+PDF. Catalog migration `0007_physical_archive` follows catalog 0006 and archive
+0018, without changing either parallel archive 0019 migration. The focused
+physical/catalog batch passed 51 tests; scoped Ruff, Django system check and
+migration drift check passed. The coordinator reviewed the domain diff; this is
+not the final independent cumulative review.
+
+Typed physical forms add three passing focused tests, with lint/format passing.
+Read-only availability/report implementation is in progress; authenticated
+physical screens, combined verification, browser execution and CI are pending.
+The remote branch checkpoint remains `27214a34bbc237758c084f7969aff210ad7c293f`
+until the next deliberate push; it is not a CI-verified delivery. Manual MA-055,
+NAS/resource acceptance and exclusive Main integration remain separate gates.
+
+### Track C inbox UI checkpoint and physical domain start (2026-12-08)
+
+Local checkpoint `5f69701` adds authenticated German watched-inbox settings,
+signed optimistic policy tokens, retained history and ordinary job/review links.
+The focused core/UI/reference-index run passed 39 tests (18 inbox UI cases).
+Scoped Ruff, Django system check and migration drift check passed. The browser
+scenario was added: its first fixture error was corrected, then actual execution
+failed before driver startup because Node.js is unavailable. No browser pass is
+claimed, and no system installation or security relaxation was attempted.
+POSIX publication/recovery, cumulative independent review and candidate CI remain
+pending. These local commits are not a clean reviewed remote delivery checkpoint.
+
+WP-58 now proceeds with an isolated bounded domain batch: location hierarchy,
+physical inventory identities, explicit counts/acquisition and optimistic edits.
+Reports/UI are not implemented yet. The archive migration overlap with PR #134
+remains a recorded integration dependency; no speculative graph resolution or
+exclusive merge permission is assumed.
+
+### Track C shared migration finding (2026-12-07)
+
+A safe remote refresh observed Main `46fbdae` with WP-62 PRs #132/#133
+integrated, and open PR #135 for score acceptance documentation. No score
+implementation ownership is assumed. Newly observed production PR #134,
+`codex/track-d-wp40d` at `98474b46a88633426ca337cb044bb4234b817c07`, adds
+`archive/0019_pageassessment` after `0018_scorepreference`. Track C already has
+`0019_watched_inbox` with the same archive parent: this is a confirmed migration
+graph conflict if both candidates integrate unchanged, not a prototype defect.
+Inspection shows independent schema operations: PageAssessment creation versus
+InboxWatch/InboxObservation creation and IndexScan.subset addition. The shared
+models registration imports and canonical documentation also overlap. Recommended
+owner is the explicitly coordinated integration owner for PR #134 and Track C;
+resolve the actual final graph after incorporating the chosen integrated Main,
+without rewriting applied migrations or dropping either schema. No speculative
+merge migration or modification of the other track was made. AR-24 and the
+WP-40d assessment contracts remain separate; existing review/confirmation is
+authoritative. Exclusive integration ownership is not established in this session.
+
+Additional isolated inbox checks: `tests/test_inbox.py` now passes 15 tests,
+including a disappearing unbound file and fresh observations when it returns.
+Four new `tests/test_inbox_publication.py` POSIX scenarios cover actual verified
+pending copies, duplicate proposals/replacements, process death before/after
+publication and paused incomplete PDF failure; all four skip on this Windows
+host and need Linux CI. Scoped Ruff passes; requirements checker reports zero
+errors and five structural traceability tests pass. These are incremental local
+results, not package acceptance or exact candidate CI.
+
+### Independent WP-59 / WP-58 production track (2026-12-07)
+
+Owner authorization selects stable watched inbox (AR-24, WP-59) first, then
+physical archive locations/stock/reports (CAT-07, WP-58). This is not a WP-62
+takeover. Dedicated branch `feat/wp59-watched-inbox-wp58-physical` and worktree
+`.dev/worktrees/inbox-physical` start at verified Main
+`358d116c7591a111bbdd8780d8fc7f85d7ee940f` (PR #131 integration; successful Main
+Actions run `47815529276`). Existing worktrees and processes remain untouched.
+The own dependency environment was synchronized with `uv sync --locked`;
+synthetic tests use `NOTENARCHIV_TEST_RUN_ID=wp59-wp58`.
+
+Implementation is in progress, not package acceptance. WP-59 is scoped to
+configured RAW-relative locations, stable observations and the existing
+index/job/publication/recovery pipeline, with no extra service or automatic
+approval. WP-58 reuses catalog and integrated score identities, with independently
+recorded physical availability. `docs/PHYSICAL_ARCHIVE.md` records the planned
+functional/UI boundaries and verification targets; it is not evidence of an
+implemented feature.
+
+Observed parallel PR #132 initially has HEAD
+`7fce75b512eb9c19561c730c4477693572b3f026`: score/history changes include export
+migrations 0019/0020, but no archive/catalog migration overlap at initial
+inspection. Canonical progress/plan/traceability changes may need ordinary
+integration conflict resolution. Final integration remains serialized and
+requires refreshed Main, cumulative independent review, exact candidate CI and
+exact post-merge Main CI. No feature CI, manual owner acceptance, NAS deployment,
+private data access or physical printer work is claimed.
+
+Owner coordination addendum: Track A (Codex) owns the independent prototype and
+usability work; Track B owns WP-62 score recognition/history/replacement; this
+Track C owns only WP-59/WP-58 and associated production contracts. Prototype
+behavior is not an approved production requirement. Cross-track findings must
+identify the WP, observed behavior, reproduction evidence, requirement,
+prototype/production confirmation, recommended owner and integration concern;
+do not duplicate another production track's correction.
+Final Main integration additionally requires an explicitly coordinated single
+integration owner or an existing atomic repository-supported mechanism. Green
+CI alone grants no exclusive merge permission. If exclusivity is unavailable,
+leave a reviewed ready PR and clean remote checkpoint. After the assigned
+milestone, recommend unassigned next work rather than taking another track's WP.
+
+Owner clarification preserves existing visual document inspection, explicit
+musical confirmation and publication for watched input, including combined scans
+and notation. No recognition, historical conductor export or application-wide UX
+redesign is assigned here. Physical inventory must remain valid without digital
+documents and accommodate the integrated confirmed conductor-score identities.
+Actual shared-model/migration dependencies will be reported and resolved through
+additive interfaces, not speculative changes to the other production track.
+
+WP-59 checkpoint: the initial delegated implementation exhausted its step budget
+after pipeline research and unregistered model/configuration drafts. Those drafts
+are incomplete; no watched ingestion or UI acceptance is claimed. An advanced
+bounded implementation batch now covers observation/history, subset indexing and
+the worker hook before UI integration. `docs/WATCHED_INBOX.md` records the planned
+workflow and review boundaries. Focused documentation verification passed:
+`scripts/check_requirements.py` reported zero errors and the requirements
+traceability suite passed 5 tests. Existing reference index/OCR suites passed
+11 tests during research; these are not evidence for the new feature. No feature
+PR, candidate CI, cumulative independent review or clean remote checkpoint exists
+yet.
+
+WP-59 core implementation now adds archive migration `0019_watched_inbox` after
+`0018_scorepreference`, persistent replacement generations, bounded fair directory
+cursors and stable-file subset selection into existing `INDEX_SCAN`. Subset scans
+do not mark unrelated sources missing or publish whole-folder status. Observation
+and job binding share an atomic SQLite transaction; normal overlapping manual
+scans defer watched imports. The existing worker observes only while idle, with
+no additional thread/service. Default `INBOX_ENABLED=false` prevents observation
+and new watched jobs; completion history still reconciles existing jobs.
+
+Actual focused core verification on Windows: 14 inbox tests passed, including
+stable-time/incomplete-sibling behavior, replacement/restart history, duplicate
+reporting, stale fingerprints, atomic binding interruption, disabled completion
+history and subset missing/status safety. Scoped Ruff lint/format passed. The
+implementation batch also passed Django system check and migration drift check;
+reference/core combination reported 15 passed and 16 existing platform skips
+before the additional coordinator cases. These checks do not exercise full POSIX
+publication/recovery. Docker was not found and WSL is not installed; no system
+installation or gate bypass was attempted. Linux CI evidence remains required.
+Authenticated configuration/history UI is in progress; WP-58 remains planned.
+
 ### Track D Stage 2 baseline refresh (2026-12-08)
 
 Track B released the Stage 2 integration window to Track D after PRs #135

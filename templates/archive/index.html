@@ -2,6 +2,7 @@
 {% block title %}{% translate "Indizierung" %} — Notenarchiv{% endblock %}
 {% block content %}
 <h1>{% translate "Indizierung" %}</h1>
+<p><a href="{% url 'archive_inbox' %}">{% translate "Beobachteter Eingang" %}</a> — {% translate "Optionale automatische Beobachtung von RAW-Ordnern" %}</p>
 {% include "jobs/_worker.html" %}
 <p>{% translate "RAW bleibt unverändert. Indizierung erstellt geprüfte Kopien, aber keine musikalische Freigabe." %}</p>
 <p>{% translate "Jede neue oder geänderte PDF vollständig visuell prüfen, Stimmen korrigieren und ausdrücklich bestätigen. Das Öffnen einer Vorschau genügt nicht." %}</p>

@@ -1,0 +1,14 @@
+{% load i18n %}
+<div class="log-table"><table><thead><tr>
+{% if directory %}
+<th>{% translate "Standortpfad" %}</th><th>{% translate "Art" %}</th><th>{% translate "Inventarzeilen (keine Kopienzahl)" %}</th>
+{% else %}{% for heading in headings %}<th>{{ heading }}</th>{% endfor %}{% endif %}
+<th class="physical-controls">{% translate "Aktionen" %}</th>
+</tr></thead><tbody>
+{% for row in rows %}<tr>
+{% if directory %}<td>{{ row.path }}</td><td>{% if row.kind == 'BUILDING' %}{% translate "Gebäude" %}{% elif row.kind == 'ROOM' %}{% translate "Raum" %}{% elif row.kind == 'CABINET' %}{% translate "Schrank" %}{% elif row.kind == 'SHELF' %}{% translate "Regal" %}{% elif row.kind == 'COMPARTMENT' %}{% translate "Fach" %}{% elif row.kind == 'FOLDER' %}{% translate "Ordner" %}{% else %}{% translate "Kiste" %}{% endif %}</td><td>{{ row.stock_rows }}</td>
+<td class="physical-controls"><a href="{% url 'physical_location_edit' row.location_id %}">{% translate "Bearbeiten" %}</a></td>
+{% else %}{% for cell in row.cells %}<td>{{ cell }}</td>{% endfor %}
+<td class="physical-controls">{% if row.id %}<a href="{% url 'physical_stock_edit' row.id %}">{% translate "Bearbeiten" %}</a>{% else %}—{% endif %}</td>{% endif %}
+</tr>{% empty %}<tr><td>{% translate "Keine Einträge für diese Auswahl gefunden." %}</td></tr>{% endfor %}
+</tbody></table></div>

@@ -31,6 +31,7 @@ def healthz(_request) -> JsonResponse:
 
 
 urlpatterns = [
+    path("catalog/physical/", include("apps.catalog.physical_urls")),
     path("catalog/corrections/<slug:kind>/<uuid:identifier>/", catalog_correction, name="catalog_correction"),
     path("exports/", include("apps.exports.urls")),
     path("print-templates/", printing_views.listing, name="print_template_list"),
@@ -54,6 +55,7 @@ urlpatterns = [
     path("projects/", include("apps.projects.urls")),
     path("archive/", include("apps.archive.library_urls")),
     path("archive/", include("apps.archive.index_urls")),
+    path("archive/", include("apps.archive.inbox_urls")),
     path("archive/preview/", include("apps.archive.preview_urls")),
     path("healthz", healthz, name="healthz"),
     path("", account_views.home_view, name="home"),
