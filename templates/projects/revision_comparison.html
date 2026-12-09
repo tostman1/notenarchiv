@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load i18n %}
 {% block title %}Revisionsvergleich{% endblock %}
 {% block content %}
 <h1>Revisionsvergleich: {{ project.name }}</h1>
@@ -9,9 +10,11 @@
 <h2>Revision {{ difference.from_revision }} → {{ difference.to_revision }}</h2>
 {% if difference.unchanged %}<p>Keine Konfigurationsänderungen.</p>{% else %}
 <p>Konfigurationsvergleich, keine Prüfung neuer Quelldateien oder aktueller Freigaben.</p>
-<ul>{% for field in difference.changed_fields %}<li>Geänderte Projekteinstellung: {{ field }}</li>{% endfor %}</ul>
+<ul>{% for field in changed_settings %}<li>{% translate "Geänderte Projekteinstellung" %}: {{ field }}</li>{% endfor %}</ul>
 <table><thead><tr><th>Änderung</th><th>Bereich</th><th>Stabile Identität</th></tr></thead><tbody>
-{% for entry in changes %}<tr><td>{{ entry.label }}</td><td>{{ entry.model_label }}</td><td>{{ entry.change.row_id }}</td></tr>{% endfor %}
+{% for entry in changes %}<tr><td>{{ entry.label }}</td><td>{{ entry.model_label }}</td><td>{{ entry.change.row_id }}
+<dl>{% for detail in entry.details %}<dt>{{ detail.label }}{% if detail.identity %} · {{ detail.identity }}{% endif %}</dt><dd><span data-revision-before>{{ detail.before|default_if_none:"—" }}</span> → <span data-revision-after>{{ detail.after|default_if_none:"—" }}</span></dd>{% endfor %}</dl>
+</td></tr>{% endfor %}
 </tbody></table>
 <h3>Betroffene Instrumentalteilnehmende</h3><ul>{% for id,name in affected_people %}<li>{{ name }} – <a href="{% url 'project_preflight' project.pk %}?participants={{ id }}">Aktuelle Vorbereitung prüfen</a></li>{% empty %}<li>Keine zugeordneten Instrumentalteilnehmenden.</li>{% endfor %}</ul>
 <h3>Betroffene musikalische Leitung</h3><ul>{% for id,name in affected_conductors %}<li>{{ name }} – <a href="{% url 'project_scores' project.pk %}?conductor={{ id }}">Aktuelle Partiturvorbereitung prüfen</a></li>{% empty %}<li>Keine zugeordnete musikalische Leitung.</li>{% endfor %}</ul>

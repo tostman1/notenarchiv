@@ -5,7 +5,10 @@ Status: in progress; not yet software-verified or integration-ready.
 ## Current implementation evidence
 
 The isolated feature branch implements explicit musician/conductor group preparation
-through existing preflight engines. Ordered logical content occurrences are counted
+and unions of saved project instrument groups and ensemble roles. Selections are
+deduplicated without changing assignments. Group links preserve the full recipient
+scope into existing preflight and the historical full-folder library/secure ZIP route.
+Ordered logical content occurrences are counted
 instead of the enclosing source PDF's page count. Missing, blocked and unknown units
 remain separate, and no jobs or acknowledgements are created by preparation.
 
@@ -16,17 +19,19 @@ does not establish current file availability or invalidate the historical artifa
 
 Focused preparation/output tests: **13 passed**; output-advice authenticated
 interface regression: **8 passed** (overlapping subsets, not additive totals).
-Frozen template services and interfaces are implemented but their model/migration
-integration and acceptance remain pending. Revision comparison is being implemented
-in the same isolated branch. No candidate CI or integration success is claimed.
+Frozen templates and immutable revision comparisons are implemented; cumulative
+acceptance remains pending. Comparison displays captured before/after values and
+translated model field labels rather than only row identities. Current targeted
+evidence is recorded in `docs/PROGRESS.md`. No candidate CI or integration success
+is claimed.
 
 ## Scope and ownership
 
 PR-08 and PR-09 extend the existing project graph, revision history, resolution
 engines and export library. Track B owns this package. Track C owns WP-59/58 and
 exclusive Main integration; Track D owns WP-40d. No Track B merge is authorized
-without an explicitly assigned integration window. WP-62 acceptance documentation
-is preserved unchanged on `docs/wp62-software-acceptance`, draft PR #135.
+without an explicitly assigned integration window. Already integrated WP-62 and
+CI-waiter changes are preserved from Main `6a40faa2898c3334379e5da37d39f57a1b52bb76`.
 
 ## Revision comparison
 

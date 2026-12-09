@@ -4,6 +4,7 @@
 <h1>{% translate "Gruppierte Ausgabevorbereitung" %}</h1>
 <p>{% translate "Jede vollständige Mappe verwendet dieselbe gemeinsame Stückliste einschließlich Reserven. Diese Vorbereitung startet keine Ausgabe und bestätigt keine Fehlnoten." %}</p>
 <form method="post" class="record-form">{% csrf_token %}{{ form.as_p }}<button>{% translate "Umfang prüfen" %}</button></form>
+<p>{% translate "Die Auswahl verbindet Personen, gespeicherte Instrumentgruppen und Ensemble-Rollen ohne doppelte Empfänger. Persönliche Stimmenwahl und aktuelle Vorprüfung bleiben maßgeblich; die Gruppe ändert keine Zuordnung." %}</p>
 {% if preparation %}
 <p>{% translate "Projektstand" %}: {{ preparation.revision }}</p>
 <p>{% translate "Logische Musikseiten sind keine physischen Druckblätter. Deckblätter, Inhaltsverzeichnisse und Fehlnoten-Platzhalter sind nicht mitgezählt. Die genaue Blattzahl ergibt sich erst aus dem gewählten Drucklayout." %}</p>
@@ -14,6 +15,7 @@
 {% translate "Blockierende Zuordnungen" %} {{ row.volume.blocked_music_units }}
 {% if row.kind == 'CONDUCTOR' %}<a href="{% url 'project_scores' project.pk %}?conductor={{ row.recipient.id }}">{% translate "Leitungsmappe vorbereiten" %}</a>{% else %}<a href="{% url 'project_preflight' project.pk %}?participants={{ row.recipient.id }}">{% translate "Vorprüfung öffnen" %}</a>{% endif %}
 </li>{% endfor %}</ul>
-<p><a href="{% url 'export_library' %}">{% translate "Vorhandene Ausgaben und ZIP-Download" %}</a></p>
+{% if preflight_url %}<p><a data-group-preflight href="{{ preflight_url }}">{% translate "Gemeinsame Vorprüfung für die ausgewählten Instrumentalteilnehmenden" %}</a> · <a data-group-history href="{{ history_url }}">{% translate "Vorhandene vollständige Mappen dieser Gruppe und ZIP-Download" %}</a></p>{% endif %}
+<p><a href="{% url 'export_library' %}?project={{ project.pk }}">{% translate "Alle vorhandenen Projektausgaben" %}</a></p>
 {% endif %}
 {% endblock %}

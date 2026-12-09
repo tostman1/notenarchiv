@@ -18,6 +18,17 @@ from apps.exports.models import ExportArtifact, GenerationRun
 
 def selection(request):
     values = {}
+    if "participants" in request.GET:
+        raw = request.GET.getlist("participants")
+        if not request.GET.get("project") or "participant" in request.GET or not 1 <= len(raw) <= 100:
+            raise Http404
+        try:
+            people = tuple(UUID(value) for value in raw)
+        except ValueError:
+            raise Http404 from None
+        if len(set(people)) != len(people):
+            raise Http404
+        values["participants"] = people
     for field in ("project", "participant"):
         if request.GET.get(field):
             try:
@@ -58,6 +69,15 @@ def library(request):
 
             if not ProjectParticipant.objects.filter(pk=values["participant"], project_id=values["project"]).exists():
                 raise Http404
+    if "participants" in values:
+        from apps.projects.models import ProjectParticipant
+
+        if ProjectParticipant.objects.filter(
+            project_id=values["project"], pk__in=values["participants"]
+        ).count() != len(values["participants"]):
+            raise Http404
+        artifacts = artifacts.filter(participant_id__in=values["participants"])
+        runs = runs.filter(snapshot__participants__participant_id__in=values["participants"]).distinct()
     if "kind" in values:
         artifacts = artifacts.filter(run__snapshot__kind=values["kind"])
         runs = runs.filter(snapshot__kind=values["kind"])

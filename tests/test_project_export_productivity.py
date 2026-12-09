@@ -92,3 +92,92 @@ def test_group_interface_requires_auth_and_csrf_and_keeps_recipient_scope(resolv
     secure = Client(enforce_csrf_checks=True)
     secure.force_login(actor)
     assert secure.post(url, {"participants": [str(people[0].pk)]}).status_code == 403
+
+
+@pytest.mark.django_db
+def test_saved_instrument_group_deduplicates_and_hands_off_complete_recipient_scope(resolver_inputs, client):
+    from urllib.parse import parse_qs, urlsplit
+
+    from django.urls import reverse
+
+    actor, project, _, _, people, *_ = resolver_inputs
+    client.force_login(actor)
+    instrument = people[0].default_part.instrument_id
+    expected = set(
+        project.participants.filter(active=True, default_part__instrument_id=instrument).values_list("pk", flat=True)
+    )
+    revision = project.revision
+    response = client.post(
+        reverse("project_group_preparation", args=[project.pk]),
+        {"instruments": [str(instrument)], "participants": [str(people[0].pk)]},
+    )
+    assert response.status_code == 200
+    recipients = response.context["preparation"]["recipients"]
+    assert {row["recipient"]["id"] for row in recipients} == {str(key) for key in expected}
+    assert len(recipients) == len(expected)
+    assert b"data-group-preflight" in response.content and b"data-group-history" in response.content
+    preflight = response.context["preflight_url"]
+    history = response.context["history_url"]
+    assert set(parse_qs(urlsplit(preflight).query)["participants"]) == {str(key) for key in expected}
+    assert client.get(preflight).status_code == 200
+    result = client.get(history)
+    assert result.status_code == 200
+    assert set(result.context["values"]["participants"]) == expected
+    project.refresh_from_db()
+    assert project.revision == revision
+
+
+@pytest.mark.django_db
+def test_group_history_rejects_invalid_duplicate_and_foreign_scope(resolver_inputs, client):
+    from uuid import uuid4
+
+    from django.urls import reverse
+
+    actor, project, _, _, people, *_ = resolver_inputs
+    client.force_login(actor)
+    url = reverse("export_library")
+    for params in (
+        {"participants": [str(people[0].pk)]},
+        {"project": "", "participants": [str(people[0].pk)]},
+        {"project": str(project.pk), "participants": ["invalid"]},
+        {"project": str(project.pk), "participants": [str(uuid4())]},
+        {"project": str(project.pk), "participants": [str(people[0].pk)] * 2},
+        {"project": str(project.pk), "participants": [str(people[0].pk)], "participant": str(people[0].pk)},
+    ):
+        assert client.get(url, params).status_code == 404
+
+
+@pytest.mark.django_db
+def test_ensemble_role_selects_saved_project_membership_only(resolver_inputs, client):
+    from django.urls import reverse
+
+    from apps.projects.models import ProjectParticipant, ProjectRole
+
+    actor, project, _, _, people, *_ = resolver_inputs
+    role = ProjectRole.objects.create(project=project, code="synthetic-group", label="Synthetic section")
+    ProjectParticipant.objects.filter(pk=people[0].pk).update(role=role)
+    client.force_login(actor)
+    response = client.post(reverse("project_group_preparation", args=[project.pk]), {"roles": [str(role.pk)]})
+    assert response.status_code == 200
+    assert [row["recipient"]["id"] for row in response.context["preparation"]["recipients"]] == [str(people[0].pk)]
+
+
+@pytest.mark.django_db
+def test_group_history_limits_real_artifacts_and_retains_historic_outputs(resolver_inputs, settings, tmp_path, client):
+    from django.urls import reverse
+
+    from tests.test_export_library import synthetic_outputs
+
+    run, artifacts = synthetic_outputs(resolver_inputs, settings, tmp_path)
+    actor, project, _, _, people, *_ = resolver_inputs
+    before = [(artifact.pk, artifact.sha256, artifact.manifest) for artifact in artifacts]
+    client.force_login(actor)
+    response = client.get(
+        reverse("export_library"), {"project": str(project.pk), "participants": [str(people[1].pk)], "kind": "FULL"}
+    )
+    assert response.status_code == 200
+    assert [artifact.participant_id for artifact in response.context["page"]] == [people[1].pk]
+    assert [item.pk for item in response.context["runs"]] == [run.pk]
+    assert [(artifact.pk, artifact.sha256, artifact.manifest) for artifact in run.artifacts.order_by("pk")] == sorted(
+        before, key=lambda item: item[0]
+    )

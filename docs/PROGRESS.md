@@ -1,5 +1,22 @@
 # Progress record
 
+### Track B WP-60b grouped handoff and revision details (2026-12-09)
+
+- Added saved project instrument and ensemble-role selection, deduplicated with
+  explicit recipients. Personal assignments, common full-folder list and normal
+  acknowledgements remain authoritative. Scoped links reuse existing preflight,
+  historical library and secure ZIP, with bounded validated recipient query lists.
+- Revision UI exposes captured before/after row and assignment values and model
+  field labels; it does not reconstruct historic catalogue names or exact bytes.
+- Group/library regression: 28 passed in 70.47s; expanded group/history subset:
+  9 passed in 15.81s; combined revision comparison/UI and group tests: 27 passed
+  in 25.81s. These overlap. Full Ruff check passed. Initial optional BeautifulSoup
+  import was unavailable; replaced by existing response-context assertions without
+  adding a dependency. No browser, complete suite, independent clearance or CI yet.
+- In progress; independent inherited-delta review remains pending. No Main merge,
+  private archive, deployment or physical printing. Next: finish concrete review
+  findings and cumulative template/history acceptance, then freeze a PR candidate.
+
 ### Track B WP-60b resumed UX-107 increment (2026-12-09)
 
 Recovered the existing clean branch at valid remote transfer

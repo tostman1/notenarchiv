@@ -38,6 +38,37 @@ class ComparisonForm(forms.Form):
     after = forms.IntegerField(min_value=1, label=_("Vergleichsrevision"))
 
 
+def change_details(change):
+    """Expose captured values, not reconstructed current catalogue/history claims."""
+    model = getattr(m, change.model, None)
+    labels = {}
+    if model:
+        labels = {field.attname: field.verbose_name for field in model._meta.concrete_fields}
+    labels.update({"from_order": _("Bisherige Position"), "to_order": _("Neue Position")})
+    details = []
+    if change.model == "ParticipantAssignment":
+        for position_id in change.details["position_ids"]:
+            details.append(
+                {
+                    "label": _("Stimmenzuordnung der Position"),
+                    "identity": position_id,
+                    "before": change.details["from"].get(position_id),
+                    "after": change.details["to"].get(position_id),
+                }
+            )
+        return details
+    for name, value in change.details.get("row", change.details).items():
+        if name in {"id", "created_at", "project_id"}:
+            continue
+        if isinstance(value, dict) and "from" in value:
+            before, after = value["from"], value["to"]
+        else:
+            before = value if change.kind == "REMOVED" or name == "from_order" else None
+            after = value if change.kind != "REMOVED" and name != "from_order" else None
+        details.append({"label": labels.get(name, name), "before": before, "after": after})
+    return details
+
+
 @never_cache
 @login_required
 @require_GET
@@ -71,11 +102,15 @@ def comparison(request, project_id):
             "history": project.history.order_by("-revision")[:100],
             "affected_people": affected_people,
             "affected_conductors": affected_conductors,
+            "changed_settings": [project._meta.get_field(name).verbose_name for name in difference.changed_fields]
+            if difference
+            else [],
             "changes": [
                 {
                     "label": CHANGE_LABELS.get(change.kind, _("Geändert")),
                     "model_label": MODEL_LABELS.get(change.model, _("Projektkonfiguration")),
                     "change": change,
+                    "details": change_details(change),
                 }
                 for change in difference.row_changes
             ]
