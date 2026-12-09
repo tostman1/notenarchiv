@@ -1,5 +1,12 @@
 # Implemented acceptance traceability
 
+WP-43 / SC-04 capture-only increment: `test_numbered_import_snapshots.py` covers
+13 capture, rollback, append-only pin, corruption and staleness cases;
+`test_numbered_import_migrations.py` covers two isolated fresh/upgrade paths.
+The combined capture/adapter/planner/traceability run passed 48 tests, plus the
+two migration tests. Decisions, confirmation, UI and end-to-end acceptance remain
+unfinished; these are local results, not supported CI or WP-43 delivery.
+
 ## WP-43 / SC-04 first increment (in progress)
 
 `tests/test_numbered_folders.py` exercises the pure, immutable, bounded proposal

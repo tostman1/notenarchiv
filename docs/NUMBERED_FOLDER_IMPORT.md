@@ -8,6 +8,18 @@ Its first increment is a pure proposal planner with synthetic fixtures. Durable
 integration, decision/confirmation screens and manual acceptance are unfinished.
 The second increment adds a read-only adapter for existing completed inventories.
 
+The third increment adds capture-only persistence. `capture_proposal` in
+`apps.projects.numbered_import_snapshots` obtains the existing SQLite writer
+boundary by a conditional no-op update of the active project's expected revision.
+It retains an append-only header and bounded per-index-row evidence with protected
+source pins, capturing actor and canonical digest. Every evidence row is validated
+before bulk insertion; failures roll back the entire capture. Empty inventories
+cannot be captured. Project revision, positions, archive approval and history are
+not changed. `validate_current` checks stored integrity and authoritative project,
+inventory and source evidence without rewriting history. It is a read-only status
+check, not locked final confirmation or filesystem-byte verification. There are
+still no durable decisions, idempotency token, confirmation action or German UI.
+
 `core.numbered_folders.plan_numbered_folders` accepts at most 10,000 supplied
 relative references, retains every input entry, and returns immutable entries,
 observed parts, gap evidence and one shared positions proposal. Numbers are

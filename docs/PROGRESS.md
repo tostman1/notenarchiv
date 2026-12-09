@@ -39,6 +39,27 @@ Canonical root validation and bounded fetching fail closed. Combined adapter,
 planner and traceability tests passed 35 tests; scoped Ruff lint/format passed.
 No durable decisions, confirmation, database writes or UI have been implemented.
 
+Fresh-context independent review of checkpoints `24bf397` and
+`afba15f8d674388c5bb4fce4e1b2ae4baa69c743` passed without blocking findings.
+The review verified read-only boundaries, bounded evidence, source eligibility,
+canonical root handling and a single shared list proposal. Its optional finding
+is that changed-source presence currently uses the fail-closed missing-source
+label. A third increment is underway for immutable, durable proposal capture
+under a project-revision writer boundary; it does not yet authorize confirmation
+or project-list changes. No WP-43 PR CI or merge is claimed.
+
+Third increment implemented locally: append-only proposal/evidence models,
+additive projects migration 0016 and capture-only service. Conditional project
+revision locking precedes reads; each bounded evidence row is validated before
+bulk insertion. Revalidation rejects stale project/source/inventory and corrupted
+stored captures. Combined capture/adapter/planner/traceability tests passed 48;
+two isolated fresh/upgrade migration tests passed, preserving a seeded project's
+identity and revision with clean foreign keys. Django checks and migration drift
+passed. Fresh-context independent delta review passed without blocking findings;
+the reviewer independently reran thirteen capture tests and migration drift checks.
+No confirmation, idempotency or UI
+is implemented, and no WP-43 supported CI or delivery is claimed.
+
 Local Windows fixture privilege limitations remain historical local evidence,
 not relaxed checks. NAS/manual MA-055/MA-063, native Windows managed writes,
 physical printing and production deployment are not claimed by this delivery.

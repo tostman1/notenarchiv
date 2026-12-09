@@ -564,6 +564,8 @@ class EnsembleChange(Record):
 
 # Separate module keeps global rule/audit definitions focused; Django discovers
 # these concrete models through the installed app's canonical models module.
+# Same discovery pattern for the WP-43 numbered import capture models.
+from apps.projects.numbered_import_models import NumberedImportEvidence, NumberedImportProposal  # noqa: E402,F401
 from apps.projects.rule_models import GlobalReplacementRule, GlobalRuleState, RuleChange  # noqa: E402,F401
 
 
