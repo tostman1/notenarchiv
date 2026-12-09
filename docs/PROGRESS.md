@@ -5,9 +5,11 @@
 - Verified starting Main `ca7ba814144277512d8e843855105106839cc728` and Actions
   run `48343492784`. PR #141's original exact run `48328252815` predates the
   updated Main. The consolidation uses independently reviewed snapshots.
-- Local editor `0aac3773` passed 38 Linux browser cases, including exact worker
+- Local editor `0aac3773` passed 2,789 Ubuntu Python tests with 33 platform
+  skips, plus 38 Linux browser cases. Browser evidence includes exact worker
   output, immutable source/CLEAN bytes and native A3. Navigation keeps legacy
-  crop settings bound to the reviewed page.
+  crop settings bound to the reviewed page. The frozen draft PR head is
+  `0aac3773d45c0b3ecc689ab785e5ea2fc0a309a1`.
 - The authoritative numbered-folder import brings the five primary commits.
   The secondary branch adds WP-60b documentation. Additive projects migration
   `0020` keeps both original paths. WP-43 passed 205 targeted cases, both
