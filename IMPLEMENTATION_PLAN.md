@@ -57,6 +57,7 @@ was WP-53 with lettered packages. New allocations below use previously unused ID
 | Project snapshots and region exports | WP-36a/b and WP-37b/c extensions | Resolver/content/layout contracts. Common order, immutable dual-schema snapshots and granular participant/collection outputs. |
 | Replacement and historical library | WP-39 with remaining WP-45/46 extensions | Prior exports. Explicit standalone/insertion modes, pinned parity, exact replay and stale/affected detection. |
 | Secondary productivity and physical archive | WP-40d/58, then WP-59/60a–c in bounded groups | Core ingestion/layout first. Secondary should-level features retain separate acceptance and do not gate core release. |
+| UI/UX Final Polish | WP-63, after all functional and UI features selected for v1.0 are complete and verified | Product Owner approves the polished UI and its verification evidence before final system validation. |
 | Stabilization and acceptance | WP-28/40f/47–53 extended | All selected core criteria plus reference scenarios. Private quality, physical printer/NAS and licensing evidence remain distinct. |
 | Deferred backlog | WP-61a–h | Separate prioritization/approval, including important forScore study. No current core-release gate. |
 
@@ -77,6 +78,7 @@ Build a working vertical slice early: authenticate, index a synthetic source fol
 | M3 Personal folders (MVP) | Shared project list, participants, ensemble support, matrix, preflight/snapshots, personal full and excerpt exports, contents-only, reading and regular print PDFs. |
 | M4 Scan and marchbook | Safe staged image enhancement, separate approved derivatives, marchbook layout with configurable size. Optional numbered-folder adapter after core delivery. |
 | M5 Printing | Verified adapter, ordered media submissions, preview and explicit fallback, no unsafe retry. |
+| Before final M6 validation | WP-63 on the completed v1.0 functional and UI scope, then formal validation of the polished candidate. Operations preparation can proceed earlier. |
 | M6 Operations / release | Consistent backup/restore, install/update/rollback, security/performance/license and product acceptance. |
 
 M3 is the useful personal-folder MVP. M4–M6 remain required for the full product except specifically optional items. If a printer/hardware gate remains blocked, an explicitly scoped preview release may be approved; do not claim full completion. Exact version tags are chosen at release; use `v0.1.0` provisionally for the first accepted release, not as a promise that all functions exist. Before touching real archives complete WP-47a and the RAW/ACL negative tests. NAS operations require actual owner-approved access and synthetic test roots first.
@@ -868,9 +870,65 @@ verified restored archive state, schema and authenticated review in the older
 revision. Exact published-image rehearsal and DSM/operator acceptance remain
 open. See `docs/PROGRESS.md` and `docs/UPDATE.md`.
 
+### WP-63 — UI/UX Final Polish
+
+**Status:** Planned · **Priority:** Required for v1.0
+
+**Entry gate:** Functional and UI features selected for v1.0 are complete and
+verified. Inventory all three existing user experience modes, their entry
+points, workflows, and shared components. Capture a baseline with synthetic
+fixtures. Schedule this package before the final WP-50 and WP-52 validation
+passes and WP-53 full acceptance and v1.0 release.
+
+**Prerequisites during feature development:** Reuse Django template includes,
+HTMX partials and shared UI components. Keep design tokens in shared CSS
+custom properties for typography, spacing, color and state. Keep presentation
+in templates and styles, with domain decisions and authorization in the
+existing services and server-side boundaries. Keep full-page and fragment
+rendering consistent. Maintain these conventions within the current feature
+scope. Redesign starts only in WP-63.
+
+**Scope:** Establish a consistent, documented design system and apply it across
+all three modes. Cover navigation, forms, tables, dialogs, status feedback and
+loading, empty and error states. Preserve the Django/HTMX architecture, all
+functional requirements, the mode-specific workflows and their permissions,
+German localization and local asset delivery.
+
+**Design skill evaluation:** During WP-63, evaluate the then-current skills
+against the existing server-rendered UI, provenance, licensing, data handling
+and tooling needs. Use suitable reviewed capabilities in an isolated synthetic
+development checkout. Use Impeccable as the first candidate for structured UX
+critique and accessibility, responsive and performance review. Use unslop as
+a complementary candidate for focused visual redlines, spacing, typography
+and hierarchy. Review any hooks, network access and asset generation before
+adoption. Use local fixtures and repository-owned tests for release evidence.
+Skill installation and execution are outside current development scope.
+[Impeccable](https://github.com/pbakaus/impeccable#readme),
+[unslop](https://github.com/heydamir/unslop#readme).
+
+**Acceptance:**
+
+- Record the shared components and centralized tokens. Verify the three
+  modes, existing navigation and representative end-to-end workflows against
+  the functional baseline, including HTMX updates and full-page navigation.
+- Run deterministic visual regression tests on representative screens and
+  states in each mode at supported viewports. Save paired before/after
+  screenshots from the same fixtures, browser settings and viewport. Review
+  intentional differences before updating baselines.
+- Check accessibility with automated scans and manual keyboard, visible focus,
+  contrast, zoom/reflow, and screen-reader checks on key workflows.
+- Compare page and HTMX response times, client rendering and asset sizes
+  against the feature-complete baseline under the same agreed workload.
+  Meet existing performance budgets and resolve material regressions before
+  final system validation on the polished candidate.
+- Product Owner reviews the proposed direction and explicitly approves the
+  final UI and evidence for all three modes. Record approval before entering
+  final system validation and the v1.0 release gate.
+
 ### WP-50 — Final security and RAW audit
 
-**Complexity:** M · **Priority:** Required · **Depends on:** WP-46, WP-47b, WP-33d, WP-04b  
+**Complexity:** M · **Priority:** Required · **Depends on:** WP-46, WP-47b, WP-33d, WP-04b, WP-63 for final v1.0 validation
+
 **Requirements:** GR-01, GR-13–14, OP-03, OP-04
 
 **Implement:** Audit business routes, IDOR/CSRF, PDF actions, path/ACL negatives, non-root mounts, logs, secrets, dependency/image scans, network allowlist; repeat RAW protection for all workflows.
@@ -888,7 +946,8 @@ open. See `docs/PROGRESS.md` and `docs/UPDATE.md`.
 
 ### WP-52 — NAS load and SQLite verification
 
-**Complexity:** M · **Priority:** Required · **Depends on:** WP-28, WP-39, WP-40f, WP-22  
+**Complexity:** M · **Priority:** Required · **Depends on:** WP-28, WP-39, WP-40f, WP-22, WP-63 for final v1.0 validation
+
 **Requirements:** OP-02
 
 **Implement:** Measure memory/CPU/I/O, queue recovery, WAL/busy timeout, 100×50 matrix, larger index and generation, scratch quota and service responsiveness. Tune actual defaults.
@@ -897,7 +956,8 @@ open. See `docs/PROGRESS.md` and `docs/UPDATE.md`.
 
 ### WP-53 — Full acceptance and approved release
 
-**Complexity:** M · **Priority:** Required · **Depends on:** WP-46, WP-47b, WP-48, WP-49, WP-50, WP-51, WP-52  
+**Complexity:** M · **Priority:** Required · **Depends on:** WP-46, WP-47b, WP-48, WP-49, WP-50, WP-51, WP-52, WP-63 for v1.0
+
 **Requirements:** All required IDs
 
 **Implement:** Trace all requirements to work/tests; full workflow privately on NAS from copy/review to project, excerpt, marchbook and print; record blockers and actual implemented scope. Recommend version, commit/PR/tag, GHCR publish and manual deployment for approval.
@@ -1137,6 +1197,7 @@ Test layers: unit tests for naming/safety/matching/format/layout/resolver and st
 | Printer capabilities unknown | Early discovery, PDFs independent of printing, feature flag, explicit fallback and no automatic retry. |
 | Version changes and approval race | Immutable snapshots with pinned inputs, revalidate preflight before enqueue, preserve historical output. |
 | Scope creep and agent confusion | Stable IDs and explicit source authority; small work packages and approvals; pending hardware evidence blocks only related gate. |
+| Late UI regressions across experience modes | WP-63 preserves the three mode workflows and requires reviewed browser, visual, accessibility and performance evidence plus Product Owner approval before final v1.0 validation. |
 
 **Before real-data use:** verify dual RAW protection, backup/restore, authorized storage roots, authentication, private network and local resource limits. **Before MVP acceptance:** complete M0/M1 and relevant M2 recognition, M3 personal-folder, ensemble, snapshot, excerpt and regular print-PDF tests; describe any absent features. **Before full release:** all required M4–M6 checks including actual printer, marchbook and scan acceptance, restored complete state, validated dependency/license notices, security and regression. Optional WP-43 may remain pending. If any hardware or dependency verification is unavailable, record it and obtain explicit limited-release approval; never claim full acceptance by extrapolating from mocks.
 
