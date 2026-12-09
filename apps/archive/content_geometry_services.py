@@ -23,8 +23,10 @@ def source_document(source_file_id, *, using="default"):
         return document
 
 
-def append_region(region_id, *, expected_number, bounds_points, using="default"):
+def append_region(region_id, *, expected_number, bounds_points, region_name=None, using="default"):
     """Serialize writers before reading current history; stale callers cannot append."""
+    if region_name is not None and (not isinstance(region_name, str) or len(region_name) > 80 or "\x00" in region_name):
+        raise ValidationError("Invalid region name.")
     with transaction.atomic(using=using):
         # Acquire the existing SQLite writer lock without changing source identity.
         version_ids = m.PageRegion.objects.using(using).filter(pk=region_id).values("source_page__source_version_id")
@@ -40,6 +42,7 @@ def append_region(region_id, *, expected_number, bounds_points, using="default")
             number=current + 1,
             bounds_points=bounds_points,
             page_fingerprint=region.source_page.geometry_fingerprint,
+            name=(latest.name if latest else None) if region_name is None else region_name.strip() or None,
         )
 
 
