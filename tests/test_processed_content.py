@@ -78,22 +78,23 @@ def test_real_processed_content_worker_and_historical_exports(tmp_path, roles):
         installation.worker()
     pins = {role: _review(installation, identities, job, role, long_score=len(roles) == 1) for role in roles}
     _authorize(installation, identities, pins)
-    direct = len(roles) == 1
-    if direct:
-        _authorize_direct(installation, identities, pins["score"])
-    expected_artifacts = len(roles) + direct
-    for _ in range(expected_artifacts):
+    for _ in roles:
         installation.worker()
     export = installation.root / "export"
     artifacts = {path: path.read_bytes() for path in export.rglob("*.pdf")}
-    assert len(artifacts) == expected_artifacts
+    assert len(artifacts) == len(roles)
     replacement = _process(installation, identities, "normalize")
     installation.worker()
     _verify_history(installation, identities, pins, replacement)
     assert {path: path.read_bytes() for path in export.rglob("*.pdf")} == artifacts
     assert raw.read_bytes() == original
     assert sum(path.read_bytes() == original for path in (installation.root / "clean").rglob("*.pdf")) == 1
-    if direct:
+    if len(roles) == 1:
+        # A direct-notes snapshot protects its file revision. Use the replacement
+        # derivative after checking withdrawal and history of the original.
+        _verify_direct(installation, identities, pins["score"], replacement)
+        artifacts = {path: path.read_bytes() for path in export.rglob("*.pdf")}
+        assert len(artifacts) == 2
         _verify_restore(installation, tmp_path, pins["score"], artifacts)
 
 
@@ -235,18 +236,29 @@ if 'score' in pins:
     )
 
 
-def _authorize_direct(installation, identities, score):
+def _verify_direct(installation, identities, score, replacement):
     _code(
         installation,
         """
 from django.contrib.auth import get_user_model
 from django.core.exceptions import ValidationError
+from apps.archive.content_services import confirm_content, inspect_content
+from apps.archive.models import EnhancementResult
+from apps.archive.processed_content_services import propose_processed
 from apps.exports import content_export_services as exports
 
 actor = get_user_model().objects.get(pk=data['actor'])
 editions = [data['score']['edition_id']]
+file = EnhancementResult.objects.get(request__job_id=data['replacement']).derivative
+revision = propose_processed(file.pk, editions[0], selections=[{'page': 2}],
+                             expected_number=1, expected_file_revision=file.revision,
+                             source_version_id=file.source_version_id, actor=actor)
+inspection = inspect_content(revision.pk, actor=actor, expected_fingerprint=revision.fingerprint,
+                             visually_reviewed=True)
+confirm_content(inspection.pk, actor=actor)
 entries = exports.report(editions)
-assert entries[0]['content'] == data['score']
+assert entries[0]['content']['schema'].endswith('-v2')
+assert entries[0]['content']['inputs'][0]['file_id'] == str(file.pk)
 for policy in ('PAGES_ONCE', 'PAGES_REPEAT'):
     try:
         exports.authorize(editions, exports.token(entries, actor, policy=policy), actor, policy=policy)
@@ -256,9 +268,22 @@ for policy in ('PAGES_ONCE', 'PAGES_REPEAT'):
         raise AssertionError('Partial processed approval authorized whole-page expansion')
 run = exports.authorize(editions, exports.token(entries, actor), actor)
 assert run.snapshot.kind == 'ARCHIVE_NOTES'
-assert run.snapshot.content_inputs.get().payload == data['score']
+assert run.snapshot.content_inputs.get().payload == entries[0]['content']
 """,
-        identities | {"score": score},
+        identities | {"score": score, "replacement": replacement},
+    )
+    installation.worker()
+    _code(
+        installation,
+        """
+from apps.exports.generation import verified_complete
+from apps.exports.models import GenerationRun
+
+direct = GenerationRun.objects.get(snapshot__kind='ARCHIVE_NOTES')
+assert verified_complete(direct)
+assert direct.artifacts.get().manifest['inputs'] == direct.snapshot.payload['content_editions']
+""",
+        {},
     )
 
 
@@ -288,10 +313,7 @@ assert file.review_state == 'PENDING'
 assert all(item.file_id != file.pk and item.sha256 != file.sha256
            for entry in history.values() for item in entry.inputs)
 runs = list(GenerationRun.objects.all())
-assert len(runs) == len(history) + (len(history) == 1) and all(verified_complete(run) for run in runs)
-if len(history) == 1:
-    direct = next(run for run in runs if run.snapshot.kind == 'ARCHIVE_NOTES')
-    assert direct.artifacts.get().manifest['inputs'] == [data['pins']['score']]
+assert len(runs) == len(history) and all(verified_complete(run) for run in runs)
 conductor = next(run for run in runs if run.snapshot.kind == 'CONDUCTOR').artifacts.get()
 rendered = PdfReader(Path(settings.EXPORT_DIR) / conductor.relative_path)
 assert any(abs(float(page.mediabox.width) - 841.89) < .001 for page in rendered.pages)

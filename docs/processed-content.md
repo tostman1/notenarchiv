@@ -120,3 +120,8 @@ the exact restored artifact. A new processing revision requires fresh
 inspection and confirmation before it can replace the current score.
 The separate conductor withdrawal scenario exercises a 17-occurrence
 proposal, rejects 501 and preserves its publication pin after withdrawal.
+A direct notes snapshot protects its source file revision. The withdrawal
+scenario uses the replacement derivative for direct notes after checking
+the original historical pin. It also checks whole-page authorization and
+restores the original processed binding and both export PDFs from a sealed
+synthetic backup.
