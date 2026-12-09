@@ -20,6 +20,16 @@ inventory and source evidence without rewriting history. It is a read-only statu
 check, not locked final confirmation or filesystem-byte verification. There are
 still no durable decisions, idempotency token, confirmation action or German UI.
 
+The fourth increment is the pure `core.numbered_folder_decisions` compiler.
+Every observed number requires an explicit arrangement UUID hint or shared reserve
+decision. PRESERVE also requires explicit reserves for every global numbering gap;
+RENUMBER requires separate affirmative acknowledgement and retains original numbers
+in the dense shared-list trace. Conflict acknowledgements must match exactly the
+flagged positions. Malformed UUIDs, unexpected decision keys and invalid proposal
+shapes fail closed. Catalog validity, excluded inventory evidence and PDF review
+are deliberately not inferred by this compiler. Its 27 synthetic cases and the
+14 planner regressions passed; this is not end-to-end import acceptance.
+
 `core.numbered_folders.plan_numbered_folders` accepts at most 10,000 supplied
 relative references, retains every input entry, and returns immutable entries,
 observed parts, gap evidence and one shared positions proposal. Numbers are
@@ -71,6 +81,18 @@ Main integration window; this branch must not merge during that ownership.
   the proposal and decisions for recovery. Do not overwrite a populated list or
   mutate previous export snapshots. Normal resolution/preflight determines usable
   confirmed editions and acknowledged missing music.
+
+## Durable explicit decisions (fifth increment)
+
+`capture_decisions` records one append-only decision and its dense slots against
+a still-current immutable proposal. A conditional project revision writer lock
+precedes source revalidation, exact conflict/exclusion acknowledgements and active
+arrangement/work checks. Rejected inventory rows and planner-rejected references
+are acknowledged by their exact index-entry UUIDs; their evidence is retained.
+Every slot is validated before bounded insertion, with atomic rollback on failure.
+The canonical digest covers the pinned proposal and all decision/acknowledgement
+fields. This records choices only: no list mutation, PDF approval, confirmation
+or idempotency is implemented yet.
 
 ## Remaining verification
 

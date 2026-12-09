@@ -2,6 +2,18 @@
 
 ### Track C Stage 3 delivered; WP-43 started (2026-12-09)
 
+Fifth increment: append-only explicit decision headers and dense slots, additive
+projects migration 0017, exact conflict/rejected-evidence acknowledgements and
+active catalog checks under the existing project writer boundary. Invalid slot
+capture rolls back completely. No project revision, list, history or archive
+approval changes occur. Combined decision/compiler/planner/capture/adapter and
+traceability regression passed 87 tests; two isolated fresh/upgrade migration
+tests passed. Scoped Ruff lint/format, Django checks and migration drift passed.
+Fresh-context independent delta review passed without blocking findings, including
+39 decision/compiler tests and 29 adjacent adapter/capture tests run by the reviewer.
+Confirmation, idempotency and German UI
+remain unfinished; no WP-43 CI, delivery or Main integration is claimed.
+
 PR #137 merged WP-59 watched inbox and WP-58 physical inventory as
 `502d2c5e119776a1ee6f4f8c623b40cfa29c2275`. Independent fresh-context integration
 and SQLite security-pin delta reviews passed without blocking findings. Exact
@@ -19,8 +31,9 @@ WP-43 is **in progress**, independently on
 `feat/wp43-numbered-part-folder-import` from the verified merge above. First
 increment: a pure, bounded numbered-folder proposal planner and synthetic tests;
 existing secure indexing, explicit archive review and the single shared project
-list remain authoritative. Persistence, conflict decisions, confirmation and
-German UI integration are unfinished. No WP-43 merge is authorized while Track D
+list remain authoritative. Capture persistence and explicit decision recording
+are implemented locally; confirmation and German UI integration are unfinished.
+No WP-43 merge is authorized while Track D
 owns the integration window.
 
 The first planner increment passed fourteen synthetic planner tests plus five
@@ -59,6 +72,14 @@ passed. Fresh-context independent delta review passed without blocking findings;
 the reviewer independently reran thirteen capture tests and migration drift checks.
 No confirmation, idempotency or UI
 is implemented, and no WP-43 supported CI or delivery is claimed.
+
+Fourth increment: a pure explicit-decision compiler produces one immutable shared
+list with exact conflict acknowledgements, explicit reserves for preserved global
+gaps, or acknowledged common renumbering retaining source numbers. Coordinator
+review tightened full UUID matching and malformed-position validation. Its 27
+synthetic cases and fourteen planner regressions passed (41 combined); scoped Ruff
+passed. Durable catalog-validated decision capture is the next increment; no list
+mutation or PDF approval is added by the compiler.
 
 Local Windows fixture privilege limitations remain historical local evidence,
 not relaxed checks. NAS/manual MA-055/MA-063, native Windows managed writes,

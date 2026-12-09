@@ -1,5 +1,18 @@
 # Implemented acceptance traceability
 
+WP-43 explicit decision capture remains partial acceptance: twelve service cases
+cover unchanged project/archive state, active catalog validation, stale/unauthorized
+rollback, exact rejected/conflict acknowledgements, reserves and renumber trace,
+append-only protection and invalid-slot rollback. Combined focused WP-43 and
+traceability regression passed 87 tests; two isolated fresh/upgrade migration
+cases passed with migration 0017. No confirmation/UI or supported CI is claimed.
+
+WP-43 / SC-04 pure decision compiler: `test_numbered_folder_decisions.py` covers
+27 explicit reserve/renumber/conflict acknowledgement, strict UUID/type/bounds,
+immutable output and fail-closed cases; with fourteen planner regressions, 41
+tests passed locally. Catalog validity, excluded evidence and PDF review are not
+inferred. Durable decisions and final confirmation remain unfinished.
+
 WP-43 / SC-04 capture-only increment: `test_numbered_import_snapshots.py` covers
 13 capture, rollback, append-only pin, corruption and staleness cases;
 `test_numbered_import_migrations.py` covers two isolated fresh/upgrade paths.

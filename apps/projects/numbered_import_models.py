@@ -1,4 +1,4 @@
-"""Immutable durable capture of a WP-43 numbered import proposal.
+"""Immutable durable capture of a WP-43 numbered import proposal and its decisions.
 
 This module registers only the append-only persistence models for the
 capture stage of WP-43.  A :class:`NumberedImportProposal` is one frozen
@@ -6,6 +6,14 @@ evidence snapshot: it pins the capturing project revision, the exact indexed
 inventory, the capturing actor and the canonical snapshot digest.  Each
 :class:`NumberedImportEvidence` row stores the strict bounded
 ``dataclasses.asdict(IndexReference)`` payload of exactly one inventory row.
+
+A :class:`NumberedImportDecision` references one immutable proposal and
+records the explicit, caller-compiled decisions for the single shared list:
+mode, renumber acknowledgement, conflict acknowledgements, the explicit
+excluded-evidence acknowledgement and the canonical decision digest.  Each
+:class:`NumberedImportDecisionSlot` freezes one dense position of that
+compiled list.  Decision capture is still decision capture only: no
+confirmation, no PDF approval, no list, archive or project revision mutation.
 
 Capture is deliberately capture-only: no workflow state, no confirmation,
 no list or archive mutation.  The models deny every update and delete so the
@@ -24,10 +32,15 @@ from django.db.models import Q
 
 from apps.archive.validation import bounded_json, path_value
 from apps.projects.models import Record
+from core.numbered_folder_decisions import MAX_SLOTS, MODE_PRESERVE, MODE_RENUMBER
 
 MAX_EVIDENCE_ROWS = 10_000
 MAX_ISSUE_CODES = 16
 MAX_ISSUE_CODE_LENGTH = 64
+MAX_CAPTURE_IDS = 10_000
+
+# Canonical UUID form shared with the pure decision compiler.
+UUID_PATTERN = re.compile(r"^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$")
 
 # (type, max length, nullable, required non-empty) for every captured
 # IndexReference field; the payload must match this fixed shape exactly.
@@ -189,3 +202,117 @@ class NumberedImportEvidence(Record):
 
     def __str__(self):
         return f"Numbered import evidence · {self.ordinal} · {str(self.pk)[:8]}"
+
+
+class NumberedImportDecision(Record):
+    """Append-only durable capture of the explicit decisions for one proposal.
+
+    The capture references one immutable proposal and its capturing actor;
+    ``mode``, ``renumber_ack``, ``conflict_acks`` and
+    ``excluded_evidence_ids`` are the bounded JSON fields the pure compiler
+    and the catalog service already validated.  ``digest`` is the canonical
+    fingerprint of every decision field plus the proposal's snapshot digest.
+    """
+
+    proposal = models.ForeignKey(NumberedImportProposal, on_delete=models.PROTECT, related_name="decisions")
+    creator = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="import_decisions")
+    mode = models.CharField(max_length=16)
+    renumber_ack = models.BooleanField()
+    conflict_acks = models.JSONField(default=list, blank=True)
+    excluded_evidence_ids = models.JSONField(default=list, blank=True)
+    digest = models.CharField(max_length=64)
+
+    def clean(self):
+        if not self._state.adding:
+            raise ValidationError("Numbered import decisions are append-only.")
+        if self.mode not in (MODE_PRESERVE, MODE_RENUMBER):
+            raise ValidationError("Decision mode must be PRESERVE or RENUMBER.")
+        if type(self.renumber_ack) is not bool or self.renumber_ack != (self.mode == MODE_RENUMBER):
+            raise ValidationError("Decision mode and renumber acknowledgement must match.")
+        if not re.fullmatch(r"[0-9a-f]{64}", self.digest or ""):
+            raise ValidationError("Decision digest is required.")
+        _number_list(self.conflict_acks, "conflict_acks")
+        _id_list(self.excluded_evidence_ids, "excluded_evidence_ids")
+
+    class Meta:
+        ordering = ["created_at", "id"]
+        constraints = [
+            models.CheckConstraint(
+                condition=Q(mode__in=[MODE_PRESERVE, MODE_RENUMBER]), name="projects_decision_valid_mode"
+            ),
+            models.CheckConstraint(
+                condition=Q(mode=MODE_RENUMBER, renumber_ack=True) | Q(mode=MODE_PRESERVE, renumber_ack=False),
+                name="projects_decision_renumber_ack",
+            ),
+        ]
+
+    def __str__(self):
+        return f"Numbered import decisions · {str(self.pk)[:8]}"
+
+
+class NumberedImportDecisionSlot(Record):
+    """One dense frozen position of a captured compiled shared list."""
+
+    decision = models.ForeignKey(NumberedImportDecision, on_delete=models.PROTECT, related_name="slots")
+    arrangement = models.ForeignKey(
+        "catalog.Arrangement", on_delete=models.PROTECT, null=True, blank=True, related_name="import_decision_slots"
+    )
+    order = models.PositiveIntegerField()
+    source_number = models.PositiveIntegerField()
+    reserve = models.BooleanField()
+
+    def clean(self):
+        if not self._state.adding:
+            raise ValidationError("Numbered import decision slots are append-only.")
+        arrangement_id = self.arrangement_id
+        if arrangement_id is not None and (
+            type(arrangement_id) is not UUID or UUID_PATTERN.fullmatch(str(arrangement_id)) is None
+        ):
+            raise ValidationError("Slot arrangement must be a canonical catalog arrangement identity.")
+        if self.reserve != (arrangement_id is None):
+            raise ValidationError("A slot is either an explicit reserve or one selected arrangement.")
+        if self.order is None or self.order < 1 or self.source_number is None or self.source_number < 1:
+            raise ValidationError("Slot order and source number must be positive.")
+
+    class Meta:
+        ordering = ["order", "id"]
+        constraints = [
+            models.UniqueConstraint(fields=["decision", "order"], name="projects_decision_slot_once"),
+            models.CheckConstraint(
+                condition=Q(order__gte=1, order__lte=MAX_SLOTS, source_number__gte=1, source_number__lte=MAX_SLOTS),
+                name="projects_decision_slot_bounded",
+            ),
+            models.CheckConstraint(
+                condition=Q(reserve=True, arrangement__isnull=True) | Q(reserve=False, arrangement__isnull=False),
+                name="projects_decision_slot_reserve",
+            ),
+        ]
+
+    def __str__(self):
+        return f"Numbered import decision slot · {self.order} · {str(self.pk)[:8]}"
+
+
+def _number_list(value, name):
+    """Bounded JSON conflict-ack list: unique positive position numbers, no duplicates."""
+    if type(value) is not list:
+        raise ValidationError(f"{name} must be a bounded JSON list.")
+    if len(value) > MAX_SLOTS:
+        raise ValidationError(f"{name} exceeds its bound.")
+    seen = set()
+    for item in value:
+        if type(item) is not int or not 1 <= item <= MAX_SLOTS or item in seen:
+            raise ValidationError(f"{name} must contain unique position numbers only.")
+        seen.add(item)
+
+
+def _id_list(value, name):
+    """Bounded JSON acknowledgement list: strict canonical UUID strings, no duplicates."""
+    if type(value) is not list:
+        raise ValidationError(f"{name} must be a bounded JSON list.")
+    if len(value) > MAX_CAPTURE_IDS:
+        raise ValidationError(f"{name} exceeds its bound.")
+    seen = set()
+    for item in value:
+        if type(item) is not str or UUID_PATTERN.fullmatch(item) is None or item in seen:
+            raise ValidationError(f"{name} must contain unique canonical identifiers only.")
+        seen.add(item)
