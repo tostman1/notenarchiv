@@ -304,12 +304,21 @@ def _output_available(artifact, cache):
 def _historical_inputs_available(artifact, cache):
     snapshot = artifact.run.snapshot
 
-    def verify_source(file):
+    def verify_source(file, *, operation=None):
+        if operation is not None:
+            from apps.archive.library_services import verify_processed_publication
+
+            key = ("processed-input", operation.pk, file.sha256, file.byte_size)
+            return _cached_verification(
+                cache, key, file.byte_size, lambda: verify_processed_publication(file, operation)
+            )
         key = ("input", file.pk, file.revision, file.sha256, file.byte_size)
         return _cached_verification(cache, key, file.byte_size, lambda: verify_publication(file))
 
-    def verify_whole_file(file):
-        return verify_file(file, verify_source=verify_source)
+    def verify_whole_file(file, *, operation=None):
+        return verify_file(file, verify_source=verify_source) and (
+            operation is None or verify_source(file, operation=operation)
+        )
 
     if snapshot.kind == "CONDUCTOR":
         from apps.exports.conductor_export_services import load_pins

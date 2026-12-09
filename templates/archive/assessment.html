@@ -35,6 +35,7 @@
 <li>
     <a href="{% url 'archive_review_detail' file.pk %}?page={{ page.number }}">{% translate "Seite" %} {{ page.number }}</a>
     · {{ page.measurements.size_mm|join:" × " }} mm
+    {% if page.manual_classification %} · {% translate "Manuell eingestuft" %}: {{ page.manual_classification }}{% endif %}
     {% if page.measurements.source_raster %} · {{ page.measurements.source_raster.dpi|join:" × " }} dpi {% translate "des seitenfüllenden Bildes" %}{% endif %}
     {% if page.warnings %}<ul>{% for warning in page.warnings %}<li>{{ warning }}</li>{% endfor %}</ul>{% endif %}
     {% if page.measurements.sample %}
@@ -55,6 +56,7 @@
 {% endif %}
 {% if report.repetitions %}
 <h2>{% translate "Möglicherweise wiederholte Seiten" %}</h2>
+<p>{% translate "Vergleichen Sie beide Quellseiten. Eine Leermeldung erfassen Sie bei der Sichtprüfung; die Auswahl der verwendeten Seiten erfolgt in der bestätigten Inhaltsreihenfolge." %}</p>
 <ul>{% for pair in report.repetitions %}
 <li><a href="{% url 'archive_review_detail' file.pk %}?page={{ pair.left }}">{% translate "Seite" %} {{ pair.left }}</a> ↔
 <a href="{% url 'archive_review_detail' file.pk %}?page={{ pair.right }}">{% translate "Seite" %} {{ pair.right }}</a></li>

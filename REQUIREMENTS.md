@@ -199,6 +199,13 @@ OCR installation or service management is required.
   associations and original names remain metadata. Cropping, splitting, rotation,
   deskewing, recombination and musical-region export produce traceable derivatives,
   generated on demand where possible, without 125 duplicate source files.
+  Under DEC-20 a separately verified PROCESSED artifact may provide the
+  reviewed whole page or region of an ordered musical-content revision.
+  Such an occurrence pins the original source page, exact enhancement
+  result and derivative identity, and its own processed coordinate space.
+  Mapped regions are proposals until explicitly inspected and confirmed.
+  Earlier CLEAN and PROCESSED pins retain their original meaning. Recover
+  referenced derivative bytes under DEC-15; similar bytes are insufficient.
 - **AR-27:** Deferred license/purchase records may store receipts, invoices,
   publisher agreements, restrictions and digital/printing permissions. Physical
   ownership never implies unlimited copying/distribution permission.

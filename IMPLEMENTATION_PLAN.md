@@ -977,7 +977,14 @@ indexing and explicit shared-page policy. Existing simple workflows remain valid
 
 ### WP-56 — Compound ingestion and graphical segmentation
 
-**Requirements:** AR-19–22/25, SC-05/06.
+DEC-20 adds immutable processed-page and selection bindings to the existing
+content review and export path. Exercise exact PROCESSED publication,
+mixed whole-page and region selections, revision-bound confirmation,
+preferred part and score outputs, and historical replay. Combined project
+and score acceptance requires Track B's verified mixed-role preflight fix.
+Graphical region interaction remains a separate acceptance item.
+
+**Requirements:** AR-19–22/25/26, SC-05/06.
 **Dependencies:** WP-54/55 and existing WP-15/16/17/18/19.
 **Implement:** Reviewable logical-page/group/region proposals and editor through
 existing archive UI, manual batch inputs, continuation handling, blank/duplicate

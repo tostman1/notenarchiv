@@ -233,7 +233,7 @@ class ContentReference(ImmutableRecord):
         super().clean()
         self.validate_input()
 
-    def validate_input(self):
+    def validate_input(self, *, historical=False):
         proposal = reference(self, "revision")
         logical = reference(self, "logical_page_revision")
         file = reference(self, "archive_file")
@@ -244,11 +244,18 @@ class ContentReference(ImmutableRecord):
             "archive_file_id": str(file.pk),
             "file_revision": self.file_revision,
         }
+        processed = getattr(logical, "processed_selection", None)
+        if processed is not None:
+            expected["processed_selection_id"] = str(processed.pk)
         if self.sequence >= len(proposal.manifest) or proposal.manifest[self.sequence] != expected:
             raise ValidationError("Content occurrence does not match its immutable proposal position.")
-        if file.kind != "BASE" or file.source_version_id != page.source_version_id:
+        if processed is not None:
+            processed.validate_identity()
+            if file.pk != processed.page.enhancement.derivative_id:
+                raise ValidationError("Content references require the exact verified processed publication.")
+        elif file.kind != "BASE" or file.source_version_id != page.source_version_id:
             raise ValidationError("Content references require the exact byte-identical source publication.")
-        if file.revision != self.file_revision:
+        if file.revision != self.file_revision and (not historical or processed is None):
             raise ValidationError("Content publication changed.")
 
     class Meta:

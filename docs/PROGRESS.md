@@ -1,5 +1,29 @@
 # Progress record
 
+### Track D Stage 4 preparation (2026-12-09)
+
+Stage 2 integrated WP-40d through PR #134. Main
+`6a40faa2898c3334379e5da37d39f57a1b52bb76` passed exact Main CI run
+`48083773758`. Track C owns the Stage 3 Main window for PR #137.
+
+The remaining scan processing and DEC-20 changes are combined on
+`codex/track-d-stage4` above verified Stage 2 Main. The original scan
+(`6bcfdaa787ddf34488208c8c9caf8ff22485d348`), processed content
+(`ebbcc4f102536f886a631d1f6f7f29ebc5b23116`) and coordinated
+(`bae306f0e43b4befc01b9f94e3a635081b64a715`) checkpoints are preserved.
+Only follow-up changes were applied. Main's scan timeout handling, complete
+current identity checks and their tests remain in place. The independent
+cumulative review found that assessment omitted confirmed PROCESSED
+content from the corresponding CLEAN source evidence. The follow-up
+associates exact derivative selections with their source and excludes
+unavailable or withdrawn derivatives. The correction was reviewed.
+
+The [processed-content record](processed-content.md) retains the successful
+mixed-role, worker recovery and historical-integrity acceptance evidence.
+Stage 4 integration awaits Track C's explicit release and exact verified
+post-merge Main. Reconcile the archive migration with the resulting Main
+graph before cumulative verification and the combined delivery PR.
+
 ### Track D Stage 2 baseline refresh (2026-12-08)
 
 Track B released the Stage 2 integration window to Track D after PRs #135
