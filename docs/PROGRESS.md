@@ -1,5 +1,17 @@
 # Progress record
 
+### Track C controlled session checkpoint (2026-12-09)
+
+Owner requested stop and fresh-session transfer. Production PR #137 remains
+unchanged at `456f60d396c4040239103129b00ed6537ed9e5df`; separate transfer branch
+`handoff/opencode-track-c-stage3` preserves integration checkpoint
+`38a25507fb740a3bce88ec0ed333996b4d077aa2`. Six isolated fresh/upgrade migration
+tests passed in 71.01 seconds with data/FK/seed/idempotency/drift/startup checks.
+No new CI candidate, full regression or deployment was started for handoff.
+Stage 3 remains owned by Track C, unreleased. Independent integration review
+was already running at stop; clearance must be obtained, not assumed.
+`docs/HANDOFF.md` records exact continuation, evidence and outstanding gates.
+
 ### Track C Stage 3 integration preparation (2026-12-09)
 
 Stage 2 release was verified in PRs #134 and #137. Track C holds the exclusive

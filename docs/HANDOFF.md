@@ -1,102 +1,119 @@
-# Development handoff — OpenCode to Codex
+# Development handoff — Track C to fresh OpenCode
 
-## Transfer snapshot — 2026-12-05
+## Transfer snapshot — 2026-12-09
 
 - Repository: `tostman1/notenarchiv`.
-- Transfer branch: `handoff/codex-windows-verification`, upstream of the same name.
-- Comparison base: `1f92b50c29e16af792494b475f5c152e479560fb` (Main after PR #121).
-  Review every commit and the complete diff from this base to the remote transfer
-  HEAD. This transfer adds documentation only; no new implementation is stranded.
-- PR #121 is merged. Its exact candidate
-  `5413b45ca1bc0bc857869fcada2c9fcdb005fa89` passed run `47350180405`:
-  Foundation, Container/security/native synthetic smoke and Windows shared runtime.
-  A server restart cancelled the local waiter, not GitHub CI; the terminal run
-  and exact SHA were verified once on recovery.
-- Exact post-merge Main run `47508129175` passed Foundation, Container/security/
-  native synthetic smoke, Windows shared runtime and changes on the comparison
-  base `1f92b50c29e16af792494b475f5c152e479560fb` (18 waiter attempts, no rate waits).
-  The transfer is documentation-only above that verified base. Its own final
-  marker has no separate PR CI; do not represent the marker as a newly CI-tested
-  implementation candidate. No open integration action remains for PR #121.
-- The final remote HEAD must have subject `chore(handoff): prepare agent transfer`
-  and exact trailer `Handoff-Ready: yes`. Obtain that SHA from remote Git; this file
-  does not predict its own future commit ID. No later commits may follow the marker.
+- Assigned worktree: `.dev/worktrees/inbox-physical`; do not use or alter other
+  tracks' worktrees, environments or processes.
+- Transfer branch: `handoff/opencode-track-c-stage3`.
+- Production branch / draft PR: `feat/wp59-watched-inbox-wp58-physical`, PR #137.
+- Preserved remote PR candidate: `456f60d396c4040239103129b00ed6537ed9e5df`.
+  This handoff does not update that branch or trigger replacement PR CI.
+- Original implementation comparison base:
+  `358d116c7591a111bbdd8780d8fc7f85d7ee940f`. Review the cumulative diff/history
+  from this base for takeover; use prior reviews/evidence rather than repeating
+  a comprehensive audit. Latest integration comparison is the preserved PR head
+  above versus checkpoint `38a25507fb740a3bce88ec0ed333996b4d077aa2`.
+- Checkpoint `38a25507fb740a3bce88ec0ed333996b4d077aa2` is a local merge of the
+  production checkpoint with actual verified Main
+  `6a40faa2898c3334379e5da37d39f57a1b52bb76`, plus the graph join and tests.
+  All previously uncommitted work is preserved in it.
+- The final remote transfer HEAD must have exactly
+  `chore(handoff): prepare agent transfer` and trailer `Handoff-Ready: yes`.
+  Read its actual SHA from Git; this document does not predict its own commit.
+  No later commits may follow that marker on the transfer branch.
 
-## Delivered software and acceptance boundaries
+## Ownership and scope
 
-Applicable software WP-24/25/26/27 and WP-56 is implemented, independently reviewed
-and integrated. `docs/ocr-software-closure.md` supplies the package/evidence matrix;
-`docs/compound-software-acceptance.md` maps REF-01–08/11–16. WP-28 preparation is
-complete, but measured quality/resource acceptance and default tuning are not.
-The narrow deterministic duplicate relation is byte-identical complete sources
-plus matching physical indices, not independent PDF page-stream fingerprints.
+Track C owns Stage 3 exclusively; it has NOT released the integration window.
+Stage 2 release is recorded in PRs #134 and #137. Exact Main Actions run
+`48083773758` passed Foundation, Container, Windows and changes on
+`6a40faa2898c3334379e5da37d39f57a1b52bb76`; both release and run were verified.
+Owner authorizes ordinary Stage 3 merge only after all gates. No extra human
+reviewer is required unless repository rules enforce one.
 
-No release, deployment, production migration, real archive access or physical
-acceptance was performed. No new OCR implementation batch is authorized by this
-handoff. Historical handoff snapshots are in Git history, not active instructions.
+Assigned delivery: WP-59 watched inbox and WP-58 physical inventory. Both are
+implemented locally, not delivered or fully verified. Preserve Track B WP-62
+and Track D WP-40d. No alternate ingestion/approval, recognition/export redesign,
+prototype changes, private data, production deployment or system permissions.
+WP-43 numbered part-folder import is authorized only AFTER Stage 3 delivery and
+explicit release to Track D for Stage 4; do not merge WP-43 during Track D's window.
 
-## Codex next assignment: targeted Windows verification and portability assessment
+## Preserved implementation and integration
 
-1. Pass the remote-HEAD handoff gate in `AGENTS.md` before switching/editing.
-   Preserve local changes, fetch safely and review this documentation-only range.
-   Reuse verified implementation/CI evidence; do not replay old OCR audits.
-2. Read `docs/standard-checks.md`, `docs/PROCESS.md`, applicable WP-06p/DEC-15
-   requirements and this Windows scope. Inspect available Python/native/tooling
-   and the actual non-admin identity/NTFS permissions without modifying production
-   ACLs, enabling native writes or installing unrelated infrastructure.
-3. Assess read-only source handles, reparse/symlink/hardlink defenses, path identity,
-   hash verification, bounded scratch, PDF geometry and shared job/recovery parity.
-   Distinguish unsupported POSIX operations from Windows defects. Use synthetic,
-   repository-local fixtures; do not weaken security checks to obtain green tests.
-4. Record evidence still required for native writable staging/publication,
-   no-clobber acknowledgement, recovery/ownership parity, ACL isolation, supervised
-   native OCR/runtime and packaging. Shared Windows CI is not acceptance of these.
-   Independent OS RAW write denial must be established with reader handles closed
-   for applicable roles using a dedicated non-admin, non-RAW-owner identity.
-5. Produce a bounded portability assessment and proposed next actions. Escalate
-   production ACL/provisioning changes, destructive operations, deployment, real-data
-   access or material architecture/security changes. No deployment in this phase.
+- Inbox: persistent conservative observations, replacement generations, bounded
+  idle-only existing worker, atomic subset INDEX_SCAN binding, recovery/history,
+  German signed-policy settings and explicit review links. RAW remains read-only;
+  processing never grants musical approval. Manual ingestion remains independent.
+- Physical: protected location hierarchy, revision-safe stock identities/counts/
+  acquisition data, explicit score identity, independent digital eligibility,
+  seven bounded reports, safe CSV, German editing/report/print screens.
+- Both sibling migrations remain unchanged: `0019_pageassessment` and
+  `0019_watched_inbox`. Empty `0020_merge_assessment_inbox` joins both; no schema
+  operations or applied-history rewrites. Catalog `0007_physical_archive` remains.
+- Merge retained both model registrations and both tracks' complete progress and
+  traceability blocks; conflicts were marker removal/separation only.
+- `tests/test_inbox_assessment_migrations.py` covers fresh install, upgrades from
+  archive 0018 and either 0019 sibling with catalog 0006, exact seeded-record
+  preservation, binary/JSON assessment data, inbox history/subset, FK integrity,
+  physical lock seed, idempotency, model drift and startup/idle coordinator.
 
-## Reused tests, platform skips and known observations
+## Actual verification and open gates
 
-- Final corrected local full baseline: **2212 passed, 163 skipped, 2 failed**,
-  2244.21 seconds. Full Ruff lint/format (472 files), Django system/migration
-  consistency and structural requirements checks passed. Exact Linux Foundation,
-  Container and Windows shared-runtime CI passed PR #120 and software Main
-  `e49338bcefa6ebe5323e7dbb87dfc75b953a924d` (run `47344606477`).
-- Both remaining local failures are `tests/test_source_reader.py`:
-  `test_native_reparses_and_hardlinks_are_never_trusted_sources` (line 77) and
-  `test_replaced_child_directory_cannot_redirect_a_later_source_read` (line 221).
-  Directory-symlink fixture creation raises **WinError 1314** before reader
-  assertions because this identity lacks the required privilege. They are not
-  passing tests or evidence that native security is accepted.
-- Platform skips include POSIX dir-fd/no-follow publication and restoration,
-  descriptor-relative scratch recovery, managed-root indexing/export/printing,
-  Linux process limits/parent-death binding, server-owned OCR recovery and POSIX
-  permission/symlink boundaries. The 163 skips are the actual Windows baseline,
-  not a claim that Windows writable alternatives were exercised. Exact reasons
-  remain in tests and `docs/PROGRESS.md`; targeted Windows CI is a separate subset.
-- Earlier full runs intermittently encountered strict snapshot `SOURCE_CHANGED`
-  or review preparation 409 failures. Isolated runs and the latest combined run
-  passed those cases, but the underlying Windows metadata cause remains unresolved.
-  `tests/test_batch_review.py` now asserts successful save/inspection preparation,
-  exact reviewer/hash/proposal attestation and a nonempty token. This improves
-  diagnosis; it does not repair a proven production defect. No retries, relaxed
-  hash/fingerprint checks, longer production timeouts or security bypasses were added.
-- Local Node/npm, Docker and native Tesseract were unavailable during recorded
-  verification. Browser/native execution was established by synthetic CI, not
-  locally. Reassess actual Codex tooling; do not assume the same machine state.
+- Corrected pre-integration targeted suite: 198 passed, four POSIX publication
+  skips on Windows. Independent cumulative and correction reviews cleared.
+- Frozen prior full Windows run: 2549 passed, 174 skipped, two failures in
+  1949.90 seconds. Both unchanged source-reader tests fail creating synthetic
+  directory symlinks with WinError 1314 BEFORE security assertions. Not green;
+  do not repeat the expensive suite just to reproduce this environment limit.
+- New Stage 3 migration tests: six passed in 71.01 seconds on isolated temporary
+  SQLite aliases; default DB migration state untouched. Scoped Ruff passed.
+- Merged-state Ruff passed (552 files formatted), Django system check zero
+  issues, migration drift none, requirements checker 124 definitions / 61 aliases
+  / zero errors. These checks preceded the added test file; its own Ruff passed.
+- Local Node unavailable. Corrected browser locator is independently reviewed
+  but requires supported CI execution. Four inbox POSIX publication scenarios
+  require Linux verification; no native Windows write acceptance claimed.
+- CI run `48038716036` on older `9a2db4a…` actually failed only the inbox browser
+  strict locator (36 other browser tests passed); Container/Windows passed.
+  `456f60d…` fixes only the exact history-cell locator. Its one 60-minute waiter
+  found no workflow/checks. Do not recover this obsolete event unnecessarily.
+- No new Stage 3 candidate has been pushed or waited on. No workflow was started
+  by this handoff. Preserve any actual existing workflows; no cancellation.
+- Fresh-context read-only integration reviewer session
+  `ses_da654b09affersbHHCtXxB0mmE` was already launched before the stop request.
+  Its result was pending at snapshot writing. Do not infer clearance; consume its
+  completion if available or obtain fresh independent integration review.
+- Manual MA-055/MA-063, DS224+, private NAS, native Windows managed writes,
+  physical printing and production UX transfer remain separate postponed gates.
 
-## Filesystem and durable evidence
+## Exact next action
 
-Use repository-local files, Git and existing GitHub authentication. Test scratch
-was placed under ignored `.dev/` using existing `.venv/Scripts/python.exe` and
-`--basetemp`; local scratch/CI JSON is optional and not required for takeover.
-Do not scan external agent configuration directories or request unrestricted
-filesystem access. If external access is necessary, identify the exact path,
-operation and technical reason before requesting narrow authorization.
+1. Pass AGENTS remote-HEAD takeover gate for this transfer branch before checkout
+   or edits. Fetch safely and preserve local work. Inspect this snapshot and
+   PROGRESS; verify actual PR head, current Main and Stage 3 ownership.
+2. Consume the pending integration review result. Resolve only confirmed issues;
+   review exact finalized candidate, preserving both tracks. Reuse six migration
+   tests and valid evidence if source is unchanged; run focused combined regression
+   as appropriate, not another full Windows suite.
+3. Resume production branch safely: incorporate the preserved merge checkpoint
+   from transfer history without losing handoff or implementation. Do not merge
+   the transfer-marker documentation merely to restart CI. Finalize the meaningful
+   integration candidate, push PR #137, freeze its SHA and use integrated 60-minute
+   deterministic exact-SHA waiter with Foundation, Container and Windows required.
+4. If no workflow is discovered again, diagnose actual trigger once and use a
+   supported narrow trigger; no meaningless pushes or safeguard changes. Pending
+   results/timeouts belong in PR comments or ignored local records, never a SHA
+   change while CI runs. A timeout is not workflow failure or success.
+5. After exact-head review and CI, refresh Main/ownership and merge PR #137 only
+   within Stage 3. Verify exact post-merge Main CI with deterministic waiter.
+6. Record machine-readable release in PR #137 and relevant Track D conversation:
+   `Integration-Stage-Completed: 3`, `Integration-Previous-Owner: Track C`,
+   `Integration-Window-Released: yes`, `Integration-Next-Owner: Track D`, verified
+   Main SHA, CI run and URL. Only then start bounded WP-43 requirement/dependency
+   preparation on its own feature branch; no merge while Track D owns integration.
 
-Private musical quality, DS224+ CPU/RAM/scratch/responsiveness/recovery, mounts/RAW
-isolation and physical printer/scanner/duplex acceptance remain separate. Use
-`docs/wp28-ocr-acceptance.md` and the empty `docs/wp28-measurement-record.md` for
-authorized private measurements. No actual association data belongs in Git/CI.
+Own `.venv`; every local test uses `NOTENARCHIV_TEST_RUN_ID=wp59-wp58`. No preview
+or additional service was started. Ignored `.dev/wp59-wp58-*` status records are
+local aids, not remote evidence; relevant results are preserved above and in PR
+#137 comments. Do not search global configuration or unrelated worktrees.
