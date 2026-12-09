@@ -1,0 +1,14 @@
+{% extends "base.html" %}{% load i18n %}
+{% block content %}{% include "projects/_workspace.html" %}
+<h1>{% translate "Nummerierte Stimmenordner importieren" %}</h1>
+<p>{% translate "Nur eine gemeinsame Stückliste. Dateinamen sind Hinweise, keine Freigabe oder sichere Zuordnung." %}</p>
+<p><a href="{% url 'archive_index' %}">{% translate "RAW-Auswahl über die bestehende Indexierung starten" %}</a></p>
+<h2>{% translate "Abgeschlossene Inventare" %}</h2>
+<ul>{% for scan in scans %}<li>{{ scan.pk }} · {{ scan.selected_path }}{% if scan.subset %} · {% translate "Teilauswahl" %}{% endif %}</li>{% empty %}<li>{% translate "Noch kein abgeschlossenes Inventar." %}</li>{% endfor %}</ul>
+{% if scans.has_previous %}<a href="?page={{ scans.previous_page_number }}">{% translate "Zurück" %}</a>{% endif %}
+{% if scans.has_next %}<a href="?page={{ scans.next_page_number }}">{% translate "Weiter" %}</a>{% endif %}
+<form method="post">{% csrf_token %}{{ form.as_p }}<button>{% translate "Inventarevidenz unveränderlich erfassen" %}</button></form>
+<h2>{% translate "Gespeicherte Vorschläge" %}</h2><ul>{% for proposal in proposals %}<li><a href="{% url 'project_numbered_decisions' project.pk proposal.pk %}">{{ proposal.selected_path }} · {{ proposal.created_at }}</a></li>{% endfor %}</ul>
+{% if proposals.has_previous %}<a href="?captures={{ proposals.previous_page_number }}">{% translate "Zurück" %}</a>{% endif %}
+{% if proposals.has_next %}<a href="?captures={{ proposals.next_page_number }}">{% translate "Weiter" %}</a>{% endif %}
+{% endblock %}

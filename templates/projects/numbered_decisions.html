@@ -1,0 +1,20 @@
+{% extends "base.html" %}{% load i18n %}
+{% block content %}{% include "projects/_workspace.html" %}
+<h1>{% translate "Inventarevidenz und gemeinsame Entscheidungen" %}</h1>
+<p>{% translate "Keine musikalische Vollständigkeit oder PDF-Freigabe. Jede neue oder geänderte PDF bleibt in der normalen Sichtprüfung." %}</p>
+<p>{{ proposal.selected_path }} · {% translate "Erfasste Projektrevision" %} {{ proposal.captured_project_revision }}{% if proposal.subset %} · {% translate "Teilauswahl: keine vollständige Abdeckung" %}{% endif %}</p>
+<h2>{% translate "Alle erfassten Inventareinträge" %}</h2>
+<table><thead><tr><th>{% translate "Originalpfad" %}</th><th>{% translate "Status / Fehler" %}</th><th>{% translate "Quellversion und Hash" %}</th></tr></thead>
+<tbody>{% for row in evidence %}<tr><td>{{ row.payload.original_path }}</td><td>{{ row.payload.state }} · {{ row.payload.status }} · {{ row.payload.error_code }} · {{ row.payload.issues|join:", " }}</td><td>{{ row.payload.source_version_id }} · {{ row.payload.source_sha256 }}<details><summary>{% translate "Vollständige gespeicherte Evidenz" %}</summary><dl>{% for name, value in row.payload.items %}<dt>{{ name }}</dt><dd>{{ value }}</dd>{% endfor %}</dl></details></td></tr>{% endfor %}</tbody></table>
+{% if current %}
+<h2>{% translate "Dateinamenhinweise, Konflikte und Ausschlüsse" %}</h2>
+<ul>{% for entry in current.proposal.entries %}<li>{{ entry.path }} · {{ entry.part_label }} · {{ entry.number }} · {{ entry.title }} · {{ entry.status }} · {{ entry.issues|join:", " }}</li>{% endfor %}</ul>
+<h2>{% translate "Gemeinsame Nummern" %}</h2><ul>{% for position in current.proposal.positions %}<li>{{ position.number }} · {{ position.titles|join:", " }} · {{ position.parts|join:", " }}{% if position.conflict %} · {% translate "Konflikt: ausdrücklich prüfen" %}{% endif %}</li>{% endfor %}</ul>
+<h2>{% translate "Fehlende Nummern je beobachteter Stimme" %}</h2><ul>{% for gap in current.proposal.gaps %}<li>{{ gap.part_label }} · {{ gap.number }}</li>{% empty %}<li>{% translate "Keine Nummernlücken beobachtet; keine Aussage über musikalische Vollständigkeit." %}</li>{% endfor %}</ul>
+{% endif %}
+<p><a href="{% url 'project_library_selection' project.pk %}?import_lookup=1">{% translate "Aktive Arrangements in der Bibliothek nachschlagen (ohne Listenänderung)" %}</a></p>
+{% if form %}<h2>{% translate "Ausdrücklich zu bestätigende Ausschlüsse" %}</h2><ul>{% for identifier, path in form.excluded_choices %}<li>{{ identifier }} · {{ path }}</li>{% empty %}<li>{% translate "Keine Ausschlüsse." %}</li>{% endfor %}</ul><form method="post">{% csrf_token %}{{ form.as_p }}<button>{% translate "Entscheidungen speichern – noch nicht übernehmen" %}</button></form>{% else %}<p role="alert">{% translate "Vorschlag nicht mehr aktuell oder nicht verwendbar. Neu erfassen und prüfen." %}</p>{% endif %}
+<h2>{% translate "Gespeicherte Entscheidungen" %}</h2><ul>{% for decision in decisions %}<li><a href="{% url 'project_numbered_confirm' project.pk decision.pk %}">{{ decision.created_at }} · {{ decision.mode }}</a></li>{% endfor %}</ul>
+{% if decisions.has_previous %}<a href="?page={{ decisions.previous_page_number }}">{% translate "Zurück" %}</a>{% endif %}
+{% if decisions.has_next %}<a href="?page={{ decisions.next_page_number }}">{% translate "Weiter" %}</a>{% endif %}
+{% endblock %}
