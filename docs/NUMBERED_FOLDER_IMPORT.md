@@ -6,6 +6,7 @@ SC-04 permits an optional adapter for existing `part/number_title.pdf` folders,
 for example `Altsax-1/01_Radetzkymarsch.pdf`. WP-43 is in progress, not delivered.
 Its first increment is a pure proposal planner with synthetic fixtures. Durable
 integration, decision/confirmation screens and manual acceptance are unfinished.
+The second increment adds a read-only adapter for existing completed inventories.
 
 `core.numbered_folders.plan_numbered_folders` accepts at most 10,000 supplied
 relative references, retains every input entry, and returns immutable entries,
@@ -15,6 +16,19 @@ are permitted, checked before expansion. Unsafe/malformed references become
 explicit rejected evidence; whole-input or gap exhaustion raises `ValueError`
 without a partial result. Aggregates are deterministic across input ordering.
 Normalized titles are hints only; original paths and folder labels are retained.
+
+`apps.projects.numbered_import.build_indexed_proposal(scan_id, using="default")`
+reads a completed, inventory-ready scan identified by its UUID (or positive
+integer representation). It preserves all index rows as immutable evidence,
+including failed, unsafe, non-PDF, missing, stale and mismatched source records.
+Only `FILE`/`COPIED` rows with matching current, present, valid source-version
+pins reach the naming planner. `SKIPPED` means a non-PDF that was never copied,
+not reusable music. Canonical selected-root stripping cannot relabel outside-root
+references. Subset coverage remains explicit; a full inventory is not evidence
+of musical completeness or approval. Row count and fetched rows are bounded.
+This reads database evidence only and does not verify current filesystem bytes,
+queue work, write files, approve music or alter project lists. Later durable
+confirmation must revalidate the pinned evidence within its write boundary.
 
 Development is isolated on `feat/wp43-numbered-part-folder-import`, based on
 verified Main `502d2c5e119776a1ee6f4f8c623b40cfa29c2275`. Track D owns the Stage 4

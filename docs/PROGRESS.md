@@ -31,6 +31,14 @@ limits match the existing 1,000-position shared list. This checkpoint has no PR
 CI and is not complete WP-43 acceptance; cumulative independent review and
 delivery verification remain later gates.
 
+The second increment adds a read-only adapter from existing completed index
+inventories, retaining every row and pinned source evidence while separating
+failed/unsafe/non-PDF/stale/missing/mismatched sources. Only current matching valid
+COPIED sources reach the naming planner; SKIPPED is non-PDF evidence, not a copy.
+Canonical root validation and bounded fetching fail closed. Combined adapter,
+planner and traceability tests passed 35 tests; scoped Ruff lint/format passed.
+No durable decisions, confirmation, database writes or UI have been implemented.
+
 Local Windows fixture privilege limitations remain historical local evidence,
 not relaxed checks. NAS/manual MA-055/MA-063, native Windows managed writes,
 physical printing and production deployment are not claimed by this delivery.

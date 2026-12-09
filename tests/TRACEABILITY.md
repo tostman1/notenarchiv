@@ -11,6 +11,13 @@ project/persistence regression passed eleven tests. This is not end-to-end impor
 acceptance: pinned indexing evidence, durable decisions, explicit confirmation,
 German UI and cumulative review/CI remain unfinished.
 
+`tests/test_numbered_import.py` adds sixteen synthetic tests for read-only indexed
+evidence: readiness, explicit subset coverage, safe selected-root stripping,
+source/version pins, current/missing/stale/mismatch/invalid states, retained
+failed/skipped/unsafe evidence, naming conflicts, immutable deterministic output,
+bounded inventory and no database mutation. Combined adapter/planner/traceability
+verification passed 35 tests locally. Durable confirmation is still unfinished.
+
 ## Track C Stage 3 delivered (2026-12-09)
 
 The pending CI gates in the historical records below are now satisfied for the
