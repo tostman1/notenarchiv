@@ -1,5 +1,7 @@
 """Batch auth/version/inspection gates and atomic rollback on any invalid item."""
 
+from datetime import timedelta
+
 import pytest
 from django.contrib.auth import get_user_model
 from django.core.exceptions import ValidationError
@@ -234,7 +236,7 @@ def test_batch_returns_to_filtered_queue_page_after_submission(review_ui, confir
         )
         filler = s.register_base(version.pk, f"_Ungeprueft/filler-{index}.pdf")
         m.ArchiveFile.objects.filter(pk=filler.pk).update(candidate_state="PROPOSED")
-    m.ArchiveFile.objects.filter(pk=file.pk).update(candidate_state="PROPOSED", created_at=now())
+    m.ArchiveFile.objects.filter(pk=file.pk).update(candidate_state="PROPOSED", created_at=now() + timedelta(days=1))
 
     context = f"?folder={source.folder_id}&recognition=proposed&page=2"
     queue_url = reverse("archive_review_queue") + context

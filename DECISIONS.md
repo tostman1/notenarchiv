@@ -1,5 +1,21 @@
 # Decisions and validation register
 
+## Production UX review milestone — 2026-12-10
+
+**DEC-23 — Approved by the owner.** Integrate the release/forScore and
+Windows technology-preview checkpoints in that order. Use the archived
+prototype at `57d1f3bd5f5371ad135e038fa816efb2a7657a03` as the primary design
+reference for the production transfer. Standard remains the default.
+Einfach and Experte are now in scope as persistent presentation preferences
+using the same routes, data, and authorization. Preserve current work and
+unsaved inputs on in-page mode changes wherever safe.
+
+Verify the actual application on local synthetic workflows at 1366 × 768 and
+1920 × 1080. Stop at an accessible Product Owner preview before WP-63.
+Private data, direct physical printing, production NAS deployment, native
+Windows managed writes, feedback transmission and release approval retain
+their separate gates.
+
 ## Unified release scope — 2026-12-10
 
 **DEC-22 — Approved by the owner.** Continue under the single production

@@ -1,0 +1,15 @@
+{% load i18n %}
+<form class="experience-switch" method="post" action="{% url 'workspace_experience' %}"
+      data-experience-switch data-saved="{% translate 'Arbeitsansicht gespeichert.' %}"
+      data-error="{% translate 'Arbeitsansicht konnte nicht gespeichert werden. Bitte erneut versuchen.' %}">
+    {% csrf_token %}
+    <input type="hidden" name="next" value="{{ request.get_full_path }}">
+    <label for="experience-choice">{% translate "Arbeitsansicht" %}</label>
+    <select id="experience-choice" name="experience">
+        {% for value, label in workspace_experiences %}
+        <option value="{{ value }}"{% if workspace_experience == value %} selected{% endif %}>{{ label }}</option>
+        {% endfor %}
+    </select>
+    <button type="submit">{% translate "Anwenden" %}</button>
+    <span class="experience-status" role="status"></span>
+</form>

@@ -876,9 +876,9 @@ open. See `docs/PROGRESS.md` and `docs/UPDATE.md`.
 
 **Entry gate:** Functional and UI features selected for v1.0 are complete and
 verified, including the approved transfer from the archived UX prototype.
-Inventory the Standard experience selected under DEC-22, its entry
-points, workflows and shared components. The prototype defines three modes
-for the owner to consider during that transfer. Capture a baseline with synthetic fixtures.
+Inventory the three experiences selected under DEC-23, their entry points,
+workflows and shared components. Capture a baseline with synthetic fixtures.
+The Product Owner preview and feedback opportunity precede this package.
 Schedule WP-63 before the final WP-50 and WP-52 validation passes and WP-53
 full acceptance and v1.0 release.
 
@@ -892,7 +892,7 @@ scope. Transfer selected prototype workflows in the approved GUI phase. WP-63
 polishes the verified production experience after that transfer.
 
 **Scope:** Establish a consistent, documented design system and apply it across
-the Standard experience selected under DEC-22. Cover navigation, forms, tables, dialogs, status feedback and
+the experiences selected under DEC-23. Cover navigation, forms, tables, dialogs, status feedback and
 loading, empty and error states. Preserve the Django/HTMX architecture, all
 functional requirements, the mode-specific workflows and their permissions,
 German localization and local asset delivery.
@@ -1168,8 +1168,8 @@ generated context. Performance/offline/annotation mode remains deferred.
 
 ### Application-wide GUI and usability phase
 
-DEC-22 selects the Standard experience and limits current transfer work to the
-authorized functional and interaction scope. DEC-18's direct physical printer
+DEC-23 selects the production transfer and all three presentation modes.
+Keep Standard as the default. DEC-18's direct physical printer
 deferral (WP-44b/45/46) remains. Preserve PDF generation, print layouts, templates, historical
 reprints and previews throughout. Review end-to-end archive intake, catalog
 search, inspection, project and output workflows in the running application.

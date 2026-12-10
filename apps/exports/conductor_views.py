@@ -16,6 +16,15 @@ from apps.members.models import Member
 from apps.projects import conductor_services as services
 from apps.projects.models import Project, ProjectConductor, ProjectPosition
 
+SCORE_STATUS_LABELS = {
+    "AVAILABLE": _("Bestätigte Partitur verfügbar"),
+    "AMBIGUOUS": _("Partiturausgabe auswählen"),
+    "MISSING": _("Partitur fehlt"),
+    "REVALIDATION_REQUIRED": _("Vorkommenswahl erneut prüfen"),
+    "RESERVE": _("Reserve"),
+    "UNAVAILABLE": _("Gewählte Partitur nicht verfügbar"),
+}
+
 
 class ConductorForm(forms.Form):
     display_name = forms.CharField(label=_("Name der musikalischen Leitung"), max_length=160)
@@ -135,6 +144,14 @@ def project_scores(request, project_id):
                 authorization = exports.token(payload, request.user)
     except (ValidationError, ArchiveConflict, ObjectDoesNotExist, ValueError, TypeError, OSError) as exc:
         error = _("Partiturauswahl nicht verwendbar; bitte erneut prüfen: %(reason)s") % {"reason": str(exc)}
+    rows = (
+        [
+            (position, cell, SCORE_STATUS_LABELS[cell["status"]])
+            for position, cell in zip(payload["positions"], payload["cells"], strict=True)
+        ]
+        if payload
+        else ()
+    )
     return render(
         request,
         "exports/conductor_scores.html",
@@ -144,6 +161,7 @@ def project_scores(request, project_id):
             "choice_form": choice_form,
             "conductors": project.conductors.filter(active=True),
             "payload": payload,
+            "score_rows": rows,
             "token": authorization,
             "error": error,
             "retry_conductor": retry_conductor,

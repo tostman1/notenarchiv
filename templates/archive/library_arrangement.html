@@ -1,7 +1,7 @@
 {% extends "base.html" %}{% load i18n music_duration %}
 {% block title %}{{ arrangement.work.title }} — Notenarchiv{% endblock %}
 {% block content %}
-<a href="{{ library_url }}">{% translate "Notenbibliothek" %}</a>
+<a href="{{ library_url }}{% if from_selection %}#library-selection{% endif %}">{% translate "Notenbibliothek" %}</a>
 <h1>{{ arrangement.work.title }}</h1><p>{{ arrangement.arranger|default:"—" }} · {{ arrangement.edition|default:"—" }}</p>
 <p>{% translate "Komponist/in" %}: {{ arrangement.work.composer|default:"—" }}</p>
 <p>{% translate "Spieldauer" %} · {{ arrangement.effective_seconds|minutes_seconds|default:_('Unbekannt') }}</p>

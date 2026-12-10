@@ -268,7 +268,9 @@ def test_missing_score_acknowledgement_and_conductor_interface(resolver_inputs, 
     assert selected.context["payload"]["participants"][0]["id"] == str(conductor.pk)
     response = client.post(url, {"action": "inspect", "conductor": str(conductor.pk)})
     assert response.status_code == 200
-    assert b"MISSING" in response.content
+    assert b'aria-label="Projektbereiche"' in response.content
+    assert b"Partitur fehlt" in response.content
+    assert f'<th scope="row">{payload["positions"][0]["order"]}.'.encode() in response.content
     rejected = client.post(
         url,
         {"action": "authorize", "conductor": str(conductor.pk), "token": "expired", "variant": "PRINT"},

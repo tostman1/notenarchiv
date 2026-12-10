@@ -83,8 +83,12 @@ def library(request):
     else:
         toggle["all_filters"] = "1"
     page = Paginator(service.search(form.cleaned_data) if valid else [], 25).get_page(request.GET.get("page"))
+    selected_id = request.GET.get("selected")
+    selected = None
     for arrangement in page:
         arrangement.completeness_label = service.LABELS[service.completeness(arrangement)]
+        if str(arrangement.pk) == selected_id:
+            selected = arrangement
     query = state.copy()
     query.pop("page", None)
     return render(
@@ -93,6 +97,9 @@ def library(request):
         {
             "form": form,
             "page": page,
+            "selected": selected,
+            "selection_unavailable": bool(selected_id and not selected),
+            "list_url": _library_url(state),
             "filters": query.urlencode(),
             "library_state": state.urlencode(),
             "chips": _chips(form, state) if valid else [],
@@ -135,6 +142,9 @@ def filter_visibility(request):
 def arrangement_detail(request, arrangement_id):
     arrangement = get_object_or_404(service.search({}), pk=arrangement_id)
     state = library_query(QueryDict(request.GET.get("library", "")))
+    list_state = state.copy()
+    if request.GET.get("from_selection") == "1":
+        list_state["selected"] = str(arrangement.pk)
     rows = Paginator(service.part_rows(arrangement), 25).get_page(request.GET.get("page"))
     editions = Paginator(
         m.ArchiveFile.objects.usable()
@@ -173,7 +183,8 @@ def arrangement_detail(request, arrangement_id):
         "archive/library_arrangement.html",
         {
             "arrangement": arrangement,
-            "library_url": _library_url(state),
+            "library_url": _library_url(list_state),
+            "from_selection": request.GET.get("from_selection") == "1",
             "library_state": state.urlencode(),
             "classifications": arrangement.work.classifications.order_by("kind", "name_key", "pk"),
             "rows": rows,

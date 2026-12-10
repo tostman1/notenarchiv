@@ -1,7 +1,7 @@
 {% load i18n %}<section id="matrix-panel" hx-history="false" hx-sync="this:drop" data-revision="{{ project.revision }}">
 <p>{{ project.get_status_display }} · {% translate "Projekt-Revision" %} <span id="matrix-revision">{{ project.revision }}</span></p>
 {% if edit_message %}<p role="{% if edit_error %}alert{% else %}status{% endif %}">{{ edit_message }}</p>{% endif %}
-<form method="get" hx-get="{% url 'project_matrix' project.pk %}" hx-push-url="true" hx-target="#matrix-panel" hx-swap="outerHTML" class="matrix-filters">{{ filter_form.as_p }}<button>{% translate "Matrix filtern" %}</button><a href="{% url 'project_matrix' project.pk %}">{% translate "Filter zurücksetzen" %}</a></form>
+<form method="get" hx-get="{% url 'project_matrix' project.pk %}" hx-push-url="true" hx-target="#matrix-panel" hx-swap="outerHTML" class="matrix-filters">{{ filter_form.as_p }}<button id="matrix-filter-submit">{% translate "Matrix filtern" %}</button><a href="{% url 'project_matrix' project.pk %}">{% translate "Filter zurücksetzen" %}</a></form>
 <p>{% translate "Positionsseite" %} {{ row_page.number }} / {{ row_page.paginator.num_pages }} · {% translate "Personenseite" %} {{ column_page.number }} / {{ column_page.paginator.num_pages }}</p>
 {% if navigation.deviation %}<p>{% translate "Abweichungsfilter gilt für das aktuelle Positions- und Personenfenster. Nicht passende Zellen sind ausgeblendet, gemeinsame Nummern bleiben unverändert. Weitere Seiten ebenfalls prüfen." %}</p>{% endif %}
 <div class="matrix-scroll" role="region" tabindex="0" aria-label="{% translate 'Gemeinsame Positionen und persönliche Zuordnungen' %}">

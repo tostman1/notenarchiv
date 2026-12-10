@@ -44,9 +44,18 @@ async function check(origin, id, template, tag) {
         assert.ok(!(await page.getByRole('checkbox', { name: 'Schlagwörter', exact: true }).isChecked()));
         await page.getByRole('link', { name: /Filter entfernen.*Festmusik/ }).waitFor();
         await page.locator('#library-results tbody a').click();
+        await page.locator('#library-selection').getByRole('heading', { name: 'Fuchsgraben Polka' }).waitFor();
+        assert.equal(await page.locator('#library-results tbody a').getAttribute('aria-current'), 'true');
+        const selected = new URL(page.url()).searchParams.get('selected');
+        await page.getByRole('link', { name: 'Stimmen und Ausgaben öffnen' }).press('Enter');
         assert.match(await page.locator('main').innerText(), /02:30/);
         await page.getByRole('link', { name: 'Notenbibliothek', exact: true }).last().click();
         assert.equal(new URL(page.url()).searchParams.get('tag'), tag);
+        assert.equal(new URL(page.url()).searchParams.get('selected'), selected);
+        await page.goto(`${origin}/archive/library/?q=abba&selected=${selected}`);
+        await page.getByText('Das ausgewählte Arrangement ist auf dieser Ergebnisseite nicht verfügbar.').waitFor();
+        assert.equal(await page.getByRole('link', { name: 'Stimmen und Ausgaben öffnen' }).count(), 0);
+        await page.goBack();
         await page.getByText('Weitere Filter', { exact: true }).click();
         await page.getByRole('link', { name: 'Alle Filter anzeigen' }).click();
         assert.deepEqual(await tagSelect.evaluate(select => Array.from(select.selectedOptions, row => row.value)), [tag]);

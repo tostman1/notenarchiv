@@ -2,6 +2,7 @@
 
 from django.conf import settings
 from django.db import models
+from django.utils.translation import gettext_lazy as _
 
 
 class LoginAttempt(models.Model):
@@ -32,3 +33,13 @@ class LoginAttempt(models.Model):
 class LibraryFilterPreference(models.Model):
     user = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
     visible_facets = models.JSONField(default=list)
+
+
+class WorkspacePreference(models.Model):
+    class Experience(models.TextChoices):
+        GUIDED = "guided", _("Einfach")
+        STANDARD = "standard", _("Standard")
+        EXPERT = "expert", _("Experte")
+
+    user = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
+    experience = models.CharField(max_length=8, choices=Experience, default=Experience.STANDARD)

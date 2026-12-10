@@ -549,8 +549,8 @@ member/performance metadata serves music preparation only. Deferred AR-27–30,
 CAT-09, SC-07 and UI-06 have separate later approval and do not gate core
 delivery. Secondary features retain their should-level priority.
 
-DEC-22 selects Standard for initial production. Einfach and Experte are
-deferred. Preserve the archived prototype and its feedback, existing feature
+DEC-23 keeps Standard as the default and selects Einfach and Experte as
+persistent presentation preferences. Preserve the archived prototype and its feedback, existing feature
 access and one common German frontend. Direct physical printer integration
 remains deferred. Manual and private acceptance, hardware verification and
 release authorization retain separate gates.

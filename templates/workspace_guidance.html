@@ -1,0 +1,21 @@
+{% load i18n %}
+<details class="experience-guidance guided-guidance">
+    <summary>{% translate "So arbeiten Sie in diesem Bereich" %}</summary>
+    {% if workspace_area == "archive" %}
+    <p>{% translate "Suchen Sie nach einem Werk. Öffnen Sie seinen Eintrag und prüfen Sie Stimmen, Partituren oder Archivbelege." %}</p>
+    {% elif workspace_area == "intake" %}
+    <p>{% translate "Öffnen Sie einen Eingang aus der Prüfwarteschlange. Prüfen Sie die Seite und die Zuordnung, bevor Sie eine Version bestätigen." %}</p>
+    {% elif workspace_area == "projects" %}
+    <p>{% translate "Legen Sie die gemeinsame Stückliste an. Erfassen Sie danach die Besetzung und prüfen Sie fehlende Zuordnungen vor der Ausgabe." %}</p>
+    {% elif workspace_area == "outputs" %}
+    <p>{% translate "Wählen Sie das Projekt und den gewünschten Ausgabetyp. In der Historie können Sie eine vorhandene Version wieder öffnen." %}</p>
+    {% elif workspace_area == "catalog" %}
+    <p>{% translate "Pflegen Sie Mitglieder, Instrumente und Stimmen. Gespeicherte Projektzuordnungen ändern sich dadurch nicht automatisch." %}</p>
+    {% else %}
+    <p>{% translate "Gehen Sie von der Übersicht zur offenen Prüfung oder zu einem laufenden Projekt." %}</p>
+    {% endif %}
+</details>
+<details class="experience-guidance expert-guidance">
+    <summary>{% translate "Tastatur und Arbeitskontext" %}</summary>
+    <p>{% translate "Mit Tab wechseln Sie zu sichtbaren Steuerelementen. Im PDF-Betrachter blättern Sie bei fokussierter Vorschau mit den Pfeiltasten." %}</p>
+</details>

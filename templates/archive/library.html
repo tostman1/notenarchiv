@@ -22,10 +22,31 @@
 {% if chips %}<ul class="filter-chips" aria-label="{% translate 'Aktive Filter' %}">{% for label, url in chips %}<li><a href="{{ url }}" aria-label="{% blocktranslate %}Filter entfernen · {{ label }}{% endblocktranslate %}">{{ label }} <span aria-hidden="true">×</span></a></li>{% endfor %}</ul>{% endif %}
 <p>{% blocktranslate count count=page.paginator.count %}{{ count }} Arrangement{% plural %}{{ count }} Arrangements{% endblocktranslate %} · <a href="{% url 'archive_review_queue' %}">{% blocktranslate count count=unresolved %}{{ count }} noch nicht sicher zugeordnete Version{% plural %}{{ count }} noch nicht sicher zugeordnete Versionen{% endblocktranslate %}</a></p>
 <p><a href="{% url 'archive_library' %}">{% translate "Suche und Filter zurücksetzen" %}</a></p>
-<div class="log-table"><table><thead><tr><th>{% translate "Werk / Arrangement" %}</th><th>{% translate "Spieldauer" %}</th><th>{% translate "Vollständigkeit laut Archivstatus" %}</th><th>{% translate "Archivmaterial" %}</th></tr></thead><tbody>
-{% for arrangement in page %}<tr><td><a href="{% url 'archive_library_arrangement' arrangement.pk %}{% if library_state %}?library={{ library_state|urlencode:'' }}{% endif %}">{{ arrangement.work.title }} · {{ arrangement.arranger|default:"—" }} · {{ arrangement.edition|default:"—" }}</a></td><td>{{ arrangement.effective_seconds|minutes_seconds|default:_('Unbekannt') }}</td><td>{{ arrangement.completeness_label }}</td><td>{% if arrangement.has_confirmed %}{% translate "Bestätigte verfügbare Versionen laut Archivstatus" %}{% endif %} {% if arrangement.has_pending %}{% translate "Ungeprüfte Versionen" %}{% endif %} {% if arrangement.has_uncertain %}{% translate "Unklare Erkennung" %}{% endif %}</td></tr>{% empty %}<tr><td colspan="4">{% translate "Keine passenden Arrangements." %}</td></tr>{% endfor %}
+<div class="library-workspace">
+<div>
+<div class="log-table"><table><thead><tr><th scope="col">{% translate "Werk / Arrangement" %}</th><th scope="col">{% translate "Spieldauer" %}</th><th scope="col">{% translate "Vollständigkeit laut Archivstatus" %}</th><th scope="col">{% translate "Archivmaterial" %}</th></tr></thead><tbody>
+{% for arrangement in page %}<tr{% if selected.pk == arrangement.pk %} class="workspace-selected"{% endif %}><td><a href="?{% if library_state %}{{ library_state }}&amp;{% endif %}selected={{ arrangement.pk }}#library-selection"{% if selected.pk == arrangement.pk %} aria-current="true"{% endif %}>{{ arrangement.work.title }}{% if arrangement.arranger %} · {{ arrangement.arranger }}{% endif %}{% if arrangement.edition %} · {{ arrangement.edition }}{% endif %}</a></td><td>{{ arrangement.effective_seconds|minutes_seconds|default:_('Unbekannt') }}</td><td>{{ arrangement.completeness_label }}</td><td>{% if arrangement.has_confirmed %}{% translate "Bestätigte Versionen laut Archivstatus" %}{% endif %} {% if arrangement.has_pending %}{% translate "Ungeprüfte Versionen" %}{% endif %} {% if arrangement.has_uncertain %}{% translate "Unklare Erkennung" %}{% endif %}</td></tr>{% empty %}<tr><td colspan="4">{% translate "Keine passenden Arrangements." %}</td></tr>{% endfor %}
 </tbody></table></div>
 {% if page.has_previous %}<a href="?{{ filters }}&amp;page={{ page.previous_page_number }}">{% translate "Vorherige Seite" %}</a>{% endif %} {% if page.has_next %}<a href="?{{ filters }}&amp;page={{ page.next_page_number }}">{% translate "Nächste Seite" %}</a>{% endif %}
+</div>
+<section class="library-inspector" id="library-selection" tabindex="-1" aria-labelledby="library-selection-title">
+  {% if selected %}
+    <h2 id="library-selection-title">{{ selected.work.title }}</h2>
+    <dl>
+      {% if selected.work.composer %}<dt>{% translate "Komponist/in" %}</dt><dd>{{ selected.work.composer }}</dd>{% endif %}
+      {% if selected.arranger %}<dt>{% translate "Bearbeitung" %}</dt><dd>{{ selected.arranger }}</dd>{% endif %}
+      {% if selected.edition %}<dt>{% translate "Ausgabe" %}</dt><dd>{{ selected.edition }}</dd>{% endif %}
+      <dt>{% translate "Vollständigkeit laut Archivstatus" %}</dt><dd>{{ selected.completeness_label }}</dd>
+    </dl>
+    <p><a class="button" href="{% url 'archive_library_arrangement' selected.pk %}?from_selection=1{% if library_state %}&amp;library={{ library_state|urlencode:'' }}{% endif %}">{% translate "Stimmen und Ausgaben öffnen" %}</a></p>
+    <a href="{{ list_url }}">{% translate "Auswahl aufheben" %}</a>
+  {% else %}
+    <h2 id="library-selection-title">{% translate "Arrangement" %}</h2>
+    {% if selection_unavailable %}<p role="status">{% translate "Das ausgewählte Arrangement ist auf dieser Ergebnisseite nicht verfügbar." %}</p>{% endif %}
+    <p>{% translate "Wählen Sie ein Arrangement aus der Liste." %}</p>
+  {% endif %}
+</section>
+</div>
 </div><p id="library-search-status" role="status" data-invalid="{% translate 'Ungültige Filter. Bitte Auswahl korrigieren und Suchen wählen.' %}"></p>
 <details id="filter-preferences"{% if request.GET.preferences == '1' %} open{% endif %}>
   <summary>{% translate "Filteranzeige einstellen" %}</summary>

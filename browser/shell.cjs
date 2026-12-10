@@ -36,7 +36,7 @@ async function smoke(origin) {
         await page.reload();
         const nav = page.getByRole("navigation", { name: "Hauptnavigation" });
         assert.deepEqual(await nav.getByRole("link").allTextContents(), [
-            "Übersicht", "Notenarchiv", "Eingang und Bearbeitung", "Projekte", "Ausgaben", "Einstellungen",
+            "Übersicht", "Notenarchiv", "Eingang und Prüfung", "Projekte", "Ausgaben", "Stammdaten", "Einstellungen",
         ]);
         assert.equal(await nav.locator('[aria-current="page"]').innerText(), "Übersicht");
         assert.equal(await nav.getByText("Debug / Logs").count(), 0);
@@ -44,8 +44,33 @@ async function smoke(origin) {
         assert.equal(await page.locator(".dashboard").evaluate(el => getComputedStyle(el).display), "grid");
         if (process.env.SCREENSHOT_DIR) {
             fs.mkdirSync(process.env.SCREENSHOT_DIR, { recursive: true });
-            await page.screenshot({ path: path.join(process.env.SCREENSHOT_DIR, "preview-desktop.png"), fullPage: true });
+            for (const [width, height] of [[1366, 768], [1920, 1080]]) {
+                await page.setViewportSize({ width, height });
+                await page.screenshot({ path: path.join(process.env.SCREENSHOT_DIR, `preview-${width}.png`), fullPage: true });
+            }
         }
+        await page.goto(`${origin}/projects/new/?from=overview`);
+        const draft = page.locator('main input[name="name"]');
+        await draft.fill("Synthetischer ungespeicherter Entwurf");
+        const switcher = page.locator("[data-experience-switch]");
+        const apply = switcher.getByRole("button", { name: "Anwenden" });
+        for (const [choice, visibleHelp] of [["guided", ".guided-guidance"], ["expert", ".expert-guidance"], ["standard", ""]]) {
+            await switcher.getByLabel("Arbeitsansicht").selectOption(choice);
+            await apply.focus();
+            await apply.press("Enter");
+            await page.waitForFunction(mode => document.body.dataset.experience === mode, choice);
+            assert.equal(new URL(page.url()).search, "?from=overview");
+            assert.equal(await draft.inputValue(), "Synthetischer ungespeicherter Entwurf");
+            assert.equal(await apply.evaluate(button => button === document.activeElement), true);
+            if (visibleHelp) assert.ok(await page.locator(visibleHelp).isVisible());
+        }
+        await switcher.getByLabel("Arbeitsansicht").selectOption("expert");
+        await apply.click();
+        await page.waitForFunction(() => document.body.dataset.experience === "expert");
+        await page.reload();
+        assert.equal(await page.locator("body").getAttribute("data-experience"), "expert");
+        await nav.getByRole("link", { name: "Stammdaten" }).click();
+        await page.getByRole("heading", { name: "Mitglieder", exact: true }).waitFor();
         await page.setViewportSize({ width: 390, height: 844 });
         assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
         if (process.env.SCREENSHOT_DIR) {
@@ -54,11 +79,11 @@ async function smoke(origin) {
         await nav.getByRole("link", { name: "Einstellungen" }).click();
         await page.getByRole("heading", { name: "Einstellungen", exact: true }).waitFor();
         assert.equal(await page.getByRole("link", { name: "Druckvorlagen" }).getAttribute("href"), "/print-templates/");
-        await nav.getByRole("link", { name: "Eingang und Bearbeitung" }).click();
+        await nav.getByRole("link", { name: "Eingang und Prüfung" }).click();
         await page.getByRole("heading", { name: "Prüfwarteschlange" }).waitFor();
         await page.getByRole("navigation", { name: "In diesem Bereich" }).getByRole("link", { name: "Indizierung" }).click();
         await page.getByRole("heading", { name: "Indizierung", exact: true }).waitFor();
-        assert.equal(await nav.locator('[aria-current="true"]').innerText(), "Eingang und Bearbeitung");
+        assert.equal(await nav.locator('[aria-current="true"]').innerText(), "Eingang und Prüfung");
         await page.getByRole("button", { name: "Abmelden" }).click();
         await page.getByText("Sie wurden abgemeldet.").waitFor();
         await page.goto(origin);

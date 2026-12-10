@@ -5,7 +5,6 @@
 <p><a href="{% url 'project_output_advice' project.pk %}">{% translate "Ausgabestand und Neudruckhinweise" %}</a></p>
 <p><a href="{% url 'project_revision_comparison' project.pk %}">{% translate "Projektrevisionen vergleichen" %}</a></p>
 <div class="page-heading"><h1>{{ project.name }}</h1>{% if project.status == 'ACTIVE' %}<a href="{% url 'project_edit' project.pk %}">{% translate "Projekt bearbeiten" %}</a>{% endif %}</div>
-<p><a href="{% url 'project_scores' project.pk %}">{% translate "Partituren für die musikalische Leitung" %}</a></p>
 {% if project.status == 'ACTIVE' %}<p><a href="{% url 'project_numbered_import' project.pk %}">{% translate "Nummerierte Stimmenordner importieren" %}</a></p>{% endif %}
 <p><span class="status-tag">{{ project.get_status_display }}</span></p>
 <p>{{ project.get_layout_display }}{% if project.layout == 'MARCHBOOK' %} · {{ project.width_mm }} × {{ project.height_mm }} mm{% endif %}</p>
