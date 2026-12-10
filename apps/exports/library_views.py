@@ -4,6 +4,7 @@ from uuid import UUID
 
 from django.contrib.auth.decorators import login_required
 from django.core.paginator import Paginator
+from django.db.models import Q
 from django.http import FileResponse, Http404, HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
@@ -88,7 +89,9 @@ def library(request):
         if values["variant"] != "READING":
             runs = runs.filter(snapshot__payload__output_variant=values["variant"])
         else:
-            runs = runs.exclude(snapshot__payload__output_variant__in=["PRINT", "FORSCORE"])
+            runs = runs.filter(
+                Q(snapshot__payload__output_variant="READING") | Q(snapshot__payload__output_variant__isnull=True)
+            )
     run_page = Paginator(runs, 10).get_page(request.GET.get("run_page"))
     cache = {}
     for artifact in page:

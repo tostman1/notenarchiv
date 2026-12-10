@@ -8,11 +8,11 @@ import pytest
 
 from apps.archive import publication as archive
 from apps.exports import generation
+from apps.exports.models import ExportPublication, GenerationRun, GenerationSnapshot
 from apps.jobs.models import OperationIntent
 from core import files
 
 IDENTIFIER = UUID("1" * 32)
-STAGED = f".staging/{IDENTIFIER.hex}/attempt-1.pdf"
 
 
 @pytest.mark.parametrize("owner", [41, 42])
@@ -35,11 +35,25 @@ def test_posix_stage_owner_check_propagates_identity_query_error(tmp_path, monke
     assert caught.value is error
 
 
-@pytest.mark.parametrize("consumer", ["archive", "export", "export-recovery"])
+@pytest.mark.parametrize(
+    "consumer,variant,suffix",
+    [
+        ("archive", None, "pdf"),
+        ("export", None, "pdf"),
+        ("export-recovery", None, "pdf"),
+        ("export", "FORSCORE", "zip"),
+        ("export-recovery", "FORSCORE", "zip"),
+    ],
+)
 @pytest.mark.parametrize("failure", [None, "owner", "metadata"])
-def test_cleanup_checks_backend_ownership_before_discard(monkeypatch, consumer, failure):
+def test_cleanup_checks_backend_ownership_before_discard(monkeypatch, consumer, variant, suffix, failure):
     context = Mock(attempt_number=2, using="default", job_id=IDENTIFIER)
     record = Mock(pk=IDENTIFIER)
+    if consumer != "archive":
+        snapshot = GenerationSnapshot(payload={"output_variant": variant} if variant else {})
+        publication = ExportPublication(pk=IDENTIFIER, run=GenerationRun(snapshot=snapshot))
+        record.stage_path.side_effect = publication.stage_path
+    staged = f".staging/{IDENTIFIER.hex}/attempt-1.{suffix}"
     root = Mock(writable=True)
     info = SimpleNamespace(st_dev=3, st_ino=7)
     root.metadata.return_value = info  # Deliberately has no POSIX ownership fields.
@@ -84,10 +98,10 @@ def test_cleanup_checks_backend_ownership_before_discard(monkeypatch, consumer, 
     else:
         invoke()
         assert root.mock_calls == [
-            call.exists(STAGED),
-            call.metadata(STAGED),
+            call.exists(staged),
+            call.metadata(staged),
             call.validate_stage_owner(info),
-            call.discard_stage(STAGED, (3, 7)),
+            call.discard_stage(staged, (3, 7)),
         ]
         if consumer == "archive":
             context.checkpoint.assert_called_once_with()

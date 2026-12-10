@@ -6,6 +6,7 @@ import os
 import shutil
 import sqlite3
 from contextlib import closing
+from zipfile import ZipFile
 
 import pytest
 from django.core.management import call_command
@@ -17,6 +18,7 @@ from core import backup as b
 from core.files import FileError, Root
 from core.locking import ProcessLock
 from tests.test_archive_publication import Installation
+from tests.test_generation_publication import export_action
 
 IMAGE = "ghcr.io/tostman1/notenarchiv@sha256:" + "a" * 64
 posix = pytest.mark.skipif(os.name != "posix", reason="Backup requires Linux no-follow/dir-fd APIs")
@@ -74,6 +76,30 @@ def test_actual_files_and_confirmed_assignments_restore_together(backup_install,
         assert db.execute("PRAGMA foreign_key_check").fetchall() == []
     for path in restored.rglob("*"):
         assert path.stat().st_mode & 0o077 == 0
+
+
+@posix
+def test_forscore_backup_restores_exact_zip_and_manifest(backup_install, tmp_path):
+    installation, env, _config, _raw, identities, _approved = backup_install
+    inputs = export_action(installation, "setup", {**identities, "variant": "FORSCORE"})
+    installation.worker()
+    published = export_action(installation, "check", inputs)["inventory"]
+    destination = tmp_path / "with-forscore"
+    restored = tmp_path / "restored-forscore"
+    seal = capture(backup_install, destination, include_exports=True)
+    assert backup.restore(env, destination, restored, expected_manifest=seal) == seal
+    with closing(sqlite3.connect(restored / "data" / "database.sqlite3")) as database:
+        rows = database.execute(
+            "SELECT relative_path, sha256, manifest FROM exports_exportartifact WHERE variant='FORSCORE'"
+        ).fetchall()
+    assert len(rows) == len(published) == 2
+    for path, digest, manifest in rows:
+        assert any(row["path"] == path and row["sha256"] == digest for row in published)
+        recovered = restored / "export" / path
+        assert recovered.read_bytes() == (env.export_dir / path).read_bytes()
+        with ZipFile(recovered) as bundle:
+            assert bundle.testzip() is None
+            assert json.loads(bundle.read("manifest.json")) == json.loads(manifest)
 
 
 @posix
