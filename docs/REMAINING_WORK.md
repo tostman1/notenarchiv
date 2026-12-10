@@ -67,7 +67,7 @@ screenshots. Each prototype finding has a linked production disposition below.
 - UX-106: direct feedback delivery requires separate recipient, consent, privacy and retention decisions under RW-08.
 - UX-107: WP-60b scoped matrix correction is software-verified. Verify large-matrix keyboard and filter behavior with representative NAS workloads under RW-08/10.
 - UX-108: canonical catalog, parts and saved defaults are in production. Compare richer facets and alternate-voice workflows under RW-08.
-- UX-109: pinned replacement and historical variants have software evidence. The conductor authorization retry restores the exact record and output type. Reproduce remaining label and reprint scope concerns under RW-08.
+- UX-109: pinned replacement and historical variants have software evidence. The conductor authorization retry restores the exact record and output type. The reading filter includes legacy snapshots that omit the variant field. Reproduce remaining label and reprint scope concerns under RW-08.
 - UX-110: keyboard and viewer tests exist. High zoom, assistive technology and supported browser acceptance remain RW-08/09.
 - UX-111: mixed-role software acceptance exists. Print, NAS and private source validation remain RW-06/07/10.
 - UX-112: the selected functional work and transfer preparation are active under DEC-22. Broader visual transfer and WP-63 remain subsequent coordinated milestones.

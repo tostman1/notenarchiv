@@ -43,6 +43,9 @@
 - The focused Linux backup test captured and restored two actually published
   forScore packages. It verified exact ZIP bytes and equality between the
   embedded manifest and restored SQLite records.
+- Reproduced that the reading filter omitted jobs whose historical SQLite
+  snapshot has no explicit output variant. The corrected filter includes
+  that legacy reading state. The Windows export-library run passed 21 cases.
 
 ### Unified consolidation completed and CI measured (2026-12-10)
 

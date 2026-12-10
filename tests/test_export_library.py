@@ -147,6 +147,9 @@ def test_library_authenticated_filters_pagination_and_targeted_current_authoriza
     )
     assert response.status_code == 200 and len(response.context["page"]) == 1
     assert b"Historisch exakt reproduzierbar" in response.content
+    assert "output_variant" not in run.snapshot.payload
+    filtered = client.get(url, {"project": str(run.snapshot.project_id), "variant": "READING", "run_page": 1})
+    assert run in filtered.context["runs"].object_list
     assert client.get(url, {"project": "../../secret"}).status_code == 404
     target = client.get(reverse("export_regenerate", args=[artifacts[0].pk]))
     assert target.status_code == 302 and "participants=" + str(artifacts[0].participant_id) in target["Location"]
