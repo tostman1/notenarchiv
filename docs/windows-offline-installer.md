@@ -38,7 +38,8 @@ native publication and an installed desktop package outside its coverage.
 
 The German Inno Setup preview bundles the shared app, collected static assets,
 private Python 3.12.16 and the locked Windows runtime with Waitress 3.0.2.
-Install to a new local code directory. The Start menu entry runs the
+Install to an empty directory on a fixed local drive. Remove any registered
+preview before using a different directory. The Start menu entry runs the
 synthetic runtime proof in temporary roots. The proof checks a real loopback
 connection, authentication, CSRF, rejected duplicate instance and occupied
 port, ignored untrusted forwarded scheme, worker shutdown and SQLite restore.

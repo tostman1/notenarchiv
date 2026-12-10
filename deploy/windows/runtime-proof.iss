@@ -4,9 +4,10 @@
 #ifndef ArtifactDir
   #error ArtifactDir missing
 #endif
+#define PreviewGuid "8E9325D4-09F7-4BA2-9398-39BD0E2E5391"
 
 [Setup]
-AppId={{8E9325D4-09F7-4BA2-9398-39BD0E2E5391}
+AppId={{{#PreviewGuid}}
 AppName=Notenarchiv – Technikvorschau
 AppVersion=0.1.0
 AppVerName=Notenarchiv – Technikvorschau 0.1.0
@@ -14,6 +15,8 @@ AppPublisher=Notenarchiv
 DefaultDirName={localappdata}\Programs\Notenarchiv-Technikvorschau
 DefaultGroupName=Notenarchiv-Technikvorschau
 PrivilegesRequired=lowest
+AllowUNCPath=no
+AllowNetworkDrive=no
 ArchitecturesAllowed=x64os
 ArchitecturesInstallIn64BitMode=x64os
 OutputDir={#ArtifactDir}
@@ -43,6 +46,13 @@ Name: "{group}\Technikvorschau deinstallieren"; Filename: "{uninstallexe}"
 de.WelcomeLabel2=Diese Technikvorschau installiert die Notenarchiv-Anwendung und ihre private Laufzeit für einen synthetischen Test. Sie ist für die Archivnutzung noch nicht freigegeben.
 
 [Code]
+const
+  PreviewRegistration = 'Software\Microsoft\Windows\CurrentVersion\Uninstall\{{#PreviewGuid}}_is1';
+  FixedDrive = 3;
+
+function GetDriveType(RootPath: String): LongWord;
+  external 'GetDriveTypeW@kernel32.dll stdcall';
+
 function GetFileAttributes(Name: String): LongWord;
   external 'GetFileAttributesW@kernel32.dll stdcall';
 
@@ -65,11 +75,21 @@ end;
 
 function PrepareToInstall(var NeedsRestart: Boolean): String;
 var
-  Target, Ancestor, Parent: String;
+  Target, Drive, Ancestor, Parent: String;
   Attributes: LongWord;
 begin
+  if RegKeyExists(HKCU, PreviewRegistration) then
+  begin
+    Result := 'Bitte deinstallieren Sie zuerst die bereits registrierte Notenarchiv-Technikvorschau.';
+    Exit;
+  end;
   Target := ExpandConstant('{app}');
   Result := 'Bitte wählen Sie einen neuen, leeren lokalen Installationsordner.';
+  Drive := ExtractFileDrive(Target);
+  if (Length(Drive) <> 2) or (Copy(Drive, 2, 1) <> ':') then
+    Exit;
+  if GetDriveType(AddBackslash(Drive)) <> FixedDrive then
+    Exit;
   if FileExists(Target) or (DirExists(Target) and HasEntries(Target)) then
     Exit;
   Ancestor := Target;

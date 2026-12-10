@@ -82,8 +82,13 @@ def test_setup(setup, scratch):
     if list(occupied.iterdir()) != [existing] or existing.read_bytes() != contents:
         raise ValueError("Setup modified an occupied target directory")
     observed = []
+    duplicate = scratch / "Zweite Vorschau"
     for action in ("fresh", "reinstall"):
         install(setup, target, scratch / f"setup-{action}.log")
+        if action == "fresh":
+            install(setup, duplicate, scratch / "setup-duplicate.log", expected_exit=7)
+            if duplicate.exists():
+                raise ValueError("Setup created another installation while the preview was registered")
         observed.append({"action": action, "runtime": proof(target)})
         uninstall(target)
         if sentinel.read_bytes() != contents:
@@ -104,6 +109,7 @@ def main():
         "sha256": checksum,
         "test": evidence,
         "occupied_target_rejected": True,
+        "existing_registration_rejected": True,
         "independent_data_marker_retained": True,
         "network_isolation": "not exercised",
     }
