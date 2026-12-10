@@ -64,6 +64,23 @@ For shared-runtime and platform changes, add
 `--required "Windows (shared runtime)"` to the exact-SHA waiter command so that
 the Windows job is explicitly required alongside Foundation and Container.
 
+## Foundation test evidence
+
+CI runs the complete Linux Python collection in three independent jobs. The
+browser job runs the ordinary unsharded collection, all real browser cases,
+lint, Django checks, migration drift and the locked dependency audit. The
+required `Foundation (ruff + pytest)` check validates the full execution against
+the ordinary collection. Evidence binds to the checked-out Git tree, source
+SHA, workflow run and attempt. The SHA-bound waiter command remains the same.
+
+A failed-jobs-only retry can leave required evidence from the previous attempt.
+The aggregate fails closed in that case. Use a full workflow rerun on the same
+candidate when a rerun is justified by diagnostics. A waiter timeout alone does
+not justify restarting successful or still-running work.
+
+See [CI performance and verification evidence](ci-performance.md) for profiling,
+isolation, negative-control results and maintenance considerations.
+
 ## Tool timeout and background waiting
 
 The shell tool timeout must exceed the wait. If the available tool cannot

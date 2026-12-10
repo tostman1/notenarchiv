@@ -164,7 +164,12 @@ def test_busy_review_returns_actionable_conflict_without_enqueuing(review_ui, mo
 
 @pytest.mark.parametrize(
     "field,value",
-    [("expected_revision", 999), ("source_version", str(uuid4())), ("sha256", "f" * 64), ("proposal", str(uuid4()))],
+    [
+        ("expected_revision", 999),
+        pytest.param("source_version", str(uuid4()), id="source_version-other"),
+        ("sha256", "f" * 64),
+        pytest.param("proposal", str(uuid4()), id="proposal-other"),
+    ],
 )
 def test_stale_or_other_version_cannot_be_inspected(review_ui, field, value):
     client, file, *_ = review_ui

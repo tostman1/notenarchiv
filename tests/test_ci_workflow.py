@@ -32,19 +32,46 @@ def test_ci_preserves_names_parallel_jobs_and_release_full_scope():
     workflow = Path(".github/workflows/ci.yml").read_text()
     assert "name: Foundation (ruff + pytest)" in workflow
     assert "name: Container (amd64 + security + synthetic smoke)" in workflow
+    assert "name: Windows (shared runtime)" in workflow
     assert "needs: foundation" not in workflow
     assert "needs: changes" in workflow
     assert "cancel-in-progress: ${{ github.event_name == 'pull_request' }}" in workflow
     assert "else\n            echo 'docs-only=false'" in workflow
     for action in (
         "uv run pytest",
-        "uv run pytest browser/",
         "pip-audit",
         "publication_smoke",
         "container_smoke",
         "sha256sum --check",
     ):
         assert action in workflow
+
+
+def test_foundation_requires_all_jobs_and_fresh_complete_execution():
+    workflow = Path(".github/workflows/ci.yml").read_text()
+    aggregate, _, workers = workflow.partition("  foundation-tests:\n")
+    assert "needs: [foundation-browser, foundation-tests]\n    if: always()" in aggregate
+    assert "${{ needs.foundation-browser.result }}" in aggregate
+    assert "${{ needs.foundation-tests.result }}" in aggregate
+    assert 'test "$BROWSER_RESULT/$SHARDS_RESULT" = success/success' in aggregate
+    assert "pattern: foundation-proof-${{ github.run_attempt }}-*" in aggregate
+    assert 'python3 -m scripts.ci_shards "$RUNNER_TEMP/foundation-shards"' in aggregate
+
+    shards, _, remainder = workers.partition("  foundation-browser:\n")
+    browser, _, _ = remainder.partition("  windows:\n")
+    assert "shard: [1, 2, 3]" in shards
+    assert "fail-fast: false" in shards
+    assert "NOTENARCHIV_TEST_RUN_ID: ci-python-${{ matrix.shard }}" in shards
+    assert 'python -m scripts.ci_shards "$SHARD"' in shards
+    assert "name: foundation-proof-${{ github.run_attempt }}-shard-${{ matrix.shard }}" in shards
+    assert "python -m scripts.ci_shards collection" in browser
+    assert "python -m scripts.ci_shards browser" in browser
+    assert "name: foundation-proof-${{ github.run_attempt }}-browser" in browser
+    for job in (shards, browser):
+        assert "runs-on: ubuntu-latest" in job
+        assert "run: uv sync --locked" in job
+        assert "if-no-files-found: error" in job
+        assert "continue-on-error" not in job
 
 
 def test_all_runtime_and_security_paths_receive_full_checks():
