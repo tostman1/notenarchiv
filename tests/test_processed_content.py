@@ -95,6 +95,7 @@ def test_real_processed_content_worker_and_historical_exports(tmp_path, roles):
         _verify_direct(installation, identities, pins["score"], replacement)
         artifacts = {path: path.read_bytes() for path in export.rglob("*.pdf")}
         assert len(artifacts) == 2
+        _record_restorable_history(installation, identities)
         _verify_restore(installation, tmp_path, pins["score"], artifacts)
 
 
@@ -129,7 +130,13 @@ if role == 'part':
     )
     selections = [{'page': 1, 'map_region': str(region.pk)}, {'page': 1}]
 else:
-    selections = [{'page': 2}] * (17 if data['long_score'] else 1)
+    source = file.source_version.pages.get(page_index=0)
+    PageRegionRevision.objects.create(
+        region=PageRegion.objects.create(source_page=source),
+        number=1, bounds_points=[20, 20, 280, 190], page_fingerprint=source.geometry_fingerprint,
+        name='Synthetic retained source region',
+    )
+    selections = [{'page': 2, 'name': 'Synthetic named score'}] * (17 if data['long_score'] else 1)
 path = reverse('archive_preview:processed_proposal', args=[file.pk])
 client = Client(enforce_csrf_checks=True, HTTP_HOST='localhost')
 assert client.get(path).status_code == 302
@@ -409,6 +416,66 @@ assert load_content(data['pins']) == old
         )
 
 
+def _record_restorable_history(installation, identities):
+    # Synthetic source-owner setup inside this disposable installation.
+    raw = installation.root / "raw/numbered/Altsax/01_Synthetic.pdf"
+    raw.parent.mkdir(parents=True)
+    raw.write_bytes(source_pdf([(notation(count=3), (595.28, 841.89))]))
+    _code(
+        installation,
+        """
+from django.conf import settings
+from apps.archive.inbox import Observer
+from apps.archive.indexing import queue_index
+from apps.archive.models import InboxWatch
+
+settings.INBOX_ENABLED = True
+InboxWatch.objects.create(relative_path='numbered/Altsax', enabled=True)
+observer = Observer()
+try:
+    observer.tick()
+finally:
+    observer.close()
+queue_index('numbered')
+""",
+        {},
+    )
+    installation.worker()
+    _code(
+        installation,
+        """
+from uuid import uuid4
+
+from django.contrib.auth import get_user_model
+
+from apps.archive.models import InboxObservation, IndexScan
+from apps.catalog.models import Arrangement, PhysicalLocation, PhysicalStockItem
+from apps.projects.models import Project
+from apps.projects.numbered_import_confirmation import confirm_import
+from apps.projects.numbered_import_decisions import capture_decisions
+from apps.projects.numbered_import_snapshots import capture_proposal
+from apps.projects.template_services import freeze
+
+actor = get_user_model().objects.get(pk=data['actor'])
+arrangement = Arrangement.objects.get(pk=data['arrangement'])
+location = PhysicalLocation.objects.create(name='Synthetic shelf', kind='SHELF')
+PhysicalStockItem.objects.create(inventory_id='SYN-RESTORE', location=location,
+    work=arrangement.work, arrangement=arrangement, score_role='FULL')
+assert InboxObservation.objects.filter(relative_path__endswith='01_Synthetic.pdf').exists()
+scan = IndexScan.objects.get(selected_path='numbered', completed=True)
+project = Project.objects.create(name='Synthetic retained import')
+proposal = capture_proposal(project.pk, scan.pk, actor=actor, expected_revision=1)
+decision = capture_decisions(proposal.pk, actor=actor, expected_revision=1, mode='PRESERVE',
+    decisions={1: str(arrangement.pk)}, conflict_acks=set(), renumber_ack=False, excluded_evidence_ids=set())
+receipt = confirm_import(project.pk, proposal.pk, decision.pk, actor=actor,
+    expected_revision=1, token=uuid4(), decision_digest=decision.digest)
+freeze(project.pk, name='Synthetic retained template', actor=actor,
+    expected_revision=receipt.project_revision.revision)
+""",
+        identities,
+    )
+
+
 def _verify_restore(installation, tmp_path, score, artifacts):
     config = tmp_path / "backup-config"
     config.mkdir()
@@ -436,7 +503,38 @@ def _verify_restore(installation, tmp_path, score, artifacts):
     assert derivative.read_bytes() == (installation.root / "processed" / pin["relative_path"]).read_bytes()
     for path, content in artifacts.items():
         assert (restored / path.relative_to(installation.root)).read_bytes() == content
-    with closing(sqlite3.connect(restored / "data" / "database.sqlite3")) as db:
+    durable_tables = (
+        "archive_contentedition",
+        "archive_scorepreference",
+        "archive_inboxwatch",
+        "archive_inboxobservation",
+        "catalog_physicalstockitem",
+        "archive_processedpage",
+        "archive_processedselection",
+        "archive_pageregionrevision",
+        "projects_projecttemplate",
+        "projects_projectrevisionstate",
+        "projects_numberedimportproposal",
+        "projects_numberedimportevidence",
+        "projects_numberedimportreceipt",
+        "exports_generationrun",
+        "exports_exportartifact",
+    )
+    with (
+        closing(sqlite3.connect(installation.root / "data" / "archive.sqlite3")) as live,
+        closing(sqlite3.connect(restored / "data" / "database.sqlite3")) as db,
+    ):
+        for table in durable_tables:
+            query = f"SELECT * FROM {table} ORDER BY id"
+            expected = live.execute(query).fetchall()
+            assert expected, table
+            assert db.execute(query).fetchall() == expected, table
+        assert db.execute("SELECT name FROM archive_processedselection WHERE name IS NOT NULL").fetchone() == (
+            "Synthetic named score",
+        )
+        assert db.execute("SELECT name FROM archive_pageregionrevision WHERE name IS NOT NULL").fetchone() == (
+            "Synthetic retained source region",
+        )
         assert db.execute("PRAGMA foreign_key_check").fetchall() == []
         assert db.execute(
             "SELECT page.derivative_sha256 FROM archive_processedselection selection "

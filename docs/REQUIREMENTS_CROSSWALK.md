@@ -9,10 +9,10 @@ Notenarchiv_Codex_Requirements_Integration.md, including the integration
 instructions and complete Appendix A. SHA-256 is
 `453eb3ee9eb928c2b6b7a89b950db91ba2ac8d07af956d629c19425782c5994b`.
 
-Coverage is assessed against main `ca8647cfb04d26e3d61048e22e8885e6b5c460bb`,
+The original coverage snapshot was assessed against Main `ca8647cfb04d26e3d61048e22e8885e6b5c460bb`,
 verified by Main CI 45640472935. That evidence covers the pre-extension software
 and portability increments. It does not verify newly specified acceptance.
-The incomplete OCR prototype is not implementation evidence.
+Current production status is summarized below and in the [remaining-work register](REMAINING_WORK.md). The OCR closure cites exact Main evidence for the subsequent production implementation.
 
 AR-02 now explicitly scopes piece/part naming to simple sources and routes
 compound sources to AR-26. PR-01's former phrase "one project = one collection"
@@ -25,35 +25,35 @@ is hidden by renumbering or by claiming old acceptance for the expanded scope.
 
 | Source alias | Canonical requirements | WPs | Coverage and acceptance |
 | --- | --- | --- | --- |
-| EXT-01 | GR-16, AR-20/21/26, OP-08 | WP-13/17 extensions, WP-54 | Changed/new. SourceVersion has page_info and ArchiveFile has one arrangement. No confirmed logical content model. Additive migration and old-output replay must pass. |
-| EXT-02 | AR-25/26, CAT-05/06, EX-11/12 | WP-54/55/56, WP-37/39 extensions | New. 125-work booklet and independent collection selection require REF-11–14/17/18/34. |
-| EXT-03 | CAT-05/06, EX-11 | WP-55, WP-32/37 extensions | New. Existing Work/Arrangement have no parent-movement model. Deutsche Messe and shared movements require REF-15/16. |
-| EXT-04 | AR-19/20/22, SC-06 | WP-15/16/24/25 extensions, WP-56 | New segmentation. Existing file inventory/recognition is partial infrastructure. Pass REF-01–08 without automatic approval. |
-| EXT-05 | AR-21, SC-05, AR-12/13 | WP-56, WP-20a/b/26 extensions | Partial. tests/test_review_ui.py and test_batch_review.py cover file review. New group/region editing, invalidation and source-context inspection are unverified. |
-| EXT-06 | AR-08–11/25, SC-06, OP-02 | WP-24–28, WP-54/55 | Partial text-layer/alias recognition in tests/test_archive_recognition.py. Bounded multi-title/region OCR and exact cache identity are new acceptance. |
-| EXT-07 | EX-07/11–13, PT-06/08 | WP-37a/38a/b/42 extensions | Partial regular geometry/composition in tests/test_print_layout.py and test_pdf_composition.py. New n-up and region transforms require REF-17–21/26/36. |
-| EXT-08 | PT-07, EX-13 | WP-57, WP-38/42 extensions | New persistent user templates. Validate every applicable property and freeze historical revisions, including REF-28. |
-| EXT-09 | PT-08/09, EX-14 | WP-42/45/46 extensions | Changed scope from regular-only/no booklet. Per-final-page parity, binding, duplex and cut/fold acceptance are new REF-21–26/35. |
-| EXT-10 | PT-10, EX-08/13 | WP-36a/38b/45/46 extensions | Partial existing preflight and regular render preview. Region confirmation, exclusions and front/back geometry need new acceptance. |
-| EXT-11 | GR-07/08/12/15, EX-06/11–14 | WP-32/36–39/45/46 extensions | Partial confirmed file resolver/snapshots/reprints. Region replay, shared-page policy and insertion parity require REF-29/30/34–36. |
+| EXT-01 | GR-16, AR-20/21/26, OP-08 | WP-13/17 extensions, WP-54 | Software-verified immutable source, page, region and logical content revisions. See [WP-54/55 acceptance](wp54-55-acceptance.md) for additive migration and historical replay. |
+| EXT-02 | AR-25/26, CAT-05/06, EX-11/12 | WP-54/55/56, WP-37/39 extensions | Synthetic booklet, collection and selection workflows are software-verified. See [compound acceptance](compound-software-acceptance.md) and [WP-54/55 acceptance](wp54-55-acceptance.md). Representative private scans remain open. |
+| EXT-03 | CAT-05/06, EX-11 | WP-55, WP-32/37 extensions | Independent parent/movement identity, shared pages and explicit continuations have software evidence. See REF-15/16 in [compound acceptance](compound-software-acceptance.md). |
+| EXT-04 | AR-19/20/22, SC-06 | WP-15/16/24/25 extensions, WP-56 | Software-verified conservative grouping, explicit proposals, unchanged source bytes and no automatic approval. See [OCR closure](ocr-software-closure.md) and [compound acceptance](compound-software-acceptance.md). Private quality remains open. |
+| EXT-05 | AR-21, SC-05, AR-12/13 | WP-56, WP-20a/b/26 extensions | Grouping, region editing and exact inspection have software evidence in [compound acceptance](compound-software-acceptance.md). Graphical editor delivery, private quality and assistive-technology checks are tracked in the remaining-work register. |
+| EXT-06 | AR-08–11/25, SC-06, OP-02 | WP-24–28, WP-54/55 | Local bounded OCR, region provenance, exact-context cache and explicit review are software-verified in [OCR closure](ocr-software-closure.md). WP-28 private quality and NAS measurement remain open. |
+| EXT-07 | EX-07/11–13, PT-06/08 | WP-37a/38a/b/42 extensions | Rendered region and template geometry have synthetic evidence in [content publication](../tests/test_content_export_publication.py), [template workflow](../tests/test_print_template_workflow.py) and [marchbook layout](../tests/test_marchbook_print.py). Physical output acceptance remains open. |
+| EXT-08 | PT-07, EX-13 | WP-57, WP-38/42 extensions | Persistent print templates and historical revision pins are software-verified in [template services](../tests/test_print_templates.py) and [browser acceptance](../browser/test_print_templates.py). Physical validation remains open. |
+| EXT-09 | PT-08/09, EX-14 | WP-42/45/46 extensions | Software tests cover marchbook imposition and pinned replacement. See [marchbook print](../tests/test_marchbook_print.py) and [mixed-role acceptance](wp62-acceptance.md). Hardware duplex, margins, cut/fold and insertion acceptance remain open. |
+| EXT-10 | PT-10, EX-08/13 | WP-36a/38b/45/46 extensions | Shared preflight, explicit confirmation and preview remain in production. See [preflight](PREFLIGHT.md), [template workflow](../tests/test_print_template_workflow.py) and [print PDF](PRINT_PDF.md). Physical submission and device-specific fallback await capability evidence. |
+| EXT-11 | GR-07/08/12/15, EX-06/11–14 | WP-32/36–39/45/46 extensions | Confirmed region inputs, shared-page policies, historical replay and constrained replacement have software evidence in [WP-54/55 acceptance](wp54-55-acceptance.md), [export library](EXPORT_LIBRARY.md) and [WP-62 acceptance](wp62-acceptance.md). Private physical compatibility remains open. |
 | EXT-12 | AR-22/23, SC-02 | WP-56, WP-40d/41 | Exact hashes, manual source-page classification, and secondary range-based scan/visual review. See [WP-40d evidence](wp40d-acceptance.md) for REF-09/10/27 and remaining acceptance. |
-| EXT-13 | AR-24, OP-02 | WP-59, WP-15/16 extensions | New secondary/should. Stable-write inbox, history and duplicate protection. Manual import must work with it disabled. |
-| EXT-14 | CAT-07 | WP-58 | New secondary/should. Hierarchical locations, stock/condition, independent physical availability and reports. Lending deferred. |
-| EXT-15 | CAT-06/08, AR-15/25 | WP-11/21 extensions, WP-55/60a | Partial title/alias/part filters. New metadata, collection/movement/location/typo/combined searches need distinct tests. |
-| EXT-16 | PR-08, GR-07 | WP-29–35 extensions, WP-60b | Existing duplication/order/ensemble/batches plus frozen templates, saved instrument/role group preparation, scoped full-folder library/ZIP and explicit logical volume uncertainty. Evidence: tests/test_project_templates.py, tests/test_project_export_productivity.py, tests/test_project_output_productivity.py. WP-60b cumulative acceptance pending; physical print progress optional and not implemented. |
-| EXT-17 | PR-09, EX-10/14 | WP-39 extensions, WP-60b | Immutable canonical revision checkpoints, legacy unavailability, piece/assignment/conductor comparisons and affected-recipient advice: tests/test_project_revision_comparison.py and tests/test_project_revision_views.py. Existing manifest-bound historical replacement/stale rules remain authoritative in tests/test_export_library.py; no automatic regeneration or insertion-compatibility claim. Cumulative acceptance pending. |
-| EXT-18 | UI-05 | WP-18 extensions, WP-60c | Partial authenticated file preview in tests/test_preview.py. Region/movement/song-87 navigation is new secondary acceptance. |
+| EXT-13 | AR-24, OP-02 | WP-59, WP-15/16 extensions | Secondary software verified in PR #137. [Inbox evidence](WATCHED_INBOX.md) covers stability, retained observations, overlap and manual import while disabled. Private timing and NAS acceptance remain open. |
+| EXT-14 | CAT-07 | WP-58 | Secondary software verified in PR #137. [Physical archive](PHYSICAL_ARCHIVE.md) documents independent locations, stock and reports. Private inventory acceptance remains open, and lending remains deferred. |
+| EXT-15 | CAT-06/08, AR-15/25 | WP-11/21 extensions, WP-55/60a | Metadata, combined facets, aliases and search have integrated software evidence in [catalog documentation](CATALOG.md), [progress](PROGRESS.md) and [compound acceptance](compound-software-acceptance.md). Richer secondary searches retain their existing priority. |
+| EXT-16 | PR-08, GR-07 | WP-29–35 extensions, WP-60b | Existing duplication/order/ensemble/batches plus frozen templates, saved instrument/role group preparation, scoped full-folder library/ZIP and explicit logical volume uncertainty. Evidence: tests/test_project_templates.py, tests/test_project_export_productivity.py, tests/test_project_output_productivity.py. WP-60b verified in PR #139 and exact Main CI 48343492784. Manual print-progress tracking remains optional. |
+| EXT-17 | PR-09, EX-10/14 | WP-39 extensions, WP-60b | Immutable canonical revision checkpoints, legacy unavailability, piece/assignment/conductor comparisons and affected-recipient advice: tests/test_project_revision_comparison.py and tests/test_project_revision_views.py. Existing manifest-bound historical replacement/stale rules remain authoritative in tests/test_export_library.py; no automatic regeneration or insertion-compatibility claim. WP-60b verified in PR #139 and exact Main CI 48343492784. |
+| EXT-18 | UI-05 | WP-18 extensions, WP-60c | Content-aware archive and project viewers are implemented with synthetic navigation evidence in [progress](PROGRESS.md). High-zoom and assistive-technology acceptance remains in the remaining-work register. |
 | FUT-01 | AR-27 | WP-61a | Deferred. License/receipt/permission workflow requires later approval. |
 | FUT-02 | AR-28 | WP-61b | Deferred. Mapped inventory import is independent of PDF ingestion. |
 | FUT-03 | AR-29 | WP-61c | Deferred. Stable identities are existing foundations, not QR workflow coverage. |
-| FUT-04 | EX-15 | WP-61d | Important deferred feature. Official capability study before API/import assumptions. Existing individual PDFs/UUIDs do not establish interoperability. |
+| FUT-04 | EX-15 | WP-61d | The [official-documentation study](wp61d-forscore-feasibility.md) is complete. Implementation remains deferred and iPad compatibility requires device acceptance. |
 | FUT-05 | CAT-09 | WP-61e | Deferred. Physical lending/return requires separate specification. |
 | FUT-06 | SC-07 | WP-61f | Deferred. Scanner/phone acquisition is not required for manual scan ingestion. |
 | FUT-07 | UI-06 | WP-61g | Deferred. Tablet/offline/setlists/annotations/synchronized turns require later scope. |
 
 ## Reference scenarios and measurable oracles
 
-Every REF alias is retained. A planned oracle is not a passing test. Existing
+Each REF alias retains its original oracle below. Later passing evidence is linked from [compound content](compound-software-acceptance.md), [archive content](wp54-55-acceptance.md), [score workflows](wp62-acceptance.md) and [scan assessment](wp40d-acceptance.md). Existing
 evidence is limited to the indicated simple workflow. New content/migration/
 geometry integration fixtures must be added beside the existing suites.
 All fixtures committed or sent to CI are synthetic deterministic documents.

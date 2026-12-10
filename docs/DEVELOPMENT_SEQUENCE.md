@@ -1,6 +1,17 @@
 # Dependency-aware delivery sequence
 
-Current execution authority and dependency order are the revision-3 rebaseline
+The 2026-12-09 owner decision ends parallel development tracks. Codex owns the
+unified consolidation within existing review, CI, security and acceptance
+gates. Use the [remaining-work register](REMAINING_WORK.md) for current status.
+The track windows below are historical evidence.
+
+After consolidation, finish selected functionality, transfer approved prototype
+workflows under DEC-18, and complete eligible printer software and operational
+work. Enter WP-63 once selected production functionality and UI are verified.
+Final security, performance and system validation follow WP-63, with manual
+Product Owner acceptance and release under WP-53.
+
+The starting dependency order follows the revision-3 rebaseline
 in IMPLEMENTATION_PLAN.md and DEC-12/13. Portability remains first. Source/content
 compatibility precedes region OCR, and template geometry precedes extended physical
 printing. Earlier separate-PR and stop-after-WP instructions below are historical
@@ -15,7 +26,7 @@ Stop after WP-39. No extra worktrees, NAS/private data, printer communication,
 release, deployment, force-push or branch deletion. Older authorization paragraphs
 below are historical checkpoints, not additional current scope.
 
-Owner authorization 2026-11-22 (current): implement WP-34 → WP-35 → WP-32 →
+Historical owner authorization 2026-11-22: implement WP-34 → WP-35 → WP-32 →
 WP-33a → WP-33b → WP-33c sequentially in the primary worktree, separate PRs,
 reviewed final-head CI and post-merge main CI. Base `7f07243`, verified run
 `45049924473`. Stop after WP-33c; no extra worktrees, NAS/private data, deploy,
@@ -121,7 +132,7 @@ already included via PR #5. No implementation is duplicated from those clones.
    and full acceptance WP-53. Early runbooks/scans are reused and extended;
    they do not replace these final gates.
 
-## Useful grouping and independent agent lanes
+## Historical parallel development lanes
 
 | Group | Codex lane | OpenCode lane | Integration boundary |
 | --- | --- | --- | --- |
@@ -132,16 +143,16 @@ already included via PR #5. No implementation is duplicated from those clones.
 | Output and scan | WP-37/38 output/layout services | WP-40a/b/c enhancement and WP-41 UI after prerequisites | Shared PDF APIs agreed first; exact hashes/approval retained |
 | Operations | Container/release integration owner | Runbook/acceptance review and authorized private NAS evidence | Never run concurrent live migrations/deployments |
 
-Use separate feature branches/worktrees from the same verified base. Do not
+The parallel workflow used separate feature branches/worktrees from the verified base. Its rules directed agents not to
 have both agents edit shared configuration, base templates, migration chains
 or progress snapshots simultaneously; designate an integration owner and
 merge dependent PRs in order. Communicate contracts and compare full diffs
 from the recorded base on handoff. These are proposed independent lanes, not
 claims that agents have been dispatched or unimplemented prerequisites exist.
 
-## Complete package register
+## Historical package snapshot
 
-Current snapshot after approved preview publication run `44817372155`. Original dependency IDs below
+Historical snapshot after approved preview publication run `44817372155`. Original dependency IDs below
 apply to the full package; DEC-09 only scopes the documented early slices.
 
 | WP | Scope | Full-scope dependencies | Verified status / remaining gate |
@@ -206,7 +217,7 @@ apply to the full package; DEC-09 only scopes the documented early slices.
 | WP-41 | Scan enhancement UI and derivatives | WP-40a, WP-40b, WP-40c, WP-20a, WP-23a | Planned |
 | WP-42 | Marchbook project and print layout | WP-38b, WP-41 | Planned |
 | WP-40f | Private visual quality acceptance | WP-41, WP-42, WP-22 | Planned |
-| WP-43 | Optional numbered part-folder adapter | WP-15, WP-30, WP-27 | Planned (optional) |
+| WP-43 | Optional numbered part-folder adapter | WP-15, WP-30, WP-27 | Implemented locally; cumulative review/verification and delivery open (optional; Track D integration gate) |
 | WP-44b | Printer adapter and capability settings | WP-44a, WP-05b, WP-38b | Planned |
 | WP-45 | Print preview, submission and status | WP-44b, WP-38b, WP-39 | Planned |
 | WP-46 | Explicit A4 fallback and custom media | WP-45, WP-42 | Planned |

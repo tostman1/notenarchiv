@@ -1,5 +1,121 @@
 # Implemented acceptance traceability
 
+## Combined editor, numbered import and installation restore
+
+The existing Linux processed-content workflow exercises actual archive worker
+publication, score preference, historical exports, named regions and recorded
+DEC-20 bindings. Its expanded synthetic restore case also records watched-inbox
+evidence, physical stock, a confirmed numbered import and a frozen project
+template. Restore verifies byte-identical derivative and historical output
+PDFs, the immutable selection guard, foreign keys and exact populated rows for
+the archive, catalog, project and export records. Linux passed the case and all
+five focused project migration cases. The separate Windows restart case
+successfully replayed a valid receipt created before the project migration join.
+The numbered-folder Chrome case also compares the before/after import
+revisions, saves the new list as a named template and instantiates only the
+common list and reserves into a new project with fresh position identities.
+The separate form IDs and visible template name were verified with the four
+existing template cases and the browser case on Windows.
+These local results precede exact delivery CI and private DSM acceptance.
+
+## WP-43 consolidation against verified WP-60b
+
+Projects migration `0020` joins the preserved `0016` productivity and `0019`
+numbered-import leaves. The isolated migration tests exercise fresh schema,
+populated upgrades from each side, SQLite checks and template write protection.
+Historical confirmations validate the frozen decision and exact insertion trace
+before reporting success. Frozen catalog labels survive later catalog edits.
+
+The targeted local run passed 205 tests, including the numbered-folder suites,
+WP-60b revision comparison and Chrome acceptance against file SQLite. The
+browser captures and displays indexed evidence, enforces conflict acknowledgement,
+selects an existing arrangement, preserves a shared gap as a reserve, retries
+the same confirmation, and rejects stale or corrupt proposals. Candidate and
+post-merge exact CI and private acceptance remain open.
+
+## WP-43 / SC-04, PR-01–PR-03 — local confirmation and UI evidence
+
+`test_numbered_import_confirmation.py` covers atomic shared-list
+creation, explicit reserves, revision/history, exactly-once receipts, mismatched
+retries, stale/tampered evidence, inactive catalog, populated-list refusal and
+rollback without archive approval. `test_numbered_import_ui.py` covers twelve
+authenticated German capture/decision/confirmation and CSRF cases.
+`test_numbered_import_persistence.py` exercises concurrent file-SQLite confirmation,
+restart retry, migration 0018 and preservation of pre-existing history/integrity.
+All numbered-import/compiler/planner tests plus structural traceability passed
+in one combined run: **148 passed**. Repository-wide Ruff lint and formatting
+checks passed. Full Windows suite: **2736 passed, 176 skipped, 2 failed**;
+both failures are existing `test_source_reader.py` symlink fixture setup errors
+(`WinError 1314`). No security-test weakening or privilege change was made.
+Django check, migration drift and requirement checker passed. The full-suite
+result above predates the subsequent catalog-pinning/UUID fixes. Independent
+cumulative review found both defects; fixes passed independent delta review
+without blocking findings. New regression cases cover service and direct-ORM
+catalog edits, active-to-active work reassignment, pin schema/digest tampering,
+mixed-case UUID capture through confirmation and legacy NULL-pin migration
+preservation/refusal. The fixer ran **182 numbered tests**, all passed; final
+coordinator combined numbered/traceability verification passed **187 tests** in
+141.32 seconds. Repository-wide Ruff lint/format and the requirement checker passed.
+CI results remain separate;
+manual case MA-064 is **not executed**. Track D's integration ownership remains.
+
+The increment records below describe their historical scope, not current missing
+confirmation functionality.
+
+WP-43 stored-decision revalidation adds eighteen synthetic cases for valid
+preserved/renumbered decisions, digest/slot/ack corruption, authoritative drift,
+unknown IDs, strict shapes, read-only state and swapped source-order rejection.
+Combined focused regression passed 105 tests at that capture-only checkpoint.
+
+WP-43 explicit decision capture remains partial acceptance: twelve service cases
+cover unchanged project/archive state, active catalog validation, stale/unauthorized
+rollback, exact rejected/conflict acknowledgements, reserves and renumber trace,
+append-only protection and invalid-slot rollback. Combined focused WP-43 and
+traceability regression passed 87 tests; two isolated fresh/upgrade migration
+cases passed with migration 0017. No confirmation/UI or supported CI is claimed.
+
+WP-43 / SC-04 pure decision compiler: `test_numbered_folder_decisions.py` covers
+27 explicit reserve/renumber/conflict acknowledgement, strict UUID/type/bounds,
+immutable output and fail-closed cases; with fourteen planner regressions, 41
+tests passed locally. Catalog validity, excluded evidence and PDF review are not
+inferred. Durable decisions and final confirmation remain unfinished.
+
+WP-43 / SC-04 capture-only increment: `test_numbered_import_snapshots.py` covers
+13 capture, rollback, append-only pin, corruption and staleness cases;
+`test_numbered_import_migrations.py` covers two isolated fresh/upgrade paths.
+The combined capture/adapter/planner/traceability run passed 48 tests, plus the
+two migration tests. Decisions, confirmation, UI and end-to-end acceptance remain
+unfinished; these are local results, not supported CI or WP-43 delivery.
+
+## WP-43 / SC-04 first increment (in progress)
+
+`tests/test_numbered_folders.py` exercises the pure, immutable, bounded proposal
+planner: shared positions across parts; title/number and duplicate conflicts;
+unsafe/malformed references; Unicode comparison; deterministic aggregates;
+missing-number evidence without automatic positions; whole-input and gap bounds.
+Fourteen planner tests and five traceability tests passed locally. Existing
+project/persistence regression passed eleven tests. This is not end-to-end import
+acceptance: pinned indexing evidence, durable decisions, explicit confirmation,
+German UI and cumulative review/CI remain unfinished.
+
+`tests/test_numbered_import.py` adds sixteen synthetic tests for read-only indexed
+evidence: readiness, explicit subset coverage, safe selected-root stripping,
+source/version pins, current/missing/stale/mismatch/invalid states, retained
+failed/skipped/unsafe evidence, naming conflicts, immutable deterministic output,
+bounded inventory and no database mutation. Combined adapter/planner/traceability
+verification passed 35 tests locally. Durable confirmation is still unfinished.
+
+## Track C Stage 3 delivered (2026-12-09)
+
+The pending CI gates in the historical records below are now satisfied for the
+delivered candidate: PR #137 exact-head run `48259689167` at
+`4fe5c5a755122ccf643949506dda4885424ea02d` and exact post-merge Main run
+`48267726782` at `502d2c5e119776a1ee6f4f8c623b40cfa29c2275` passed Foundation,
+Container and Windows. Independent integration and security-pin delta reviews
+passed. This includes supported Linux publication/browser execution, without
+changing local Windows fixture privileges. NAS/manual and physical acceptance
+remain separate. Stage 3 ownership is released to Track D in PRs #137 and #134.
+
 ## Stage 3 migration integration evidence (2026-12-09)
 
 `tests/test_inbox_assessment_migrations.py` passed six isolated SQLite cases:

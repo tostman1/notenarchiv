@@ -214,6 +214,24 @@ power-loss durability. Preserve valid existing evidence and use proportionate
 acceptance against non-recoverable risks. This assignment ends with a documentation
 handoff, not implementation, merge, deployment or real-data migration.
 
+## Unified consolidation authority — 2026-12-09
+
+**DEC-21 — Approved by the owner.** End the independent OpenCode and Codex
+production tracks and give Codex consolidation and integration ownership.
+The earlier exclusive-track merge windows are superseded. Keep review,
+security, data integrity, exact PR and Main CI, deployment and acceptance gates.
+Adopt explicitly identified checkpoints after independently reviewing the
+contents, including checkpoints whose remote heads lack the standard transfer
+marker. Preserve historical worktrees, branches and unidentified local work.
+
+The consolidation covers editor and WP-43 integration, operational recovery
+evidence, the WP-61d study, WP-63 planning and the remaining-work register.
+Production UX transfer, WP-63 execution, forScore implementation, managed
+Windows writes, NAS deployment, physical operations and final release require
+their respective future approvals. Keep the prototype as a design archive.
+After production consolidation, measure CI overhead and adopt only demonstrably
+safe changes that preserve complete and exact-candidate verification.
+
 ## Recommended defaults for owner acceptance
 
 Owner authorization, 2026-11-24 (DEC-10): deliver a separate current-feature

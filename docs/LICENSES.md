@@ -1,8 +1,8 @@
 # Dependency license inventory (WP-01 mechanism, finalization in WP-51)
 
-This file is the working inventory of the direct Python dependencies in
-`uv.lock`. It records license metadata from actual package metadata; no
-license is assumed or guessed.
+This inventory records direct and transitive Python dependencies in `uv.lock`,
+packaged asset notices and evidence from built images. License declarations
+come from package metadata, bundled notices and the identified SBOM.
 
 ## Direct dependencies
 
@@ -24,9 +24,27 @@ again on 2026-11-20 with uv 0.13.1 and CPython 3.12.14):
 | pytest-django | 4.14.0 (dev) | BSD-3-Clause | Verified from metadata (WP-02) |
 | ruff | 0.14.5 (dev) | MIT | Verified from metadata (classifier) |
 
-Transitive dependencies (asgiref, colorama, iniconfig, packaging, pluggy,
-pygments, sqlparse, tzdata) are recorded in `uv.lock`; their licenses are
-accounted for in WP-51 when the full inventory is finalized.
+## Locked transitive Python dependencies
+
+Checked against the exact locked versions and the installed wheel metadata and
+notices on 2026-12-09. The direct table already includes two runtime transitives,
+Pillow and charset-normalizer.
+
+| Package | Locked version | Wheel license evidence | Scope |
+| --- | --- | --- | --- |
+| asgiref | 3.13.0 | BSD-3-Clause, metadata and LICENSE | Runtime |
+| sqlparse | 0.6.1 | BSD-3-Clause, LICENSE with non-endorsement clause | Runtime |
+| tzdata | 2026.6 | Apache-2.0, metadata and notices | Windows runtime |
+| colorama | 0.4.6 | BSD-3-Clause, LICENSE.txt with non-endorsement clause | Windows test dependency |
+| iniconfig | 2.3.1 | MIT, SPDX metadata and LICENSE | Test dependency |
+| packaging | 26.3 | Apache-2.0 OR BSD-2-Clause, SPDX metadata and both license texts | Test dependency |
+| pluggy | 1.7.0 | MIT, metadata and LICENSE | Test dependency |
+| Pygments | 2.21.0 | BSD-2-Clause, SPDX metadata and LICENSE | Test dependency |
+
+The dependency versions and wheel hashes remain locked. Final WP-51 acceptance
+must reconcile the native libraries, operating-system packages, assets and
+notices against the exact distribution SBOM. The owner still approves the
+application's own license and copyright holder.
 
 The preview Linux runtime additionally ships asgiref 3.13.0 (BSD-3-Clause,
 package metadata) and sqlparse 0.6.1 (BSD-3-Clause, installed LICENSE including
@@ -44,6 +62,25 @@ dependency and project-license acceptance remains WP-51 / D-10.
 
 The browser smoke uses playwright-core 1.62.1 (Apache-2.0, verified from its
 package.json). This test-only Node dependency runs outside the application.
+
+## Editor candidate image inventory
+
+The Container job for exact PR #141 head
+`0aac3773d45c0b3ecc689ab785e5ea2fc0a309a1` produced an amd64 image
+and CycloneDX 1.7 inventory in
+[run 48410200500](https://github.com/tostman1/notenarchiv/actions/runs/48410200500).
+The [artifact archive](https://github.com/tostman1/notenarchiv/actions/runs/48410200500/artifacts/16337304951)
+has SHA-256 `3fc8bf9dd15b52e5132ec5c16b78b0537d1e06dda4f2f623d7491811e208d3a5`.
+The image ID is
+`sha256:99ba3413cd7d2742bb20a71e21adfd777a3f89b2ce9990247e99c9629438a291`.
+The inventory lists Alpine 3.24.4, SQLite 3.54.1-r0, Tesseract 5.5.2-r0
+and 11 Python distributions. The latter include base-image pip 25.0.1
+(MIT) and the locked application runtime wheels. The Alpine distribution
+record and `.python-rundeps` entry have no license field in the report.
+The OS package and native wheel notices still require a distribution-level
+reconciliation for the exact release, including libraries shipped inside
+wheels and vendored fonts and JavaScript. The image ID identifies this CI artifact. Use release evidence for the
+published release digest.
 
 ## Policy
 
@@ -79,14 +116,12 @@ silently rendering replacement glyphs. Other bundled ReportLab font license file
 
 ## Regeneration
 
-To re-check metadata for the locked environment:
+Use `uv.lock` for the resolved versions and hashes. Inspect the locked
+distribution's metadata and bundled notices for its license. For example:
 
 ```sh
-uv pip show --format=freeze $(uv pip list | cut -d' ' -f1)
+uv run --locked python -c "from importlib.metadata import distribution; d=distribution('Django'); print(d.metadata['License-Expression'] or d.metadata['License']); print(d.metadata.get_all('License-File'))"
 ```
-
-or inspect `uv.lock`, which carries `license = ...` fields per resolved
-package.
 
 ## PDF native foundation (WP-17, 2026-11-21)
 

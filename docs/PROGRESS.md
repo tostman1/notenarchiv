@@ -1,5 +1,46 @@
 # Progress record
 
+### Editor integration and combined candidate verification (2026-12-10)
+
+- PR #141 passed exact-head Foundation, Container and Windows checks at
+  `0aac3773d45c0b3ecc689ab785e5ea2fc0a309a1`, Actions run `48410200500`.
+  Main merged at `03b094c4bef046f6915cbe665e124e4153cce6e5`. Its Git tree
+  equals the verified PR head. Exact post-merge Main run `48469759178` passed
+  Foundation, Container and Windows.
+- The combined checkpoint passed 2,977 Ubuntu Python tests with 33 platform
+  skips and 39 Ubuntu browser cases. The later capture and template changes
+  passed their focused tests, including the 100-case evidence regression group
+  and four Ubuntu browser cases. The complete numbered-import, template,
+  revision-comparison and traceability selection passed 214 Windows tests on
+  the resulting combined branch. Ruff, migration drift and Django checks
+  passed. The requirement checker resolved 124 canonical IDs and 61 aliases.
+- Private scan quality, DSM restoration and physical printing remain separate
+  acceptance items.
+
+### Unified consolidation checkpoint (2026-12-09)
+
+- Verified starting Main `ca7ba814144277512d8e843855105106839cc728` and Actions
+  run `48343492784`. PR #141's original exact run `48328252815` predates the
+  updated Main. The consolidation uses independently reviewed snapshots.
+- Local editor `0aac3773` passed 2,789 Ubuntu Python tests with 33 platform
+  skips, plus 38 Linux browser cases. Browser evidence includes exact worker
+  output, immutable source/CLEAN bytes and native A3. Navigation keeps legacy
+  crop settings bound to the reviewed page. The frozen draft PR head is
+  `0aac3773d45c0b3ecc689ab785e5ea2fc0a309a1`.
+- The authoritative numbered-folder import brings the five primary commits.
+  The secondary branch adds WP-60b documentation. Additive projects migration
+  `0020` keeps both original paths. WP-43 passed 205 targeted cases, both
+  populated upgrade sides and the legacy receipt restart check. The combined
+  checkpoint `349abb6` passed 39 Linux browser cases. The later `7c0589b`
+  checkpoint fixed visible template names and form IDs. Its five focused
+  Windows tests included actual import, revision comparison and template reuse.
+- The Linux restore evidence covers exact archive and generated PDF bytes,
+  historic project state and receipts. See [the remaining-work register](REMAINING_WORK.md)
+  for acceptance and deferred work. The original prototype is preserved.
+- This is a remote checkpoint. Full local, exact PR and exact post-merge
+  verification are tracked separately. NAS, private material, physical
+  printing, design skill execution and release publication remain outstanding.
+
 ### Track D production document editors (2026-12-09)
 
 Independent branch `codex/track-d-document-editors` starts from PR #140
@@ -20,6 +61,27 @@ tests, six Windows Chrome cases and two Ubuntu Chrome cases. The Linux browser
 path uses the real archive worker through named content publication, archive
 preview and project PDF generation. Ruff, Django checks, migration drift and
 requirements consistency passed. Main integration remains assigned to Track B.
+
+### Track B WP-60b software acceptance and window release (2026-12-09)
+
+- PR #139 exact refreshed candidate `3f2668075bab26ed020621567d0b514a47502726`
+  passed Foundation, Container and Windows checks. Merged Main
+  `ca7ba814144277512d8e843855105106839cc728` passed exact post-merge CI
+  `48343492784`, verified by the SHA-bound deterministic waiter.
+- WP-60b software integration is verified; independent cumulative and integration
+  reviews are CLEAR. CI includes synthetic browser, worker and publication checks.
+  Local full Windows evidence remains 2482 passed, 172 skipped, two pre-existing
+  symlink privilege failures, not a green local full run. No root-cause claim is
+  made for previously recorded intermittent observations.
+- Manual/NAS acceptance, physical printing, deployment and native Windows managed
+  writes remain separately gated. Optional print-progress tracking is not implemented.
+- Track B explicitly released the exclusive WP-60b integration window in PR #139
+  comment 7558425090. The handoff originally planned to continue WP-43 on `feat/wp43-numbered-part-folder` from
+  verified Main; draft preparation only, no merge until another assigned window.
+- Archived UX-107 is covered by bounded/scoped matrix correction and regression;
+  UX-108 saved defaults and canonical role/edition resolution are preserved;
+  UX-109 uses existing pinned-manifest replacement/history contracts and WP-60b
+  conservative advice. No visual redesign or physical compatibility claim.
 
 ### Track B WP-60b Stage 4 compatibility integration (2026-12-09)
 
@@ -182,6 +244,138 @@ Track C released the window after PR #137 integrated at Main
 `502d2c5e119776a1ee6f4f8c623b40cfa29c2275` and exact run `48267726782`
 passed Foundation, Container and Windows. Stage 4 incorporates that baseline
 and places the processed bindings after the archive sibling merge.
+
+### Track C Stage 3 delivered; WP-43 started (2026-12-09)
+
+Seventh increment implemented locally: atomic shared-list confirmation, protected
+durable receipt (additive migration 0018), authenticated German capture/decision/
+confirmation screens and read-only arrangement identity lookup. Exact retries
+survive restart without another revision or list/history mutation; mismatched
+requests, populated lists and stale/tampered evidence fail closed. Archive review
+and approval are untouched. Final combined numbered-import/compiler/planner and
+traceability run passed **148 tests**; repository-wide Ruff lint/format passed.
+Full Windows suite: **2736 passed, 176 skipped, 2 failed** in 1261.08 seconds.
+Both failures are the previously recorded `test_source_reader.py` synthetic
+symlink setup failures (`WinError 1314`, missing local privilege), not a green
+full-suite result; security tests/permissions remain unchanged. Django check,
+migration drift check and requirement checker passed (124 definitions, 61 aliases).
+Browser checks remain unavailable locally because Node is absent.
+Independent cumulative review found two blockers, both now resolved and confirmed
+by independent delta review without blocking findings. Decision digests now pin
+bounded arrangement/work identities, revisions and identifying fields; catalog
+drift fails closed before confirmation mutations. Accepted UUIDs are canonicalized
+before compilation and digesting. Additive migration 0019 preserves legacy decisions
+with NULL pins without invented backfill; unconfirmed legacy decisions require
+fresh capture. The fixer ran all numbered tests: **182 passed**; scoped Ruff and
+Django checks/drift passed. Final coordinator combined numbered/traceability
+verification passed **187 tests** in 141.32 seconds; repository-wide Ruff lint
+and format checks and the requirement checker passed. This is a reviewed remote
+checkpoint candidate, not a green full-suite or delivery/CI verification.
+The earlier full-suite result predates these fixes. No WP-43
+CI, merge, NAS/browser/manual acceptance or delivery is claimed; Track D retains
+the integration window. MA-064 remains explicitly not executed.
+
+Sixth increment implemented locally: read-only stored-decision revalidation checks
+bounded header/slot shapes, exact stored-versus-compiled slot order, source/project
+and catalog liveness, conflict/exclusion acknowledgements and canonical digest.
+Swapped source numbers are rejected rather than silently reordered. Combined
+focused regression passed 105 tests (18 new revalidation cases); scoped Ruff
+lint/format passed. Independent delta review is pending. This is not final
+confirmation, filesystem byte verification or delivery CI. The resumed WP-43
+work also adds manual acceptance case MA-064, explicitly not executed.
+
+Resume checkpoint: the initial implementation subtask reached its step limit
+without a provider error. It independently ran 30 decision/revalidation tests
+and 100 combined WP-43 tests under `wp43-qwen-completion`, all passing. These
+results cover the existing capture and validation stages only. Confirmation,
+idempotency receipts and German UI were completed in the seventh increment above;
+the initial subtask results alone did not cover them.
+
+Fifth increment: append-only explicit decision headers and dense slots, additive
+projects migration 0017, exact conflict/rejected-evidence acknowledgements and
+active catalog checks under the existing project writer boundary. Invalid slot
+capture rolls back completely. No project revision, list, history or archive
+approval changes occur. Combined decision/compiler/planner/capture/adapter and
+traceability regression passed 87 tests; two isolated fresh/upgrade migration
+tests passed. Scoped Ruff lint/format, Django checks and migration drift passed.
+Fresh-context independent delta review passed without blocking findings, including
+39 decision/compiler tests and 29 adjacent adapter/capture tests run by the reviewer.
+At that checkpoint, confirmation, idempotency and German UI remained unfinished;
+the seventh increment above supersedes that implementation status. No WP-43 CI,
+delivery or Main integration is claimed.
+
+PR #137 merged WP-59 watched inbox and WP-58 physical inventory as
+`502d2c5e119776a1ee6f4f8c623b40cfa29c2275`. Independent fresh-context integration
+and SQLite security-pin delta reviews passed without blocking findings. Exact
+PR candidate `4fe5c5a755122ccf643949506dda4885424ea02d` passed CI run
+`48259689167`; exact post-merge Main passed run `48267726782`. Both runs passed
+Foundation, Container and Windows through the deterministic SHA-bound waiter.
+The historical migration siblings remain unchanged and are joined additively;
+fresh-install, upgrade, data-preservation and drift evidence is retained below.
+
+The machine-readable Stage 3 release to Track D for Stage 4 is posted in PR #137
+(comment `7547311118`) and PR #134 (comment `7547312028`), including exact verified
+Main SHA and run URL. Track C no longer owns Main integration.
+
+WP-43 is **in progress**, independently on
+`feat/wp43-numbered-part-folder-import` from the verified merge above. First
+increment: a pure, bounded numbered-folder proposal planner and synthetic tests;
+existing secure indexing, explicit archive review and the single shared project
+list remain authoritative. Capture persistence, explicit decisions, confirmation
+and German UI are implemented locally; cumulative verification/review and delivery
+remain open.
+No WP-43 merge is authorized while Track D
+owns the integration window.
+
+The first planner increment passed fourteen synthetic planner tests plus five
+traceability tests, scoped Ruff lint/format and diff checks. Existing project and
+persistence regression passed eleven tests. Duplicate evidence and aggregate
+ordering are explicit; gap expansion is bounded before allocation and number
+limits match the existing 1,000-position shared list. This checkpoint has no PR
+CI and is not complete WP-43 acceptance; cumulative independent review and
+delivery verification remain later gates.
+
+The second increment adds a read-only adapter from existing completed index
+inventories, retaining every row and pinned source evidence while separating
+failed/unsafe/non-PDF/stale/missing/mismatched sources. Only current matching valid
+COPIED sources reach the naming planner; SKIPPED is non-PDF evidence, not a copy.
+Canonical root validation and bounded fetching fail closed. Combined adapter,
+planner and traceability tests passed 35 tests; scoped Ruff lint/format passed.
+At the second-increment checkpoint, durable decisions, confirmation, database
+writes and UI had not yet been implemented.
+
+Fresh-context independent review of checkpoints `24bf397` and
+`afba15f8d674388c5bb4fce4e1b2ae4baa69c743` passed without blocking findings.
+The review verified read-only boundaries, bounded evidence, source eligibility,
+canonical root handling and a single shared list proposal. Its optional finding
+is that changed-source presence currently uses the fail-closed missing-source
+label. The subsequent third increment implemented immutable, durable proposal
+capture under a project-revision writer boundary, without authorizing confirmation
+or project-list changes at that stage. No WP-43 PR CI or merge is claimed.
+
+Third increment implemented locally: append-only proposal/evidence models,
+additive projects migration 0016 and capture-only service. Conditional project
+revision locking precedes reads; each bounded evidence row is validated before
+bulk insertion. Revalidation rejects stale project/source/inventory and corrupted
+stored captures. Combined capture/adapter/planner/traceability tests passed 48;
+two isolated fresh/upgrade migration tests passed, preserving a seeded project's
+identity and revision with clean foreign keys. Django checks and migration drift
+passed. Fresh-context independent delta review passed without blocking findings;
+the reviewer independently reran thirteen capture tests and migration drift checks.
+No confirmation, idempotency or UI
+is implemented, and no WP-43 supported CI or delivery is claimed.
+
+Fourth increment: a pure explicit-decision compiler produces one immutable shared
+list with exact conflict acknowledgements, explicit reserves for preserved global
+gaps, or acknowledged common renumbering retaining source numbers. Coordinator
+review tightened full UUID matching and malformed-position validation. Its 27
+synthetic cases and fourteen planner regressions passed (41 combined); scoped Ruff
+passed. Durable catalog-validated decision capture is the next increment; no list
+mutation or PDF approval is added by the compiler.
+
+Local Windows fixture privilege limitations remain historical local evidence,
+not relaxed checks. NAS/manual MA-055/MA-063, native Windows managed writes,
+physical printing and production deployment are not claimed by this delivery.
 
 ### Track C container security correction (2026-12-09)
 
