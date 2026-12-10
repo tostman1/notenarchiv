@@ -1,5 +1,23 @@
 # Progress record
 
+### Unified consolidation completed and CI measured (2026-12-10)
+
+- PR #142 passed exact head `9473e2aa4755d89e627002a09534271b35d5724d`
+  in CI `48476196485`. Main `d5e231db8b4fad91057e32d54c51cad50dd21d51`
+  has the same tree and passed exact Main CI `48483311706`. Linux passed
+  2,978 Python cases with 33 platform skips and 39 actual browser cases.
+- WP-43 software is integrated. Both original project-migration paths and a
+  fresh database were verified, including replay of a valid pre-merge receipt
+  after restart. Archive and generated PDF bytes and authoritative historical
+  data survived the combined synthetic restore. Private operator acceptance
+  remains in [the current register](REMAINING_WORK.md).
+- PR #143 passed exact head `f963bf39ee6cea148028250d488e4f1c4c70cea9`
+  in CI `48490476134`. Main `4fe804583e6d3cd0c0abe4807ca2e5f525074304`
+  has the same tree and passed exact Main CI `48494151124`. The aggregate
+  verified 3,033 Python case IDs and 39 browser cases on each exact source.
+  No product test was removed. The [CI report](ci-performance.md) records
+  the 18:57 PR and 18:51 Main job windows and the runner-time comparison.
+
 ### Editor integration and combined candidate verification (2026-12-10)
 
 - PR #141 passed exact-head Foundation, Container and Windows checks at
