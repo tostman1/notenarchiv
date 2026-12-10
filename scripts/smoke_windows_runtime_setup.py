@@ -3,6 +3,7 @@
 import argparse
 import json
 import subprocess
+import time
 from pathlib import Path
 
 from scripts.package_windows_runtime import sha256
@@ -17,13 +18,15 @@ EXPECTED_CHECKS = {
 }
 
 
-def install(setup, target, logfile):
-    subprocess.run(
+def install(setup, target, logfile, *, expected_exit=0):
+    process = subprocess.run(
         [setup, "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART", "/NOICONS", f"/DIR={target}", f"/LOG={logfile}"],
         creationflags=subprocess.CREATE_NO_WINDOW,
         timeout=120,
-        check=True,
+        check=False,
     )
+    if process.returncode != expected_exit:
+        raise RuntimeError(f"Setup exited with {process.returncode}, expected {expected_exit}")
 
 
 def proof(target):
@@ -50,8 +53,17 @@ def uninstall(target):
         timeout=120,
         check=True,
     )
-    if target.exists() and any(target.iterdir()):
-        raise ValueError("The uninstaller left content in the preview's dedicated code directory")
+    # Inno's detached cleanup helper removes the uninstaller after the
+    # command process returns. Wait for its own cleanup before reinstalling.
+    deadline = time.monotonic() + 15
+    while time.monotonic() < deadline:
+        try:
+            if not any(target.iterdir()):
+                return
+        except FileNotFoundError:
+            return
+        time.sleep(0.1)
+    raise ValueError("The uninstaller left content in the preview's dedicated code directory")
 
 
 def test_setup(setup, scratch):
@@ -62,6 +74,13 @@ def test_setup(setup, scratch):
     sentinel = data / "retained.txt"
     contents = b"Synthetic independent storage marker\n"
     sentinel.write_bytes(contents)
+    occupied = scratch / "Belegter Ordner"
+    occupied.mkdir()
+    existing = occupied / "user-owned.txt"
+    existing.write_bytes(contents)
+    install(setup, occupied, scratch / "setup-refused.log", expected_exit=7)
+    if list(occupied.iterdir()) != [existing] or existing.read_bytes() != contents:
+        raise ValueError("Setup modified an occupied target directory")
     observed = []
     for action in ("fresh", "reinstall"):
         install(setup, target, scratch / f"setup-{action}.log")
@@ -84,6 +103,7 @@ def main():
         "schema": 1,
         "sha256": checksum,
         "test": evidence,
+        "occupied_target_rejected": True,
         "independent_data_marker_retained": True,
         "network_isolation": "not exercised",
     }

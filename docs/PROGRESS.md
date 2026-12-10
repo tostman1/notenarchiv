@@ -29,6 +29,20 @@
   pinned private interpreter passed the synthetic managed runtime proof.
   [The Windows record](windows-offline-installer.md) describes the proposed
   storage layout and open launcher, OCR and installer acceptance.
+- The dedicated Windows branch built the German technical setup from
+  `3d837aad88a04ae16b02b4e5298eb4e7026ff10e` and tested the actual executable
+  on Windows 11 Pro x64 without administrative install mode. It passed
+  runtime checks after first install and reinstall using an umlaut and spaces
+  in the path. Separate synthetic data survived both uninstalls. Installed
+  Python used the bundled runtime and pinned Waitress 3.0.2. The
+  [verification record](windows-offline-installer.md#technical-preview-setup)
+  identifies the exact SHA-256 and the limit of this evidence. The preview
+  has neither Windows production archive acceptance nor clean-machine offline
+  evidence. The manual packaging workflow passed Actionlint and remains
+  unexecuted on a hosted runner.
+- The focused Linux backup test captured and restored two actually published
+  forScore packages. It verified exact ZIP bytes and equality between the
+  embedded manifest and restored SQLite records.
 
 ### Unified consolidation completed and CI measured (2026-12-10)
 

@@ -34,6 +34,41 @@ runtime proof for initialization, single instance, loopback auth/CSRF, worker
 shutdown and SQLite restore. The test is a runtime staging result, with
 native publication and an installed desktop package outside its coverage.
 
+## Technical preview setup
+
+The German Inno Setup preview bundles the shared app, collected static assets,
+private Python 3.12.16 and the locked Windows runtime with Waitress 3.0.2.
+Install to a new local code directory. The Start menu entry runs the
+synthetic runtime proof in temporary roots. The proof checks a real loopback
+connection, authentication, CSRF, rejected duplicate instance and occupied
+port, ignored untrusted forwarded scheme, worker shutdown and SQLite restore.
+Gunicorn continues to serve the Linux delivery.
+
+The unsigned local setup was built from exact source
+`3d837aad88a04ae16b02b4e5298eb4e7026ff10e`. Its SHA-256 is
+`303659507c95106776861e8dbd1c75f9f24e0de6abc6c8ab1f56cbea8609375b`.
+Actual first install, uninstall, reinstall and a second uninstall passed
+using a path with spaces and an umlaut on Windows 11 Pro x64 build 26200.
+An independent synthetic data marker survived both uninstalls. This does
+not verify application-data migration, downgrade, or network isolation.
+The installer also rejected an occupied synthetic target and preserved its bytes.
+The first attempt exposed bytecode writes into the installed code. The
+launcher now suppresses them, and the smoke harness waits for Inno's
+detached uninstaller cleanup to finish. The tested artifact was unchanged
+during the latter harness correction.
+
+The manually dispatched [runtime-proof workflow](../.github/workflows/windows-runtime-proof.yml)
+requires an exact successful Main CI run for the checked-out revision. An
+optional approved preview tag must identify that same commit. It uses a
+Windows 2025 runner, pinned actions and build inputs, exercises the
+produced installer and publishes the checksum, manifests and verification
+record as workflow artifacts. Ordinary PRs retain the existing CI.
+Actionlint passed locally. This workflow has no hosted build evidence yet.
+
+The preview installer is a technical test candidate with no native managed
+archive writes, bundled OCR or production desktop launcher. Use the
+[German instructions](BETRIEB.de.md#windows-technikvorschau) for its scope.
+
 ## Target storage and process boundaries
 
 | Purpose | Proposed Windows location |
@@ -47,7 +82,7 @@ native publication and an installed desktop package outside its coverage.
 | Backup destination | Independently selected protected destination, with documented retention |
 
 Use the common Django application, WhiteNoise static assets, SQLite migration
-history and existing worker. Evaluate a Waitress server bound explicitly to
+history and existing worker. The preview verifies Waitress bound explicitly to
 `127.0.0.1`. Reuse the shared readiness and worker shutdown contracts. Protect
 setup, migration and startup with one application instance lock. Keep login and
 CSRF active and do not enable the development-login token. Prefer the installed
@@ -71,9 +106,9 @@ state. Restore into separate roots and verify before switching back.
   permissions and system-wide settings outside that test.
 - Complete safe native writable publication and deterministic crash recovery
   under WP-06p. Native managed writes remain gated.
-- Complete the supervised launcher, pinned OCR executable and languages,
-  collected static assets, distribution notices/SBOM, exact-SHA workflow, and
-  the German Inno Setup build. Tesseract upstream publishes Windows source and
+- Complete the supervised desktop launcher, pinned OCR executable and languages,
+  release-level distribution notices/SBOM, Authenticode support and full release
+  setup exercises. Tesseract upstream publishes Windows source and
   links external builds. Verify an exact binary dependency closure and its
   terms, or build from reviewed pinned source and toolchain inputs.
   [Upstream Tesseract download guidance](https://github.com/tesseract-ocr/tessdoc/blob/main/Downloads.md)
