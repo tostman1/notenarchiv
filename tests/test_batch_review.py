@@ -212,3 +212,57 @@ def test_navigation_visits_both_pending_versions_without_inspecting_them(review_
     second_page = client.get(reverse("archive_review_detail", args=[second.pk]))
     assert second_page.context["previous"].pk == file.pk
     assert not m.ReviewInspection.objects.exists()
+
+
+@pytest.mark.parametrize("confirm", [False, True])
+def test_batch_returns_to_filtered_queue_page_after_submission(review_ui, confirm):
+    from django.utils.timezone import now
+
+    from tests.archive_fixtures import PAGE
+
+    client, file, *_ = review_ui
+    token = prepared(review_ui)
+    source = file.source_version.source_file
+    for index in range(25):
+        version, _ = s.observe_version(
+            source.folder_id,
+            f"Synthetic/filler-{index}.pdf",
+            sha256=file.sha256,
+            byte_size=file.byte_size,
+            pdf_state="VALID",
+            page_info=[PAGE],
+        )
+        filler = s.register_base(version.pk, f"_Ungeprueft/filler-{index}.pdf")
+        m.ArchiveFile.objects.filter(pk=filler.pk).update(candidate_state="PROPOSED")
+    m.ArchiveFile.objects.filter(pk=file.pk).update(candidate_state="PROPOSED", created_at=now())
+
+    context = f"?folder={source.folder_id}&recognition=proposed&page=2"
+    queue_url = reverse("archive_review_queue") + context
+    action = reverse("archive_review_batch") + context
+    queue = client.get(queue_url)
+    assert [entry.pk for entry in queue.context["page"]] == [file.pk]
+    assert queue.context["page"][0].batch_token
+    response = client.post(
+        action + "&next=https%3A%2F%2Fexample.invalid",
+        {"versions": [token], **({"confirm": "on"} if confirm else {})},
+    )
+    assert response.status_code == 302
+    assert response.url == queue_url
+    assert Job.objects.filter(status="QUEUED").count() == int(confirm)
+    assert f'action="{action.replace("&", "&amp;")}"' in queue.content.decode()
+
+
+@pytest.mark.parametrize(
+    ("query", "expected"),
+    [
+        ("folder=invalid&recognition=uncertain&page=2", "?recognition=uncertain&page=2"),
+        ("recognition=invalid&page=123456789&next=//example.invalid", ""),
+    ],
+)
+def test_batch_discards_invalid_return_context(review_ui, query, expected):
+    client, *_ = review_ui
+    response = client.post(reverse("archive_review_batch") + "?" + query, {"versions": ["invalid"], "confirm": "on"})
+    assert response.status_code == 302
+    assert response.url == reverse("archive_review_queue") + expected
+    assert client.get(response.url).status_code == 200
+    assert not Job.objects.filter(status="QUEUED").exists()

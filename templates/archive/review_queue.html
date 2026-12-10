@@ -14,7 +14,7 @@
     <button>{% translate "Anzeigen" %}</button>
     {% if filters %}<a href="{% url 'archive_review_queue' %}">{% translate "Alle Ordner und Versionen" %}</a>{% endif %}
 </form>
-<form method="post" action="{% url 'archive_review_batch' %}">{% csrf_token %}
+<form method="post" action="{% url 'archive_review_batch' %}?{{ review_context }}">{% csrf_token %}
 <ul class="review-list">{% for file in page %}<li>
 <div class="review-file">
 {% if file.batch_token %}<label><input type="checkbox" name="versions" value="{{ file.batch_token }}">{% translate "Geprüfte Version auswählen" %} · {{ file.source_version.source_file.relative_path }}</label>{% else %}<strong>{{ file.source_version.source_file.relative_path }}</strong>{% endif %}
