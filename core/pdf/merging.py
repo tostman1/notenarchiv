@@ -77,7 +77,7 @@ def _nonvisual_link(annotation):
     return isinstance(border, ArrayObject) and len(border) >= 3 and border[2] == 0
 
 
-def merge(readers, selections, limits, output):
+def merge(readers, selections, limits, output, *, metadata=None):
     writer, count = PdfWriter(), 0
     writer.pdf_header = "%PDF-1.7"
     for reader, selection in zip(readers, selections, strict=True):
@@ -99,6 +99,8 @@ def merge(readers, selections, limits, output):
             copied = writer.add_page(page, excluded_keys=[key for key in page if key not in _PAGE_KEYS])
             _scrub(copied, set())
     writer.root_object.pop(NameObject("/AcroForm"), None)
+    if metadata:
+        writer.add_metadata(metadata)
     writer.write(output)
     writer.close()
     if output.tell() > limits.max_output_bytes:

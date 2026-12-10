@@ -1,5 +1,29 @@
 # Progress record
 
+### DEC-22 release-scope checkpoint (2026-12-10)
+
+- Took over at remote `codex/unified-consolidation-handoff`
+  `79ca7c8c23f6b2b23af3609222be0b7fc49a5c8e`. Verified the transfer
+  subject/trailer, full documentation diff and exact production Main
+  `4fe804583e6d3cd0c0abe4807ca2e5f525074304`, with successful run
+  [48494151124](https://github.com/tostman1/notenarchiv/actions/runs/48494151124).
+  Standard, WP-61d, WP-06p/q/r and the deferrals are recorded in DEC-22 and
+  the [remaining-work register](REMAINING_WORK.md).
+- WP-61d adds authenticated participant and conductor ZIPs to the existing
+  worker and export history. Focused software checks exercised deterministic
+  package content, metadata, native A3, reserve/missing placeholders, and
+  backwards-compatible SQLite schema-state migration. Actual Linux workers
+  published participant and conductor packages. A real interrupted ZIP
+  publication first entered manual review because the reconciler attempted
+  PDF parsing. The corrected ZIP path verifies exact bytes and recovered the
+  batch, with the original PDF publication test also passing.
+- Reproduced the missing exact return link after a stale conductor
+  authorization. Fixed the route to reopen the affected conductor with the
+  selected output variant and generate a fresh review token. The regression
+  and export-library selection passed in a 27-case Windows run.
+- Offline device verification remains MA-065. Existing verified Main is
+  the integration baseline. This checkpoint has local evidence only.
+
 ### Unified consolidation completed and CI measured (2026-12-10)
 
 - PR #142 passed exact head `9473e2aa4755d89e627002a09534271b35d5724d`

@@ -1,8 +1,8 @@
 # WP-61d · forScore interoperability feasibility
 
-**2026-12-09 · EX-15 · Documentation study.** The vendor support portal
-listed forScore 15.2.6 when checked. Device execution and implementation
-approval are open. [forScore support and current version](https://forscore.co/portal/).
+**2026-12-09 · EX-15 · Documentation study.** DEC-22 approved the local
+filename-reference implementation on 2026-12-10. Device acceptance remains
+open. [forScore support and current version](https://forscore.co/portal/).
 
 ## Supported exchange mechanisms
 
@@ -44,6 +44,16 @@ filename for a layout-changing revision. Record the new reference in the new
 setlist and preserve prior exports. forScore's documented interfaces provide no
 archive-UUID reconciliation or unattended annotation remapping for this workflow.
 Scope any later prototype to local PDF, ZIP, manifest and documented XML output.
+
+The delivered format uses standalone PDFs and XML filename references. Embedded
+PDFs require forScore 14.3 or later and can create collision-adjusted filenames
+on reimport. Keep the filename-reference ZIP for initial use and verify any
+embedded-PDF convenience separately on a disposable device library.
+Compatibility is conservative: identical pre-metadata PDF input and renderer
+identity permit a compatible metadata-only replacement. Changes to the PDF
+input use a version-specific filename even if a human might judge the layout
+equivalent. The package comparison is advisory. Users choose whether to
+overwrite a compatible file after backing up their library.
 
 ## Device acceptance scenarios
 

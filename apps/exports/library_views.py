@@ -36,7 +36,7 @@ def selection(request):
             except ValueError:
                 raise Http404 from None
     for field, choices in (
-        ("variant", {"READING", "PRINT"}),
+        ("variant", {"READING", "PRINT", "FORSCORE"}),
         ("kind", {"FULL", "EXCERPT", "CONTENTS", "ARCHIVE_NOTES", "CONDUCTOR"}),
     ):
         if request.GET.get(field):
@@ -85,10 +85,10 @@ def library(request):
         artifacts = artifacts.filter(variant=values["variant"])
     page = Paginator(artifacts, 10).get_page(request.GET.get("page"))
     if "variant" in values:
-        if values["variant"] == "PRINT":
-            runs = runs.filter(snapshot__payload__output_variant="PRINT")
+        if values["variant"] != "READING":
+            runs = runs.filter(snapshot__payload__output_variant=values["variant"])
         else:
-            runs = runs.exclude(snapshot__payload__output_variant="PRINT")
+            runs = runs.exclude(snapshot__payload__output_variant__in=["PRINT", "FORSCORE"])
     run_page = Paginator(runs, 10).get_page(request.GET.get("run_page"))
     cache = {}
     for artifact in page:
@@ -130,6 +130,8 @@ def regenerate(request, artifact_id):
             reverse("project_scores", args=[snapshot.project_id])
             + "?conductor="
             + snapshot.payload["participants"][0]["id"]
+            + "&variant="
+            + artifact.variant
         )
     if snapshot.kind == "ARCHIVE_NOTES":
         if snapshot.payload.get("schema") == 2:
@@ -163,7 +165,7 @@ def regenerate(request, artifact_id):
 def batch_download(request):
     identifiers = request.POST.getlist("artifacts")
     if not 1 <= len(identifiers) <= 20 or len(set(identifiers)) != len(identifiers):
-        return HttpResponse(_("Höchstens 20 verschiedene vollständige PDFs auswählen."), status=400)
+        return HttpResponse(_("Höchstens 20 verschiedene vollständige Ausgaben auswählen."), status=400)
     try:
         ids = [UUID(v) for v in identifiers]
     except ValueError:
@@ -216,7 +218,13 @@ def batch_download(request):
     try:
         lock.__enter__()
         inputs = [
-            downloads.Input(Path(settings.EXPORT_DIR), a.relative_path, a.sha256, a.byte_size, f"note-{a.pk}.pdf")
+            downloads.Input(
+                Path(settings.EXPORT_DIR),
+                a.relative_path,
+                a.sha256,
+                a.byte_size,
+                f"forscore-{a.pk}.zip" if a.variant == "FORSCORE" else f"note-{a.pk}.pdf",
+            )
             for a in selected
         ]
         stream = downloads.build(inputs, downloads.scratch_directory(parent), zipped=True)

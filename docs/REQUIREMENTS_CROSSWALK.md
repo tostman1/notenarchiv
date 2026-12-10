@@ -46,7 +46,7 @@ is hidden by renumbering or by claiming old acceptance for the expanded scope.
 | FUT-01 | AR-27 | WP-61a | Deferred. License/receipt/permission workflow requires later approval. |
 | FUT-02 | AR-28 | WP-61b | Deferred. Mapped inventory import is independent of PDF ingestion. |
 | FUT-03 | AR-29 | WP-61c | Deferred. Stable identities are existing foundations, not QR workflow coverage. |
-| FUT-04 | EX-15 | WP-61d | The [official-documentation study](wp61d-forscore-feasibility.md) is complete. Implementation remains deferred and iPad compatibility requires device acceptance. |
+| FUT-04 | EX-15 | WP-61d | DEC-22 selects forScore. Synthetic coverage in `tests/test_forscore.py` and `tests/test_generation_publication.py`. Actual offline iPad compatibility remains MA-065. |
 | FUT-05 | CAT-09 | WP-61e | Deferred. Physical lending/return requires separate specification. |
 | FUT-06 | SC-07 | WP-61f | Deferred. Scanner/phone acquisition is not required for manual scan ingestion. |
 | FUT-07 | UI-06 | WP-61g | Deferred. Tablet/offline/setlists/annotations/synchronized turns require later scope. |
@@ -132,7 +132,7 @@ shall/should/may distinctions.
 | §12 complete metadata/search/alias lists | CAT-06/08, AR-15/25 and WP-60a retain all fields, normalization/spelling/typo/combined filters, edition/location search and explicit alias suggestions without overriding confirmation. |
 | §13 complete productivity list | PR-08/09, EX-06/10/14, WP-60b and existing project WPs preserve duplication/order/ensemble/assignments/completeness, add should-level templates/groups/ZIP/estimates/revision comparison/affected participants and optional print progress. |
 | §14 initial/later viewer lists | UI-05/06, WP-60c/61g distinguish source/region/song-87/movement/project viewing from deferred tablet/setlist/offline/annotation/performance features. |
-| §15.1–15.5 deferred lists | AR-27–30, CAT-09, EX-15, SC-07, UI-06 and WP-61a–h retain license/purchase, mapped inventory import, QR/inventory, important forScore, lending, acquisition, performance/annotations and optional external metadata with separate prioritization. |
+| §15.1–15.5 deferred lists | AR-27–30, CAT-09, SC-07, UI-06 and WP-61a–c/e–h retain independent prioritization. DEC-22 selects EX-15/WP-61d. |
 | §16 all exclusions | REQUIREMENTS §12 preserves general association administration, finance/fees, attendance/schedules/events/communications, marketplaces/sales, proprietary readers, notation editing and OMR/transcription exclusions. |
 | §17.1–17.4 candidate technologies/resources/modules/tools | OP-02/07/08/09, GR-14 and ARCHITECTURE retain deterministic local bounded incremental processing, caches/on-demand output, one heavy worker, recovery, shared modules and tool-first validation. Technologies and optional local assistance are candidates, not mandatory dependencies. |
 | §18/§19/§20 | All REF-01–36, EXT-01–18 and FUT-01–07 route above. IMPLEMENTATION_PLAN maps dependency order without renumbering old WPs, promotes no deferred feature and preserves package-level verification. |

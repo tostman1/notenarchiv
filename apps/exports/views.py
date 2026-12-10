@@ -1,6 +1,7 @@
 """Authenticated complete-run downloads, verified into private temporary bytes."""
 
 from io import BytesIO
+from uuid import UUID
 
 from django.conf import settings
 from django.contrib.auth.decorators import login_required
@@ -29,7 +30,8 @@ from core.pdf.layout import LayoutError
 def detail(request, run_id):
     run = get_object_or_404(GenerationRun.objects.select_related("job", "snapshot"), pk=run_id)
     complete = verified_complete(run)
-    reading = complete and run.snapshot.payload.get("output_variant") != "PRINT"
+    variant = run.snapshot.payload.get("output_variant", "READING")
+    reading = complete and variant == "READING"
     options = run.snapshot.payload["options"]
     marchbook = options["layout"] == "MARCHBOOK"
     templates = PrintTemplate.objects.all() if reading else ()
@@ -38,6 +40,7 @@ def detail(request, run_id):
         "exports/detail.html",
         {
             "run": run,
+            "variant": variant,
             "complete": complete,
             "participants": run.snapshot.payload["participants"],
             "artifacts": list(run.artifacts.all()) if complete else [],
@@ -50,7 +53,7 @@ def detail(request, run_id):
             else None,
             "reprint_token": print_services.token(run.snapshot, request.user, reprint=True)
             if complete
-            and not reading
+            and variant == "PRINT"
             and (
                 run.snapshot.payload.get("print_template")
                 or run.snapshot.payload.get("score_print_policy") == "ORIGINAL"
@@ -94,13 +97,59 @@ def download(request, artifact_id):
         if run.snapshot.kind == "EXCERPT"
         else "Lese-PDF.pdf"
     )
-    if artifact.variant == "PRINT":
+    content_type = "application/pdf"
+    if artifact.variant == "FORSCORE":
+        filename = "Notenarchiv-forScore.zip"
+        content_type = "application/zip"
+    elif artifact.variant == "PRINT":
         filename = "Druck-PDF.pdf"
-    response = FileResponse(BytesIO(data), as_attachment=True, filename=filename, content_type="application/pdf")
+    response = FileResponse(BytesIO(data), as_attachment=True, filename=filename, content_type=content_type)
     response["X-Content-Type-Options"] = "nosniff"
     response["Content-Security-Policy"] = "default-src 'none'; sandbox"
     response["Cross-Origin-Resource-Policy"] = "same-origin"
     return response
+
+
+@never_cache
+@login_required
+@require_GET
+def forscore_compare(request, artifact_id):
+    from core.forscore import compare
+
+    packages = ExportArtifact.objects.filter(variant="FORSCORE").select_related("run__snapshot", "run__job")
+    current = get_object_or_404(packages, pk=artifact_id)
+    if not verified_complete(current.run):
+        raise Http404
+    earlier = packages.filter(
+        run__snapshot__project_id=current.run.snapshot.project_id,
+        run__job__status="SUCCEEDED",
+        participant_id=current.participant_id,
+        conductor_id=current.conductor_id,
+        created_at__lt=current.created_at,
+    )
+    previous, changes = None, None
+    if reference := request.GET.get("previous"):
+        try:
+            previous_id = UUID(reference)
+        except ValueError:
+            raise Http404 from None
+        previous = get_object_or_404(earlier, pk=previous_id)
+        if not verified_complete(previous.run):
+            raise Http404
+        try:
+            changes = compare(previous.manifest, current.manifest)
+        except ValueError:
+            return HttpResponse(_("Die Paketmanifeste widersprechen einander."), status=409)
+    return render(
+        request,
+        "exports/forscore_compare.html",
+        {
+            "current": current,
+            "previous": previous,
+            "earlier": earlier.order_by("-created_at")[:100],
+            "changes": changes,
+        },
+    )
 
 
 @never_cache
@@ -156,7 +205,7 @@ def print_preview(request, run_id):
 @require_GET
 def viewer(request, artifact_id):
     artifact = get_object_or_404(ExportArtifact.objects.select_related("run__snapshot", "run__job"), pk=artifact_id)
-    if not verified_complete(artifact.run):
+    if artifact.variant == "FORSCORE" or not verified_complete(artifact.run):
         raise Http404
     response = render(
         request,

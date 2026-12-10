@@ -94,7 +94,7 @@ def main(stage):
                 elif request["operation"] == "merge":
                     from core.pdf.merging import merge
 
-                    merge(readers, request["selections"], limits, stream)
+                    merge(readers, request["selections"], limits, stream, metadata=request.get("metadata"))
                 elif request["operation"] == "logical_pages":
                     from core.pdf.logical import logical_pages
 

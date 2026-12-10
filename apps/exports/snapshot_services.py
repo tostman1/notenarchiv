@@ -37,12 +37,12 @@ def authorize(
     report = build_report(
         project_id, participant_ids=participant_ids, position_ids=position_ids, include_content=include_content
     )
-    if variant not in {"READING", "PRINT"}:
+    if variant not in {"READING", "PRINT", "FORSCORE"} or (variant == "FORSCORE" and kind != "FULL"):
         raise ValidationError(_("Ungültige Ausgabeart."))
-    if variant == "PRINT":
-        if report.payload["options"]["layout"] != "REGULAR":
-            raise ValidationError(_("Reguläre Druck-PDF benötigt ein reguläres Projektlayout."))
-        report.payload["output_variant"] = "PRINT"
+    if variant == "PRINT" and report.payload["options"]["layout"] != "REGULAR":
+        raise ValidationError(_("Reguläre Druck-PDF benötigt ein reguläres Projektlayout."))
+    if variant != "READING":
+        report.payload["output_variant"] = variant
     participant_ids = list(report.session.participants)
     position_ids = list(report.session.positions)
     validate_acknowledgement(report, token, acknowledgements, actor)

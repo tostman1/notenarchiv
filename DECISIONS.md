@@ -1,5 +1,30 @@
 # Decisions and validation register
 
+## Unified release scope — 2026-12-10
+
+**DEC-22 — Approved by the owner.** Continue under the single production
+integration authority established by DEC-21. Select Standard as the initial
+production experience and defer Einfach and Experte. Preserve the three-mode
+prototype at `57d1f3bd5f5371ad135e038fa816efb2a7657a03` and its feedback.
+Keep existing capabilities and permissions. Prepare the selected functional
+and interaction transfer. The broader design transfer, WP-63 polish and
+final owner approval remain a subsequent milestone. This refines the
+sequence in DEC-18. Direct physical printer integration remains deferred.
+
+Select WP-61d (EX-15), native Windows standalone operation (WP-06p and
+WP-06q), and an automated Windows x64 offline installer (WP-06r, OP-10).
+Synology remains supported. Both deployments share the domain implementation,
+schema, authorization, frontend and recovery semantics. Use platform
+adapters for OS-specific behavior. Preserve the Linux container delivery.
+Complete applicable software-side operations work in WP-47b/48/49/51.
+The approved optical, catalog and project contracts remain binding.
+
+Private data, manual device and hardware acceptance, privileged setup,
+Windows managed-write enablement, production deployment and official release
+retain their respective gates. A limited installer candidate may be verified
+before native managed writes pass those gates. No other deferred feature is
+selected by this decision.
+
 ## Immutable processed musical content — 2026-12-08
 
 **DEC-20 — Approved by the owner.** Reviewed content may pin an immutable
@@ -30,6 +55,9 @@ DEC-17 and DEC-18 physical-printing deferral remain. Private/NAS/physical accept
 deployment and system installations retain their separate authorization gates.
 
 ## Archivist workspace priority — 2026-12-06
+
+DEC-22 updates the sequence below and selects Standard for initial production.
+The original design and physical-printing deferral remain recorded here.
 
 **DEC-18 — Approved by the owner.** The next major milestone is the
 application-wide German GUI and workflow redesign. Prioritize task-based

@@ -2,7 +2,7 @@
 {% block content %}
 <h1>{{ project.name }} · {% translate "Partituren für die musikalische Leitung" %}</h1>
 <p>{% translate "Die gemeinsame Stückliste und Nummerierung bleiben unverändert. Fehlende Partituren blockieren keine Musiker-Ausgabe. Partituren ersetzen keine Instrumentalstimmen. Ohne ausdrückliche Druckvorlage bleiben Größe, Reihenfolge und Ausrichtung erhalten." %}</p>
-{% if error %}<p role="alert">{{ error }}</p>{% endif %}
+{% if error %}<p role="alert">{{ error }}</p>{% if retry_conductor %}<p><a href="{% url 'project_scores' project.pk %}?conductor={{ retry_conductor }}&amp;variant={{ variant }}">{% translate "Diese Partiturauswahl erneut prüfen" %}</a></p>{% endif %}{% endif %}
 <form method="post">{% csrf_token %}{{ form.as_p }}<button name="action" value="add">{% translate "Leitung hinzufügen" %}</button></form>
 {% for conductor in conductors %}<form method="post">{% csrf_token %}<input type="hidden" name="conductor" value="{{ conductor.pk }}">{{ conductor.display_name }} · {{ conductor.get_score_role_display }} <button name="action" value="inspect">{% translate "Partiturauswahl prüfen" %}</button></form>{% endfor %}
 <h2>{% translate "Projekt- oder Vorkommenswahl" %}</h2>
@@ -12,7 +12,7 @@
 <ol>{% for position in payload.positions %}<li>{{ position.order }} · {{ position.title }}</li>{% endfor %}</ol>
 <form method="post">{% csrf_token %}<input type="hidden" name="token" value="{{ token }}"><input type="hidden" name="conductor" value="{{ payload.participants.0.id }}">
 {% for cell in payload.cells %}<p>{{ cell.status }} · {{ cell.position_id }}{% if cell.status == "MISSING" %} <label><input type="checkbox" name="acknowledgements" value="{{ cell.position_id }}:{{ cell.participant_id }}">{% translate "Fehlende Partitur anerkennen; Platzhalter ausgeben" %}</label>{% endif %}</p>{% endfor %}
-<select name="variant"><option value="READING">{% translate "Lese-PDF" %}</option><option value="PRINT">{% translate "Druck-PDF in Originalgröße" %}</option></select>
+<label>{% translate "Ausgabeart" %} <select name="variant"><option value="READING"{% if variant == 'READING' %} selected{% endif %}>{% translate "Lese-PDF" %}</option><option value="PRINT"{% if variant == 'PRINT' %} selected{% endif %}>{% translate "Druck-PDF in Originalgröße" %}</option><option value="FORSCORE"{% if variant == 'FORSCORE' %} selected{% endif %}>{% translate "forScore-Paket" %}</option></select></label>
 {% if not payload.blocking %}<button name="action" value="authorize">{% translate "Geprüfte Ausgabe erstellen" %}</button>{% endif %}
 </form>
 {% for cell in payload.cells %}{% if cell.status == "REVALIDATION_REQUIRED" %}<form method="post">{% csrf_token %}<input type="hidden" name="conductor" value="{{ cell.participant_id }}"><input type="hidden" name="position" value="{{ cell.position_id }}"><input type="hidden" name="revision" value="{{ project.revision }}"><button name="action" value="clear_occurrence">{% translate "Veraltete Vorkommenswahl aufheben" %}</button></form>{% endif %}{% endfor %}

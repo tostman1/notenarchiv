@@ -1,0 +1,30 @@
+{% extends "base.html" %}{% load i18n %}
+{% block content %}
+<h1>{% translate "forScore-Paket vergleichen" %}</h1>
+<p>{{ current.run.snapshot.payload.project_name }} · {{ current.manifest.participant_name }} · {{ current.created_at }}</p>
+<p><a href="{% url 'generation_download' current.pk %}">{% translate "Aktuelles Paket herunterladen" %}</a></p>
+{% if earlier %}
+<form method="get">
+  <label for="forscore-previous">{% translate "Früheres Paket" %}</label>
+  <select id="forscore-previous" name="previous" required>
+    {% for candidate in earlier %}
+    <option value="{{ candidate.pk }}"{% if candidate.pk == previous.pk %} selected{% endif %}>{{ candidate.created_at }} · {% translate "Revision" %} {{ candidate.run.snapshot.project_revision }}</option>
+    {% endfor %}
+  </select>
+  <button>{% translate "Vergleichen" %}</button>
+</form>
+{% else %}<p>{% translate "Für diese Person gibt es noch kein früheres Paket." %}</p>{% endif %}
+{% if changes %}
+<h2>{% translate "Dateien im aktuellen Paket" %}</h2>
+<ul>{% for document in changes.documents %}
+  <li>{% if document.status == 'UNCHANGED' %}{% translate "Unverändert – vorhandene Datei weiterverwenden" %}
+  {% elif document.status == 'COMPATIBLE_LAYOUT' %}{% translate "Metadaten geändert – Seitenlayout unverändert" %}
+  {% elif document.status == 'NEW_VERSION' %}{% translate "Neue Version – separat importieren" %}
+  {% else %}{% translate "Neue Datei" %}{% endif %} · {{ document.title }}<br><code>{{ document.filename }}</code></li>
+{% empty %}<li>{% translate "Keine Musikdateien." %}</li>{% endfor %}</ul>
+<h2>{% translate "Entfernte Setlist-Verweise" %}</h2>
+<ul>{% for reference in changes.removed_references %}<li>{{ reference.number }}. {{ reference.title }} · {{ reference.filename }}</li>
+{% empty %}<li>{% translate "Keine." %}</li>{% endfor %}</ul>
+{% endif %}
+<p><a href="{% url 'generation_detail' current.run_id %}">{% translate "Zur Ausgabe" %}</a></p>
+{% endblock %}

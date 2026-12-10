@@ -67,6 +67,13 @@ class Processor:
         """Only text geometrically inside each page canvas, for clipped OCR inputs."""
         return tuple(json.loads(self._invoke("visible_text", [data])))
 
+    def standalone(self, data, *, title, author="", subject="", keywords=""):
+        """Copy native page graphics with bounded standard document metadata."""
+        metadata = {"/Title": title, "/Author": author, "/Subject": subject, "/Keywords": keywords}
+        if any(not isinstance(value, str) or len(value) > 1000 for value in metadata.values()):
+            raise ValueError("Invalid standalone PDF metadata")
+        return self._invoke("merge", [data], selections=[None], metadata=metadata)
+
     def compose(
         self,
         pieces,

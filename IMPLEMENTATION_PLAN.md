@@ -876,7 +876,7 @@ open. See `docs/PROGRESS.md` and `docs/UPDATE.md`.
 
 **Entry gate:** Functional and UI features selected for v1.0 are complete and
 verified, including the approved transfer from the archived UX prototype.
-Inventory each experience mode selected for production under DEC-18, its entry
+Inventory the Standard experience selected under DEC-22, its entry
 points, workflows and shared components. The prototype defines three modes
 for the owner to consider during that transfer. Capture a baseline with synthetic fixtures.
 Schedule WP-63 before the final WP-50 and WP-52 validation passes and WP-53
@@ -892,7 +892,7 @@ scope. Transfer selected prototype workflows in the approved GUI phase. WP-63
 polishes the verified production experience after that transfer.
 
 **Scope:** Establish a consistent, documented design system and apply it across
-all production modes selected under DEC-18. Cover navigation, forms, tables, dialogs, status feedback and
+the Standard experience selected under DEC-22. Cover navigation, forms, tables, dialogs, status feedback and
 loading, empty and error states. Preserve the Django/HTMX architecture, all
 functional requirements, the mode-specific workflows and their permissions,
 German localization and local asset delivery.
@@ -1012,6 +1012,28 @@ active-job/uncertain-proof protection and recoverable disposable-cleanup warning
 Independent OS RAW denial across process roles remains mandatory. Missing immediate
 parent-directory or disposable deletion persistence alone is no longer a blocker.
 Reuse existing evidence; process-kill tests do not prove physical power-loss behavior.
+
+### WP-06q — Native Windows standalone launcher
+
+**Requirements:** OP-07/10, GR-01–06, OP-02/03/05.
+Reuse the shared runtime and extend its synthetic lifecycle proof to an installed
+non-admin launcher, a Windows production WSGI server and a supervised worker.
+Use trusted per-user data and scratch paths and separate archive roots. Verify
+single-instance behavior, authenticated loopback startup, migration and backup
+coordination, graceful shutdown, diagnostics and failure recovery. A limited
+candidate may precede the WP-06p managed-write and independent RAW proofs.
+
+### WP-06r — Windows x64 offline installer and acceptance
+
+**Requirements:** OP-05/06/07/10. **Dependencies:** WP-06q and WP-51.
+Use a private pinned Python runtime, locked Windows wheels, pinned redistributable
+OCR binaries and language data, and an offline browser strategy. Evaluate Inno
+Setup first. Build on a dedicated exact-source workflow with a verified component
+inventory, checksums, SBOM, notices and verification record. Exercise the
+generated installer, bundled runtime and data retention, and verify genuinely
+offline install and usage in a clean environment. Prove compatible migration,
+backup, rollback and reinstall. Only a candidate with applicable WP-06p
+security/recovery proof may advertise native managed publication.
 
 ### WP-54 — Source/page/region model and safe compatibility migration
 
@@ -1146,22 +1168,33 @@ generated context. Performance/offline/annotation mode remains deferred.
 
 ### Application-wide GUI and usability phase
 
-DEC-18 moves this phase ahead of direct physical printer integration
-(WP-44b/45/46). Preserve PDF generation, print layouts, templates, historical
+DEC-22 selects the Standard experience and limits current transfer work to the
+authorized functional and interaction scope. DEC-18's direct physical printer
+deferral (WP-44b/45/46) remains. Preserve PDF generation, print layouts, templates, historical
 reprints and previews throughout. Review end-to-end archive intake, catalog
 search, inspection, project and output workflows in the running application.
 Prioritize task completion, keyboard operation and consistent navigation. See
 `docs/UX_WORKSPACE.md` for the working design and sequence. The Product
 Owner's manual acceptance remains pending.
 
-### WP-61a–h — Deferred independently prioritized backlog
+### WP-61d — forScore interoperability
+
+**Requirements:** EX-15. **Dependencies:** Verified project and conductor
+resolution, historical pins and export publication. Generate standalone PDFs
+and a filename-reference Open Setlist in a local ZIP. Preserve order and
+explicit placeholders, publish immutable manifests, compare changes and
+preserve historical exports. Use the existing reading selections and
+authorization. Keep embedded PDFs an evaluation until device evidence supports
+offering them. Provide synthetic packages for separate offline iPad acceptance.
+See the [format study](docs/wp61d-forscore-feasibility.md).
+
+### WP-61a–c/e–h — Deferred independently prioritized backlog
 
 | WP | Canonical scope | Acceptance before any implementation |
 | --- | --- | --- |
 | WP-61a | AR-27 license/purchase records | Approved legal/usage workflow, no inferred copying permission |
 | WP-61b | AR-28 tabular inventory import | Mapped preview, normalization, matching, errors and import history |
 | WP-61c | AR-29 QR labels/inventory | Stable record/location links and tested label/scanning workflow |
-| WP-61d | EX-15 important forScore interoperability | Review the [completed documentation study](docs/wp61d-forscore-feasibility.md), then obtain implementation approval and verify actual iPad behavior |
 | WP-61e | CAT-09 lending/return | Separate approved borrower/part/set/date/condition workflow |
 | WP-61f | SC-07 scanner/smartphone acquisition | Approved platform integration and privacy/resource assessment |
 | WP-61g | UI-06 performance/annotations | Approved offline/tablet/setlist/synchronization and annotation scope |
@@ -1221,7 +1254,7 @@ Test layers: unit tests for naming/safety/matching/format/layout/resolver and st
 | Printer capabilities unknown | Early discovery, PDFs independent of printing, feature flag, explicit fallback and no automatic retry. |
 | Version changes and approval race | Immutable snapshots with pinned inputs, revalidate preflight before enqueue, preserve historical output. |
 | Scope creep and agent confusion | Stable IDs and explicit source authority; small work packages and approvals; pending hardware evidence blocks only related gate. |
-| Late UI regressions across experience modes | WP-63 preserves the three mode workflows and requires reviewed browser, visual, accessibility and performance evidence plus Product Owner approval before final v1.0 validation. |
+| Late UI regressions | WP-63 requires reviewed Standard browser, visual, accessibility and performance evidence plus Product Owner approval before final v1.0 validation. The three-mode prototype remains archived. |
 
 **Before real-data use:** verify dual RAW protection, backup/restore, authorized storage roots, authentication, private network and local resource limits. **Before MVP acceptance:** complete M0/M1 and relevant M2 recognition, M3 personal-folder, ensemble, snapshot, excerpt and regular print-PDF tests; describe any absent features. **Before full release:** all required M4–M6 checks including actual printer, marchbook and scan acceptance, restored complete state, validated dependency/license notices, security and regression. Optional WP-43 may remain pending. If any hardware or dependency verification is unavailable, record it and obtain explicit limited-release approval; never claim full acceptance by extrapolating from mocks.
 
