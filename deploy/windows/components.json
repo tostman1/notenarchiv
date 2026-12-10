@@ -1,0 +1,41 @@
+{
+  "schema": 1,
+  "components": [
+    {
+      "name": "CPython",
+      "version": "3.12.16+20261026",
+      "architecture": "win-x64",
+      "filename": "cpython-3.12.16+20261026-x86_64-pc-windows-msvc-install_only.tar.gz",
+      "url": "https://github.com/astral-sh/python-build-standalone/releases/download/20261026/cpython-3.12.16%2B20261026-x86_64-pc-windows-msvc-install_only.tar.gz",
+      "sha256": "590dfcbe3a34c07301e6332e13e2188b98655cd072b08afa45a7998dc4c22bc5",
+      "license": "PSF-2.0 plus bundled component licenses",
+      "redistribution": "Retain upstream licenses and reconcile bundled notices before distribution.",
+      "destination": "runtime",
+      "security_updates": "Track CPython 3.12 security releases and corresponding pinned Windows builds."
+    },
+    {
+      "name": "uv",
+      "version": "0.13.13",
+      "architecture": "win-x64",
+      "filename": "uv-x86_64-pc-windows-msvc.zip",
+      "url": "https://github.com/astral-sh/uv/releases/download/0.13.13/uv-x86_64-pc-windows-msvc.zip",
+      "sha256": "b656d0fee47bfac6d2656743c74131b248aaadcfa7359fa0b0c05b07d8ed576a",
+      "license": "MIT OR Apache-2.0",
+      "redistribution": "Build tool only. Excluded from the installer.",
+      "destination": "build tools only",
+      "security_updates": "Track lockfile export and package verification fixes in upstream releases."
+    },
+    {
+      "name": "Inno Setup",
+      "version": "7.1.1",
+      "architecture": "win-x64",
+      "filename": "innosetup-7.1.1-x64.exe",
+      "url": "https://github.com/jrsoftware/issrc/releases/download/is-7_1_1/innosetup-7.1.1-x64.exe",
+      "sha256": "8a5a6711c3766a6e5fb74f280ba0e3551e719ce94538d901fdbd1f8f9920b3f0",
+      "license": "Inno Setup License",
+      "redistribution": "Build tool. Retain the required notices in generated setup and uninstaller.",
+      "destination": "build tools only",
+      "security_updates": "Track installer and extraction fixes in upstream releases."
+    }
+  ]
+}

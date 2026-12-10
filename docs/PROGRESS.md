@@ -23,6 +23,12 @@
   and export-library selection passed in a 27-case Windows run.
 - Offline device verification remains MA-065. Existing verified Main is
   the integration baseline. This checkpoint has local evidence only.
+- WP-06q/r staged hash-pinned CPython 3.12.16 AMD64, uv 0.13.13 and the
+  Inno Setup 7.1.1 compiler installer. All 11 selected wheels matched the
+  canonical lock and installed locally with `pip check` successful. The
+  pinned private interpreter passed the synthetic managed runtime proof.
+  [The Windows record](windows-offline-installer.md) describes the proposed
+  storage layout and open launcher, OCR and installer acceptance.
 
 ### Unified consolidation completed and CI measured (2026-12-10)
 
