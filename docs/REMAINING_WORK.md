@@ -35,8 +35,8 @@ Foundation, Container and Windows successful in
 
 | ID · related scope | Priority and status | Evidence, dependency and remaining acceptance | Owner authorization |
 | --- | --- | --- | --- |
-| RW-01 · WP-40a–d/41/56 · SC-01/02/05/06, AR-19–23 | Editor integration in progress | PR #141 and its original successful run `48328252815`. Local candidate `0aac3773` passed 2,789 Ubuntu Python tests with 33 platform skips and 38 Linux browser cases, including real worker geometry, named and pinned output, immutable source/CLEAN bytes and project PDF download. Exact PR and Main CI remain open. | Routine integration authorized. Private scan review separately approved. |
-| RW-02 · WP-43 · SC-04 | Optional, integration in progress | The five implementation commits at `7bfe90c6` are authoritative. `3b6a218` supplies WP-60b acceptance documentation only. The primary consolidation checkpoint passed 205 targeted cases, including browser conflicts, receipts and both populated schema upgrades. A later restart case also replayed a valid pre-merge receipt. Local 10,000-entry capture improved from 90,101 SQL calls in 21.63 s to 101 in 4.52 s. Complete exact CI and representative NAS capture and rendering acceptance. | Routine integration authorized. Private import separately approved. |
+| RW-01 · WP-40a–d/41/56 · SC-01/02/05/06, AR-19–23 | Editor software verified, private acceptance open | PR #141 passed exact-head run `48410200500` and merged into Main at `03b094c4`. Local candidate `0aac3773` passed 2,789 Ubuntu Python tests with 33 platform skips and 38 Linux browser cases, including real worker geometry, named and pinned output, immutable source/CLEAN bytes and project PDF download. Exact post-merge Main run `48469759178` passed Foundation, Container and Windows. | Routine integration authorized. Private scan review requires separate approval. |
+| RW-02 · WP-43 · SC-04 | Optional, integration in progress | The five implementation commits at `7bfe90c6` are authoritative. `3b6a218` supplies WP-60b acceptance documentation only. The primary consolidation checkpoint passed 205 targeted cases, including browser conflicts, receipts and both populated schema upgrades. A later restart case also replayed a valid pre-merge receipt. Local 10,000-entry capture improved from 90,101 SQL calls in 21.63 s to 101 in 4.52 s. Complete exact CI and representative NAS capture and rendering acceptance. | Routine integration authorized. Private import requires separate approval. |
 | RW-03 · WP-47b · OP-05/08 | Required, partially implemented | [Bundle commands](BACKUP.md) capture whole SQLite, validated referenced archive bytes and optional exact exports. A local Linux restore verified actual historical PDFs, processed bindings, score preferences, named regions, watched inbox, stock, templates, revision checkpoints and numbered-import receipts. Review protected destinations, retention and restore with independent RAW, secret, configuration and image evidence. | Synthetic verification authorized. Owners approve real backup destination, retention and NAS rehearsal. |
 | RW-04 · WP-48/49 · OP-05/06/08 | Required, partially implemented | [German installation](INSTALL.de.md) and [update/rollback](UPDATE.md) cover published and worker-enabled paths. Verify coherent current operator runbooks, exact-image update and isolated rollback using the pre-update complete state. | Synthetic verification authorized. Production changes require approval. |
 | RW-05 · WP-51 · OP-06 | Required, partially implemented | [Inventory](LICENSES.md) records the exact direct and transitive Python wheel licenses, local asset notices and image SBOM mechanism. Reconcile all bundled/transitive packages and assets with exact release artifacts and approve project licensing and notices. | Owner approves project licensing and final release. |
@@ -68,11 +68,29 @@ screenshots. Each prototype finding has a linked production disposition below.
 - UX-111: mixed-role software acceptance exists. Print, NAS and private source validation remain RW-06/07/10.
 - UX-112: the remaining UX transfer is subject to owner approval and precedes WP-63 under RW-08/09.
 
+### Feedback to retain during production selection
+
+The [archived feedback ledger](https://github.com/tostman1/notenarchiv/blob/57d1f3bd5f5371ad135e038fa816efb2a7657a03/prototypes/ui-ux-redesign/FEEDBACK.md)
+retains FB-01 through FB-29. Evaluate approved interaction choices under RW-08,
+including drag and keyboard routes for adding and ordering positions, resizable
+panes and tables, nested project grouping, scan and region controls, precise print
+placement, export variant labels and rehearsal workflows. Use the existing
+production contracts and retain the separate decisions for feedback handling
+and hardware acceptance.
+
+The [prototype follow-up](https://github.com/tostman1/notenarchiv/blob/57d1f3bd5f5371ad135e038fa816efb2a7657a03/prototypes/ui-ux-redesign/PRODUCTION-FOLLOW-UP.md)
+also records explicit inspection presentation, compatible notation selection,
+conductor output draft restoration and historical duplex/excerpt mode switching.
+Keep these as production reproduction targets where they are relevant to the
+approved UX scope. Existing revision-bound confirmation, saved project defaults,
+scoped preflight links and immutable outputs govern production behavior.
+
 ## Checkpoint disposition
 
 - Editor PR #141 starts from `b5d0f8e8d0e126531637961be93849b162252c43`.
   Main acquired WP-60b after that checkpoint. The archive and project migrations
-  are independent. Refresh the editor PR before exact delivery verification.
+  are independent. The refreshed editor PR and its post-merge Main commit both
+  passed exact CI.
 - WP-43 primary `7bfe90c6a63dc004fc123893c40b7743391b4696` has the five import
   commits. Secondary `3b6a218b1711a51a865058fc320e2399066d1027` adds WP-60b
   documentation to Main. Preserve that evidence and adopt the single import path.

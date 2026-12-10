@@ -1,5 +1,22 @@
 # Progress record
 
+### Editor integration and combined candidate verification (2026-12-10)
+
+- PR #141 passed exact-head Foundation, Container and Windows checks at
+  `0aac3773d45c0b3ecc689ab785e5ea2fc0a309a1`, Actions run `48410200500`.
+  Main merged at `03b094c4bef046f6915cbe665e124e4153cce6e5`. Its Git tree
+  equals the verified PR head. Exact post-merge Main run `48469759178` passed
+  Foundation, Container and Windows.
+- The combined checkpoint passed 2,977 Ubuntu Python tests with 33 platform
+  skips and 39 Ubuntu browser cases. The later capture and template changes
+  passed their focused tests, including the 100-case evidence regression group
+  and four Ubuntu browser cases. The complete numbered-import, template,
+  revision-comparison and traceability selection passed 214 Windows tests on
+  the resulting combined branch. Ruff, migration drift and Django checks
+  passed. The requirement checker resolved 124 canonical IDs and 61 aliases.
+- Private scan quality, DSM restoration and physical printing remain separate
+  acceptance items.
+
 ### Unified consolidation checkpoint (2026-12-09)
 
 - Verified starting Main `ca7ba814144277512d8e843855105106839cc728` and Actions

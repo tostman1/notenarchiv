@@ -1,8 +1,8 @@
 # Dependency license inventory (WP-01 mechanism, finalization in WP-51)
 
-This file is the working inventory of the direct Python dependencies in
-`uv.lock`. It records license metadata from actual package metadata; no
-license is assumed or guessed.
+This inventory records direct and transitive Python dependencies in `uv.lock`,
+packaged asset notices and evidence from built images. License declarations
+come from package metadata, bundled notices and the identified SBOM.
 
 ## Direct dependencies
 
@@ -62,6 +62,25 @@ dependency and project-license acceptance remains WP-51 / D-10.
 
 The browser smoke uses playwright-core 1.62.1 (Apache-2.0, verified from its
 package.json). This test-only Node dependency runs outside the application.
+
+## Editor candidate image inventory
+
+The Container job for exact PR #141 head
+`0aac3773d45c0b3ecc689ab785e5ea2fc0a309a1` produced an amd64 image
+and CycloneDX 1.7 inventory in
+[run 48410200500](https://github.com/tostman1/notenarchiv/actions/runs/48410200500).
+The [artifact archive](https://github.com/tostman1/notenarchiv/actions/runs/48410200500/artifacts/16337304951)
+has SHA-256 `3fc8bf9dd15b52e5132ec5c16b78b0537d1e06dda4f2f623d7491811e208d3a5`.
+The image ID is
+`sha256:99ba3413cd7d2742bb20a71e21adfd777a3f89b2ce9990247e99c9629438a291`.
+The inventory lists Alpine 3.24.4, SQLite 3.54.1-r0, Tesseract 5.5.2-r0
+and 11 Python distributions. The latter include base-image pip 25.0.1
+(MIT) and the locked application runtime wheels. The Alpine distribution
+record and `.python-rundeps` entry have no license field in the report.
+The OS package and native wheel notices still require a distribution-level
+reconciliation for the exact release, including libraries shipped inside
+wheels and vendored fonts and JavaScript. The image ID identifies this CI artifact. Use release evidence for the
+published release digest.
 
 ## Policy
 
