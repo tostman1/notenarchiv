@@ -36,7 +36,7 @@ Source: "{#StageDir}\wheel-inventory.json"; DestDir: "{app}"; Flags: ignoreversi
 Source: "{#StageDir}\components.json"; DestDir: "{app}"; Flags: ignoreversion
 
 [Icons]
-Name: "{group}\Notenarchiv-Laufzeit prüfen"; Filename: "{app}\runtime\python.exe"; Parameters: "-I ""{app}\app\scripts\windows_runtime_proof.py"" --interactive"; WorkingDir: "{app}\app"
+Name: "{group}\Notenarchiv-Laufzeit prüfen"; Filename: "{app}\runtime\python.exe"; Parameters: "-I -B ""{app}\app\scripts\windows_runtime_proof.py"" --interactive"; WorkingDir: "{app}\app"
 Name: "{group}\Technikvorschau deinstallieren"; Filename: "{uninstallexe}"
 
 [Messages]

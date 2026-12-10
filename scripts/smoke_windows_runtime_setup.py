@@ -30,7 +30,7 @@ def proof(target):
     python = target / "runtime" / "python.exe"
     script = target / "app" / "scripts" / "windows_runtime_proof.py"
     version = subprocess.check_output([python, "--version"], text=True).strip()
-    result = json.loads(subprocess.check_output([python, "-I", script], text=True, timeout=100))
+    result = json.loads(subprocess.check_output([python, "-I", "-B", script], text=True, timeout=100))
     if (
         version != "Python 3.12.16"
         or result.get("result") != "success"
@@ -50,8 +50,8 @@ def uninstall(target):
         timeout=120,
         check=True,
     )
-    if (target / "runtime" / "python.exe").exists() or (target / "app" / "manage.py").exists():
-        raise ValueError("The uninstaller left the preview application or private runtime")
+    if target.exists() and any(target.iterdir()):
+        raise ValueError("The uninstaller left content in the preview's dedicated code directory")
 
 
 def test_setup(setup, scratch):

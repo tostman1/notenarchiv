@@ -21,7 +21,7 @@ def main():
         )
         sys.stdout.flush()
     result = subprocess.run(
-        [bundled, "-I", app / "scripts" / "portable_runtime_smoke.py", "--waitress"],
+        [bundled, "-I", "-B", app / "scripts" / "portable_runtime_smoke.py", "--waitress"],
         cwd=app,
         timeout=90,
         check=False,
