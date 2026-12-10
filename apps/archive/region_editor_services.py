@@ -22,6 +22,7 @@ def save_rectangle(
     selection,
     region_id=None,
     expected_region_number=0,
+    region_name=None,
     using="default",
 ):
     """Create or revise an unconfirmed region pinned to known original geometry.
@@ -38,11 +39,28 @@ def save_rectangle(
     # transaction. No PDF parser or filesystem operation runs under its lock.
     preview_bytes(file)
     return _save_verified(
-        file, payload, expected_file_revision, source_version_id, region_id, expected_region_number, using
+        file,
+        payload,
+        expected_file_revision,
+        source_version_id,
+        region_id,
+        expected_region_number,
+        using,
+        region_name=region_name,
     )
 
 
-def _save_verified(file, payload, expected_file_revision, source_version_id, region_id, expected_region_number, using):
+def _save_verified(
+    file,
+    payload,
+    expected_file_revision,
+    source_version_id,
+    region_id,
+    expected_region_number,
+    using,
+    *,
+    region_name=None,
+):
     with transaction.atomic(using=using):
         if not m.ArchiveFile.objects.using(using).filter(pk=file.pk).update(revision=F("revision")):
             raise ArchiveConflict()
@@ -72,7 +90,13 @@ def _save_verified(file, payload, expected_file_revision, source_version_id, reg
             region = m.PageRegion.objects.using(using).filter(pk=region_id, source_page=page).first()
             if region is None:
                 raise ValidationError("Region does not belong to the selected exact source page.")
-        return append_region(region.pk, expected_number=expected_region_number, bounds_points=bounds, using=using)
+        return append_region(
+            region.pk,
+            expected_number=expected_region_number,
+            bounds_points=bounds,
+            region_name=region_name,
+            using=using,
+        )
 
 
 def split_rectangle(

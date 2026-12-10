@@ -10,6 +10,7 @@ const next = document.getElementById("pdf-next");
 const rotate = document.getElementById("pdf-rotate");
 const expand = document.getElementById("pdf-expand");
 const surface = root.querySelector(".preview-surface");
+const workspace = document.getElementById(root.dataset.expandTarget) ?? root;
 const thumbnails = document.getElementById("pdf-thumbnails");
 const thumbnailList = document.getElementById("pdf-thumbnail-list");
 const controls = [pageInput, zoom, previous, next, rotate, expand];
@@ -17,13 +18,16 @@ let pdf, current = 1, rendering = false, requested = false;
 let loadingTask, viewRotation = 0, thumbnailKey = "";
 const selection = document.getElementById("ocr-selection");
 const regionButtons = [...document.querySelectorAll("[data-region-id]")];
-let overlay, drawing = false, start;
+let overlay, moveHandle, drawing = false, start;
+const corners = [];
 const selectionFields = selection && Object.fromEntries(
     ["page", "left", "top", "right", "bottom"].map(name => [name, selection.elements.namedItem(name)])
 );
 
 function paintSelection() {
     if (!overlay) return;
+    corners.forEach(handle => { handle.hidden = true; });
+    moveHandle.hidden = true;
     overlay.width = canvas.width;
     overlay.height = canvas.height;
     const context = overlay.getContext("2d");
@@ -39,6 +43,15 @@ function paintSelection() {
         (right - left) * overlay.width / 100, (bottom - top) * overlay.height / 100];
     context.fillRect(...rectangle);
     context.strokeRect(...rectangle);
+    const hidden = drawing || root.dataset.rendered !== "true";
+    corners.forEach(handle => {
+        handle.hidden = hidden;
+        handle.style.left = `${selectionFields[handle.dataset.x].value}%`;
+        handle.style.top = `${selectionFields[handle.dataset.y].value}%`;
+    });
+    moveHandle.hidden = hidden || (left === 0 && top === 0 && right === 100 && bottom === 100);
+    moveHandle.style.left = `${(left + right) / 2}%`;
+    moveHandle.style.top = `${(top + bottom) / 2}%`;
 }
 
 if (selection) {
@@ -55,12 +68,14 @@ if (selection) {
     document.getElementById("region-new")?.addEventListener("click", () => {
         selection.elements.namedItem("region_id").value = "";
         selection.elements.namedItem("expected_region_number").value = "0";
+        selection.elements.namedItem("region_name").value = "";
     });
     regionButtons.forEach(button => {
         button.addEventListener("click", () => {
             if (!pdf || rendering || root.dataset.rendered !== "true") return;
             selection.elements.namedItem("region_id").value = button.dataset.regionId;
             selection.elements.namedItem("expected_region_number").value = button.dataset.regionNumber;
+            selection.elements.namedItem("region_name").value = button.dataset.regionName;
             for (const name of ["page", "left", "top", "right", "bottom"]) {
                 selectionFields[name].value = button.dataset["region" + name[0].toUpperCase() + name.slice(1)];
             }
@@ -80,6 +95,7 @@ if (selection) {
         drawing = !drawing;
         overlay.classList.toggle("drawing", drawing);
         document.getElementById("ocr-draw").setAttribute("aria-pressed", String(drawing));
+        paintSelection();
     });
     document.getElementById("ocr-reset").addEventListener("click", () => {
         for (const name of ["left", "top"]) selectionFields[name].value = 0;
@@ -91,6 +107,75 @@ if (selection) {
         return [Math.min(100, Math.max(0, (event.clientX - box.left) / box.width * 100)),
             Math.min(100, Math.max(0, (event.clientY - box.top) / box.height * 100))];
     };
+    for (const [label, x, y, otherX, otherY] of [
+        ["cornerTopLeft", "left", "top", "right", "bottom"],
+        ["cornerTopRight", "right", "top", "left", "bottom"],
+        ["cornerBottomRight", "right", "bottom", "left", "top"],
+        ["cornerBottomLeft", "left", "bottom", "right", "top"],
+    ]) {
+        const handle = document.createElement("button");
+        handle.type = "button";
+        handle.hidden = true;
+        handle.className = "scan-handle region-handle";
+        handle.dataset.x = x;
+        handle.dataset.y = y;
+        handle.setAttribute("aria-label", root.dataset[label]);
+        const adjust = ([horizontal, vertical]) => {
+            if (root.dataset.rendered !== "true") return;
+            const limits = (name, other, start) => start
+                ? [0, Math.max(0, Number(selectionFields[other].value) - 0.001)]
+                : [Math.min(100, Number(selectionFields[other].value) + 0.001), 100];
+            const clamp = (value, [lower, upper]) => Math.min(upper, Math.max(lower, value)).toFixed(3);
+            selectionFields[x].value = clamp(horizontal, limits(x, otherX, x === "left"));
+            selectionFields[y].value = clamp(vertical, limits(y, otherY, y === "top"));
+            selectionFields[x].dispatchEvent(new Event("input", { bubbles: true }));
+        };
+        handle.addEventListener("pointerdown", event => {
+            if (event.button === 0) handle.setPointerCapture(event.pointerId);
+        });
+        handle.addEventListener("pointermove", event => {
+            if (handle.hasPointerCapture(event.pointerId)) adjust(point(event));
+        });
+        handle.addEventListener("keydown", event => {
+            const delta = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[event.key];
+            if (!delta) return;
+            event.preventDefault();
+            adjust([x, y].map((name, axis) => Number(selectionFields[name].value) + delta[axis] * (event.shiftKey ? 1 : .1)));
+        });
+        wrapper.append(handle);
+        corners.push(handle);
+    }
+    moveHandle = document.createElement("button");
+    moveHandle.type = "button";
+    moveHandle.className = "scan-handle region-handle region-move";
+    moveHandle.hidden = true;
+    moveHandle.textContent = "✥";
+    moveHandle.setAttribute("aria-label", root.dataset.moveLabel);
+    wrapper.append(moveHandle);
+    const names = ["left", "top", "right", "bottom"];
+    const bounds = () => names.map(name => Number(selectionFields[name].value));
+    const translate = (values, delta) => {
+        if (root.dataset.rendered !== "true") return;
+        const shift = delta.map((value, axis) => Math.min(100 - values[axis + 2], Math.max(-values[axis], value)));
+        names.forEach((name, axis) => { selectionFields[name].value = (values[axis] + shift[axis % 2]).toFixed(3); });
+        selectionFields.left.dispatchEvent(new Event("input", { bubbles: true }));
+    };
+    let moveStart;
+    moveHandle.addEventListener("pointerdown", event => {
+        if (event.button !== 0) return;
+        moveStart = { point: point(event), bounds: bounds() };
+        moveHandle.setPointerCapture(event.pointerId);
+    });
+    moveHandle.addEventListener("pointermove", event => {
+        if (!moveHandle.hasPointerCapture(event.pointerId)) return;
+        translate(moveStart.bounds, point(event).map((value, axis) => value - moveStart.point[axis]));
+    });
+    moveHandle.addEventListener("keydown", event => {
+        const delta = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[event.key];
+        if (!delta) return;
+        event.preventDefault();
+        translate(bounds(), delta.map(value => value * (event.shiftKey ? 1 : .1)));
+    });
     overlay.addEventListener("pointerdown", event => {
         if (!drawing || rendering || event.button !== 0) return;
         selectionFields.page.value = root.dataset.page;
@@ -198,6 +283,7 @@ async function renderPage() {
             requested = false;
             root.dataset.rendered = "false";
             status.textContent = root.dataset.loading;
+            root.dispatchEvent(new Event("archive:page-loading"));
             const number = current;
             const zoomValue = zoom.value;
             const rotationOffset = viewRotation;
@@ -220,6 +306,7 @@ async function renderPage() {
                 paintSelection();
             }
             if (!selection) history.replaceState(null, "", `#page=${number}`);
+            root.dispatchEvent(new CustomEvent("archive:page-rendered", { detail: { number, viewport } }));
             try {
                 await updateThumbnails(number);
             } catch {
@@ -248,21 +335,21 @@ rotate.addEventListener("click", () => {
     renderPage();
 });
 function toggleExpanded() {
-    const expanded = root.classList.toggle("preview-expanded");
+    const expanded = workspace.classList.toggle("preview-expanded");
     expand.setAttribute("aria-pressed", String(expanded));
     if (expanded) surface.focus();
     else expand.focus();
     if (["width", "page"].includes(zoom.value)) renderPage();
 }
 expand.addEventListener("click", toggleExpanded);
-root.addEventListener("keydown", event => {
-    if (root.classList.contains("preview-expanded")) {
+workspace.addEventListener("keydown", event => {
+    if (workspace.classList.contains("preview-expanded")) {
         if (event.key === "Escape") {
             event.preventDefault();
             toggleExpanded();
         }
         if (event.key === "Tab") {
-            const controls = [...root.querySelectorAll("button, input, select, summary, [tabindex]")].filter(
+            const controls = [...workspace.querySelectorAll("button, input, select, textarea, summary, a[href], [tabindex]")].filter(
                 item => !item.disabled && item.tabIndex >= 0 && item.getClientRects().length);
             const boundary = event.shiftKey ? controls.at(0) : controls.at(-1);
             if (event.target === boundary) {
@@ -321,10 +408,10 @@ try {
     document.getElementById("pdf-count").textContent = pdf.numPages;
     pageInput.max = pdf.numPages;
     if (selection) selectionFields.page.max = pdf.numPages;
-    const desired = fragmentPage();
-    if (!selection && Number.isInteger(desired) && desired > 0 && desired <= pdf.numPages) current = desired;
+    const desired = selection ? Number(root.dataset.initialPage) : fragmentPage();
+    if (Number.isInteger(desired) && desired > 0 && desired <= pdf.numPages) current = desired;
     for (const control of [pageInput, zoom, rotate, expand]) control.disabled = false;
-    thumbnails.hidden = Boolean(selection) || pdf.numPages < 2;
+    thumbnails.hidden = pdf.numPages < 2 || (Boolean(selection) && root.dataset.editorThumbnails !== "true");
     await renderPage();
 } catch { loadingTask?.destroy(); fail(); }
 window.addEventListener("pagehide", () => { loadingTask?.destroy(); });

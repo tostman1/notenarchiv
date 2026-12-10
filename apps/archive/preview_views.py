@@ -141,6 +141,12 @@ def content_proposal_viewer(request, file, revision_id):
 
     revision, identifiers = proposal_context(file, revision_id)
     inspection = revision.inspections.filter(reviewer=request.user).order_by("-created_at", "-pk").first()
+    ordered_names = [
+        processed or original
+        for processed, original in revision.references.order_by("sequence").values_list(
+            "logical_page_revision__processed_selection__name", "logical_page_revision__region_revision__name"
+        )
+    ]
     return render(
         request,
         "archive/content_proposal_preview.html",
@@ -148,6 +154,7 @@ def content_proposal_viewer(request, file, revision_id):
             "file": file,
             "proposal": revision,
             "sequence_count": len(identifiers),
+            "ordered_names": ordered_names if any(ordered_names) else [],
             "inspection_form": ContentInspectionForm(initial={"fingerprint": revision.fingerprint}),
             "content_inspection": inspection,
             "confirmation_form": ContentConfirmationForm(initial={"inspection_id": inspection.pk})
