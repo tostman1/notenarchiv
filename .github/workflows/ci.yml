@@ -44,6 +44,57 @@ jobs:
           fi
   foundation:
     name: Foundation (ruff + pytest)
+    needs: [foundation-browser, foundation-tests]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Require every Foundation job to succeed
+        env:
+          BROWSER_RESULT: ${{ needs.foundation-browser.result }}
+          SHARDS_RESULT: ${{ needs.foundation-tests.result }}
+        run: |
+          test "$BROWSER_RESULT/$SHARDS_RESULT" = success/success
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: foundation-proof-${{ github.run_attempt }}-*
+          path: ${{ runner.temp }}/foundation-shards
+      - name: Verify the full collection ran exactly once for this candidate
+        env:
+          CI_SOURCE_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: python3 -m scripts.ci_shards "$RUNNER_TEMP/foundation-shards"
+
+  foundation-tests:
+    name: Foundation pytest (${{ matrix.shard }}/3)
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        with:
+          python-version: "3.12"
+          version: "0.13.1"
+          enable-cache: true
+          cache-dependency-glob: uv.lock
+      - run: uv sync --locked
+      - name: Run and record the assigned pytest cases
+        env:
+          CI_SOURCE_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+          SHARD: ${{ matrix.shard }}
+          NOTENARCHIV_TEST_RUN_ID: ci-python-${{ matrix.shard }}
+        run: uv run python -m scripts.ci_shards "$SHARD" "$RUNNER_TEMP/shard-$SHARD.json"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: foundation-proof-${{ github.run_attempt }}-shard-${{ matrix.shard }}
+          path: ${{ runner.temp }}/shard-${{ matrix.shard }}.json
+          if-no-files-found: error
+          archive: true
+
+  foundation-browser:
+    name: Foundation browser and checks
     runs-on: ubuntu-latest
     steps:
       - name: Check out repository
@@ -69,9 +120,6 @@ jobs:
       - name: Ruff format check
         run: uv run ruff format --check .
 
-      - name: Run tests
-        run: uv run pytest
-
       - name: Check Django and migration drift
         run: |
           uv run python manage.py check --settings tests.settings
@@ -82,14 +130,27 @@ jobs:
           uv export --locked --no-dev --no-emit-project --no-hashes -o "$RUNNER_TEMP/runtime-requirements.txt"
           uv tool run --from pip-audit==2.10.1 pip-audit --disable-pip --no-deps -r "$RUNNER_TEMP/runtime-requirements.txt"
 
+      - name: Record the ordinary unsharded Python collection
+        env:
+          CI_SOURCE_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: uv run python -m scripts.ci_shards collection "$RUNNER_TEMP/foundation/collection.json"
+
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.npm
           key: browser-npm-${{ runner.os }}-playwright-1.62.1
       - name: Run local-only Playwright smoke
+        env:
+          CI_SOURCE_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
         run: |
           npm install --cache "$HOME/.npm" --prefer-offline --prefix "$RUNNER_TEMP/browser" --no-audit --no-fund --ignore-scripts playwright-core@1.62.1
-          NODE_PATH="$RUNNER_TEMP/browser/node_modules" uv run pytest browser/
+          NODE_PATH="$RUNNER_TEMP/browser/node_modules" uv run python -m scripts.ci_shards browser "$RUNNER_TEMP/foundation/browser.json"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: foundation-proof-${{ github.run_attempt }}-browser
+          path: ${{ runner.temp }}/foundation/*.json
+          if-no-files-found: error
+          archive: true
 
   windows:
     name: Windows (shared runtime)
