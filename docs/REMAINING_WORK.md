@@ -70,14 +70,14 @@ screenshots. Each prototype finding has a linked production disposition below.
 
 - UX-101–103: scan, named derivative regions, independent approval and exact source-page navigation are in the editor delivery. Private quality and full operator workflow verification remain RW-01/06.
 - UX-104: reproduce recovered-file navigation, filtered-out selections and bulk scope in production. Review draft coordinates across PDF page changes under RW-08.
-- UX-105: Standard is the current Main presentation. The owner has authorized Einfach and Experte as presentation preferences for the forthcoming UX transfer, with explicit operator choices and authoritative review/output state preserved.
+- UX-105: Standard is the selected production experience. Einfach, Experte and prototype checklist behavior remain deferred.
 - UX-106: direct feedback delivery requires separate recipient, consent, privacy and retention decisions under RW-08.
 - UX-107: WP-60b scoped matrix correction is software-verified. Verify large-matrix keyboard and filter behavior with representative NAS workloads under RW-08/10.
 - UX-108: canonical catalog, parts and saved defaults are in production. Compare richer facets and alternate-voice workflows under RW-08.
 - UX-109: pinned replacement and historical variants have software evidence. The conductor authorization retry restores the exact record and output type. The reading filter includes legacy snapshots that omit the variant field. Reproduce remaining label and reprint scope concerns under RW-08.
 - UX-110: keyboard and viewer tests exist. High zoom, assistive technology and supported browser acceptance remain RW-08/09.
 - UX-111: mixed-role software acceptance exists. Print, NAS and private source validation remain RW-06/07/10.
-- UX-112: the owner has authorized a production review checkpoint after functional UX transfer. Product Owner review precedes WP-63.
+- UX-112: broad UX transfer and WP-63 remain deferred. The next delivery checkpoint is the installed Windows application and its verification.
 
 ### Feedback to retain during production selection
 

@@ -86,3 +86,4 @@ jobs:
           name: windows-x64-runtime-proof
           path: ${{ runner.temp }}/offline-runtime-proof/artifacts/
           if-no-files-found: error
+          archive: true
