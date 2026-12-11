@@ -60,6 +60,45 @@ the observed errors, and no existing tests, security checks or timeouts were
 weakened. Production diagnosis belongs to the separate integration scope; this
 research checkpoint must not be treated as merge-ready.
 
+### Bounded follow-up diagnosis (no additional test runs)
+
+Following the owner's instruction to avoid redundant full local runs, Qwen
+performed a read-only inspection of the failing tests and code. No further tests,
+host privilege changes or production modifications were made.
+
+- Root pytest uses `testpaths = ["tests"]`; the recorded command supplied no
+  research paths. The branch diff contains only documentation and research files,
+  with separate research dependencies. This establishes collection/change scope,
+  not the root cause of application failures or absence of host contention.
+- The captured batch-review errors explicitly say "Prüfstand oder Dateistatus
+  ungültig". Coordinator inspection of `apps/archive/review_views.py:389-402`
+  places them in the `ValidationError`, `ValueError`, `OSError` or `Http404`
+  branch, **not** the distinct `DatabaseError` / "Datenbank momentan belegt"
+  branch. A direct database-lock explanation is therefore not supported by the
+  captured messages. The underlying exception remains unknown.
+- Windows preview reads compare device/inode/size/mtime/ctime fingerprints
+  (`core/files.py:31-32`, `core/preview.py:33-70`). A changing source can raise a
+  `FileError` (a `ValueError`), but no captured exception proves this happened.
+  Publication verification also collapses several exceptions into a generic
+  integrity failure (`apps/archive/library_services.py:284-285`). Filesystem
+  interference remains a hypothesis, not an established explanation.
+- The persistence migration subprocess has an existing 30-second timeout
+  (`tests/test_resolution_persistence.py:17-19`). The launcher has a 30-second
+  readiness budget (`tests/test_dev_server.py:33-44`) while startup includes
+  Django setup, migration and static collection (`scripts/dev.py:93-107`).
+  Budget exhaustion is observed; its cause is unproven. OneDrive-tree imports,
+  synthetic database storage and host load are possible contributors only.
+- The two source-reader failures directly report WinError 1314 from
+  `Path.symlink_to`: required symlink privilege was unavailable. No attempt was
+  made to change host permissions or weaken these security tests.
+
+If production diagnosis is separately continued, the smallest useful next step
+is one focused failing fixture with the underlying exception captured locally;
+no repeat of the full suite is justified by this research assignment. Reuse
+verified Main CI as unchanged-functionality baseline evidence, not feature-head
+verification. Applicable future delivery uses the existing sharded GitHub CI
+and SHA-bound waiter; all mandatory security, review and integration gates remain.
+
 ## Independent review and delivery limits
 
 - [Independent security review](offline-license-security-review.md): no confirmed
