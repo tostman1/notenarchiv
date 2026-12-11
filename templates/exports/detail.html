@@ -1,6 +1,9 @@
 {% extends "base.html" %}{% load i18n %}
-{% block content %}<h1>{% if run.snapshot.kind == 'CONTENTS' %}{% translate "Inhaltsverzeichnis" %}{% elif run.snapshot.kind == 'EXCERPT' %}{% translate "Projektauszug" %}{% else %}{% translate "Persönliche Notenmappen" %}{% endif %}</h1>
-<p>{{ run.snapshot.payload.project_name }} · {{ job_status }}</p>
+{% block title %}{{ scope_label }} — Notenarchiv{% endblock %}
+{% block content %}
+{% if project_return %}<a class="breadcrumb" href="{{ project_return }}">{% if run.snapshot.kind == 'CONDUCTOR' %}{% translate "Zur musikalischen Leitung" %}{% else %}{% translate "Zur Projektübersicht" %}{% endif %}</a>{% endif %}
+<h1>{{ scope_label }}</h1>
+<p>{{ run.snapshot.payload.project_name }} · {{ variant_label }} · <span class="status-tag">{{ job_status }}</span></p>
 <p>{% translate "Unveränderliche Projekt-Revision" %}: {{ run.snapshot.project_revision }} · {% translate "Gemeinsame Positionen" %}: {{ run.snapshot.payload.positions|length }}</p>
 <ul>{% for person in participants %}<li>{{ person.name }}</li>{% endfor %}</ul>
 <a href="{% url 'job_detail' run.job_id %}">{% translate "Auftrag und Abbruch" %}</a>
@@ -39,7 +42,7 @@
 <li>{{ artifact.manifest.participant_name }} · <a href="{% url 'generation_download' artifact.pk %}">{% translate "Paket herunterladen" %}</a> · <a href="{% url 'forscore_compare' artifact.pk %}">{% translate "Mit früherem Paket vergleichen" %}</a></li>
 {% endfor %}</ul>
 {% else %}
-{% if complete %}<p>{% translate "Alle persönlichen PDFs vollständig erstellt und geprüft." %}</p>
+{% if complete %}<p>{% if run.snapshot.kind == 'FULL' %}{% translate "Alle persönlichen PDFs vollständig erstellt und geprüft." %}{% else %}{% translate "Alle Dateien der Ausgabe vollständig erstellt und geprüft." %}{% endif %}</p>
 {% if run.snapshot.payload.output_variant != "PRINT" %}
 <ul>{% for artifact in artifacts %}
 <li><a href="{% url 'generation_preview' artifact.pk %}">{{ artifact.manifest.participant_name }} · {% translate "Lese-PDF-Vorschau" %}</a></li>

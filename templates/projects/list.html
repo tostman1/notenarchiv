@@ -1,8 +1,20 @@
 {% extends "base.html" %}{% load i18n %}
 {% block title %}{% translate "Projekte" %} — Notenarchiv{% endblock %}
-{% block content %}<h1>{% translate "Projekte" %}</h1>
-<a href="{% url 'project_create' %}">{% translate "Neues Projekt" %}</a>
-<form method="get" class="record-form">{{ form.as_p }}<button>{% translate "Suchen" %}</button></form>
-<ul>{% for project in page %}<li><a href="{% url 'project_detail' project.pk %}">{{ project.name }}</a> · {{ project.get_status_display }} · {{ project.pk }} · {% translate "Revision" %} {{ project.revision }}</li>{% empty %}<li>{% translate "Keine Projekte vorhanden." %}</li>{% endfor %}</ul>
+{% block content %}
+<div class="page-heading"><h1>{% translate "Projekte" %}</h1><a class="action-primary" href="{% url 'project_create' %}">{% translate "Neues Projekt" %}</a></div>
+<form method="get" class="filters">{{ form.as_p }}<button>{% translate "Suchen" %}</button></form>
+<div class="log-table work-table">
+<table>
+  <thead><tr><th scope="col">{% translate "Projekt" %}</th><th scope="col">{% translate "Status" %}</th><th scope="col">{% translate "Notenformat" %}</th><th scope="col" class="technical-column">{% translate "Revision" %}</th></tr></thead>
+  <tbody>{% for project in page %}
+    <tr>
+      <th scope="row"><a href="{% url 'project_detail' project.pk %}">{{ project.name }}</a></th>
+      <td><span class="status-tag">{{ project.get_status_display }}</span></td>
+      <td>{{ project.get_layout_display }}</td>
+      <td class="technical-column">{{ project.revision }}</td>
+    </tr>
+  {% empty %}<tr><td colspan="4">{% translate "Keine Projekte vorhanden." %}</td></tr>{% endfor %}</tbody>
+</table>
+</div>
 {% if page.has_previous %}<a href="?{{ filters }}&amp;page={{ page.previous_page_number }}">{% translate "Vorherige Seite" %}</a>{% endif %}{% if page.has_next %}<a href="?{{ filters }}&amp;page={{ page.next_page_number }}">{% translate "Nächste Seite" %}</a>{% endif %}
 {% endblock %}

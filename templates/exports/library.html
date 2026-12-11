@@ -34,17 +34,57 @@
   <button>{% translate "Filtern" %}</button>
   {% if values.participants %}<a href="?project={{ values.project }}{% if values.variant %}&amp;variant={{ values.variant }}{% endif %}{% if values.kind %}&amp;kind={{ values.kind }}{% endif %}">{% translate "Alle Personen im Projekt anzeigen" %}</a>{% endif %}
 </form>
-<h2 class="section-heading">{% translate "Gespeicherte Ausgaben" %}</h2><form method="post" action="{% url 'export_batch_download' %}">{% csrf_token %}
-<ul>{% for artifact in page %}<li data-artifact="{{ artifact.pk }}" data-stale="{{ artifact.classification.stale|yesno:'true,false' }}">
-{{ artifact.run.snapshot.payload.project_name }} · {{ artifact.manifest.participant_name }} · {% if artifact.variant == 'PRINT' %}{% translate "Druck-PDF" %}{% elif artifact.variant == 'FORSCORE' %}{% translate "forScore-Paket" %}{% else %}{% translate "Lese-PDF" %}{% endif %} · {{ artifact.run.snapshot.kind }} · {{ artifact.created_at }}
-<details><summary>{% translate "Dateidetails" %}</summary><p>{% translate "Auftrag" %} {{ artifact.run_id }} · {% translate "Snapshot" %} {{ artifact.run.snapshot_id }} · {{ artifact.sha256 }} · {{ artifact.byte_size }} {% translate "Bytes" %}{% if artifact.variant != 'FORSCORE' %} · {{ artifact.manifest.page_count }} {% translate "Seiten" %}{% endif %}</p></details>
-<p>{{ artifact.classification.output_label }} · {% if artifact.classification.stale %}{% translate "Gegenüber aktuellem Projekt veraltet" %}{% else %}{% translate "Aktueller Umfang unverändert" %}{% endif %} · {{ artifact.classification.reproducibility_label }}</p>
-{% for reason in artifact.classification.reason_labels %}<p>{{ reason }}</p>{% endfor %}{% for reason in artifact.classification.input_labels %}<p>{{ reason }}</p>{% endfor %}
-{% if artifact.classification.output == 'VERIFIED' %}<label><input type="checkbox" name="artifacts" value="{{ artifact.pk }}">{% translate "Für ZIP auswählen" %}</label> · {% if artifact.variant == 'FORSCORE' %}<a href="{% url 'generation_download' artifact.pk %}">{% translate "Paket herunterladen" %}</a> · <a href="{% url 'forscore_compare' artifact.pk %}">{% translate "Mit früherem Paket vergleichen" %}</a>{% else %}<a href="{% url 'generation_download' artifact.pk %}">{% translate "PDF herunterladen" %}</a> · <a href="{% url 'generation_preview' artifact.pk %}">{% translate "PDF-Vorschau" %}</a>{% endif %}{% endif %}
- · <a href="{% url 'export_regenerate' artifact.pk %}">{% translate "Gezielt mit aktueller Auswahl neu erstellen" %}</a>{% if artifact.participant_id and artifact.variant != 'FORSCORE' %} · <a href="{% url 'historical_excerpt' artifact.run.snapshot_id %}">{% translate "Historische Einzelstimmen exakt nachdrucken" %}</a>{% endif %}
-</li>{% empty %}<li>{% translate "Keine gespeicherten Dateien für diese Auswahl." %}</li>{% endfor %}</ul><button>{% translate "Gewählte vollständige Ausgaben als ZIP herunterladen" %}</button></form>
+<h2 class="section-heading">{% translate "Gespeicherte Ausgaben" %}</h2>
+<form method="post" action="{% url 'export_batch_download' %}">{% csrf_token %}
+<div class="log-table work-table" tabindex="0" role="region" aria-label="{% translate 'Gespeicherte Ausgaben' %}">
+<table class="output-table">
+  <thead><tr>
+    <th scope="col">{% translate "Projekt und Empfänger" %}</th>
+    <th scope="col">{% translate "Ausgabe" %}</th>
+    <th scope="col">{% translate "Stand und Integrität" %}</th>
+    <th scope="col">{% translate "Aktionen" %}</th>
+  </tr></thead>
+  <tbody>{% for artifact in page %}
+    <tr data-artifact="{{ artifact.pk }}" data-stale="{{ artifact.classification.stale|yesno:'true,false' }}">
+      <th scope="row">{{ artifact.run.snapshot.payload.project_name }}{% if artifact.manifest.participant_name %}<br>{{ artifact.manifest.participant_name }}{% endif %}</th>
+      <td><strong>{{ artifact.variant_label }}</strong><br>{{ artifact.scope_label }}<br>{{ artifact.created_at }}
+        <details><summary>{% translate "Dateidetails" %}</summary>
+          <dl>
+            <dt>{% translate "Auftrag" %}</dt><dd>{{ artifact.run_id }}</dd>
+            <dt>{% translate "Snapshot" %}</dt><dd>{{ artifact.run.snapshot_id }}</dd>
+            <dt>SHA-256</dt><dd>{{ artifact.sha256 }}</dd>
+            <dt>{% translate "Größe" %}</dt><dd>{{ artifact.byte_size }} {% translate "Bytes" %}</dd>
+            {% if artifact.variant != 'FORSCORE' %}<dt>{% translate "Seiten" %}</dt><dd>{{ artifact.manifest.page_count }}</dd>{% endif %}
+          </dl>
+        </details>
+      </td>
+      <td><span class="status-tag">{{ artifact.classification.output_label }}</span>
+        <p>{% if artifact.classification.stale %}{% translate "Gegenüber aktuellem Projekt veraltet" %}{% else %}{% translate "Aktueller Umfang unverändert" %}{% endif %}<br>{{ artifact.classification.reproducibility_label }}</p>
+        {% for reason in artifact.classification.reason_labels %}<p>{{ reason }}</p>{% endfor %}
+        {% for reason in artifact.classification.input_labels %}<p>{{ reason }}</p>{% endfor %}
+      </td>
+      <td><ul class="output-actions">
+        {% if artifact.classification.output == 'VERIFIED' %}
+          {% if artifact.variant == 'FORSCORE' %}
+            <li><a href="{% url 'generation_download' artifact.pk %}">{% translate "Paket herunterladen" %}</a></li>
+            <li><a href="{% url 'forscore_compare' artifact.pk %}">{% translate "Mit früherem Paket vergleichen" %}</a></li>
+          {% else %}
+            <li><a href="{% url 'generation_preview' artifact.pk %}">{% translate "PDF-Vorschau" %}</a></li>
+            <li><a href="{% url 'generation_download' artifact.pk %}">{% translate "PDF herunterladen" %}</a></li>
+          {% endif %}
+          <li><label><input type="checkbox" name="artifacts" value="{{ artifact.pk }}">{% translate "Für ZIP auswählen" %}</label></li>
+        {% endif %}
+        <li><a href="{% url 'export_regenerate' artifact.pk %}">{% translate "Gezielt mit aktueller Auswahl neu erstellen" %}</a></li>
+        {% if artifact.participant_id and artifact.variant != 'FORSCORE' %}<li><a href="{% url 'historical_excerpt' artifact.run.snapshot_id %}">{% translate "Historische Einzelstimmen exakt nachdrucken" %}</a></li>{% endif %}
+      </ul></td>
+    </tr>
+  {% empty %}<tr><td colspan="4">{% translate "Keine gespeicherten Dateien für diese Auswahl." %}</td></tr>{% endfor %}</tbody>
+</table>
+</div>
+{% if page.object_list %}<p><button>{% translate "Gewählte vollständige Ausgaben als ZIP herunterladen" %}</button></p>{% endif %}
+</form>
 {% if page.has_previous %}<a href="?{{ filters }}&amp;page={{ page.previous_page_number }}">{% translate "Vorherige Dateien" %}</a>{% endif %}{% if page.has_next %}<a href="?{{ filters }}&amp;page={{ page.next_page_number }}">{% translate "Weitere Dateien" %}</a>{% endif %}
-<details class="export-jobs"{% if show_runs %} open{% endif %}><summary>{% translate "Verarbeitungsverlauf und Fehlermeldungen" %}</summary><ul>{% for run in runs %}<li>{{ run.created_at }} · {{ run.snapshot.project_name|default:run.snapshot.payload.project_name }} · {{ run.snapshot.kind }} · {{ run.job.get_status_display }} · <a href="{% url 'generation_detail' run.pk %}">{% translate "Auftrag und Ergebnisse" %}</a> · <a href="{% url 'job_detail' run.job_id %}">{% translate "Fehler und Abbruch" %}</a></li>{% empty %}<li>{% translate "Keine Aufträge." %}</li>{% endfor %}</ul>
+<details class="export-jobs"{% if show_runs %} open{% endif %}><summary>{% translate "Verarbeitungsverlauf und Fehlermeldungen" %}</summary><ul class="working-list">{% for run in runs %}<li>{{ run.created_at }} · {{ run.snapshot.payload.project_name }} · {{ run.scope_label }} · {{ run.job.get_status_display }} <span class="row-actions"><a href="{% url 'generation_detail' run.pk %}">{% translate "Auftrag und Ergebnisse" %}</a><a href="{% url 'job_detail' run.job_id %}">{% translate "Fehler und Abbruch" %}</a></span></li>{% empty %}<li>{% translate "Keine Aufträge." %}</li>{% endfor %}</ul>
 {% if runs.has_previous %}<a href="?{{ filters }}&amp;run_page={{ runs.previous_page_number }}">{% translate "Vorherige Aufträge" %}</a>{% endif %}{% if runs.has_next %}<a href="?{{ filters }}&amp;run_page={{ runs.next_page_number }}">{% translate "Weitere Aufträge" %}</a>{% endif %}
 </details>
 <p>{% translate "Veraltet bedeutet nicht beschädigt: frühere Dateien bleiben unverändert. Neuerstellungen benötigen eine neue Vorprüfung/Freigabe. Keine automatische Löschung oder Druckwiederholung." %}</p>{% endblock %}

@@ -24,8 +24,30 @@
 <p><a href="{% url 'archive_library' %}">{% translate "Suche und Filter zurücksetzen" %}</a></p>
 <div class="library-workspace">
 <div>
-<div class="log-table"><table><thead><tr><th scope="col">{% translate "Werk / Arrangement" %}</th><th scope="col">{% translate "Spieldauer" %}</th><th scope="col">{% translate "Vollständigkeit laut Archivstatus" %}</th><th scope="col">{% translate "Archivmaterial" %}</th></tr></thead><tbody>
-{% for arrangement in page %}<tr{% if selected.pk == arrangement.pk %} class="workspace-selected"{% endif %}><td><a href="?{% if library_state %}{{ library_state }}&amp;{% endif %}selected={{ arrangement.pk }}#library-selection"{% if selected.pk == arrangement.pk %} aria-current="true"{% endif %}>{{ arrangement.work.title }}{% if arrangement.arranger %} · {{ arrangement.arranger }}{% endif %}{% if arrangement.edition %} · {{ arrangement.edition }}{% endif %}</a></td><td>{{ arrangement.effective_seconds|minutes_seconds|default:_('Unbekannt') }}</td><td>{{ arrangement.completeness_label }}</td><td>{% if arrangement.has_confirmed %}{% translate "Bestätigte Versionen laut Archivstatus" %}{% endif %} {% if arrangement.has_pending %}{% translate "Ungeprüfte Versionen" %}{% endif %} {% if arrangement.has_uncertain %}{% translate "Unklare Erkennung" %}{% endif %}</td></tr>{% empty %}<tr><td colspan="4">{% translate "Keine passenden Arrangements." %}</td></tr>{% endfor %}
+<div class="log-table work-table" tabindex="0" role="region" aria-label="{% translate 'Trefferliste' %}">
+<table><thead><tr>
+  <th scope="col">{% translate "Werk / Arrangement" %}</th>
+  {% if 'duration' in columns %}<th scope="col">{% translate "Spieldauer" %}</th>{% endif %}
+  {% if 'completeness' in columns %}<th scope="col">{% translate "Vollständigkeit laut Archivstatus" %}</th>{% endif %}
+  {% if 'material' in columns %}<th scope="col">{% translate "Archivmaterial" %}</th>{% endif %}
+</tr></thead><tbody>
+{% for arrangement in page %}
+<tr{% if selected.pk == arrangement.pk %} class="workspace-selected"{% endif %}>
+  <th scope="row">
+    <a href="?{% if library_state %}{{ library_state }}&amp;{% endif %}selected={{ arrangement.pk }}#library-selection"{% if selected.pk == arrangement.pk %} aria-current="true"{% endif %}>
+      {{ arrangement.work.title }}{% if arrangement.arranger %} · {{ arrangement.arranger }}{% endif %}{% if arrangement.edition %} · {{ arrangement.edition }}{% endif %}
+    </a>
+  </th>
+  {% if 'duration' in columns %}<td>{{ arrangement.effective_seconds|minutes_seconds|default:_('Unbekannt') }}</td>{% endif %}
+  {% if 'completeness' in columns %}<td>{{ arrangement.completeness_label }}</td>{% endif %}
+  {% if 'material' in columns %}
+  <td>{% if arrangement.has_confirmed %}{% translate "Bestätigte verfügbare Versionen laut Archivstatus" %}{% endif %}
+    {% if arrangement.has_pending %}{% translate "Ungeprüfte Versionen" %}{% endif %}
+    {% if arrangement.has_uncertain %}{% translate "Unklare Erkennung" %}{% endif %}
+  </td>
+  {% endif %}
+</tr>
+{% empty %}<tr><td colspan="{{ results_colspan }}">{% translate "Keine passenden Arrangements." %}</td></tr>{% endfor %}
 </tbody></table></div>
 {% if page.has_previous %}<a href="?{{ filters }}&amp;page={{ page.previous_page_number }}">{% translate "Vorherige Seite" %}</a>{% endif %} {% if page.has_next %}<a href="?{{ filters }}&amp;page={{ page.next_page_number }}">{% translate "Nächste Seite" %}</a>{% endif %}
 </div>
@@ -51,8 +73,9 @@
 <details id="filter-preferences"{% if request.GET.preferences == '1' %} open{% endif %}>
   <summary>{% translate "Filteranzeige einstellen" %}</summary>
   <form method="post" action="{% url 'archive_library_filter_visibility' %}" class="record-form">
-    {% csrf_token %}{{ visibility.state }}
+    {% csrf_token %}{{ visibility.state }}{{ visibility.columns_present }}
     <fieldset><legend>{{ visibility.visible.label }}</legend>{{ visibility.visible }}</fieldset>
+    <fieldset><legend>{{ visibility.columns.label }}</legend>{{ visibility.columns }}</fieldset>
     <button name="action" value="save">{% translate "Filteranzeige speichern" %}</button>
     <button name="action" value="reset">{% translate "Standardanzeige wiederherstellen" %}</button>
   </form>

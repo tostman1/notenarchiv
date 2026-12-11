@@ -17,6 +17,7 @@ from apps.archive.preview_views import preview_headers
 from apps.exports import print_services, reprint
 from apps.exports.generation import verified_complete
 from apps.exports.models import ExportArtifact, GenerationRun
+from apps.exports.presentation import SCOPE_LABELS, VARIANT_LABELS
 from apps.printing.forms import geometry_message
 from apps.printing.models import PrintTemplate
 from apps.printing.views import diagrams
@@ -35,12 +36,19 @@ def detail(request, run_id):
     options = run.snapshot.payload["options"]
     marchbook = options["layout"] == "MARCHBOOK"
     templates = PrintTemplate.objects.all() if reading else ()
+    project_return = None
+    if run.snapshot.project_id:
+        route = "project_scores" if run.snapshot.kind == "CONDUCTOR" else "project_detail"
+        project_return = reverse(route, args=[run.snapshot.project_id])
     return render(
         request,
         "exports/detail.html",
         {
             "run": run,
             "variant": variant,
+            "scope_label": SCOPE_LABELS[run.snapshot.kind],
+            "variant_label": VARIANT_LABELS[variant],
+            "project_return": project_return,
             "complete": complete,
             "participants": run.snapshot.payload["participants"],
             "artifacts": list(run.artifacts.all()) if complete else [],

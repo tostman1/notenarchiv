@@ -160,10 +160,24 @@ class LibraryFilters(forms.Form):
         return values
 
 
+LIBRARY_COLUMNS = [
+    ("duration", _("Spieldauer")),
+    ("completeness", _("Vollständigkeit laut Archivstatus")),
+    ("material", _("Archivmaterial")),
+]
+
+
 class LibraryVisibilityForm(forms.Form):
     visible = forms.MultipleChoiceField(
         label=_("Sichtbare Filter"), required=False, widget=forms.CheckboxSelectMultiple
     )
+    columns = forms.MultipleChoiceField(
+        label=_("Sichtbare Tabellenspalten"),
+        choices=LIBRARY_COLUMNS,
+        required=False,
+        widget=forms.CheckboxSelectMultiple,
+    )
+    columns_present = forms.BooleanField(required=False, widget=forms.HiddenInput)
     state = forms.CharField(max_length=16384, required=False, widget=forms.HiddenInput)
     action = forms.ChoiceField(choices=[("save", "save"), ("reset", "reset")], widget=forms.HiddenInput)
 

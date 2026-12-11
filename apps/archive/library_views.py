@@ -18,6 +18,7 @@ from apps.archive.library_forms import (
     DEFAULT_FACETS,
     FACET_GROUPS,
     FACETS,
+    LIBRARY_COLUMNS,
     LibraryFilters,
     LibraryVisibilityForm,
     library_query,
@@ -62,8 +63,11 @@ def library(request):
     form = LibraryFilters(request.GET)
     valid = form.is_valid()
     state = library_query(request.GET)
-    saved = LibraryFilterPreference.objects.filter(user=request.user).values_list("visible_facets", flat=True).first()
-    preferred = set(saved if saved is not None else DEFAULT_FACETS)
+    saved = LibraryFilterPreference.objects.filter(user=request.user).first()
+    preferred = set(saved.visible_facets if saved else DEFAULT_FACETS)
+    columns = (
+        saved.visible_columns if saved and saved.visible_columns is not None else [key for key, _ in LIBRARY_COLUMNS]
+    )
     show_all = state.get("all_filters") == "1"
     visible = set(FACETS) if show_all or not valid else preferred
     groups = [
@@ -100,6 +104,8 @@ def library(request):
             "selected": selected,
             "selection_unavailable": bool(selected_id and not selected),
             "list_url": _library_url(state),
+            "columns": columns,
+            "results_colspan": len(columns) + 1,
             "filters": query.urlencode(),
             "library_state": state.urlencode(),
             "chips": _chips(form, state) if valid else [],
@@ -107,7 +113,14 @@ def library(request):
             "hidden_facets": hidden,
             "show_all": show_all,
             "toggle_url": _library_url(toggle),
-            "visibility": LibraryVisibilityForm(initial={"visible": sorted(preferred), "state": state.urlencode()}),
+            "visibility": LibraryVisibilityForm(
+                initial={
+                    "visible": sorted(preferred),
+                    "columns": columns,
+                    "columns_present": True,
+                    "state": state.urlencode(),
+                }
+            ),
             "unresolved": service.pending_files()
             .filter(current_proposal__arrangement__isnull=True, arrangement__isnull=True)
             .count(),
@@ -129,9 +142,10 @@ def filter_visibility(request):
         LibraryFilterPreference.objects.filter(user=request.user).delete()
         messages.success(request, _("Die Standardanzeige wurde wiederhergestellt."))
     else:
-        LibraryFilterPreference.objects.update_or_create(
-            user=request.user, defaults={"visible_facets": values["visible"]}
-        )
+        defaults = {"visible_facets": values["visible"]}
+        if values["columns_present"]:
+            defaults["visible_columns"] = values["columns"]
+        LibraryFilterPreference.objects.update_or_create(user=request.user, defaults=defaults)
         messages.success(request, _("Die Filteranzeige wurde gespeichert."))
     return redirect(_library_url(library_query(QueryDict(values["state"]))))
 

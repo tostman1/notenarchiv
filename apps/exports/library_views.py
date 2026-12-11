@@ -15,6 +15,7 @@ from django.views.decorators.http import require_GET, require_POST
 from apps.exports import library_services
 from apps.exports.generation import verified_complete
 from apps.exports.models import ExportArtifact, GenerationRun
+from apps.exports.presentation import SCOPE_LABELS, VARIANT_LABELS
 
 
 def selection(request):
@@ -96,6 +97,10 @@ def library(request):
     cache = {}
     for artifact in page:
         artifact.classification = library_services.classify(artifact, cache=cache)
+        artifact.scope_label = SCOPE_LABELS[artifact.run.snapshot.kind]
+        artifact.variant_label = VARIANT_LABELS[artifact.variant]
+    for run in run_page:
+        run.scope_label = SCOPE_LABELS[run.snapshot.kind]
     query = request.GET.copy()
     query.pop("page", None)
     query.pop("run_page", None)

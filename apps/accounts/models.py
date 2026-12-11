@@ -33,6 +33,7 @@ class LoginAttempt(models.Model):
 class LibraryFilterPreference(models.Model):
     user = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
     visible_facets = models.JSONField(default=list)
+    visible_columns = models.JSONField(null=True, blank=True, default=None)
 
 
 class WorkspacePreference(models.Model):

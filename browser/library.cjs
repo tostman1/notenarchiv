@@ -36,9 +36,12 @@ async function check(origin, id, template, tag) {
         const genres = page.getByRole('checkbox', { name: 'Genres', exact: true });
         assert.ok(await genres.isChecked());
         await page.getByRole('checkbox', { name: 'Schlagwörter', exact: true }).uncheck();
+        await page.getByRole('group', { name: 'Sichtbare Tabellenspalten' })
+            .getByRole('checkbox', { name: 'Archivmaterial', exact: true }).uncheck();
         await page.getByRole('button', { name: 'Filteranzeige speichern' }).click();
         await page.getByText('Die Filteranzeige wurde gespeichert.').waitFor();
         assert.equal(await tagSelect.count(), 0);
+        assert.equal(await page.getByRole('columnheader', { name: 'Archivmaterial', exact: true }).count(), 0);
         await page.getByText('Filteranzeige einstellen', { exact: true }).click();
         assert.ok(await genres.isChecked());
         assert.ok(!(await page.getByRole('checkbox', { name: 'Schlagwörter', exact: true }).isChecked()));

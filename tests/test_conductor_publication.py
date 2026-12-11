@@ -7,6 +7,7 @@ import pytest
 from django.contrib.auth import get_user_model
 from django.core.exceptions import ValidationError
 from django.db import IntegrityError, connection, transaction
+from django.urls import reverse
 
 from apps.exports import generation
 from apps.exports.conductor_export_services import authorize, report, token
@@ -38,6 +39,18 @@ def conductor_run():
 
 def context_for(run):
     return SimpleNamespace(job_id=run.job_id, commit_metadata=lambda operation: operation())
+
+
+@pytest.mark.django_db
+def test_conductor_result_identifies_its_scope_and_returns_to_project(conductor_run, client):
+    run, conductor = conductor_run
+    client.force_login(run.snapshot.actor)
+    response = client.get(reverse("generation_detail", args=[run.pk]))
+    body = response.content.decode()
+    assert response.status_code == 200
+    assert "<h1>Partituren für die musikalische Leitung</h1>" in body
+    assert "Synthetic conductor" in body
+    assert reverse("project_scores", args=[conductor.project_id]) in body
 
 
 def record_stage(publication):
