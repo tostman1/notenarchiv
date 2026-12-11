@@ -158,6 +158,21 @@ def verify_jobs(installation, jobs):
     )
 
 
+def preview_environment(port):
+    prefixes = ("APP_", "DJANGO_", "INBOX_", "NOTENARCHIV_", "OCR_", "PDF_", "PRINT_")
+    environment = {
+        key: value
+        for key, value in os.environ.items()
+        if not key.startswith(prefixes) and key not in {"DEV_LOGIN_TOKEN", "OMP_THREAD_LIMIT"}
+    }
+    return {
+        **environment,
+        "APP_BIND": "127.0.0.1",
+        "APP_ALLOWED_HOSTS": "127.0.0.1,localhost",
+        "APP_PORT": str(port),
+    }
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--port", type=int, default=8765)
@@ -165,7 +180,7 @@ def main():
     if os.name != "posix" or not 1024 <= args.port <= 65535:
         parser.error("Use a Linux checkout and a local user port")
     root = Path(mkdtemp(prefix="notenarchiv-ux-preview-"))
-    installation = Installation(root / "instance")
+    installation = Installation(root / "instance", environment=preview_environment(args.port))
     identities = installation.action("setup")
     installation.worker()
     identities = installation.action("review", identities)
