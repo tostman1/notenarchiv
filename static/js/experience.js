@@ -2,14 +2,19 @@
 const switcher = document.querySelector("[data-experience-switch]");
 if (switcher) {
     const status = switcher.querySelector("[role=status]");
+    const choice = switcher.elements.experience;
+    const apply = switcher.querySelector("button");
     let saving = false;
     switcher.addEventListener("submit", async event => {
         event.preventDefault();
         if (saving) return;
         const values = new FormData(switcher);
+        const restoreChoiceFocus = document.activeElement === choice;
         saving = true;
         switcher.setAttribute("aria-busy", "true");
-        status.textContent = "";
+        choice.disabled = true;
+        apply.setAttribute("aria-disabled", "true");
+        status.textContent = switcher.dataset.saving;
         try {
             const response = await fetch(switcher.action, {
                 method: "POST",
@@ -22,10 +27,14 @@ if (switcher) {
             document.body.dataset.experience = values.get("experience");
             status.textContent = switcher.dataset.saved;
         } catch {
+            choice.value = document.body.dataset.experience;
             status.textContent = switcher.dataset.error;
         } finally {
             saving = false;
+            choice.disabled = false;
+            apply.removeAttribute("aria-disabled");
             switcher.removeAttribute("aria-busy");
+            if (restoreChoiceFocus && document.activeElement === document.body) choice.focus();
         }
     });
 }

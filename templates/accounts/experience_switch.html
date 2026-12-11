@@ -1,6 +1,7 @@
 {% load i18n %}
 <form class="experience-switch" method="post" action="{% url 'workspace_experience' %}"
-      data-experience-switch data-saved="{% translate 'Arbeitsansicht gespeichert.' %}"
+      data-experience-switch data-saving="{% translate 'Arbeitsansicht wird gespeichert.' %}"
+      data-saved="{% translate 'Arbeitsansicht gespeichert.' %}"
       data-error="{% translate 'Arbeitsansicht konnte nicht gespeichert werden. Bitte erneut versuchen.' %}">
     {% csrf_token %}
     <input type="hidden" name="next" value="{{ request.get_full_path }}">

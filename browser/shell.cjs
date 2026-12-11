@@ -64,9 +64,19 @@ async function smoke(origin) {
             assert.equal(await apply.evaluate(button => button === document.activeElement), true);
             if (visibleHelp) assert.ok(await page.locator(visibleHelp).isVisible());
         }
-        await switcher.getByLabel("Arbeitsansicht").selectOption("expert");
-        await apply.click();
+        let releasePreference;
+        const held = new Promise(resolve => { releasePreference = resolve; });
+        const preferenceRoute = new URL(await switcher.getAttribute("action"), origin).href;
+        await page.route(preferenceRoute, async route => { await held; await route.continue(); }, { times: 1 });
+        const selector = switcher.getByLabel("Arbeitsansicht");
+        await selector.selectOption("expert");
+        await apply.press("Enter");
+        await switcher.getByText("Arbeitsansicht wird gespeichert.").waitFor();
+        assert.ok(await selector.isDisabled());
+        assert.equal(await apply.getAttribute("aria-disabled"), "true");
+        releasePreference();
         await page.waitForFunction(() => document.body.dataset.experience === "expert");
+        assert.equal(await selector.inputValue(), "expert");
         await page.reload();
         assert.equal(await page.locator("body").getAttribute("data-experience"), "expert");
         await nav.getByRole("link", { name: "Stammdaten" }).click();
