@@ -1,0 +1,13 @@
+[project]
+name = "notenarchiv-offline-license-research"
+version = "0.0.1"
+requires-python = ">=3.12,<3.13"
+dependencies = ["cryptography==51.0.1"]
+
+[dependency-groups]
+dev = ["pytest==8.4.1", "ruff==0.14.5"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+addopts = "-ra --strict-markers"

@@ -171,3 +171,14 @@ verified against GitHub metadata; see `static/vendor/htmx/ORIGIN.md`. Runtime us
 only the local asset, with eval/script execution/history caching disabled and
 same-origin requests. HTMX 4.x migration is not needed for the approved 2.x
 template interaction contract. No runtime npm/CDN requirement.
+
+## WP-51 isolated distribution research extension (2026-12-11)
+
+The Dec-09 direct/transitive Python audit above is reused unchanged. Additional
+[artifact inventory and gaps](licensing/distribution-compliance.md),
+[draft distribution notices](licensing/THIRD_PARTY_NOTICES.md) and
+[deterministic drift tool](../research/licensing_compliance/README.md) extend
+platform/native/font/installer scope. These are research evidence, not final
+artifact acceptance. Application terms/copyright remain subject to D-10 approval.
+The [offline licensing proposal](offline-license-design.md) is independent of
+third-party licensing and AR-27 music rights; no production enforcement is added.

@@ -1,5 +1,34 @@
 # Progress record
 
+### Isolated WP-51 and offline licensing research (2026-12-11)
+
+- Owner-authorized isolated branch `feat/wp51-offline-licensing` starts at
+  verified Main `63e33907b21f48e101d9d27d2904d5c4a0825529`, successful exact
+  [Main run 48753578975](https://github.com/tostman1/notenarchiv/actions/runs/48753578975).
+  Codex retains production UX and Main integration authority. No merge, release,
+  commercial model, project LICENSE or production enforcement is authorized.
+- [Design and owner decisions](offline-license-design.md) compare licensing
+  options, issuance/trust/rotation, offline limits, recovery and platform gates.
+  [Research prototype](../research/offline_licensing/README.md) uses a separate
+  locked PyCA environment, synthetic identities and no production application
+  imports, migrations or runtime dependency changes.
+- Local Windows Python 3.12.13 passed 45 prototype tests and 23 distribution-tool
+  tests. The tool anchors 19 locked packages and 193 vendor files without changing
+  production artifacts. [Extended inventory](licensing/distribution-compliance.md)
+  and [draft notices](licensing/THIRD_PARTY_NOTICES.md) preserve remaining gates.
+- [Independent Sol review](offline-license-security-review.md) found no confirmed
+  research security defects; 45 tests plus adversarial probes passed. Root Ruff,
+  Django checks, migration drift and requirement traceability passed.
+- [Cumulative compliance review](licensing/compliance-review.md) identified a
+  LF/CRLF hash defect; repository-text normalization and three regression cases
+  correct it without modifying production inputs or weakening artifact hashes.
+- [Verification record](offline-licensing-verification.md) records full application
+  regression separately: 2852 passed, 184 skipped and 10 failed on the unchanged
+  application (review/integrity errors, launcher/migration timeouts and missing
+  Windows symlink privileges). This checkpoint is not merge-ready; production
+  diagnosis is outside the isolated assignment. Neither local feasibility nor inherited Main CI certifies
+  feature CI, production integration, NAS/installer acceptance or final WP-51.
+
 ### DEC-22 release-scope checkpoint (2026-12-10)
 
 - Took over at remote `codex/unified-consolidation-handoff`

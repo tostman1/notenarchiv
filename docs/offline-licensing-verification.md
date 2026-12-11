@@ -1,0 +1,79 @@
+# Isolated licensing verification checkpoint
+
+Date: 2026-12-11. Branch: `feat/wp51-offline-licensing`.
+Base: `63e33907b21f48e101d9d27d2904d5c4a0825529` (verified Main).
+This record is local technical evidence, not release/legal approval or feature CI.
+
+## Scope and local checks
+
+- Production application, existing tests, root `pyproject.toml` and `uv.lock`
+  remain identical to the base. Research dependencies have a separate lock.
+- Research verifier/CLI: **45 passed**, including RFC 8032 vector, malformed
+  inputs, duplicate fields, schema/feature/date validation, tampering, wrong keys,
+  rotation, expiry, binding, canonical equivalence and CLI exit codes.
+- Distribution inventory tool: **23 passed**, including repository LF/CRLF
+  equivalence, substantive drift and malformed-input failures. Baseline check
+  succeeds: 19 packages, 193 vendor files, ten APK pins and three Windows records.
+- Root Ruff check and format check passed (608 files at the final check).
+- Django check (`tests.settings`) passed; migration drift check: no changes.
+- Requirement consistency checker: 125 definitions, 61 aliases, zero errors.
+  Requirement traceability tests: 5 passed.
+- Local Python is Windows x64 3.12.13, not the staged production 3.12.16 bundle.
+  No Alpine execution, NAS acceptance or installer acceptance was performed.
+
+## Existing application regression diagnostics
+
+The first full run reached failures and was terminated after 120 seconds; it
+is not successful verification. A longer fail-fast diagnostic finished with
+132 passed / 1 failed in 51.82 seconds:
+`tests/test_batch_review.py::test_only_individually_inspected_current_reviewer_can_select_and_approve`.
+Its existing review-save fixture returned HTTP 409 rather than 302.
+
+The exact same test in isolation passed in 27.21 seconds, with a unique test-run
+identifier. `git diff` confirmed no application/test/root dependency changes.
+This suggests context/order dependence but does **not** establish a root cause.
+Do not weaken the test or claim the failure fixed. The final full run used
+`UV_LINK_MODE=copy`, `NOTENARCHIV_TEST_RUN_ID=wp51-licensing-full-final` and
+`uv run --locked pytest -q --tb=short`, with a one-hour timeout. It completed
+with **10 failed, 2852 passed, 184 skipped in 2926.75 seconds**, exit 1.
+
+Failures in unchanged application tests:
+
+- `test_batch_review.py`: `test_invalid_batch_never_enqueues_partial_jobs[unconfirmed]`,
+  `test_batch_is_post_csrf_and_auth_protected` and
+  `test_expired_selection_and_corrupt_clean_copy_are_rejected`: preparation
+  returned HTTP 409 instead of 302.
+- `test_compound_content_acceptance.py::test_incremental_booklet_uses_shared_pages_without_merging_work_identity`
+  and `test_compound_content_density.py::test_rendered_cross_page_region_continuation_preserves_explicit_order`:
+  content input integrity verification failed.
+- `test_dev_server.py::test_live_launcher_confirm_stop_and_stale_state`:
+  launcher did not start.
+- `test_export_persistence.py::test_contents_and_historical_selection_survive_database_restart`
+  and `test_generation_snapshot_persistence.py::test_concurrent_authorization_replay_creates_one_job`:
+  migration subprocess exceeded its existing 30-second timeout.
+- `test_source_reader.py::test_native_reparses_and_hardlinks_are_never_trusted_sources`
+  and `test_source_reader.py::test_replaced_child_directory_cannot_redirect_a_later_source_read`:
+  Windows symlink creation failed with WinError 1314 (required privilege absent).
+
+These results are not a green application regression. No cause is claimed beyond
+the observed errors, and no existing tests, security checks or timeouts were
+weakened. Production diagnosis belongs to the separate integration scope; this
+research checkpoint must not be treated as merge-ready.
+
+## Independent review and delivery limits
+
+- [Independent security review](offline-license-security-review.md): no confirmed
+  prototype defects; 45 tests, 185 malformed probes and four signed policy probes.
+  Privileged-host bypass, time/cloning limits, special-file blocking and missing
+  production issuer/recovery/platform acceptance remain explicitly documented.
+- [Cumulative compliance review](licensing/compliance-review.md) identified
+  checkout-line-ending-dependent text hashes. The correction normalizes only
+  CRLF to LF for root lock/Dockerfile/pyproject text; three added regression cases
+  compare complete LF/CRLF inventories and reports. Release artifact byte hashes
+  are distinct and must not use this repository-text normalization.
+- Independent fix confirmation: **23 passed in 43.07 seconds**, C-01 closed;
+  no unresolved review blockers. Local link validation: eight documents, no errors.
+- Final full application outcome is recorded above and is **not green**.
+  No feature PR CI or Main integration is claimed. This is an isolated remote
+  checkpoint, not an integration boundary. No merge, release or production
+  enforcement is authorized; final WP-51 needs actual artifact and owner gates.
