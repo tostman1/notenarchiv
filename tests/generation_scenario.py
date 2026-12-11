@@ -30,6 +30,8 @@ def setup(ids):
         )
     actor = get_user_model().objects.get(pk=ids["actor"])
     report = build_report(project.pk)
+    if ids.get("variant"):
+        report.payload["output_variant"] = ids["variant"]
     run = authorize(
         project.pk,
         participant_ids=list(report.session.participants),
@@ -37,6 +39,7 @@ def setup(ids):
         token=report_token(report, actor),
         acknowledgements=sorted(report.missing_keys),
         actor=actor,
+        variant=ids.get("variant", "READING"),
     )
     return {**ids, "run": str(run.pk), "job": str(run.job_id)}
 
@@ -189,6 +192,9 @@ def interrupt(mode):
 
 
 def check(ids):
+    from django.test import Client
+    from django.urls import reverse
+
     from apps.exports.generation import inventory, is_complete
     from apps.exports.models import GenerationRun
     from config.env import env
@@ -204,7 +210,19 @@ def check(ids):
             sha256=artifact.sha256,
             size=artifact.byte_size,
         )
-        assert artifact.manifest["page_count"] == 4
+        if ids.get("variant") == "FORSCORE":
+            assert artifact.variant == "FORSCORE" and artifact.relative_path.endswith(".zip")
+            client = Client()
+            download = reverse("generation_download", args=[artifact.pk])
+            assert client.get(download).status_code == 302
+            client.force_login(run.snapshot.actor)
+            response = client.get(download)
+            assert response.status_code == 200 and response["Content-Type"] == "application/zip"
+            assert b"".join(response.streaming_content).startswith(b"PK")
+            assert client.get(reverse("generation_preview", args=[artifact.pk])).status_code == 404
+            assert client.get(reverse("forscore_compare", args=[artifact.pk])).status_code == 200
+        else:
+            assert artifact.manifest["page_count"] == 4
         assert [p["number"] for p in artifact.manifest["positions"]] == [1, 2, 3]
     return {"inventory": inventory(run), "attempt": run.job.attempt}
 

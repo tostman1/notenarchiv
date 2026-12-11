@@ -58,6 +58,7 @@ def _authorization(snapshot, authorization, actor):
             and snapshot.payload["options"]["layout"] != "REGULAR"
         )
         or (value.get("marchbook") and snapshot.payload["options"]["layout"] != "MARCHBOOK")
+        or snapshot.payload.get("output_variant") == "FORSCORE"
         or (snapshot.payload.get("output_variant") == "PRINT") != bool(value.get("reprint"))
         or (
             value.get("reprint")

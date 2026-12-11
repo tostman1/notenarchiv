@@ -1,0 +1,83 @@
+# Windows offline installer development
+
+## Verified input contract
+
+Python.org's 3.12 line now ships security releases as source. Use the x64
+install-only archive of CPython 3.12.16 from Astral's immutable 20261026 release.
+Its archive includes the private interpreter, license and Visual C++ runtime DLLs.
+Reconcile the bundled CPython, OpenSSL, SQLite, VC runtime and other notices for
+the exact distribution. A stale 3.12.10 embed ZIP would omit later security fixes.
+[CPython release](https://www.python.org/downloads/release/python-31216/)
+[Astral build release](https://github.com/astral-sh/python-build-standalone/releases/tag/20261026)
+
+The [component inventory](../deploy/windows/components.json) pins the archive,
+uv and the Inno Setup 7.1.1 compiler installer to immutable release URLs and
+SHA-256 hashes. The compiler installer is a build input. The first acquisition
+also verified a valid Windows Authenticode signature on that compiler installer.
+The eventual setup executable will have its own signing and release evidence.
+[Inno Setup release](https://github.com/jrsoftware/issrc/releases/tag/is-7_1_1)
+
+Run `python scripts/windows_build_inputs.py .dev/windows-inputs --extract-runtime
+--stage-wheels` on a Windows x64 build host with Python 3.12 available for the
+build script. Use a fresh staging directory. The script rehashes cached native
+inputs, exports the canonical lock with the pinned uv, downloads wheel-only
+dependencies with hash enforcement, records selected wheel URLs and hashes, and
+installs only from the local wheel set. It leaves the compiler installer sealed.
+The end-user installer must ship the assembled application and runtime.
+
+On Windows 11 Pro x64 build 26200 the selected archive started Python
+3.12.16 AMD64 and loaded SQLite 3.53.1 through its own interpreter. The
+staging run selected 11 locked wheels, including the x64 PDFium and Pillow
+wheels and Windows timezone data. The local wheel-only installation passed
+`pip check`. The pinned interpreter passed the existing synthetic shared
+runtime proof for initialization, single instance, loopback auth/CSRF, worker
+shutdown and SQLite restore. The test is a runtime staging result, with
+native publication and an installed desktop package outside its coverage.
+
+## Target storage and process boundaries
+
+| Purpose | Proposed Windows location |
+| --- | --- |
+| Installed executable, private Python/OCR and shared templates/assets | Selected local install directory. Default under `%LOCALAPPDATA%\Programs\Notenarchiv`. |
+| Settings and application secret | Private `%LOCALAPPDATA%\Notenarchiv\config` |
+| Authoritative SQLite database and SQLite sidecars | Separate directory under `%LOCALAPPDATA%\Notenarchiv\data` |
+| Logs | Separate directory under `%LOCALAPPDATA%\Notenarchiv\logs` |
+| Scratch | Explicit private scratch roots under application data, with publication staging on the target filesystem |
+| RAW, CLEAN, PROCESSED, status and exports | Distinct explicitly selected local NTFS roots with the corresponding ownership and ACL rules |
+| Backup destination | Independently selected protected destination, with documented retention |
+
+Use the common Django application, WhiteNoise static assets, SQLite migration
+history and existing worker. Evaluate a Waitress server bound explicitly to
+`127.0.0.1`. Reuse the shared readiness and worker shutdown contracts. Protect
+setup, migration and startup with one application instance lock. Keep login and
+CSRF active and do not enable the development-login token. Prefer the installed
+system browser for the first candidate after offline supported-browser evidence.
+An embedded WebView2 can be considered after verifying offline distribution,
+patching and licensing. [Waitress listen options](https://docs.pylonsproject.org/projects/waitress/en/stable/arguments.html)
+
+Windows setup tooling and application-runtime paths need separate trust checks.
+Reject reparse points, foreign ownership where relevant, overlapping paths and
+unsupported write targets. Mapped, network and removable drives require
+independent evidence. Keep installed code and the data path separate on upgrade
+and removal. Quiesce the app and worker before a consistent pre-migration backup.
+Verify and retain the prior application version and its compatible recovery
+state. Restore into separate roots and verify before switching back.
+
+## Open acceptance
+
+- Provision an isolated synthetic NTFS RAW directory owned by a separate
+  identity. Verify persistent denial with all reader handles closed for the
+  normal non-admin launcher, web, worker and children. Keep real archive
+  permissions and system-wide settings outside that test.
+- Complete safe native writable publication and deterministic crash recovery
+  under WP-06p. Native managed writes remain gated.
+- Complete the supervised launcher, pinned OCR executable and languages,
+  collected static assets, distribution notices/SBOM, exact-SHA workflow, and
+  the German Inno Setup build. Tesseract upstream publishes Windows source and
+  links external builds. Verify an exact binary dependency closure and its
+  terms, or build from reviewed pinned source and toolchain inputs.
+  [Upstream Tesseract download guidance](https://github.com/tesseract-ocr/tessdoc/blob/main/Downloads.md)
+- Verify the actual generated setup on a clean Windows x64 environment with
+  network access disabled, including install/start, update failure, rollback,
+  uninstall and reinstall with retained data. Hosted runner results and
+  standalone interpreter startup are preliminary evidence.

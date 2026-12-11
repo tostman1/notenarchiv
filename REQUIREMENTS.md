@@ -340,12 +340,14 @@ OCR installation or service management is required.
   reproduce original final-page parity and binding orientation or require an
   explicit alternative. Different instruments can have different page counts
   while preserving identical project work order and numbers.
-- **EX-15:** Important deferred forScore interoperability shall preserve stable
-  work/part/edition IDs, structured metadata, project order, participant assignments,
-  individual content exports and document versions now. Later study official
-  capabilities for PDFs, works/parts/full folders/collections, metadata, setlists,
-  bulk transfer, updates, duplicate avoidance, identity and supported annotation
-  handling. No assumed public API/import format. It must not block the core release.
+- **EX-15:** Export a local forScore ZIP per participant or conductor from the
+  same authorized, immutable project resolution. Include standalone PDFs with
+  standard metadata, filename-reference Open Setlist XML, explicit missing and
+  reserve positions, and a manifest of stable identities and exact revisions.
+  Compare manifests to distinguish unchanged, new, verified layout-compatible
+  changes, new document versions, and removed setlist references. Preserve
+  historical PDFs and references. No automatic library deletion or annotation
+  remapping. Verify actual offline iPad import and reimport separately.
 
 ## 9. Scan enhancement and marchbooks
 
@@ -525,6 +527,16 @@ without renumbering them or relaxing confirmation, security or privacy rules.
   crash evidence, not physical power-loss proof; investigate hardware behavior
   proportionately to remaining non-recoverable risks and separately approved gates.
 
+- **OP-10:** Deliver an automated, versioned Windows x64 offline installer
+  with a private runtime, native OCR, local assets, a supervised non-admin
+  launcher and loopback-only authenticated web and worker processes. Keep
+  installed code separate from all mutable data. Require audited inputs,
+  checksums, third-party notices, an SBOM and exact-source verification.
+  Verify clean offline installation and startup, upgrades, compatible
+  backup and rollback, and uninstall with retained data. Maintain Synology
+  delivery from the same source, schema and frontend. Enable native managed
+  writes only after the independent RAW and recoverability gates pass.
+
 ## 12. Explicit exclusions and delivery
 
 No musician portal, multi-tenancy, differentiated business roles, individual full-folder piece lists, complete part-only project folders, multiple regular parts per member, automatic transcription/transposition, write access to RAW, automatic print retry or external AI/OCR service. No assumption that all printers support automatic media switching.
@@ -534,7 +546,13 @@ scheduling, general event organization, internal communication platforms,
 music marketplaces, publisher sales platforms, proprietary readers, full notation
 editing and full optical music recognition/transcription are excluded. Limited
 member/performance metadata serves music preparation only. Deferred AR-27–30,
-CAT-09, EX-15, SC-07 and UI-06 have separate later approval and do not gate core
+CAT-09, SC-07 and UI-06 have separate later approval and do not gate core
 delivery. Secondary features retain their should-level priority.
+
+DEC-22 selects Standard for initial production. Einfach and Experte are
+deferred. Preserve the archived prototype and its feedback, existing feature
+access and one common German frontend. Direct physical printer integration
+remains deferred. Manual and private acceptance, hardware verification and
+release authorization retain separate gates.
 
 Deliver a useful manual archive workflow first; then OCR, personal project folders and excerpts, scan enhancement and marchbooks, printer integration, and operational validation. The full product includes ensemble support, direct note exports and printing; deferred implementation is not removal from scope. See `IMPLEMENTATION_PLAN.md` for release gates. See `DECISIONS.md` for explicit defaults and actual outstanding validation items.

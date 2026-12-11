@@ -299,7 +299,7 @@ def test_publication_upgrade_preserves_retained_artifacts_and_guards():
 
 
 @pytest.mark.skipif(os.name != "posix", reason="Managed publication remains gated on Windows")
-@pytest.mark.parametrize("variant", ["READING", "PRINT"])
+@pytest.mark.parametrize("variant", ["READING", "PRINT", "FORSCORE"])
 def test_real_conductor_worker_publishes_confirmed_scores_and_reopens_complete(tmp_path, variant):
     from tests.test_archive_publication import Installation
 
@@ -358,6 +358,14 @@ def test_real_conductor_worker_publishes_confirmed_scores_and_reopens_complete(t
         "from apps.exports.reprint import extract,historical_score_pages,sheet_pages\n"
         "published=Path(settings.EXPORT_DIR)/artifact.relative_path\n"
         "original=published.read_bytes()\n"
+        "if artifact.variant=='FORSCORE':\n"
+        " from zipfile import ZipFile\n"
+        " with ZipFile(BytesIO(original)) as archive:\n"
+        "  assert archive.testzip() is None\n"
+        "  filename,=artifact.manifest['documents']\n"
+        "  assert artifact.manifest['documents'][filename]['music']['score_role']=='FULL'\n"
+        "  assert len(PdfReader(BytesIO(archive.read(filename))).pages)==1\n"
+        " sys.exit(0)\n"
         "pages=historical_score_pages(artifact.manifest,[1])\n"
         "excerpt=extract(artifact,pages)\n"
         "source=PdfReader(BytesIO(original));selected=PdfReader(BytesIO(excerpt))\n"
@@ -435,7 +443,8 @@ def test_real_conductor_worker_publishes_confirmed_scores_and_reopens_complete(t
             {},
         )
     assert (installation.root / "raw" / "correct.pdf").read_bytes() == before
-    assert len([p for p in (installation.root / "export").rglob("*.pdf") if ".staging" not in p.parts]) == (
+    pattern = "*.zip" if variant == "FORSCORE" else "*.pdf"
+    assert len([p for p in (installation.root / "export").rglob(pattern) if ".staging" not in p.parts]) == (
         2 if variant == "PRINT" else 1
     )
-    assert not list((installation.root / "export" / ".staging").rglob("*.pdf"))
+    assert not list((installation.root / "export" / ".staging").rglob(pattern))

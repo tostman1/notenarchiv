@@ -4,6 +4,7 @@ import hashlib
 import json
 import os
 from pathlib import Path
+from zipfile import ZipFile
 
 import pytest
 
@@ -14,12 +15,14 @@ SCENARIO = Path(__file__).with_name("generation_scenario.py").read_text(encoding
 
 
 @pytest.fixture
-def export_installation(tmp_path):
+def export_installation(tmp_path, request):
     installation = Installation(tmp_path / "synthetic-export")
     ids = installation.action("setup")
     installation.worker()
     ids = installation.action("review", ids)
     installation.worker()
+    if variant := getattr(request, "param", None):
+        ids["variant"] = variant
     ids = export_action(installation, "setup", ids)
     return installation, ids
 
@@ -51,6 +54,24 @@ def test_complete_personal_publication_reopen_and_replay_preserve_history(export
     assert [(p.read_bytes(), p.stat().st_ino) for p in files] == original
     assert (raw.read_bytes(), raw.stat().st_mtime_ns) == before
     assert not list((installation.root / "export/.staging").rglob("*.pdf"))
+
+
+@pytest.mark.parametrize("export_installation", ["FORSCORE"], indirect=True)
+def test_forscore_recovers_interrupted_zip_publication(export_installation):
+    installation, ids = export_installation
+    export_action(installation, "crash-after-link", ids, 32)
+    installation.recover(ids)
+    result = export_action(installation, "check", ids)
+    assert result["attempt"] == 2 and len(result["inventory"]) == 2
+    for row in result["inventory"]:
+        with ZipFile(installation.root / "export" / row["path"]) as archive:
+            assert archive.testzip() is None
+            manifest = json.loads(archive.read("manifest.json"))
+            assert manifest["participant_id"] == row["participant"]
+            assert [position["state"] for position in manifest["positions"]][1] == "RESERVE"
+            for name, document in manifest["documents"].items():
+                assert hashlib.sha256(archive.read(name)).hexdigest() == document["sha256"]
+    assert not list((installation.root / "export/.staging").rglob("*.zip"))
 
 
 @pytest.mark.parametrize(

@@ -666,6 +666,15 @@ Empfohlene Reihung: A → K. Hardware-Fälle (Abschnitt K) nur mit genehmigtem Z
 - **Verfügbarkeit:** WP-43-Feature-Track; tatsächliche lokale Softwareprüfung und Integrationsfreigabe siehe `PROGRESS.md`. Dieser Fall ist kein NAS-, Browser- oder manueller Abnahmenachweis.
 - **Manueller Status:** nicht ausgeführt · **Tatsächliches Ergebnis:** — · **Defekt:** —
 
+#### MA-065 — forScore-Pakete offline importieren und aktualisieren
+
+- **Anforderungen / WP:** EX-15, WP-61d.
+- **Voraussetzungen:** Synthetische Pakete, lokale Kopie in „Dateien“, entbehrliche forScore-Bibliothek mit Sicherung. iPadOS- und forScore-Version protokollieren und Internetzugang unterbrechen.
+- **Erstimport:** ZIP in „Dateien“ auspacken. PDFs importieren, danach `Setlist.4ss` öffnen. Reihenfolge einschließlich wiederholter Stücke, Reserve und Fehlnoten prüfen. PDF-Metadaten abrufen und Titel mit Umlauten sowie native Seitengröße kontrollieren.
+- **Wiederimport:** Eine Markierung und ein Lesezeichen setzen. Bei unveränderter Datei nur die Setlist erneut importieren. Bei gleichem Dateinamen und geändertem Titel die PDF nach Sicherung ausdrücklich überschreiben und Markierung sowie Lesezeichen kontrollieren.
+- **Neues Layout:** Neuen Dateinamen separat importieren und die neue Setlist öffnen. Neue Seitenfolge und alte, weiterhin markierte Version prüfen. Explizit festhalten, wie forScore bei erneutem Setlist-Import, bei fehlender PDF und bei umbenannter PDF reagiert.
+- **Manueller Status:** offen. Synthetische Softwareprüfung ersetzt die iPad-Abnahme nicht.
+
 ## M — Abdeckungsübersicht
 
 | Abschnitt | Szenario-Gruppe | Fälle |

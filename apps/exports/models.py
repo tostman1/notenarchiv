@@ -61,6 +61,10 @@ class GenerationSnapshot(ImmutableRecord):
             raise ValidationError("Snapshot payload is invalid or exceeds its bound.")
         if self.sha256 != fingerprint(self.payload) or self.payload.get("blocking") != 0:
             raise ValidationError("Snapshot must match a verified nonblocking report.")
+        if self.payload.get("output_variant") == "FORSCORE" and (
+            self.kind not in {"FULL", "CONDUCTOR"} or self.source_snapshot_id
+        ):
+            raise ValidationError("forScore requires a full project or conductor authorization.")
         if self.payload.get("project") != str(self.project_id) or self.payload.get("revision") != self.project_revision:
             raise ValidationError("Snapshot project revision must match its canonical payload.")
         missing = {
@@ -355,7 +359,9 @@ def validate_output_identity(record):
 
 
 class ExportArtifact(ImmutableRecord):
-    variant = models.CharField(max_length=8, choices=[("READING", "READING"), ("PRINT", "PRINT")], default="READING")
+    variant = models.CharField(
+        max_length=8, choices=[("READING", "READING"), ("PRINT", "PRINT"), ("FORSCORE", "FORSCORE")], default="READING"
+    )
     run = models.ForeignKey(GenerationRun, on_delete=models.PROTECT, related_name="artifacts")
     participant = models.ForeignKey("projects.ProjectParticipant", on_delete=models.PROTECT, null=True, blank=True)
     conductor = models.ForeignKey("projects.ProjectConductor", on_delete=models.PROTECT, null=True, blank=True)
@@ -463,6 +469,10 @@ class ExportPublication(ImmutableRecord):
             return "artifact:conductor:" + self.conductor_id.hex
         return "artifact:" + (self.participant_id.hex if self.participant_id else "contents")
 
+    def stage_path(self, attempt):
+        suffix = "zip" if self.run.snapshot.payload.get("output_variant") == "FORSCORE" else "pdf"
+        return f".staging/{self.pk.hex}/attempt-{attempt}.{suffix}"
+
 
 class ExportStage(ImmutableRecord):
     publication = models.ForeignKey(ExportPublication, on_delete=models.PROTECT, related_name="stages")
@@ -505,7 +515,7 @@ class ExportStage(ImmutableRecord):
 
     @property
     def relative_path(self):
-        return f".staging/{self.publication_id.hex}/attempt-{self.attempt}.pdf"
+        return self.publication.stage_path(self.attempt)
 
     @property
     def receipt(self):

@@ -24,7 +24,7 @@ def preflight(request, project_id, kind="FULL"):
                 selection.initial[field] = request.GET.getlist(field)
     context = {"project": project, "selection": selection, "excerpt": kind == "EXCERPT"}
     variant = (request.POST if request.method == "POST" else request.GET).get("variant", "READING")
-    if variant not in {"READING", "PRINT"}:
+    if variant not in {"READING", "PRINT", "FORSCORE"} or (variant == "FORSCORE" and kind != "FULL"):
         from django.http import HttpResponseBadRequest
 
         return HttpResponseBadRequest(_("Ungültige Ausgabeart."))
@@ -39,8 +39,8 @@ def preflight(request, project_id, kind="FULL"):
                 include_content=True,
             )
             context["report"] = report
-            if variant == "PRINT":
-                report.payload["output_variant"] = "PRINT"
+            if variant != "READING":
+                report.payload["output_variant"] = variant
             context["pending_count"] = len(report.payload["pending"])
             context["ack_form"] = PreflightAcknowledgement(report=report, actor=request.user)
             context["full_scope"] = set(report.session.positions) == set(

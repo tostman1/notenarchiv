@@ -269,6 +269,14 @@ def test_missing_score_acknowledgement_and_conductor_interface(resolver_inputs, 
     response = client.post(url, {"action": "inspect", "conductor": str(conductor.pk)})
     assert response.status_code == 200
     assert b"MISSING" in response.content
+    rejected = client.post(
+        url,
+        {"action": "authorize", "conductor": str(conductor.pk), "token": "expired", "variant": "PRINT"},
+    )
+    assert rejected.status_code == 409
+    assert f'href="{url}?conductor={conductor.pk}&amp;variant=PRINT"'.encode() in rejected.content
+    resumed = client.get(url, {"conductor": str(conductor.pk), "variant": "PRINT"})
+    assert b'<option value="PRINT" selected>' in resumed.content
 
 
 @pytest.mark.django_db

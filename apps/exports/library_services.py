@@ -110,11 +110,10 @@ def stale_reasons(artifact):
             current = report(snapshot.project_id, payload["participants"][0]["id"], verify=False)
         except (ValidationError, ObjectDoesNotExist, ValueError):
             return ("CONDUCTOR_SELECTION_UNAVAILABLE",)
-        return (
-            ()
-            if all(current[key] == payload[key] for key in ("positions", "participants", "cells"))
-            else ("CONDUCTOR_SELECTION_CHANGED",)
-        )
+        keys = ["positions", "participants", "cells"]
+        if payload.get("output_variant") == "FORSCORE":
+            keys.extend(("project_name", "piece_metadata"))
+        return () if all(current[key] == payload[key] for key in keys) else ("CONDUCTOR_SELECTION_CHANGED",)
     reasons = set()
     try:
         with transaction.atomic():

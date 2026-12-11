@@ -136,3 +136,45 @@ PR sandboxes verify that the tested GitHub merge commit contains the exact
 approved PR head as its second parent. Release and Main use their checked-out
 SHA. Existing Windows, Container, release, and docs-only conditions still apply.
 Use a full rerun if a partial job retry cannot supply all fresh evidence.
+
+## Hosted comparison and integration
+
+[PR #143](https://github.com/tostman1/notenarchiv/pull/143) passed the independent
+source review and all exact-head checks in
+[run 48490476134](https://github.com/tostman1/notenarchiv/actions/runs/48490476134)
+at `f963bf39ee6cea148028250d488e4f1c4c70cea9`. The aggregate confirmed 3,033 Python
+IDs and 39 browser cases on its exact source. The Python split passed 1,063,
+928 and 1,009 cases, with 4, 8 and 21 platform skips respectively. The 22 new
+cases cover the CI contract. No product case was removed. The browser job also
+passed all 39 cases. The final focused branch selection passed 149 tests on
+both Windows and Linux. Actionlint validated CI and release YAML.
+
+| Hosted workflow | First job start to last finish | Total job time |
+| --- | ---: | ---: |
+| Consolidation PR baseline | 54:56 | 67:18 |
+| Consolidated Main baseline | 49:33 | 59:28 |
+| Optimized PR exact head | 18:57 | 71:05 |
+| Optimized Main exact commit | 18:51 | 66:22 |
+
+The optimized PR took 19:00 from workflow creation to the final job completion.
+Its Python steps took 17:05, 16:09 and 18:37, with a 2:28 spread. The browser
+step took 3:20 and ordinary collection 0:04. The aggregate job took 0:08.
+Container took 12:53 versus 10:37 on the consolidation PR and 8:27 on the
+consolidated Main. That independent job contributed to the runner-time
+difference. Total job time is summed from runner timestamps. Repo-wide parallel
+capacity, runner queues and billed usage can vary. The critical-path improvement
+supports the measured increase of 3:47 for the PR comparison and 6:54 for the
+Main comparison. Both comparisons preserve the prior product coverage.
+
+The reviewed PR merged as `4fe804583e6d3cd0c0abe4807ca2e5f525074304` with an
+identical Git tree. Its [exact Main run 48494151124](https://github.com/tostman1/notenarchiv/actions/runs/48494151124)
+passed every required check and independently confirmed the full 3,033-case
+Python collection plus 39 browser cases. From workflow creation to the final job
+completion it took 18:54. The 18:51 comparable job window is 62% below the
+49:33 baseline Main window. The 18:57 PR window is 66% below the 54:56 baseline PR window.
+
+Use the existing `--durations` output to refresh weights if recurring CI results
+show material imbalance. Keep setup and real publication evidence in the suite.
+The sample indicates substantial migration and process setup cost but supplies
+no evidence that sharing mutable fixtures would preserve isolation. Further
+fixture reuse, xdist and redundancy removal were deferred in this milestone.

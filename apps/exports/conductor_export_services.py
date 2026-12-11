@@ -22,7 +22,7 @@ SALT = "exports.conductor.v1"
 
 def report(project_id, conductor_id, *, verify=True):
     conductor, rows = conductor_preflight(project_id, conductor_id, verify=verify)
-    positions, cells = [], []
+    positions, cells, piece_metadata = [], [], {}
     blocking = 0
     sources = {}
     available_count = 0
@@ -36,6 +36,11 @@ def report(project_id, conductor_id, *, verify=True):
                 "arrangement": str(position.arrangement_id),
             }
         )
+        if position.arrangement_id:
+            piece_metadata[str(position.arrangement_id)] = {
+                "work_id": str(position.arrangement.work_id),
+                "composer": position.arrangement.work.composer,
+            }
         result = row["resolution"]
         content = None
         if row["status"] == "AVAILABLE":
@@ -69,6 +74,7 @@ def report(project_id, conductor_id, *, verify=True):
         "participants": [{"id": str(conductor.pk), "name": conductor.display_name, "score_role": conductor.score_role}],
         "cells": cells,
         "dependencies": {},
+        "piece_metadata": piece_metadata,
         "score_print_policy": "ORIGINAL",
         "output_variant": "READING",
         "options": {"layout": "REGULAR", "width_mm": 210, "height_mm": 297, "cover_enabled": False, "cover_title": ""},
@@ -99,7 +105,7 @@ def authorize(project_id, conductor_id, authorization, *, actor, acknowledgement
         or signed.get("actor") != str(actor.pk)
         or signed.get("sha256") != fingerprint(payload)
         or payload["blocking"]
-        or output_variant not in {"READING", "PRINT"}
+        or output_variant not in {"READING", "PRINT", "FORSCORE"}
     ):
         raise ValidationError("Conductor preflight changed or contains unresolved choices.")
     missing = {f"{c['position_id']}:{c['participant_id']}" for c in payload["cells"] if c["status"] == "MISSING"}

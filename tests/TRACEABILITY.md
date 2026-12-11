@@ -1,5 +1,18 @@
 # Implemented acceptance traceability
 
+## Local forScore exchange (EX-15, WP-61d)
+
+- `tests/test_forscore.py` checks documented XML, shared order, missing
+  and reserve placeholders, repeated references, native media, PDF metadata,
+  exact ZIP contents and deterministic version comparison.
+- `tests/test_generation_publication.py` crashes the existing Linux worker
+  after linking the ZIP and checks recovery, authenticated downloads and
+  correct artifact routing. `tests/test_conductor_publication.py` exercises
+  actual score resolution, pinning and worker publication.
+- `tests/test_conductor_projects.py` checks recovery from a stale conductor
+  authorization, including the exact retry URL and retained output variant.
+- MA-065 records separate offline iPad import and annotation-retention acceptance.
+
 ## Combined editor, numbered import and installation restore
 
 The existing Linux processed-content workflow exercises actual archive worker

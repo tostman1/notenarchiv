@@ -1,5 +1,53 @@
 # Progress record
 
+### DEC-22 release-scope checkpoint (2026-12-10)
+
+- Took over at remote `codex/unified-consolidation-handoff`
+  `79ca7c8c23f6b2b23af3609222be0b7fc49a5c8e`. Verified the transfer
+  subject/trailer, full documentation diff and exact production Main
+  `4fe804583e6d3cd0c0abe4807ca2e5f525074304`, with successful run
+  [48494151124](https://github.com/tostman1/notenarchiv/actions/runs/48494151124).
+  Standard, WP-61d, WP-06p/q/r and the deferrals are recorded in DEC-22 and
+  the [remaining-work register](REMAINING_WORK.md).
+- WP-61d adds authenticated participant and conductor ZIPs to the existing
+  worker and export history. Focused software checks exercised deterministic
+  package content, metadata, native A3, reserve/missing placeholders, and
+  backwards-compatible SQLite schema-state migration. Actual Linux workers
+  published participant and conductor packages. A real interrupted ZIP
+  publication first entered manual review because the reconciler attempted
+  PDF parsing. The corrected ZIP path verifies exact bytes and recovered the
+  batch, with the original PDF publication test also passing.
+- Reproduced the missing exact return link after a stale conductor
+  authorization. Fixed the route to reopen the affected conductor with the
+  selected output variant and generate a fresh review token. The regression
+  and export-library selection passed in a 27-case Windows run.
+- Offline device verification remains MA-065. Existing verified Main is
+  the integration baseline. This checkpoint has local evidence only.
+- WP-06q/r staged hash-pinned CPython 3.12.16 AMD64, uv 0.13.13 and the
+  Inno Setup 7.1.1 compiler installer. All 11 selected wheels matched the
+  canonical lock and installed locally with `pip check` successful. The
+  pinned private interpreter passed the synthetic managed runtime proof.
+  [The Windows record](windows-offline-installer.md) describes the proposed
+  storage layout and open launcher, OCR and installer acceptance.
+
+### Unified consolidation completed and CI measured (2026-12-10)
+
+- PR #142 passed exact head `9473e2aa4755d89e627002a09534271b35d5724d`
+  in CI `48476196485`. Main `d5e231db8b4fad91057e32d54c51cad50dd21d51`
+  has the same tree and passed exact Main CI `48483311706`. Linux passed
+  2,978 Python cases with 33 platform skips and 39 actual browser cases.
+- WP-43 software is integrated. Both original project-migration paths and a
+  fresh database were verified, including replay of a valid pre-merge receipt
+  after restart. Archive and generated PDF bytes and authoritative historical
+  data survived the combined synthetic restore. Private operator acceptance
+  remains in [the current register](REMAINING_WORK.md).
+- PR #143 passed exact head `f963bf39ee6cea148028250d488e4f1c4c70cea9`
+  in CI `48490476134`. Main `4fe804583e6d3cd0c0abe4807ca2e5f525074304`
+  has the same tree and passed exact Main CI `48494151124`. The aggregate
+  verified 3,033 Python case IDs and 39 browser cases on each exact source.
+  No product test was removed. The [CI report](ci-performance.md) records
+  the 18:57 PR and 18:51 Main job windows and the runner-time comparison.
+
 ### Editor integration and combined candidate verification (2026-12-10)
 
 - PR #141 passed exact-head Foundation, Container and Windows checks at

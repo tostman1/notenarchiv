@@ -8,10 +8,22 @@ from core import files
 
 
 def stage_bytes(root, path, data, processor, checkpoint=lambda: None):
-    files._staging(path)
-    if not root.writable or not 0 < len(data) <= processor.limits.max_output_bytes:
+    if not 0 < len(data) <= processor.limits.max_output_bytes:
         raise files.FileError("LIMIT_EXCEEDED")
     inspected = processor.inspect(data)
+    return _stage(root, path, data, inspected.sha256, checkpoint), inspected
+
+
+def stage_package(root, path, data, *, maximum, checkpoint):
+    if not 0 < len(data) <= maximum:
+        raise files.FileError("LIMIT_EXCEEDED")
+    return _stage(root, path, data, hashlib.sha256(data).hexdigest(), checkpoint)
+
+
+def _stage(root, path, data, expected_sha256, checkpoint):
+    files._staging(path)
+    if not root.writable:
+        raise files.FileError("LIMIT_EXCEEDED")
     deadline = time.monotonic() + 120
 
     def guard():
@@ -19,10 +31,10 @@ def stage_bytes(root, path, data, processor, checkpoint=lambda: None):
             raise files.FileError("COPY_TIMEOUT")
         checkpoint()
 
-    return _write(root, path, data, inspected, guard)
+    return _write(root, path, data, expected_sha256, guard)
 
 
-def _write(root, path, data, inspected, checkpoint):
+def _write(root, path, data, expected_sha256, checkpoint):
     created = None
     try:
         chunks = (memoryview(data)[offset : offset + files.CHUNK] for offset in range(0, len(data), files.CHUNK))
@@ -30,9 +42,9 @@ def _write(root, path, data, inspected, checkpoint):
         created = files.identity(info)
         copied, info = root.read(path, maximum=len(data), checkpoint=checkpoint)
         digest = hashlib.sha256(copied).hexdigest()
-        if copied != data or digest != inspected.sha256:
+        if copied != data or digest != expected_sha256:
             raise files.FileError("COPY_MISMATCH")
-        return files.Stage(path, info, digest, len(data)), inspected
+        return files.Stage(path, info, digest, len(data))
     except BaseException:
         if created is not None:
             with suppress(OSError, files.FileError):

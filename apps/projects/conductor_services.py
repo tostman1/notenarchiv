@@ -64,7 +64,11 @@ def conductor_preflight(project_id, conductor_id, *, verify=True):
     conductor = m.ProjectConductor.objects.select_related("project").get(
         pk=conductor_id, project_id=project_id, active=True
     )
-    positions = list(conductor.project.positions.filter(active=True).order_by("order", "pk")[:2001])
+    positions = list(
+        conductor.project.positions.filter(active=True)
+        .select_related("arrangement__work")
+        .order_by("order", "pk")[:2001]
+    )
     choices = list(conductor.score_choices.filter(active=True).select_related("edition")[:4001])
     if len(positions) > 2000 or len(choices) > 4000:
         raise ValidationError("Conductor preflight exceeds the supported bound.")

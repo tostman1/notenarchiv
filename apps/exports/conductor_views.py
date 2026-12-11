@@ -70,9 +70,11 @@ def project_scores(request, project_id):
     form = ConductorForm(initial={"revision": project.revision})
     choice_form = ScoreChoiceForm(project=project, initial={"revision": project.revision})
     error, payload, authorization = "", None, None
+    retry_conductor, output_variant = None, "READING"
     try:
         if request.method == "GET" and request.GET.get("conductor"):
             conductor = get_object_or_404(ProjectConductor, pk=request.GET["conductor"], project=project, active=True)
+            output_variant = request.GET.get("variant", "READING")
             choice_form.initial["conductor"] = conductor.pk
             payload = exports.report(project.pk, conductor.pk)
             authorization = exports.token(payload, request.user)
@@ -116,18 +118,20 @@ def project_scores(request, project_id):
                     )
                     return redirect("project_scores", project_id=project.pk)
             elif action in {"inspect", "authorize"}:
-                conductor_id = request.POST.get("conductor")
+                conductor = ProjectConductor.objects.get(pk=request.POST.get("conductor"), project=project, active=True)
+                retry_conductor = conductor.pk
+                output_variant = request.POST.get("variant", "READING")
                 if action == "authorize":
                     run = exports.authorize(
                         project.pk,
-                        conductor_id,
+                        conductor.pk,
                         request.POST.get("token"),
                         actor=request.user,
                         acknowledgements=request.POST.getlist("acknowledgements"),
-                        output_variant=request.POST.get("variant", "READING"),
+                        output_variant=output_variant,
                     )
                     return redirect("generation_detail", run_id=run.pk)
-                payload = exports.report(project.pk, conductor_id)
+                payload = exports.report(project.pk, conductor.pk)
                 authorization = exports.token(payload, request.user)
     except (ValidationError, ArchiveConflict, ObjectDoesNotExist, ValueError, TypeError, OSError) as exc:
         error = _("Partiturauswahl nicht verwendbar; bitte erneut prüfen: %(reason)s") % {"reason": str(exc)}
@@ -142,6 +146,8 @@ def project_scores(request, project_id):
             "payload": payload,
             "token": authorization,
             "error": error,
+            "retry_conductor": retry_conductor,
+            "variant": output_variant if output_variant in {"PRINT", "FORSCORE"} else "READING",
         },
         status=409 if error else 200,
     )

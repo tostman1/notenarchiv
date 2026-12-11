@@ -18,7 +18,7 @@ async function run(origin,project,file){
   await page.goto(`${origin}/exports/?project=${project}&run_page=1`);
   await page.getByRole('link',{name:'Auftrag und Ergebnisse'}).first().waitFor();
   for(const input of await page.locator('input[name="artifacts"]').all())await input.check();
-  const [zip]=await Promise.all([page.waitForEvent('download'),page.getByRole('button',{name:'Gewählte vollständige PDFs als ZIP herunterladen'}).click()]);
+  const [zip]=await Promise.all([page.waitForEvent('download'),page.getByRole('button',{name:'Gewählte vollständige Ausgaben als ZIP herunterladen'}).click()]);
   assert.equal(await zip.failure(),null);assert.equal(zip.suggestedFilename(),'Notenausgaben.zip');
   await page.getByRole('link',{name:'Gezielt mit aktueller Auswahl neu erstellen'}).first().click();
   assert.equal(await page.locator('input[name="participants"]:checked').count(),1);

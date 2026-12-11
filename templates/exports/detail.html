@@ -30,7 +30,15 @@
     <button>{% translate "Druck-PDF mit denselben Eingaben und Druckeinstellungen erneut erstellen" %}</button>
 </form>
 {% endif %}
+{% if variant != 'FORSCORE' %}
 {% if run.snapshot.kind == 'FULL' or run.snapshot.kind == 'EXCERPT' %}<a href="{% url 'historical_excerpt' run.snapshot_id %}">{% translate "Historische Einzelstimmen exakt nachdrucken" %}</a>{% endif %}
+{% endif %}
+{% if complete and variant == 'FORSCORE' %}
+<h2>{% translate "forScore-Pakete" %}</h2>
+<ul>{% for artifact in artifacts %}
+<li>{{ artifact.manifest.participant_name }} · <a href="{% url 'generation_download' artifact.pk %}">{% translate "Paket herunterladen" %}</a> · <a href="{% url 'forscore_compare' artifact.pk %}">{% translate "Mit früherem Paket vergleichen" %}</a></li>
+{% endfor %}</ul>
+{% else %}
 {% if complete %}<p>{% translate "Alle persönlichen PDFs vollständig erstellt und geprüft." %}</p>
 {% if run.snapshot.payload.output_variant != "PRINT" %}
 <ul>{% for artifact in artifacts %}
@@ -39,4 +47,5 @@
 {% endif %}
 <ul>{% for artifact in artifacts %}<li>{{ artifact.manifest.participant_name }} · {{ artifact.variant }} · {{ artifact.manifest.page_count }} {% translate "Seiten" %} · <a href="{% url 'generation_download' artifact.pk %}">{% if artifact.variant == 'PRINT' %}{% translate "Druck-PDF herunterladen" %}{% elif run.snapshot.kind == 'CONTENTS' %}{% translate "Inhaltsverzeichnis herunterladen" %}{% elif run.snapshot.kind == 'EXCERPT' %}{% translate "Auszug herunterladen" %}{% else %}{% translate "Persönliche Lese-PDF herunterladen" %}{% endif %}</a>{% if artifact.variant == 'PRINT' %} · <a href="{% url 'generation_preview' artifact.pk %}">{% translate "Druck-PDF-Vorschau" %}</a><ul>{% for sheet in artifact.manifest.print_plan.sheets %}<li>{{ sheet.width_points|floatformat:2 }} × {{ sheet.height_points|floatformat:2 }} pt · {{ sheet.placements|length }} {% translate "Originalseiten" %} {{ sheet.warnings }}</li>{% endfor %}</ul>{% endif %}</li>{% endfor %}</ul>
 {% else %}<p>{% translate "Noch kein vollständig erfolgreiches Ergebnis. Unfertige oder fehlerhafte Ausgaben sind nicht verfügbar." %}</p>{% endif %}
+{% endif %}
 {% endblock %}

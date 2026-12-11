@@ -400,7 +400,7 @@ def _staging(path):
     parts = PurePosixPath(relative_path(path)).parts
     if len(parts) != 3 or parts[0] != ".staging" or not re.fullmatch(r"[0-9a-f]{32}", parts[1]):
         raise FileError("UNSAFE_STAGING")
-    if not re.fullmatch(r"attempt-[1-9][0-9]*\.pdf", parts[2]):
+    if not re.fullmatch(r"attempt-[1-9][0-9]*\.(?:pdf|zip)", parts[2]):
         raise FileError("UNSAFE_STAGING")
 
 

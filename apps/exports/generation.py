@@ -19,7 +19,7 @@ from core import files, preview
 from core.naming import component
 from core.pdf import Limits, Processor
 from core.pdf.recovery import prune_disposable
-from core.pdf.staging import stage_bytes
+from core.pdf.staging import stage_bytes, stage_package
 
 MAX_RUN_BYTES = 512 * 1024**2
 MAX_RUN_SECONDS = 1800
@@ -73,6 +73,8 @@ def output_path(snapshot, person):
     filename = "Auszug.pdf" if snapshot.kind == "EXCERPT" else "Lese-PDF.pdf"
     if snapshot.payload.get("output_variant") == "PRINT":
         filename = "Druck-PDF.pdf"
+    elif snapshot.payload.get("output_variant") == "FORSCORE":
+        filename = "forScore.zip"
     directory = "Dirigenten" if conductor else "Personen"
     return f"Projekte/{project}/run-{snapshot.run.pk.hex}/{directory}/{name}/{filename}"
 
@@ -135,7 +137,7 @@ def _cleanup(context, publication, root):
     for number in range(1, context.attempt_number):
         if not publication.run.job.history.filter(number=number, status__in=["FAILED", "CANCELLED"]).exists():
             raise lifecycle.ReviewRequired("Unproven abandoned attempt")
-        path = f".staging/{publication.pk.hex}/attempt-{number}.pdf"
+        path = publication.stage_path(number)
         if root.exists(path):
             info = root.metadata(path)
             root.validate_stage_owner(info)
@@ -203,6 +205,18 @@ def _compose(context, snapshot, pins, person, processor, publication, root):
             pieces = personal_content_pieces(snapshot, person_id, processor, legacy_pins=pins)
         else:
             pieces = personal_pieces(snapshot, pins, person_id, processor.checkpoint)
+    path = publication.stage_path(context.attempt_number)
+    if snapshot.payload.get("output_variant") == "FORSCORE":
+        from apps.exports.forscore_services import build
+
+        data, manifest = build(snapshot, person, pieces, processor)
+        del pieces
+        stage = stage_package(
+            root, path, data, maximum=processor.limits.max_output_bytes, checkpoint=processor.checkpoint
+        )
+        del data
+        _publish_stage(context, publication, root, stage, manifest, processor.checkpoint)
+        return
     logical = [{k: p[k] for k in ("number", "title", "state")} for p in pieces]
     options = snapshot.payload["options"]
     size = (
@@ -246,7 +260,6 @@ def _compose(context, snapshot, pins, person, processor, publication, root):
             preserve_original=snapshot.payload.get("score_print_policy") == "ORIGINAL",
         )
         print_plan = print_result["plan"]
-    path = f".staging/{publication.pk.hex}/attempt-{context.attempt_number}.pdf"
     stage, info = stage_bytes(root, path, data, processor, processor.checkpoint)
     del data
     try:
@@ -274,6 +287,15 @@ def _compose(context, snapshot, pins, person, processor, publication, root):
         if snapshot.kind == "ARCHIVE_NOTES" and "shared_page_policy" in snapshot.payload:
             manifest["shared_page_policy"] = snapshot.payload["shared_page_policy"]
             manifest["shared_page_plan"] = snapshot.payload["shared_page_plan"]
+    except BaseException:
+        with suppress(files.FileError, OSError):
+            files.discard_stage(root, stage.path, files.identity(stage.info))
+        raise
+    _publish_stage(context, publication, root, stage, manifest, processor.checkpoint)
+
+
+def _publish_stage(context, publication, root, stage, manifest, checkpoint):
+    try:
         recorded = context.commit_metadata(
             lambda: ExportStage.objects.create(
                 publication=publication,
@@ -283,7 +305,7 @@ def _compose(context, snapshot, pins, person, processor, publication, root):
                 manifest=manifest,
             )
         )
-        processor.checkpoint()
+        checkpoint()
         root.prepare_parent(publication.relative_path)
 
         def apply():
@@ -439,7 +461,11 @@ def reconcile(context, intent):
             sha256=stage.sha256,
             size=stage.byte_size,
             staged_path=stage.relative_path,
-            processor=_processor(data_root, context.checkpoint),
+            # The ZIP's exact staged hash identifies a package authored by
+            # this worker. The PDF parser applies only to standalone PDFs.
+            processor=None
+            if publication.run.snapshot.payload.get("output_variant") == "FORSCORE"
+            else _processor(data_root, context.checkpoint),
             checkpoint=context.checkpoint,
             durable=True,
         )
@@ -462,7 +488,7 @@ def recover_cleanup(context):
             if intent and intent.state == "APPLIED":
                 _existing(publication, root, context.checkpoint)
             for number in range(1, context.attempt_number + 1):
-                path = f".staging/{publication.pk.hex}/attempt-{number}.pdf"
+                path = publication.stage_path(number)
                 if root.exists(path):
                     info = root.metadata(path)
                     root.validate_stage_owner(info)

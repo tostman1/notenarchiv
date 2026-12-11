@@ -394,6 +394,15 @@ Publish per-artifact only after verified completeness and use run-level completi
 
 ### 7.2 PDF core and scan processing
 
+The forScore variant uses the same full-project or conductor snapshot, pinned
+reading selections, queue and durable publication protocol. The PDF subprocess
+copies native page graphics with standard metadata. A local ZIP adds Open
+Setlist XML and a manifest. Stable document families derive from catalog and
+edition IDs. Filenames also bind exact reading bytes and the renderer identity.
+Metadata-only changes can keep the filename when this layout evidence is
+identical. Changes to reading bytes conservatively receive new filenames.
+Keep earlier ZIPs and report removed references without mutating any library.
+
 Use pypdf for structure, page rotation and transformation; respect effective CropBox/MediaBox, `/UserUnit`, rotation and tolerances. Reading PDF copies selected pages with original dimensions/orientation/content, without unnecessary rasterization. PDF extraction/merge may change structure/metadata, not source bytes. Disable interactive PDF actions/attachments when building safe outputs where feasible; source and CLEAN remain byte-identical. Use bounded pypdfium2 rendering for OCR/thumbnails/previews, isolated resource-limited subprocesses for risky/long native work. Fonts and generated German text must support Unicode. Use structural/golden tests rather than byte equality for generated PDFs.
 
 Scan pipeline stages: render page with limits; staff-line detection via Hough or robust line estimates; bounded rotation/deskew; conservative noise/shadow cleanup; margin detection with confidence and padding; normalization preserving aspect ratio; preview before/after; publish separate derivative only. Avoid arbitrary aggressive morphology; detect possible loss and flag for human visual review. Unit test stages and compare representative scans privately; synthetic tests do not establish universal preservation of notation. No automatic enhancement of approved base copies.
