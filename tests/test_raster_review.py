@@ -287,3 +287,20 @@ def test_adapter_preserves_all_equal_white_pages_and_uncertainty(monkeypatch):
     groups = compound_proposal_services.document_groups(file)
     assert [group.pages for group in groups] == [(0,), (1,)]
     assert all(group.uncertain and group.work_id is None and group.reasons == ("blank_page",) for group in groups)
+
+
+def test_review_queue_and_source_pages_have_independent_navigation(multipage_preview, client):
+    file, _, _ = multipage_preview
+    detail = reverse("archive_review_detail", args=[file.pk])
+    queue = reverse("archive_review_queue")
+    response = client.get(detail, {"page": 2, "source_page": 1})
+    assert response.context["initial_page"] == 1
+    assert f'href="{queue}?page=2"' in response.content.decode()
+    response = client.get(detail, {"page": 2, "source_page": 3})
+    assert response.context["initial_page"] == 3
+    assert f'href="{queue}?page=2"' in response.content.decode()
+    response = client.get(detail, {"page": 3})
+    assert response.context["initial_page"] == 3
+    assert f'href="{queue}"' in response.content.decode()
+    queue_response = client.get(queue)
+    assert f'href="{detail}?page=1&amp;source_page=1"' in queue_response.content.decode()

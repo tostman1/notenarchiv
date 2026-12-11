@@ -4,11 +4,11 @@
 {% block content %}
 <h1>{% translate "Scanqualität und Ähnlichkeit" %}</h1>
 <p>{{ file.source_version.source_file.relative_path }} · {% translate "Quellversion" %} {{ file.source_version_id }}</p>
-<p><a href="{% url 'archive_review_detail' file.pk %}">{% translate "Zur Sichtprüfung und Seitenklassifikation" %}</a></p>
+<p><a href="{% url 'archive_review_detail' file.pk %}?source_page=1{% if review_query %}&amp;{{ review_query }}{% endif %}">{% translate "Zur Sichtprüfung und Seitenklassifikation" %}</a></p>
 {% if windows|length > 1 %}
 <nav aria-label="{% translate 'Analyseabschnitte' %}">
     {% for section in windows %}
-    <a href="?start={{ section.start }}"{% if section.active %} aria-current="page"{% endif %}>{{ section.first }}–{{ section.end }}</a>
+    <a href="?start={{ section.start }}{% if review_query %}&amp;{{ review_query }}{% endif %}"{% if section.active %} aria-current="page"{% endif %}>{{ section.first }}–{{ section.end }}</a>
     {% endfor %}
 </nav>
 {% endif %}
@@ -33,7 +33,7 @@
 <ul>
 {% for page in report.pages %}
 <li>
-    <a href="{% url 'archive_review_detail' file.pk %}?page={{ page.number }}">{% translate "Seite" %} {{ page.number }}</a>
+    <a href="{% url 'archive_review_detail' file.pk %}?source_page={{ page.number }}{% if review_query %}&amp;{{ review_query }}{% endif %}">{% translate "Seite" %} {{ page.number }}</a>
     · {{ page.measurements.size_mm|join:" × " }} mm
     {% if page.manual_classification %} · {% translate "Manuell eingestuft" %}: {{ page.manual_classification }}{% endif %}
     {% if page.measurements.source_raster %} · {{ page.measurements.source_raster.dpi|join:" × " }} dpi {% translate "des seitenfüllenden Bildes" %}{% endif %}
@@ -58,8 +58,8 @@
 <h2>{% translate "Möglicherweise wiederholte Seiten" %}</h2>
 <p>{% translate "Vergleichen Sie beide Quellseiten. Eine Leermeldung erfassen Sie bei der Sichtprüfung; die Auswahl der verwendeten Seiten erfolgt in der bestätigten Inhaltsreihenfolge." %}</p>
 <ul>{% for pair in report.repetitions %}
-<li><a href="{% url 'archive_review_detail' file.pk %}?page={{ pair.left }}">{% translate "Seite" %} {{ pair.left }}</a> ↔
-<a href="{% url 'archive_review_detail' file.pk %}?page={{ pair.right }}">{% translate "Seite" %} {{ pair.right }}</a>
+<li><a href="{% url 'archive_review_detail' file.pk %}?source_page={{ pair.left }}{% if review_query %}&amp;{{ review_query }}{% endif %}">{% translate "Seite" %} {{ pair.left }}</a> ↔
+<a href="{% url 'archive_review_detail' file.pk %}?source_page={{ pair.right }}{% if review_query %}&amp;{{ review_query }}{% endif %}">{% translate "Seite" %} {{ pair.right }}</a>
 · {% translate "Bilddetailunterschied" %} {{ pair.detail_difference }} %
 · {% translate "Unterschied der Notenspuren" %} {{ pair.notation_difference }} %
 {% if pair.left_warnings or pair.right_warnings %}
@@ -78,8 +78,8 @@
     {% if candidate.possible_order_change %}<p>{% translate "Ähnliche Seiten an anderer Position. Reihenfolge oder fehlende Seiten prüfen." %}</p>{% endif %}
     {% if candidate.full_ordered %}<p>{% translate "Alle Seiten zeigen ähnliche Strukturen in gleicher Reihenfolge. Musikalische Gleichheit bleibt ungeprüft." %}</p>{% endif %}
     <ul>{% for pair in candidate.pairs %}
-        <li><a href="{% url 'archive_review_detail' file.pk %}?page={{ pair.left }}">{% translate "Quellseite" %} {{ pair.left }}</a> ({{ pair.left_geometry|join:" × " }} mm) ↔
-        <a href="{% url 'archive_review_detail' candidate.file.pk %}?page={{ pair.right }}">{% translate "Vergleichsseite" %} {{ pair.right }}</a> ({{ pair.right_geometry|join:" × " }} mm) ·
+        <li><a href="{% url 'archive_review_detail' file.pk %}?source_page={{ pair.left }}{% if review_query %}&amp;{{ review_query }}{% endif %}">{% translate "Quellseite" %} {{ pair.left }}</a> ({{ pair.left_geometry|join:" × " }} mm) ↔
+        <a href="{% url 'archive_review_detail' candidate.file.pk %}?source_page={{ pair.right }}{% if review_query %}&amp;{{ review_query }}{% endif %}">{% translate "Vergleichsseite" %} {{ pair.right }}</a> ({{ pair.right_geometry|join:" × " }} mm) ·
         {% translate "Unterschied der normierten Bilddetails" %} {{ pair.detail_difference }} % ·
         {% translate "Unterschied bei abgeschwächten horizontalen Linien" %} {{ pair.notation_difference }} %
         {% if pair.left_warnings or pair.right_warnings %}

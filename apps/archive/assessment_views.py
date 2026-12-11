@@ -1,16 +1,20 @@
 """Authenticated assessment request and read-only review evidence."""
 
+from urllib.parse import urlencode
+
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import ValidationError
 from django.http import Http404
 from django.shortcuts import redirect, render
+from django.urls import reverse
 from django.utils.translation import gettext as _
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_http_methods
 
 from apps.archive import assessment_review, assessment_services
 from apps.archive.duplicate_observations import exact_source_matches
+from apps.archive.index_presentation import review_page_value, review_scope
 from apps.archive.preview_services import preview_file
 from core.document_assessment import MAX_PAGES, WINDOW_PAGES
 
@@ -29,6 +33,9 @@ def detail(request, file_id):
     total = min(MAX_PAGES, len(file.source_version.page_info))
     if not 0 <= start < total or start % WINDOW_PAGES:
         raise Http404
+    _files, state = review_scope(request.GET)
+    if page := review_page_value(request.GET.get("page")):
+        state["page"] = page
     if request.method == "POST":
         try:
             job = assessment_services.enqueue(file_id, actor=request.user, start=start)
@@ -38,7 +45,7 @@ def detail(request, file_id):
             if job:
                 return redirect("job_detail", job_id=job.pk)
             messages.info(request, _("Die Analyse für diese Quellversion liegt bereits vor."))
-        return redirect("archive_assessment", file_id=file.pk)
+        return redirect(reverse("archive_assessment", args=[file.pk], query={**state, "start": start}))
     windows = [
         {"start": offset, "first": offset + 1, "end": min(offset + WINDOW_PAGES, total), "active": offset == start}
         for offset in range(0, total, WINDOW_PAGES)
@@ -51,5 +58,6 @@ def detail(request, file_id):
             "report": assessment_review.review(file, start=start),
             "exact_sources": exact_source_matches(file),
             "windows": windows,
+            "review_query": urlencode(state),
         },
     )

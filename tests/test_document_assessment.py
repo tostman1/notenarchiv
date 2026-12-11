@@ -232,8 +232,10 @@ def test_scan_review_uses_exact_versions_and_never_approves(preview, client, set
     assert candidates[reordered.pk]["possible_order_change"]
     assert not candidates[reordered.pk]["full_ordered"]
     assert not candidates[partial.pk]["full_ordered"]
-    page = client.get(link)
+    page = client.get(link, {"page": 2, "recognition": "uncertain"})
     assert page.status_code == 200 and b"Byte-identische Quellen" in page.content
+    review_url = reverse("archive_review_detail", args=[source.pk])
+    assert f'href="{review_url}?source_page=3&amp;recognition=uncertain&amp;page=2"' in page.content.decode()
     assert b"reordered.pdf" in page.content and b"Quellseite" in page.content
     assert target.read_bytes() == data
     assert not m.ReviewInspection.objects.exists()

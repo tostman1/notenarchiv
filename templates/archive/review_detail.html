@@ -4,7 +4,7 @@
 <a href="{% url 'archive_review_queue' %}{{ review_context }}">{% translate "Zur Prüfwarteschlange" %}</a>
 <div class="page-heading"><h1>{% translate "Version prüfen" %}</h1>
 {% if file.publication_state == "AVAILABLE" %}<a href="{% url 'archive_enhancement' file.pk %}">{% translate "Diese Archivkopie aufbereiten" %}</a>{% endif %}</div>
-<nav class="section-nav" aria-label="{% translate 'Prüfnavigation' %}">{% if previous %}<a href="{% url 'archive_review_detail' previous.pk %}{{ review_context }}">{% translate "Vorherige Version" %}</a>{% endif %} {% if following %}<a href="{% url 'archive_review_detail' following.pk %}{{ review_context }}">{% translate "Nächste Version" %}</a>{% endif %}</nav>
+<nav class="section-nav" aria-label="{% translate 'Prüfnavigation' %}">{% if previous %}<a href="{% url 'archive_review_detail' previous.pk %}?source_page=1{% if review_query %}&amp;{{ review_query }}{% endif %}">{% translate "Vorherige Version" %}</a>{% endif %} {% if following %}<a href="{% url 'archive_review_detail' following.pk %}?source_page=1{% if review_query %}&amp;{{ review_query }}{% endif %}">{% translate "Nächste Version" %}</a>{% endif %}</nav>
 <p>{{ file.source_version.source_file.relative_path }} · {{ file.review_label }} · {{ file.candidate_label }}</p>
 <p>{% translate "Öffnen und Vorschau gelten niemals als Inspektion oder Freigabe. Alle Seiten, Notation, Stimmung und enthaltenen Stimmen visuell prüfen." %}</p>
 {% if failed_form %}<div role="alert">{{ failed_form.errors }}</div>{% endif %}
@@ -12,7 +12,7 @@
     <a href="#pdf-preview">{% translate "PDF ansehen" %}</a>
     {% if file.kind == 'BASE' %}<a href="#review-regions">{% translate "Seiten und Bereiche bearbeiten" %}</a>{% endif %}
     {% if file.kind == "BASE" and file.publication_state == "AVAILABLE" and file.review_state != "WITHDRAWN" and file.review_state != "REJECTED" %}
-    <a href="{% url 'archive_assessment' file.pk %}">{% translate "Scanqualität und Ähnlichkeit prüfen" %}</a>
+    <a href="{% url 'archive_assessment' file.pk %}{{ review_context }}">{% translate "Scanqualität und Ähnlichkeit prüfen" %}</a>
     {% endif %}
     {% if file.kind == "DERIVATIVE" and file.publication_state == "AVAILABLE" %}
     <a href="{% url 'archive_preview:processed_proposal' file.pk %}">{% translate "Inhalt aus bearbeiteter PDF vorschlagen" %}</a>
@@ -54,6 +54,10 @@
 {{ region_split.as_p }}
 <button name="action" value="region_split">{% translate "Zwei neue unbestätigte Bereiche speichern" %}</button>
 </details>
+<div id="region-draft-context" hidden>
+    <p role="status">{% translate "Der Regionsentwurf bleibt auf Quellseite" %} <span id="region-draft-page"></span>.</p>
+    <button type="button" id="region-return">{% translate "Zum Regionsentwurf zurück" %}</button>
+</div>
 <button type="button" id="region-new">{% translate "Neue Region statt ausgewählter Region" %}</button>
 <p>{% translate "Speichern erhält eine geometrische Region separat von OCR. Es teilt nicht die Quelle, ordnet kein Werk zu und bestätigt keine Musik. Ganze Originalseiten bleiben erhalten." %}</p>
 </form>
@@ -112,7 +116,7 @@
 {% for page in repeated.pages %}
 <li>
     <button type="button" data-preview-page="{{ page.number }}">{% translate "Quellseite anzeigen" %} {{ page.number }}</button>
-    <a href="{% url 'archive_review_detail' file.pk %}?page={{ page.number }}&amp;retain=1#whole-page-content">{% translate "Seite für die Inhaltsfolge auswählen" %}</a>
+    <a href="{% url 'archive_review_detail' file.pk %}?source_page={{ page.number }}{% if review_query %}&amp;{{ review_query }}{% endif %}&amp;retain=1#whole-page-content">{% translate "Seite für die Inhaltsfolge auswählen" %}</a>
     {% if forloop.first %}<small>{% translate "Erstes Vorkommen · Vorschlag nach Quellreihenfolge" %}</small>{% endif %}
 </li>
 {% endfor %}

@@ -1,6 +1,6 @@
 {% extends "base.html" %}{% load static i18n %}
 {% block content %}
-<p><a href="{% url 'archive_review_queue' %}">{% translate "Prüfwarteschlange" %}</a></p>
+<p><a href="{% url 'archive_review_queue' %}{{ review_context }}">{% translate "Prüfwarteschlange" %}</a></p>
 <h1>{% translate "Aufbereitete Ausgabe prüfen" %}</h1>
 <p>{{ evidence.request.profile }} · {{ evidence.request.algorithm }} ·
 <a href="{% url 'archive_preview:viewer' evidence.request.source_id %}">{% translate "Original zum Vergleich ansehen" %}</a></p>

@@ -21,7 +21,7 @@ from apps.archive import ocr_runtime
 from apps.archive import review_forms as forms
 from apps.archive import review_services as services
 from apps.archive.duplicate_observations import exact_source_matches
-from apps.archive.index_presentation import CANDIDATES, REVIEW, review_scope
+from apps.archive.index_presentation import CANDIDATES, REVIEW, review_page_value, review_scope
 from apps.archive.review_presentation import EVENTS, REASONS
 from apps.jobs.models import Job
 from apps.jobs.presentation import ERRORS, describe
@@ -62,10 +62,18 @@ def detail(request, file_id):
     except m.ArchiveFile.DoesNotExist:
         raise Http404 from None
     queue, state = review_scope(request.GET)
-    if (page := request.GET.get("page", "")).isascii() and page.isdecimal() and len(page) <= 8:
-        state["page"] = page
-    review_context = f"?{urlencode(state)}" if state else ""
-    current_url = reverse("archive_review_detail", args=[file.pk]) + review_context
+    legacy_page = review_page_value(request.GET.get("page"))
+    explicit_source_page = "source_page" in request.GET
+    source_page = review_page_value(request.GET.get("source_page")) if explicit_source_page else legacy_page
+    if legacy_page and (state or explicit_source_page):
+        state["page"] = legacy_page
+    review_query = urlencode(state)
+    review_context = f"?{review_query}" if review_query else ""
+    detail_state = state.copy()
+    # Legacy scoped links used page for both controls. Keep them usable.
+    if source_page and (explicit_source_page or "page" not in state):
+        detail_state["source_page"] = source_page
+    current_url = reverse("archive_review_detail", args=[file.pk], query=detail_state)
     failed_form, status = None, 200
     if request.method == "POST":
         action = request.POST.get("action")
@@ -439,6 +447,7 @@ def detail(request, file_id):
                 "file": file,
                 "proposal": proposal,
                 "evidence": evidence,
+                "review_context": review_context,
                 "failed_form": failed_form,
                 "warnings": [
                     (index, WARNINGS[code])
@@ -652,7 +661,7 @@ def detail(request, file_id):
         m.SourcePage.objects.filter(source_version_id=file.source_version_id).order_by("page_index")[:500]
     )
     available_pages = {source_page.page_index + 1 for source_page in all_source_pages}
-    initial_page = int(state.get("page", "1"))
+    initial_page = int(source_page or "1")
     if initial_page not in available_pages:
         initial_page = 1
     retain_page = request.GET.get("retain") == "1" and any(
@@ -807,6 +816,7 @@ def detail(request, file_id):
             "previous": previous,
             "following": following,
             "review_context": review_context,
+            "review_query": review_query,
         },
         status=status,
     )

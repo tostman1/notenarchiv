@@ -19,7 +19,7 @@
 <div class="review-file">
 {% if file.batch_token %}<label><input type="checkbox" name="versions" value="{{ file.batch_token }}">{% translate "Geprüfte Version auswählen" %} · {{ file.source_version.source_file.relative_path }}</label>{% else %}<strong>{{ file.source_version.source_file.relative_path }}</strong>{% endif %}
 <div class="review-status"><span class="status-tag">{{ file.review_label }}</span><span>{{ file.candidate_label }}</span></div></div>
-<div class="row-actions"><a class="action-secondary" href="{% url 'archive_review_detail' file.pk %}?{{ review_context }}">{% translate "Version prüfen und zuordnen" %}</a>
+<div class="row-actions"><a class="action-secondary" href="{% url 'archive_review_detail' file.pk %}?{{ review_context }}&amp;source_page=1">{% translate "Version prüfen und zuordnen" %}</a>
 {% if file.publication_state == 'AVAILABLE' %}<a href="{% url 'archive_preview:viewer' file.pk %}">{% translate "PDF-Vorschau" %}</a>{% else %}{% translate "Kopie noch nicht verfügbar" %}{% endif %}</div></li>
 {% empty %}<li>{% translate "Keine Versionen für diese Auswahl. Neue Dateien erscheinen hier nach der Indizierung." %}</li>{% endfor %}</ul>
 {% if page.object_list %}<div class="review-batch">
