@@ -5,7 +5,8 @@
 <div class="page-heading"><h1>{% translate "Version prüfen" %}</h1>
 {% if file.publication_state == "AVAILABLE" %}<a href="{% url 'archive_enhancement' file.pk %}">{% translate "Diese Archivkopie aufbereiten" %}</a>{% endif %}</div>
 <nav class="section-nav" aria-label="{% translate 'Prüfnavigation' %}">{% if previous %}<a href="{% url 'archive_review_detail' previous.pk %}?source_page=1{% if review_query %}&amp;{{ review_query }}{% endif %}">{% translate "Vorherige Version" %}</a>{% endif %} {% if following %}<a href="{% url 'archive_review_detail' following.pk %}?source_page=1{% if review_query %}&amp;{{ review_query }}{% endif %}">{% translate "Nächste Version" %}</a>{% endif %}</nav>
-<p>{{ file.source_version.source_file.relative_path }} · {{ file.review_label }} · {{ file.candidate_label }}</p>
+<p>{{ file.source_version.source_file.relative_path }}</p>
+<p class="review-status"><span class="status-tag">{{ file.review_label }}</span>{% include 'archive/_publication_status.html' %}<span>{{ file.candidate_label }}</span></p>
 <p>{% translate "Öffnen und Vorschau gelten niemals als Inspektion oder Freigabe. Alle Seiten, Notation, Stimmung und enthaltenen Stimmen visuell prüfen." %}</p>
 {% if failed_form %}<div role="alert">{{ failed_form.errors }}</div>{% endif %}
 <nav class="section-nav review-jumps" aria-label="{% translate 'Werkzeuge für diese Version' %}">

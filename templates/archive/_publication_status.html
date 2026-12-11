@@ -1,0 +1,8 @@
+{% load i18n %}
+<span class="status-tag" data-publication-state="{{ file.publication_state }}">
+  {% if file.publication_state == "AVAILABLE" %}{% translate "Archivkopie verfügbar" %}
+  {% elif file.publication_state == "MISSING" %}{% translate "Archivkopie fehlt" %}
+  {% elif file.publication_state == "CORRUPT" %}{% translate "Archivkopie beschädigt" %}
+  {% elif file.publication_state == "UNPUBLISHED" %}{% translate "Archivkopie noch nicht bereitgestellt" %}
+  {% endif %}
+</span>
