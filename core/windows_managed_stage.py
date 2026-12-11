@@ -1,16 +1,20 @@
-"""Isolated NTFS staging primitives for disposable managed-root verification."""
+"""Isolated NTFS staging and publication for disposable managed-root verification."""
 
 import ctypes as c
+import hashlib
 import os
 import stat
+import struct
 import time
-from contextlib import contextmanager, suppress
+from contextlib import ExitStack, contextmanager, suppress
 from ctypes import wintypes as w
+from dataclasses import dataclass
 from functools import lru_cache
 from pathlib import PurePosixPath, PureWindowsPath
 
-from core.files import CHUNK, FileError, _staging, fingerprint, identity
-from core.files_windows import WindowsSourceRoot, information, kernel
+from core.files import CHUNK, FileError, Stage, _staging, fingerprint, identity
+from core.files_windows import WindowsSourceRoot, component, information, kernel
+from core.paths import relative_path, storage_key
 from core.windows_access_security import _handle_access_evidence
 
 READ_DATA = 0x0001
@@ -22,6 +26,8 @@ SYNCHRONIZE = 0x100000
 
 FILE_OPEN = 1
 FILE_CREATE = 2
+FILE_LINK_INFORMATION = 11
+FILE_NAMES_INFORMATION = 12
 
 
 class UnicodeString(c.Structure):
@@ -69,11 +75,11 @@ def _api():
 
 @contextmanager
 def _entry(parent, name, *, access=READ_DATA, sharing=0, create=False):
-    """Open one ASCII name relative to a retained parent handle."""
+    """Open one validated name relative to a retained parent handle."""
     nt_create, _ = _api()
     handle, result = w.HANDLE(), IoStatusBlock()
     buffer = c.create_unicode_buffer(name)
-    byte_length = len(name) * c.sizeof(c.c_wchar)
+    byte_length = c.sizeof(buffer) - c.sizeof(c.c_wchar)
     leaf = UnicodeString(byte_length, c.sizeof(buffer), c.cast(buffer, w.LPWSTR))
     attrs = ObjectAttributes(c.sizeof(ObjectAttributes), parent, c.pointer(leaf), 0x40, None, None)
     status = nt_create(
@@ -108,9 +114,9 @@ def _owned(handle, *, directory):
         raise FileError("UNSAFE_STAGING")
 
 
-def _checked(handle, name, *, directory=False):
+def _checked(handle, name, *, directory=False, links=1):
     info = information(handle)
-    valid = stat.S_ISDIR(info.st_mode) if directory else stat.S_ISREG(info.st_mode) and info.st_nlink == 1
+    valid = stat.S_ISDIR(info.st_mode) if directory else stat.S_ISREG(info.st_mode) and info.st_nlink == links
     final = c.create_unicode_buffer(32768)
     length = kernel().GetFinalPathNameByHandleW(handle, final, len(final), 0)
     if not valid or not 0 < length < len(final) or PureWindowsPath(final.value).name != name:
@@ -157,8 +163,133 @@ def _delete(handle):
         raise FileError("FILE_IO")
 
 
+class LinkInformation(c.Structure):
+    _fields_ = [
+        ("replace", w.ULONG),
+        ("root", w.HANDLE),
+        ("length", w.ULONG),
+        ("name", w.WCHAR),
+    ]
+
+
+@dataclass(frozen=True)
+class WindowsPublication:
+    """Pre-effect receipt retained by the caller through acknowledgement."""
+
+    stage: Stage
+    target: str
+
+
+@lru_cache(maxsize=1)
+def _publication_api():
+    native = c.WinDLL("ntdll")
+    link = native.NtSetInformationFile
+    link.argtypes = [w.HANDLE, c.POINTER(IoStatusBlock), w.LPVOID, w.ULONG, c.c_int]
+    link.restype = w.LONG
+    query = native.NtQueryDirectoryFile
+    query.argtypes = [
+        w.HANDLE,
+        w.HANDLE,
+        w.LPVOID,
+        w.LPVOID,
+        c.POINTER(IoStatusBlock),
+        w.LPVOID,
+        w.ULONG,
+        c.c_int,
+        c.c_ubyte,
+        w.LPVOID,
+        c.c_ubyte,
+    ]
+    query.restype = w.LONG
+    return link, query
+
+
+def _link(source, parent, name):
+    link, _ = _publication_api()
+    encoded = name.encode("utf-16-le")
+    buffer = c.create_string_buffer(max(c.sizeof(LinkInformation), LinkInformation.name.offset + len(encoded)))
+    args = LinkInformation.from_buffer(buffer)
+    args.root, args.length = parent, len(encoded)
+    c.memmove(c.addressof(buffer) + LinkInformation.name.offset, encoded, len(encoded))
+    # FileLinkInformation with zero ReplaceIfExists and a retained destination handle.
+    status = link(source, c.byref(IoStatusBlock()), buffer, c.sizeof(buffer), FILE_LINK_INFORMATION)
+    if status < 0:
+        if status & 0xFFFFFFFF == 0xC0000035:
+            raise FileError("DESTINATION_EXISTS")
+        raise FileError("FILE_IO")
+
+
+def _matching_names(directory, requested):
+    _, query = _publication_api()
+    buffer = c.create_string_buffer(65_536)
+    restart, count = True, 0
+    key, matches = storage_key(requested), []
+    while True:
+        result = IoStatusBlock()
+        # FileNamesInformation returns variable-length UTF-16 names.
+        status = query(
+            directory,
+            None,
+            None,
+            None,
+            c.byref(result),
+            buffer,
+            c.sizeof(buffer),
+            FILE_NAMES_INFORMATION,
+            0,
+            None,
+            restart,
+        )
+        if status & 0xFFFFFFFF == 0x80000006:
+            return matches
+        if status != 0 or not 12 <= result.information <= c.sizeof(buffer):
+            raise FileError("FILE_IO")
+        restart = False
+        data = buffer.raw[: result.information]
+        offset = 0
+        while offset < len(data):
+            if len(data) - offset < 12:
+                raise FileError("FILE_IO")
+            following, _, length = struct.unpack_from("<III", data, offset)
+            end = offset + 12 + length
+            if end > len(data) or length % 2:
+                raise FileError("FILE_IO")
+            name = data[offset + 12 : end].decode("utf-16-le", errors="surrogatepass")
+            count += 1
+            if count > 100_000:
+                raise FileError("DIRECTORY_LIMIT")
+            if name not in {".", ".."}:
+                try:
+                    matches_key = storage_key(name) == key
+                except ValueError:
+                    raise FileError("UNSAFE_DESTINATION") from None
+                if matches_key:
+                    matches.append(name)
+            if not following:
+                break
+            if following < 12 + length or offset + following >= len(data):
+                raise FileError("FILE_IO")
+            offset += following
+
+
+def _hash_stage(handle, stage, checkpoint):
+    digest, total = hashlib.sha256(), 0
+    deadline = time.monotonic() + 120
+    with _stream(handle, os.O_RDONLY) as descriptor:
+        while chunk := os.read(descriptor, CHUNK):
+            checkpoint()
+            if time.monotonic() > deadline:
+                raise FileError("READ_TIMEOUT")
+            total += len(chunk)
+            if total > stage.size:
+                raise FileError("COPY_MISMATCH")
+            digest.update(chunk)
+    if total != stage.size or digest.hexdigest() != stage.sha256:
+        raise FileError("COPY_MISMATCH")
+
+
 class WindowsManagedStage:
-    """Staging under a precreated owned job directory. No final publication."""
+    """Synthetic staging and publication under precreated, application-owned directories."""
 
     writable = True
 
@@ -255,3 +386,83 @@ class WindowsManagedStage:
                 raise FileError("STAGING_CHANGED")
             _delete(handle)
             self._created.pop(path, None)
+
+    @contextmanager
+    def _final_parent(self, target):
+        parts = PurePosixPath(relative_path(target)).parts
+        if len(parts) > 64 or storage_key(parts[0]) == ".staging":
+            raise FileError("UNSAFE_DESTINATION")
+        for part in parts:
+            component(part)
+            if len(part.encode("utf-16-le")) > 510:
+                raise FileError("UNSAFE_DESTINATION")
+        if self._root._handle is None:
+            raise FileError("UNSAFE_ROOT")
+        with ExitStack() as stack:
+            parent = self._root._handle
+            _checked(parent, self._root.path.name, directory=True)
+            for part in parts[:-1]:
+                if _matching_names(parent, part) != [part]:
+                    raise FileError("UNSAFE_DESTINATION")
+                parent = stack.enter_context(_entry(parent, part, sharing=3))
+                _checked(parent, part, directory=True)
+            yield parent, parts[-1]
+
+    def publish_final(self, intent, *, checkpoint=lambda: None):
+        """Create a second name for the exact staged object without replacing entries."""
+        stage = intent.stage
+        with self._final_parent(intent.target) as (destination, leaf), self._parent(stage.path) as (parent, name):
+            if _matching_names(destination, leaf):
+                raise FileError("DESTINATION_EXISTS")
+            with _entry(parent, name) as source:
+                before = _checked(source, name)
+                if self._created.get(stage.path) != identity(before) or fingerprint(before) != fingerprint(stage.info):
+                    raise FileError("STAGING_CHANGED")
+                _hash_stage(source, stage, checkpoint)
+                checkpoint()
+                if _matching_names(destination, leaf):
+                    raise FileError("DESTINATION_EXISTS")
+                _link(source, destination, leaf)
+            # NTFS excludes native case collisions atomically. Project Unicode
+            # normalization is broader, so verify again and retain both names
+            # if a noncooperating writer introduced a competing entry.
+            try:
+                self._verify_pair(intent, destination, leaf, lambda: None)
+            except (FileError, OSError) as error:
+                raise FileError("PUBLICATION_CONFLICT") from error
+
+    def verify_final(self, intent, *, checkpoint=lambda: None):
+        """Check the persisted intent against both linked names and the file bytes."""
+        with self._final_parent(intent.target) as (destination, leaf):
+            self._verify_pair(intent, destination, leaf, checkpoint)
+
+    def release_final_stage(self, intent, *, checkpoint=lambda: None):
+        """After acknowledgement, remove only the verified stage name."""
+        with self._final_parent(intent.target) as (destination, leaf):
+            self._verify_pair(intent, destination, leaf, checkpoint, release=True)
+        self._created.pop(intent.stage.path, None)
+
+    def _verify_pair(self, intent, destination, leaf, checkpoint, *, release=False):
+        stage = intent.stage
+        access = READ_DATA | DELETE if release else READ_DATA
+        with (
+            _entry(destination, leaf, sharing=5) as target,
+            self._parent(stage.path) as (parent, name),
+            _entry(parent, name, access=access, sharing=1) as source,
+        ):
+            final = _checked(target, leaf, links=2)
+            retained = _checked(source, name, links=2)
+            expected = identity(stage.info)
+            if identity(final) != expected or identity(retained) != expected:
+                raise FileError("PUBLICATION_CONFLICT")
+            _hash_stage(source, stage, checkpoint)
+            checkpoint()
+            if (
+                identity(_checked(target, leaf, links=2)) != expected
+                or identity(_checked(source, name, links=2)) != expected
+            ):
+                raise FileError("PUBLICATION_CONFLICT")
+            if _matching_names(destination, leaf) != [leaf]:
+                raise FileError("PUBLICATION_CONFLICT")
+            if release:
+                _delete(source)

@@ -4,8 +4,9 @@ from types import SimpleNamespace
 
 import pytest
 
+from core import windows_managed_stage
 from core.files import FileError, identity, source_root, stage_copy
-from core.windows_managed_stage import WindowsManagedStage
+from core.windows_managed_stage import WindowsManagedStage, WindowsPublication
 
 pytestmark = pytest.mark.skipif(os.name != "nt", reason="Native local NTFS staging")
 JOB = "0" * 32
@@ -132,3 +133,144 @@ def test_exclusive_handle_pins_current_stage_and_parent(roots):
     with WindowsManagedStage(managed) as destination:
         destination.write_stage(STAGE, chunks(), maximum=len(PAYLOAD))
     assert path.read_bytes() == PAYLOAD
+
+
+def _intent(source, destination, target="Partitur.pdf"):
+    digest = hashlib.sha256(PAYLOAD).hexdigest()
+    processor = SimpleNamespace(
+        limits=SimpleNamespace(max_bytes=1024),
+        inspect=lambda data: SimpleNamespace(sha256=hashlib.sha256(data).hexdigest()),
+    )
+    staged = stage_copy(
+        source,
+        "source.pdf",
+        destination,
+        STAGE,
+        sha256=digest,
+        size=len(PAYLOAD),
+        processor=processor,
+    )
+    return WindowsPublication(staged, target)
+
+
+def test_publish_verify_and_release_across_adapter_reopen(roots):
+    raw, managed = roots
+    (managed / "Werke").mkdir()
+    with source_root(raw) as source, WindowsManagedStage(managed) as destination:
+        intent = _intent(source, destination, "Werke/St\u00fcck \U0001f4ef.pdf")
+        destination.publish_final(intent)
+        with pytest.raises(FileError, match="DESTINATION_EXISTS"):
+            destination.publish_final(intent)
+    final = managed / intent.target
+    assert (managed / STAGE).stat().st_nlink == final.stat().st_nlink == 2
+    with WindowsManagedStage(managed) as restarted:
+        restarted.verify_final(intent)
+        restarted.release_final_stage(intent)
+    assert final.read_bytes() == PAYLOAD
+    assert final.stat().st_nlink == 1
+    assert not (managed / STAGE).exists()
+    assert (raw / "source.pdf").read_bytes() == PAYLOAD
+
+
+@pytest.mark.parametrize("existing", ["partitur.pdf", "\uff30artitur.pdf"])
+def test_publish_rejects_case_and_normalized_collisions(roots, existing):
+    raw, managed = roots
+    with source_root(raw) as source, WindowsManagedStage(managed) as destination:
+        intent = _intent(source, destination)
+        path = managed / existing
+        path.write_bytes(b"existing file")
+        with pytest.raises(FileError, match="DESTINATION_EXISTS"):
+            destination.publish_final(intent)
+        assert path.read_bytes() == b"existing file"
+        assert (managed / STAGE).read_bytes() == PAYLOAD
+        assert (managed / STAGE).stat().st_nlink == 1
+
+
+def test_publish_cancellation_and_changed_stage_do_not_create_final(roots):
+    raw, managed = roots
+
+    def stop():
+        raise InterruptedError
+
+    with source_root(raw) as source, WindowsManagedStage(managed) as destination:
+        intent = _intent(source, destination)
+        with pytest.raises(InterruptedError):
+            destination.publish_final(intent, checkpoint=stop)
+        assert not (managed / intent.target).exists()
+        assert (managed / STAGE).stat().st_nlink == 1
+        (managed / STAGE).write_bytes(b"edited")
+        with pytest.raises(FileError, match="STAGING_CHANGED"):
+            destination.publish_final(intent)
+        assert not (managed / intent.target).exists()
+
+
+@pytest.mark.parametrize("replace_both", [False, True])
+def test_release_rejects_unexpected_link_or_matching_byte_replacement(roots, replace_both):
+    raw, managed = roots
+    with source_root(raw) as source, WindowsManagedStage(managed) as destination:
+        intent = _intent(source, destination)
+        destination.publish_final(intent)
+    final = managed / intent.target
+    staged = managed / STAGE
+    other = managed / "third.pdf"
+    os.link(final, other)
+    if replace_both:
+        final.unlink()
+        staged.unlink()
+        final.write_bytes(PAYLOAD)
+        os.link(final, staged)
+    with WindowsManagedStage(managed) as restarted:
+        with pytest.raises(FileError, match="PUBLICATION_CONFLICT|UNSAFE_STAGING"):
+            restarted.verify_final(intent)
+        with pytest.raises(FileError, match="PUBLICATION_CONFLICT|UNSAFE_STAGING"):
+            restarted.release_final_stage(intent)
+    assert final.read_bytes() == staged.read_bytes() == other.read_bytes() == PAYLOAD
+
+
+def test_release_preserves_pair_on_cancellation_or_missing_final(roots):
+    raw, managed = roots
+
+    def stop():
+        raise InterruptedError
+
+    with source_root(raw) as source, WindowsManagedStage(managed) as destination:
+        intent = _intent(source, destination)
+        destination.publish_final(intent)
+        with pytest.raises(InterruptedError):
+            destination.release_final_stage(intent, checkpoint=stop)
+        final = managed / intent.target
+        assert (managed / STAGE).stat().st_nlink == final.stat().st_nlink == 2
+        final.unlink()
+        with pytest.raises(FileNotFoundError):
+            destination.release_final_stage(intent)
+        assert (managed / STAGE).read_bytes() == PAYLOAD
+
+
+@pytest.mark.parametrize(
+    ("arriving", "code", "published"),
+    [
+        ("Partitur.pdf", "DESTINATION_EXISTS", False),
+        ("\uff30artitur.pdf", "PUBLICATION_CONFLICT", True),
+    ],
+)
+def test_collision_during_native_link_keeps_existing_and_stage(roots, monkeypatch, arriving, code, published):
+    raw, managed = roots
+    native_link = windows_managed_stage._link
+
+    def link_after_collision(source, parent, name):
+        (managed / arriving).write_bytes(b"arriving file")
+        native_link(source, parent, name)
+
+    monkeypatch.setattr(windows_managed_stage, "_link", link_after_collision)
+    with source_root(raw) as source, WindowsManagedStage(managed) as destination:
+        intent = _intent(source, destination)
+        with pytest.raises(FileError, match=code):
+            destination.publish_final(intent)
+        assert (managed / arriving).read_bytes() == b"arriving file"
+        assert (managed / STAGE).read_bytes() == PAYLOAD
+        assert (managed / STAGE).stat().st_nlink == (2 if published else 1)
+        if published:
+            assert (managed / intent.target).read_bytes() == PAYLOAD
+            with pytest.raises(FileError, match="PUBLICATION_CONFLICT"):
+                destination.release_final_stage(intent)
+            assert (managed / STAGE).exists()
