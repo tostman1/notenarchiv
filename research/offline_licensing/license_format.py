@@ -1,4 +1,7 @@
-"""Research-only offline format. No application imports, network or enforcement."""
+"""Research-only offline format: legacy schema v1 and perpetual schema v2.
+
+No application imports, network or enforcement.
+"""
 
 import base64
 import binascii
@@ -12,9 +15,18 @@ from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey,
 
 MAX_BYTES = 16384
 DOMAIN = b"notenarchiv-offline-license-research-v1\x00"
+DOMAIN_V2 = b"notenarchiv-offline-license-research-v2\x00"
 ENTITLEMENTS = frozenset({"archive", "marchbook", "ocr"})
 REQUIRED = {"schema_version", "product_id", "license_id", "licensee_id", "license_type", "issued_on", "key_id"}
 OPTIONAL = {"valid_from", "valid_until", "maintenance_until", "entitlements", "installation_id"}
+# Schema v2 (perpetual major-version licensing): exact major, deployment and a
+# bounded list of installation IDs. No expiry, feature tiers or maintenance.
+V2_REQUIRED = REQUIRED | {"licensed_major", "deployment_type", "installation_ids"}
+V2_OPTIONAL = {"valid_from"}
+V1_ONLY = frozenset({"valid_until", "maintenance_until", "entitlements", "installation_id"})
+DEPLOYMENTS = frozenset({"desktop", "server"})
+INSTALLATION_COUNT = {"desktop": (1, 3), "server": (1, 1)}
+MAX_MAJOR = 10_000
 IDENTIFIER = re.compile(r"[A-Za-z0-9][A-Za-z0-9_.-]{0,79}\Z")
 
 
@@ -73,10 +85,20 @@ def validate_payload(payload):
         raise LicenseError("invalid_payload")
     if not payload.keys() >= REQUIRED:
         raise LicenseError("missing_field")
+    schema = payload["schema_version"]
+    if type(schema) is not int or schema not in (1, 2):
+        raise LicenseError("unsupported_schema")
+    if schema == 2:
+        _validate_v2(payload)
+    else:
+        _validate_v1(payload)
+    return payload
+
+
+def _validate_v1(payload):
+    # Research legacy format; v1 semantics stay unchanged.
     if payload.keys() - REQUIRED - OPTIONAL:
         raise LicenseError("unknown_field")
-    if type(payload["schema_version"]) is not int or payload["schema_version"] != 1:
-        raise LicenseError("unsupported_schema")
     if payload["product_id"] != "notenarchiv-research":
         raise LicenseError("wrong_product")
     for key in ("license_id", "licensee_id", "key_id", "installation_id"):
@@ -103,7 +125,44 @@ def validate_payload(payload):
     if set(features) - ENTITLEMENTS:
         raise LicenseError("unknown_entitlement")
     # ASCII-only strings, integers and lists are a deliberately small JSON subset.
-    return payload
+
+
+def _validate_v2(payload):
+    # Perpetual major-version licensing: a v2 license may not carry legacy
+    # restriction fields (expiry, maintenance, tiers, singular installation).
+    if payload.keys() & V1_ONLY:
+        raise LicenseError("unsupported_schema")
+    if not payload.keys() >= V2_REQUIRED:
+        raise LicenseError("missing_field")
+    if payload.keys() - V2_REQUIRED - V2_OPTIONAL:
+        raise LicenseError("unknown_field")
+    if payload["product_id"] != "notenarchiv-research":
+        raise LicenseError("wrong_product")
+    for key in ("license_id", "licensee_id", "key_id"):
+        if type(payload[key]) is not str or not IDENTIFIER.fullmatch(payload[key]):
+            raise LicenseError("invalid_identifier")
+    if type(payload["license_type"]) is not str or payload["license_type"] != "perpetual":
+        raise LicenseError("invalid_license_type")
+    major = payload["licensed_major"]
+    if type(major) is not int or not 1 <= major <= MAX_MAJOR:
+        raise LicenseError("invalid_major")
+    deployment = payload["deployment_type"]
+    if type(deployment) is not str or deployment not in DEPLOYMENTS:
+        raise LicenseError("invalid_deployment")
+    installation_ids = payload["installation_ids"]
+    if type(installation_ids) is not list:
+        raise LicenseError("invalid_installation_ids")
+    for item in installation_ids:
+        if type(item) is not str or not IDENTIFIER.fullmatch(item):
+            raise LicenseError("invalid_installation_id")
+    if len(set(installation_ids)) != len(installation_ids):
+        raise LicenseError("duplicate_installation_id")
+    low, high = INSTALLATION_COUNT[deployment]
+    if not low <= len(installation_ids) <= high:
+        raise LicenseError("invalid_installation_count")
+    if "valid_from" in payload:
+        _day(payload["valid_from"])
+    _day(payload["issued_on"])
 
 
 def canonical(payload):
@@ -113,8 +172,14 @@ def canonical(payload):
     )
 
 
+def _domain(payload):
+    # The schema-specific domain separator prevents cross-schema signature replay.
+    return DOMAIN_V2 if payload["schema_version"] == 2 else DOMAIN
+
+
 def issue(payload, private_key: Ed25519PrivateKey) -> bytes:
-    signature = private_key.sign(DOMAIN + canonical(payload))
+    validated_bytes = canonical(payload)
+    signature = private_key.sign(_domain(payload) + validated_bytes)
     raw = json.dumps(
         {"payload": payload, "signature": base64.b64encode(signature).decode("ascii")},
         sort_keys=True,
@@ -127,9 +192,21 @@ def issue(payload, private_key: Ed25519PrivateKey) -> bytes:
 
 
 def verify(
-    raw: bytes, trusted_keys: dict[str, Ed25519PublicKey], *, today: date, installation_id: str | None = None
+    raw: bytes,
+    trusted_keys: dict[str, Ed25519PublicKey],
+    *,
+    today: date,
+    installation_id: str | None = None,
+    expected_major: int | None = None,
+    expected_deployment: str | None = None,
 ) -> Result:
-    """Trust keys come from the verifier, never from the license itself. Dates are UTC days."""
+    """Trust keys come from the verifier, never from the license itself. Dates are UTC days.
+
+    Schema v2 additionally requires exact caller context: expected_major (major
+    exact match; minor/patch are covered), expected_deployment and the local
+    installation_id. Signature authenticity is always established before any
+    caller policy is evaluated; v1 verification ignores the v2-only options.
+    """
     authenticated = False
     try:
         envelope = parse(raw)
@@ -149,17 +226,37 @@ def verify(
         if key is None:
             raise LicenseError("unknown_key")
         try:
-            key.verify(signature, DOMAIN + canonical(payload))
+            key.verify(signature, _domain(payload) + canonical(payload))
         except InvalidSignature:
             raise LicenseError("invalid_signature") from None
         authenticated = True
         if _day(payload["issued_on"]) > today or _day(payload.get("valid_from", payload["issued_on"])) > today:
             raise LicenseError("not_yet_valid")
-        if "valid_until" in payload and today > _day(payload["valid_until"]):
-            raise LicenseError("expired")
-        if "installation_id" in payload and installation_id != payload["installation_id"]:
-            raise LicenseError("installation_mismatch")
-        maintenance = today <= _day(payload["maintenance_until"]) if "maintenance_until" in payload else None
+        if payload["schema_version"] == 2:
+            _v2_policy(payload, installation_id, expected_major, expected_deployment)
+            maintenance = None
+        else:
+            if "valid_until" in payload and today > _day(payload["valid_until"]):
+                raise LicenseError("expired")
+            if "installation_id" in payload and installation_id != payload["installation_id"]:
+                raise LicenseError("installation_mismatch")
+            maintenance = today <= _day(payload["maintenance_until"]) if "maintenance_until" in payload else None
         return Result(True, True, "valid", payload["license_id"], tuple(payload.get("entitlements", [])), maintenance)
     except LicenseError as exc:
         return Result(authenticated, False, str(exc))
+
+
+def _v2_policy(payload, installation_id, expected_major, expected_deployment):
+    """Schema v2 caller policy: context is mandatory; perpetual, so no expiry."""
+    if expected_major is None or expected_deployment is None or installation_id is None:
+        raise LicenseError("missing_context")
+    if type(expected_major) is not int or not 1 <= expected_major <= MAX_MAJOR:
+        raise LicenseError("invalid_context")
+    if type(expected_deployment) is not str or expected_deployment not in DEPLOYMENTS:
+        raise LicenseError("invalid_context")
+    if payload["licensed_major"] != expected_major:
+        raise LicenseError("major_mismatch")
+    if payload["deployment_type"] != expected_deployment:
+        raise LicenseError("deployment_mismatch")
+    if installation_id not in payload["installation_ids"]:
+        raise LicenseError("installation_mismatch")

@@ -1,79 +1,84 @@
-# Development handoff — Unified Notenarchiv consolidation
+# Development handoff — isolated licensing checkpoint
 
-## Transfer snapshot — 2026-12-10
+## Transfer snapshot — 2026-12-11
 
-- Transfer branch and upstream: `codex/unified-consolidation-handoff`.
-- Comparison base and verified production Main:
-  `4fe804583e6d3cd0c0abe4807ca2e5f525074304`. Review the full branch diff from
-  that SHA. [Exact Main CI 48494151124](https://github.com/tostman1/notenarchiv/actions/runs/48494151124)
-  passed Foundation, Windows, Container, all three Python shards and Linux browser checks.
-- This branch is a documentation checkpoint. Main retains the integrated production
-  implementation and its own exact post-merge verification record.
-- The latest remote commit on the transfer branch must have subject
-  `chore(handoff): prepare agent transfer` and trailer `Handoff-Ready: yes`.
-  Obtain its SHA from remote Git and verify it before any takeover.
+- Branch/upstream: `feat/wp51-offline-licensing` /
+  `origin/feat/wp51-offline-licensing`.
+- Comparison base: `63e33907b21f48e101d9d27d2904d5c4a0825529`, verified Main
+  [run 48753578975](https://github.com/tostman1/notenarchiv/actions/runs/48753578975).
+  Review **all commits and full diff from this base**, not only the marker.
+- Previous remote checkpoint: `4db9c8af1d53bdcc727be1a86194cf57c4961bff`.
+  The preceding unified-production snapshot remains in Git at the comparison
+  base's `docs/HANDOFF.md`; production history remains in `docs/PROGRESS.md`.
+- Obtain the final SHA from remote Git. The latest remote HEAD must have exact
+  subject `chore(handoff): prepare agent transfer` and trailer
+  `Handoff-Ready: yes`. No older marker substitutes for the latest HEAD.
+- This is an isolated research/documentation checkpoint, **not merge-ready** or
+  production enforcement. Codex retains production/Main integration authority.
+  No Main merge, release, deployment, production UI/middleware, issuer service,
+  runtime dependency or authoritative project LICENSE is authorized here.
 
-## Integrated work and preserved checkpoints
+## Implemented and documented scope
 
-- [Editor PR #141](https://github.com/tostman1/notenarchiv/pull/141) repaired
-  source-page-bound crop editing and verified actual Linux worker publication,
-  native A3, exact named regions, source and CLEAN bytes, and generated project PDFs.
-  The exact PR head `0aac3773d45c0b3ecc689ab785e5ea2fc0a309a1` passed CI run
-  `48410200500`. Main `03b094c4bef046f6915cbe665e124e4153cce6e5` has the same tree
-  and passed exact Main run `48469759178`.
-- [Consolidated PR #142](https://github.com/tostman1/notenarchiv/pull/142)
-  passed exact CI run `48476196485` at `9473e2aa4755d89e627002a09534271b35d5724d`.
-  Main integrated it at `d5e231db8b4fad91057e32d54c51cad50dd21d51`.
-  The PR passed 2,978 Linux Python tests with 33 platform skips and 39 browser
-  scenarios, plus the required Windows and Container checks. The merge has the
-  same tree and passed [exact Main CI 48483311706](https://github.com/tostman1/notenarchiv/actions/runs/48483311706).
-- WP-43 primary `7bfe90c6a63dc004fc123893c40b7743391b4696` supplied the five
-  implementation commits. Secondary `3b6a218b1711a51a865058fc320e2399066d1027`
-  supplied WP-60b acceptance documentation only. Recovery branch
-  `codex/wp43-consolidated` retains `34cb11d1ea5aa8546ea0224882b177c62b93c6ac`.
-  Projects `0020_merge_project_productivity_numbered_import` joins both original
-  graphs. Both populated upgrade paths, a fresh database and a valid pre-merge
-  receipt replay after restart were exercised. Malformed or mismatched historical
-  receipt evidence fails closed. Historical rendering uses frozen identities.
-  Project templates show participant names and their controls have distinct HTML IDs.
-- The combined synthetic restore recovered exact historical output PDFs and
-  DB state, including named regions, processed bindings, score preferences,
-  watched inbox, stock, templates, revision checkpoints and numbered-import
-  receipts. The 10,000-entry capture benchmark went from 90,101 queries in
-  21.63 s to 101 in 4.52 s on the same local input.
-- The production prototype feedback and historical branches remain preserved.
-  The [remaining-work register](REMAINING_WORK.md) tracks dispositions and their
-  source SHAs, [forScore scope](wp61d-forscore-feasibility.md) records the feasibility
-  result, and WP-63 remains planning. All 12 registered worktrees were clean in
-  the final local inventory. The old OpenCode clone was unavailable at the
-  documented location on this host. Its unshared contents remain unverified.
+- DEC-23 in `DECISIONS.md`: perpetual association license for one major including
+  minor/patch updates; desktop up to three devices or server one installation
+  with unlimited browser clients; fully offline, no subscription/telemetry or
+  musician limit. Supported customer-data migration/export/recovery is protected.
+- [Third-party inventory](licensing/distribution-compliance.md),
+  [draft notices](licensing/THIRD_PARTY_NOTICES.md), existing `LICENSES.md` and
+  `research/licensing_compliance/` preserve Dec-09 evidence and reproducible drift
+  detection. Draft notices are not a complete distributable upstream-text bundle.
+- [Architecture](offline-license-design.md),
+  [production proposal](licensing/production-integration.md) and
+  `research/offline_licensing/` distinguish proposed production design from the
+  working isolated verifier and its separate lock. No private production keys,
+  customer credentials or real licenses are part of this checkpoint.
+- Stable IDs/transfer/register and independent support-encryption keys, HPKE
+  library-selection gate, bounded consent-based diagnostics and email fallback
+  are **specifications**, not implemented issuer/support systems.
 
-## CI verification
+## Evidence and limitations
 
-[PR #143](https://github.com/tostman1/notenarchiv/pull/143) preserved every product
-test and ran Python on three independent Ubuntu runners, with browser and other
-Foundation checks running concurrently. Independent review cleared exact head
-`f963bf39ee6cea148028250d488e4f1c4c70cea9`; its tree equals final Main.
-[PR CI 48490476134](https://github.com/tostman1/notenarchiv/actions/runs/48490476134)
-and the exact Main run each confirmed 3,033 Python case IDs and 39 browser cases.
-The PR reported 3,000 passed and 33 platform skips. The first-to-last job window
-fell from 54:56 to 18:57 on the PR comparison and from 49:33 to 18:51 on Main.
-The [CI report](ci-performance.md) records runner time, synthetic failure controls,
-the 149-case focused Windows and Linux runs, and the independent review.
+Use [verification record](offline-licensing-verification.md) for actual focused
+results and [security review](offline-license-security-review.md) /
+[compliance review](licensing/compliance-review.md) for historical independent
+evidence. Unchanged v1 evidence remains valid; changed-scope evidence is recorded
+separately before the marker. No full sequential application suite is repeated.
 
-## Open owner decisions and exact next action
+Final focused checks: 102 isolated verifier/CLI tests passed; 28 inventory plus
+traceability tests passed; inventory check OK; requirements checker zero errors;
+root Ruff and format checks passed (609 files). Schema v2 adds exact major,
+desktop/server and authorized-ID checks without expiry or production enforcement.
+[Independent final alignment review](licensing/final-alignment-review.md) closed
+both minor findings and confirmed 102 tests; no changed-scope blockers remain.
+Issuer validation now precedes domain selection; support scope excludes
+unapproved time-limited entitlements. Eight-document link check has zero errors.
 
-Confirm the selected functional and UX scope in [the remaining-work register](REMAINING_WORK.md)
-before implementation. Confirm private DS224+ test material, hardware use,
-protected backups and acceptance ownership before operational work. Keep forScore
-deferred pending iPad offline exchange acceptance and selected scope. The native
-Windows shared runtime remains verified within its supported boundary. Native
-managed writes, packaging and production deployment require their own gates.
+The previous full Windows run had 2852 passed, 184 skipped and 10 failed; bounded
+read-only diagnosis is preserved, with no unsupported claim of root cause or fix.
+Main CI is unchanged-functionality baseline evidence, not this feature's CI.
+No feature PR CI, actual Alpine/standalone Windows bundle, NAS or installer
+acceptance is claimed. Research uses local Windows Python 3.12.13.
 
-WP-44a can collect approved device capabilities after WP-22. Transfer selected
-functionality and UX, then complete applicable WP-44b/45/46 software after the
-UX phase and run WP-63. Run WP-50/52/53 on the polished candidate and complete
-device and private NAS acceptance. Reconcile image and bundled notices (WP-51),
-obtain the project-license decision, then obtain explicit release and deployment approval.
-The operator gates include real restore, update and rollback, physical acceptance
-and representative archive/OCR/scan validation. Reuse recorded synthetic evidence.
+## Precise next action and remaining scope
+
+After the mandatory latest-remote-marker readiness gate, inspect DEC-23 and the
+entire base-to-HEAD diff, then reconcile with Codex's current production branch
+without overwriting it. Obtain separate authorization for APP-LIC-01. First settle
+complimentary-transfer accounting scope, invalid-license operation/grace policy,
+support recipient, privacy/retention, key custody/rotation and legal/copyright
+terms. The support email remains an unset configuration placeholder.
+
+APP-LIC-01 then finalizes production schema and issuer register/transfer tools,
+shared status/identity/import adapters, German activation/support UI, maintained
+HPKE library and package format, approved operation policy, major-upgrade/recovery
+tests and actual platform/native notices. No startup/recovery/data export may be
+blocked or customer data destroyed. Offline replacement records cannot revoke a
+stale disconnected license remotely. Ordinary container recreation/update or
+same-installation restore must not consume a new allowance.
+
+Run focused tests and existing mandatory integration gates, changed-scope security
+review, sharded exact-head PR CI and exact post-merge Main CI only at an authorized
+integration boundary. Keep actual artifact WP-51 acceptance, D-10 project LICENSE,
+private hardware/NAS/installer acceptance and release/deployment approval separate.
+Do not infer production completion from this handoff marker.

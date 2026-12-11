@@ -4,6 +4,34 @@ Date: 2026-12-11. Branch: `feat/wp51-offline-licensing`.
 Base: `63e33907b21f48e101d9d27d2904d5c4a0825529` (verified Main).
 This record is local technical evidence, not release/legal approval or feature CI.
 
+## DEC-23 final alignment and handoff checks
+
+The owner confirmed perpetual major-version association licensing, desktop up to
+three devices/server one installation, fully offline operation and protected data
+recovery. See `DECISIONS.md`, [reconciled architecture](offline-license-design.md)
+and [future integration specification](licensing/production-integration.md).
+Register/transfer, support UI and diagnostic HPKE encryption remain specifications,
+not implemented functionality. No production dependency, enforcement or key added.
+
+- Inventory plus requirement traceability: **28 passed in 54.20 seconds**
+  (23 inventory, five traceability); unchanged inventory check reports OK.
+- Requirements structural checker: 125 definitions, 61 aliases, zero errors.
+- Local link check of six changed documents: zero broken local links.
+- Prior verification and the complete Windows failure diagnosis below are
+  preserved. No full application suite or repeated failure investigation ran.
+- Changed prototype verifier/CLI: **102 passed in 1.96 seconds**, independently
+  checked after review corrections, using the
+  isolated project's offline environment. Schema v2 tests cover perpetual major
+  entitlement, desktop/server ID bounds, mandatory caller context, tampering and
+  cross-schema replay; legacy v1 regression evidence is preserved.
+- Root Ruff check passed; format check passed for 609 files. No root dependency
+  or production paths changed. Independent changed-scope review is recorded
+  in [the final alignment review](licensing/final-alignment-review.md). Both low
+  findings are closed: issuer validation precedes domain selection, with a
+  missing-schema regression; the support proposal excludes unapproved
+  time-limited entitlements. No changed-scope blockers remain.
+- Final local link check: eight documents, zero broken local links.
+
 ## Scope and local checks
 
 - Production application, existing tests, root `pyproject.toml` and `uv.lock`

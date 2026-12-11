@@ -1,5 +1,38 @@
 # Decisions and validation register
 
+## Application licensing — isolated owner checkpoint, 2026-12-11
+
+**DEC-23 — Approved by the owner.** Use perpetual association-held licenses
+for one software major version, including all its minor and patch updates.
+A new major version requires a new license; no subscription or periodic renewal.
+Support alternative desktop (up to three authorized devices) and server (one
+authorized server/container installation) licenses. Server browser clients do not
+consume installations. No participant/musician limits or additional commercial
+restrictions are authorized. Fully offline operation requires no activation
+service, periodic validation or telemetry. Manual issuer communication is allowed.
+
+Hardware changes require issuer contact. Design one complimentary transfer;
+whether its allowance applies per association, license or installation remains
+undecided. Stable identities survive ordinary container recreation, updates and
+same-installation restoration. Replaced identities stop consuming issuer-register
+allowances, but already issued offline licenses cannot be remotely revoked without
+a communication channel. Supported major upgrades preserve transfer of customer
+DB/archive/metadata/history/artifacts; existing migration/rollback contracts apply.
+Licensing must never prevent supported recovery, backup or data export.
+
+Design reviewed, consent-based encrypted support packages and a prepared email
+with manual attachment fallback. No automatic sending/upload, private keys,
+credentials, database, music/OCR or unrelated member data. The recipient is an
+unresolved configuration placeholder. Privacy/legal policy, invalid-license
+operation policy, transfer scope and final legal terms remain owner gates.
+
+This approves model documentation and small isolated prototype alignment only,
+not production enforcement, activation UI, issuer service, Main integration or
+release. Codex retains integration authority. WP-51 distribution compliance is
+separate; D-10 copyright/project LICENSE approval remains outstanding. See
+[the reconciled design](docs/offline-license-design.md) and
+[future production proposal](docs/licensing/production-integration.md).
+
 ## Unified release scope — 2026-12-10
 
 **DEC-22 — Approved by the owner.** Continue under the single production

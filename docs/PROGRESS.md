@@ -1,5 +1,25 @@
 # Progress record
 
+### Final isolated licensing decisions and transfer preparation (2026-12-11)
+
+- DEC-23 records the owner-selected perpetual association/major-version model:
+  desktop up to three devices or one server installation with unlimited browser
+  clients, no musician limits, subscription, online activation or telemetry.
+- [Reconciled architecture](offline-license-design.md) and
+  [APP-LIC-01 proposal](licensing/production-integration.md) specify stable IDs,
+  issuer register/one-transfer accounting, offline revocation limits, consent-based
+  encrypted diagnostics and email/manual-attachment fallback. Final legal terms,
+  transfer scope, invalid-license policy, support recipient and privacy/key
+  procedures remain open. No production enforcement or dependency changes.
+- Isolated schema v2 adds perpetual major/deployment/authorized-ID validation,
+  with 102 verifier/CLI tests passed. Inventory/traceability: 28 passed; root Ruff
+  and format checks passed. Original 45/23 evidence and Windows diagnosis remain.
+  Final changed-scope review evidence is recorded in
+  [the verification record](offline-licensing-verification.md) before transfer.
+  [Independent alignment review](licensing/final-alignment-review.md) closes both
+  low findings and records no remaining changed-scope blockers.
+  Codex retains production integration; no Main merge or release is authorized.
+
 ### Isolated WP-51 and offline licensing research (2026-12-11)
 
 - Owner-authorized isolated branch `feat/wp51-offline-licensing` starts at

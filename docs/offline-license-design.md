@@ -1,6 +1,7 @@
 # Offline application licensing — owner decision and research design
 
-Status: **research proposal, not approved production licensing** (2026-12-11).
+Status: **DEC-23 commercial model confirmed; technical design proposed;
+production implementation and legal terms not approved** (2026-12-11).
 Scope: isolated WP-51 task; AR-27 sheet-music purchase/copyright records excluded.
 Baseline: verified Main `63e33907b21f48e101d9d27d2904d5c4a0825529`
 (Main CI [48753578975](https://github.com/tostman1/notenarchiv/actions/runs/48753578975), success).
@@ -8,7 +9,19 @@ Codex retains production integration authority. No enforcement, middleware,
 migration, installer workflow, production dependency or authoritative LICENSE
 change is part of this branch. D-10, V-02, V-07 and final WP-51 remain open gates.
 
-## Product Owner comparison — no commercial choice made
+## Confirmed model and superseded alternatives
+
+DEC-23 in `../DECISIONS.md` is the binding owner record: perpetual association-held
+major-version licensing; desktop up to three devices or server one installation,
+unlimited browser clients, no musician/participant limit, fully offline without
+subscription, renewal, online activation or telemetry. Minor/patch updates are
+included; the next major needs a new license. Supported data migration, export,
+backup and recovery must remain available; downgrade/rollback follows existing
+technical contracts, not license promises. Legal terms and copyright remain open.
+
+The following historical comparison is retained as evaluation evidence, not a
+list of unresolved choices. Annual/trial/feature tiers and separate maintenance
+expiry are **not selected** and must not impose additional restrictions.
 
 | Option | Offline benefit | Cost / decision needed |
 | --- | --- | --- |
@@ -22,10 +35,11 @@ change is part of this branch. D-10, V-02, V-07 and final WP-51 remain open gate
 | Multiple installations | Issue separate bound files or unbound association license | Offline global seat count cannot be reliably enforced; choose NAS/Windows coexistence and disaster-recovery allowances |
 | Maintenance / updates | Separate signed maintenance date; perpetual data use need not expire | Define update eligibility by signed release metadata, not current date alone; no automatic interpretation of commercial terms |
 
-Recommendation for consideration only: simple association-level perpetual use
-with separate maintenance entitlement and optional random installation binding,
-not hardware surveillance. Compare against annual terms before approval. No
-price, copyright holder, EULA or authoritative LICENSE is selected here.
+The previous separate-maintenance recommendation is superseded by DEC-23.
+No price, copyright holder, EULA or authoritative LICENSE is selected here.
+
+Detailed transfer/register, support-encryption and customer-workflow proposals
+are consolidated in [future production integration](licensing/production-integration.md).
 
 ## Trust boundaries and format
 
@@ -38,14 +52,18 @@ price, copyright holder, EULA or authoritative LICENSE is selected here.
    `key_id` is signed. Rotation ships overlap of old/new public keys, then retires
    keys explicitly. Offline revocation requires a verifier/trust update; a stale
    offline application cannot discover compromise or revocation magically.
-3. **Claims:** schema version, product, opaque license/customer IDs, type, issue
-   date; optional UTC-day validity, maintenance, explicit features, installation
-   ID. These are research candidates, not requirements. No member or music data.
+3. **Claims:** schema v2 adds licensed major, desktop/server deployment and a
+   bounded authorized-ID list (desktop one to three, server one) to opaque
+   license/association/key IDs and issue date. Only perpetual type is selected;
+   no expiry, feature tier or maintenance cutoff. Optional not-before date is
+   an issuance scheduling mechanism, not periodic renewal. V1 remains legacy
+   research evidence, not the approved commercial model. No member or music data.
 4. **Encoding:** JSON envelope exactly `payload` + `signature`; strict UTF-8,
    duplicate detection at every level, allowlisted fields/types, no floats,
    nulls, non-finite values, Unicode identifiers or ambiguous dates. Payload
    serialized ASCII JSON with sorted keys and compact separators, signed over
-   `notenarchiv-offline-license-research-v1` plus NUL and canonical bytes.
+   a schema-specific `notenarchiv-offline-license-research-v1` or `-v2` domain
+   plus NUL and canonical bytes.
    Standard padded base64 signature must round-trip exactly and decode to 64 bytes.
    This deliberately restricted subset is not a claim to implement general JCS.
    Future schema requires explicit separate domain/validator; fail closed.
@@ -54,9 +72,10 @@ price, copyright holder, EULA or authoritative LICENSE is selected here.
    independent of Django DB history. Atomic validated replacement, retain last
    known valid file and backup. Windows ACL and Docker writable-volume paths
    require their own acceptance. Prototype does not write these paths.
-6. **Status:** signature validity distinct from policy usability, expiry and
-   maintenance. German future UI should explain missing/invalid/expired/not-yet-
-   valid/binding mismatch and issuer recovery; do not log customer payloads.
+6. **Status:** signature validity distinct from major/deployment/installation
+   compatibility. Perpetual v2 never expires. German future UI should explain
+   missing/invalid/malformed/not-yet-valid/binding/major mismatch or known
+   replacement and offer reviewed issuer support. Do not log customer payloads.
 
 Ed25519 via PyCA `cryptography` is the initial candidate: standardized primitive,
 small public keys/signatures, deterministic signing, no shared application secret.
@@ -121,7 +140,8 @@ and emergency reissue are owner decisions, not implemented behavior.
 
 Reissue can preserve license identity or record a successor; issuer-side audit
 tracks replacements. Offline customer copies cannot be guaranteed revoked.
-Maintenance lapse must not be conflated with data ownership or perpetual use.
+Legacy research maintenance lapse must not be conflated with data ownership;
+the selected v2 model has no maintenance cutoff or perpetual-license expiry.
 
 ## Platform feasibility, complexity and future integration
 
@@ -160,10 +180,10 @@ Docker packaging/notice closure → recovery/abuse tests and independent review 
 exact-head PR/Main CI under Codex integration authority → separately authorized
 NAS/installer/release acceptance. Never gate startup/DB recovery behind a license.
 
-Owner decisions required: copyright authority and D-10 LICENSE/terms; commercial
-model and version/maintenance scope; trial and grace; association vs optional
-installation binding; number of simultaneous NAS/Windows/DR installs; features
-and restricted operations; migration/reissue policy; key custody/rotation and
-compromise response; any online service/privacy/costs; artifact signing; final
-artifact compliance/legal review. WP-51 final acceptance remains incomplete
-until actual shipped artifact closure and these approvals exist.
+Remaining owner decisions: D-10 copyright/LICENSE/legal terms and prices;
+complimentary-transfer accounting scope and subsequent-transfer terms;
+invalid-license normal-operation/grace policy; diagnostic privacy/retention,
+fixed support recipient and key custody/rotation/compromise procedures; artifact
+signing and final artifact legal review. No online service is selected. See the
+concrete integration proposal for remaining engineering scope. WP-51 distribution
+acceptance remains incomplete until actual shipped artifact closure and approval.
