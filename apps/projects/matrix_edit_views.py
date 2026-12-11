@@ -18,6 +18,7 @@ from apps.projects.matrix_forms import BatchEditForm, CellEditForm
 from apps.projects.matrix_services import matrix_page
 from apps.projects.models import Project
 from apps.projects.participant_forms import DefaultForm
+from apps.projects.preflight_navigation import return_url
 from apps.projects.services import ProjectConflict
 
 
@@ -44,6 +45,7 @@ def respond(request, project, *, status=200, message="", row_page=None, column_p
         context["edit_message"] = message
         context["edit_error"] = status != 200
         context["filter_form"], context["navigation"] = filters, navigation
+        context["preflight_return"] = return_url(request, project.pk, navigation.get("return_to"))
         context["navigation_query"] = "&" + urlencode(navigation)
         return render(request, "projects/matrix_panel.html", context, status=status)
     if status != 200:

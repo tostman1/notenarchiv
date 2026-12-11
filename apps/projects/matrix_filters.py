@@ -57,6 +57,6 @@ def navigation_values(data):
     """Only allow bounded view state through GET/POST navigation, not business input."""
     return {
         key: str(data.get(key, ""))[:160]
-        for key in ("q", "participant", "position", "instrument", "deviation")
+        for key in ("q", "participant", "position", "instrument", "deviation", "return_to")
         if data.get(key)
     }

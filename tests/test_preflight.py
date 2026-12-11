@@ -133,11 +133,27 @@ def test_preflight_correction_link_targets_exact_cell(resolver_inputs, client):
     assert len(links) == 1
     target = urlsplit(unescape(links[0]))
     assert target.path == reverse("project_matrix", args=[project.pk])
-    assert parse_qs(target.query) == {"participant": [str(people[2].pk)], "position": [str(positions[1].pk)]}
+    params = parse_qs(target.query)
+    [return_to] = params.pop("return_to")
+    assert params == {"participant": [str(people[2].pk)], "position": [str(positions[1].pk)]}
     matrix = client.get(unescape(links[0]))
     assert matrix.status_code == 200
     assert [row["position"].pk for row in matrix.context["rows"]] == [positions[1].pk]
     assert [person.pk for person in matrix.context["participants"]] == [people[2].pk]
+    restored = client.get(matrix.context["preflight_return"])
+    assert restored.context["selection"].initial["participants"] == [str(people[2].pk)]
+    assert restored.context["selection"].initial["positions"] == [str(positions[1].pk)]
+    assert "report" not in restored.context
+    separate = Client()
+    separate.force_login(actor)
+    assert separate.get(unescape(links[0])).context["preflight_return"] is None
+    other_project = m.Project.objects.create(name="Unrelated synthetic rehearsal")
+    assert (
+        client.get(reverse("project_matrix", args=[other_project.pk]), {"return_to": return_to}).context[
+            "preflight_return"
+        ]
+        is None
+    )
     project.refresh_from_db()
     assert project.revision == 1
 
