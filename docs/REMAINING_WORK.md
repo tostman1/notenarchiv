@@ -61,26 +61,41 @@ The [archived prototype](https://github.com/tostman1/notenarchiv/tree/57d1f3bd5f
 retains its complete TODO, handoff, feedback ledger, production notes, design and
 screenshots. Each prototype finding has a linked production disposition below.
 
-- UX-101–103: scan, named derivative regions, independent approval and exact source-page navigation are in the editor delivery. Private quality and full operator workflow verification remain RW-01/06.
-- UX-104: partially resolved. Batch success and rejected submissions return to the originating filtered queue page. The archive inspector reports an unavailable stored selection and only exposes record actions for a current result. Recovered-file navigation and region draft coordinates across source-page changes still need targeted review under RW-08.
+- UX-101: production scan comparison, editable per-page preparation, and durable derivative processing have synthetic worker and browser coverage. Representative source quality and geometry remain manual acceptance under RW-01/06.
+- UX-102: production OCR evidence stays distinct from named musical regions. The browser exercises source paging and processed-sequence inspection. Accuracy on private corpora remains manual acceptance under RW-01/06.
+- UX-103: production shows source-page byte evidence and explicit classifications. Named regions and confirmed results use version-bound approval. The editor correction separates queue pages from original PDF pages and retains unfinished drafts on the source page. Physical and private operator review remains under RW-01/06.
+- UX-104: partially resolved. Batch submissions return to their filtered queue page. The archive inspector reports unavailable stored selections. Document assessment and region tools now retain independent source-page and queue context. Verify recovered-file entry points and naming with the synthetic preview under RW-08.
 - UX-105: persistent presentation preference verified in the production shell. Javascript switching retains current URL, query, focus and unsaved content. Ordinary navigation loads the saved preference. Workflow state remains authoritative and prototype checklist state remains deferred.
 - UX-106: direct feedback delivery requires separate recipient, consent, privacy and retention decisions under RW-08.
-- UX-107: partially resolved. WP-60b scoped correction is software-verified. The browser test follows a 100-position matrix through paging and filter changes and verifies that the filter submit button retains keyboard focus. Representative NAS workloads remain RW-10.
-- UX-108: canonical catalog, parts and saved defaults are in production. Compare richer facets and alternate-voice workflows under RW-08.
-- UX-109: partially resolved. Pinned replacement and historical variants have software evidence. Conductor preflight shows each numbered piece and its localized status next to the explicit placeholder choice. Reproduce remaining output labels, variant switching and reprint scope concerns under RW-08.
-- UX-110: keyboard and viewer tests exist. High zoom, assistive technology and supported browser acceptance remain RW-08/09.
+- UX-107: partially resolved. WP-60b scoped correction is software-verified. Browser tests cover a 100-position matrix, keyboard focus after filters, and a return from one matrix cell to the original recipients, positions and forScore variant for fresh inspection. Representative NAS workloads remain RW-10.
+- UX-108: partially resolved. The canonical catalog, exact part and notation controls, saved defaults, configurable archive columns and existing facets are in production. Verify association-specific role and alternate-voice conventions under RW-08/10.
+- UX-109: partially resolved. Pinned replacement and historical variants have software evidence. Conductor preflight and outputs show their actual scope and status. Group history retains recipients when changing variants. Physical duplex reprints and annotation retention remain manual acceptance.
+- UX-110: Chrome workflow checks cover keyboard operation, local PDF rendering, desktop sizes and a narrow zoom-equivalent viewport. Shared text contrast was measured. Full zoom and assistive-technology acceptance across supported browsers remains RW-08/09.
 - UX-111: mixed-role software acceptance exists. Print, NAS and private source validation remain RW-06/07/10.
 - UX-112: DEC-23 authorizes production transfer and all three presentation modes. Product Owner preview and feedback precede WP-63 under RW-08/09.
 
-### Feedback to retain during production selection
+### Prototype feedback and production evidence
 
 The [archived feedback ledger](https://github.com/tostman1/notenarchiv/blob/57d1f3bd5f5371ad135e038fa816efb2a7657a03/prototypes/ui-ux-redesign/FEEDBACK.md)
-retains FB-01 through FB-29. Evaluate approved interaction choices under RW-08,
-including drag and keyboard routes for adding and ordering positions, resizable
-panes and tables, nested project grouping, scan and region controls, precise print
-placement, export variant labels and rehearsal workflows. Use the existing
-production contracts and retain the separate decisions for feedback handling
-and hardware acceptance.
+retains FB-01 through FB-29. The production dispositions follow the selected
+scope and preserve the original feedback.
+
+| Feedback | Disposition in production |
+| --- | --- |
+| FB-01 | Verified on the representative desktop widths with the shared German rail. |
+| FB-02, FB-08 | Partially resolved. Server filters, sort, the selection inspector and saved optional columns work in the production browser. Resizable panes, column reordering and two-axis virtualization are future improvements. |
+| FB-03 | Existing shared-list and numbered-import workflows preserve canonical numbering and keyboard controls. Drag-and-drop remains a future interaction improvement. |
+| FB-04, FB-12, FB-20, FB-25, FB-27 | Production scan editor supports manual frame confirmation, local settings, page navigation and before/after comparison. Named results and derivative publication have synthetic workflow evidence. Real originals, clipped-edge reproduction and fidelity measurements remain RW-01/06. |
+| FB-05, FB-14, FB-24, FB-26 | Production separates geometric regions, musical ordering, score movement metadata, and OCR evidence. Drafts remain on their source page. Richer grouping and assistive-technology review remain RW-08/09. |
+| FB-06, FB-13, FB-28 | Separate part and score models, score roles, scoped preflight, actual synthetic scores, and historical replay have software evidence. Orchestra repertoire and physical print checks remain manual acceptance. |
+| FB-07, FB-22 | Existing participant, ensemble and preflight correction workflows use the same matrix. Browser paging and filter focus are verified. Association mapping conventions and realistic NAS workloads remain RW-08/10. |
+| FB-09 | The three modes and contextual guidance share live production state. An independently maintained workflow checklist is deferred. |
+| FB-10 | Feedback destination, consent and retention require an owner decision. No submission mechanism is deployed. |
+| FB-11, FB-17 | Existing print-layout controls, preview, pinned output versions and contents exports are software-verified. Hardware output remains RW-07. |
+| FB-15, FB-16, FB-19 | Production queue statuses and evidence are separate from approval. Exact duplicates and page classifications have software evidence. Private title and OCR accuracy remain RW-06. |
+| FB-18 | Active and archived projects are filterable. Nested project groups remain a future improvement. |
+| FB-21, FB-23 | Production revision-bound approvals and separate output histories are verified. Source-page recovery, selected recipient filters and variant labels have focused regression coverage. Conductor draft restoration and cross-mode historical reprint review remain RW-08/09. |
+| FB-29 | DEC-23 authorizes functional transfer and a Product Owner review in the real application. WP-63 follows owner feedback. |
 
 The [prototype follow-up](https://github.com/tostman1/notenarchiv/blob/57d1f3bd5f5371ad135e038fa816efb2a7657a03/prototypes/ui-ux-redesign/PRODUCTION-FOLLOW-UP.md)
 also records explicit inspection presentation, compatible notation selection,

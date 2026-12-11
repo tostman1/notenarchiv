@@ -8,8 +8,7 @@ starting WP-63.
 ## Start and stop
 
 From the repository on a local Linux system, including WSL, use the project's
-locked Python 3.12 environment. The local worker also requires the usual
-production PDF tools.
+locked Python 3.12 environment.
 
 ```sh
 uv sync --frozen --group dev
@@ -32,21 +31,44 @@ The previous synthetic files stay in the reported temporary directory.
    The fixtures are pending review. Any approval should follow visual inspection.
 3. In **Projekte**, open **Synthetische Matrixprobe · 100 Stückpositionen**.
    Page through the 55 participants and filter for missing or unresolved cells.
-   Compare the full and condensed scores in **Musikalische Leitung**. The project
-   includes explicit reserves and missing instrumental and score material.
+   The matrix includes reserves, missing music, and two plausible editions for
+   the nonpreferred trombone part. The **Musikalische Leitung** workspace offers
+   a two-movement A3 full score and a two-movement A4 condensed score.
 4. In **Ausgaben**, change the variant filter between **Lese-PDF**, **Druck-PDF**
    and **forScore-Paket**. Open a stored PDF or download a software-generated ZIP
-   from the smaller synthetic project. Actual iPad import and physical output
-   are separate acceptance steps.
+   from the smaller synthetic project. The most recent **Persönliche Mappe**
+   for **Synthetische Person 0** can be compared with its earlier package.
+   **Musikalische Leitung** filters the two conductor packages. Actual iPad
+   import and physical output are separate acceptance steps.
 5. In a project form, type a draft without saving. Change between **Einfach**,
    **Standard** and **Experte** using the header, then check the draft and route.
    Save the project separately when intended. The experience setting persists
    per archivist and leaves project permissions unchanged.
 
+## Software evidence
+
+The local Chrome walkthrough used 1366 × 768 and 1920 × 1080 desktop
+viewports. It opened an archive PDF in the shared viewer, selected and
+compared a compound scan, paged and filtered the large matrix using the
+keyboard, and downloaded and compared actual generated forScore packages.
+Before-and-after captures cover the overview, archive, matrix and outputs.
+Additional production captures show the scan comparison, document review,
+three matrix presentations, and historical package comparison.
+
+At 683 × 384 CSS pixels, the archive, projects, catalog, and outputs had
+no page-level horizontal overflow. Wide tables have their own scrolling
+regions. Calculated text contrasts in the shared palette are 14.66:1 for
+main text on white, 6.03:1 for muted text on white, 11.79:1 for rail text
+and 7.60:1 for the active rail link. Full assistive-technology and browser
+zoom acceptance remains open.
+
 ## Open evidence
 
-The existing fixture currently lacks representative alternate editions with
-ambiguity, multi-movement metadata and corrected historical files. The archive
-review and project correction walkthroughs still require end-to-end usability
-review. See [the remaining-work register](REMAINING_WORK.md) for the active
-software, privacy, platform and hardware acceptance items.
+Synthetic PDFs use generated geometry, text, and simple staff graphics.
+They exercise the software routes for previews, exports and recovery.
+Local OCR remains unavailable in a minimal Linux environment without the
+supported Tesseract installation. The existing container path provides OCR.
+Representative private scan quality, orchestral notation, annotation retention,
+physical printing and device acceptance have separate criteria. See [the
+remaining-work register](REMAINING_WORK.md) and [the manual acceptance
+checklist](MANUAL_ACCEPTANCE_TESTS.md).
