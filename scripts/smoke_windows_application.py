@@ -101,10 +101,39 @@ def create_account(command):
     return password[1]
 
 
+def maintenance(command, *arguments):
+    observed = subprocess.run(
+        [*command, *arguments],
+        capture_output=True,
+        text=True,
+        timeout=120,
+        creationflags=subprocess.CREATE_NO_WINDOW,
+    )
+    require(observed.returncode == 0, "DATABASE_MAINTENANCE")
+    backup = re.search(r"Sicherung ([0-9a-f]{32}) aufbewahrt", observed.stdout)
+    require(backup is not None, "RETAINED_BACKUP")
+    return backup[1]
+
+
+def verify_database_recovery(command, root):
+    database = root / "data" / "archive.sqlite3"
+    previous = sha256(database)
+    backup = maintenance(command, "--update-database")
+    require(sha256(root / "recovery" / backup / database.name) == previous, "BACKUP_BYTES")
+    with contextlib.closing(sqlite3.connect(database)) as connection, connection:
+        connection.execute("UPDATE auth_user SET first_name = ? WHERE username = ?", ("Changed", USERNAME))
+    changed = sha256(database)
+    require(changed != previous, "SYNTHETIC_CHANGE")
+    replaced = maintenance(command, "--restore-database", backup)
+    require(sha256(database) == previous, "RESTORE_BYTES")
+    require(sha256(root / "recovery" / replaced / database.name) == changed, "RETAINED_REPLACED_BYTES")
+
+
 def verify(install, root):
     command = command_for(install, root)
     password = create_account(command)
     run_application(command, root, password, duplicate=True)
+    verify_database_recovery(command, root)
     run_application(command, root, password, duplicate=False)
 
 
@@ -118,6 +147,8 @@ def verify_setup(setup, scratch, root):
         if first:
             password = create_account(command)
         run_application(command, root, password, duplicate=first)
+        if first:
+            verify_database_recovery(command, root)
         return {"result": "success", "server": "waitress", "existing_account": not first}
 
     observed = test_setup(setup, scratch, exercise=exercise)

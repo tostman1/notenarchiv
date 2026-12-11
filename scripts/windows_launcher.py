@@ -101,6 +101,21 @@ def launch(args, root, operator_sid):
         from config.env import env
 
         try:
+            if args.update_database or args.restore_database:
+                from config.desktop_upgrade import prepare_database, replace_database
+                from core.files_windows import WindowsSourceRoot
+
+                recovery = root / "recovery"
+                recovery.mkdir(exist_ok=True)
+                with WindowsSourceRoot(directory), WindowsSourceRoot(recovery):
+                    backup = replace_database(
+                        env.database_path,
+                        recovery,
+                        lambda path: prepare_database(path, migrate=args.update_database),
+                        restore_id=args.restore_database,
+                    )
+                sys.stdout.write(f"Datenbank geprüft. Vorherigen Stand als Sicherung {backup} aufbewahrt.\n")
+                return
             initialize_database(env.database_path)
             if args.create_archivist or not get_user_model().objects.exists():
                 call_command("create_archivist", username=args.username, random_password=args.random_password)
@@ -174,6 +189,8 @@ def main():
     mode.add_argument(
         "--create-archivist", action="store_true", help="Create an archivist with an interactive password"
     )
+    mode.add_argument("--update-database", action="store_true", help="Back up and upgrade the stopped database")
+    mode.add_argument("--restore-database", metavar="BACKUP", help="Restore a matching retained database backup")
     parser.add_argument("--username", help="Username for explicit account creation")
     parser.add_argument("--random-password", action="store_true", help="Print a generated password once during setup")
     parser.add_argument("--port", type=int, default=0, help="Local port, or zero to choose an available port")
