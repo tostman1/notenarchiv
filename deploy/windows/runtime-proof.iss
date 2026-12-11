@@ -50,6 +50,14 @@ Source: "{#StageDir}\app\*"; DestDir: "{app}\app"; Flags: ignoreversion recurses
 Source: "{#StageDir}\build-record.json"; DestDir: "{app}"; Flags: ignoreversion
 Source: "{#StageDir}\wheel-inventory.json"; DestDir: "{app}"; Flags: ignoreversion
 Source: "{#StageDir}\components.json"; DestDir: "{app}"; Flags: ignoreversion
+#ifdef WindowsApplication
+Source: "{#StageDir}\distribution.json"; DestDir: "{app}"; Flags: ignoreversion
+#endif
+#ifdef BundledOCR
+Source: "{#StageDir}\ocr\*"; DestDir: "{app}\ocr"; Flags: ignoreversion recursesubdirs createallsubdirs
+Source: "{#StageDir}\ocr-notices\*"; DestDir: "{app}\ocr-notices"; Flags: ignoreversion
+Source: "{#StageDir}\ocr-build-record.json"; DestDir: "{app}"; Flags: ignoreversion
+#endif
 
 [Icons]
 #ifdef WindowsApplication

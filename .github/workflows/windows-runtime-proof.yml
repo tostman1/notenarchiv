@@ -15,6 +15,11 @@ on:
         description: Optional approved preview tag pointing to that same SHA
         required: false
         type: string
+      application:
+        description: Build the installed application candidate with bundled OCR
+        required: false
+        default: false
+        type: boolean
 
 permissions:
   actions: read
@@ -53,6 +58,7 @@ jobs:
   build:
     needs: source
     runs-on: windows-2025
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -62,28 +68,37 @@ jobs:
         with:
           version: "0.13.13"
           enable-cache: false
-      - name: Build unsigned Windows x64 runtime proof
+      - name: Build unsigned Windows x64 installer
         shell: pwsh
         env:
           SOURCE_SHA: ${{ inputs.source_sha }}
+          APPLICATION: ${{ inputs.application }}
         run: |
           $build = Join-Path $env:RUNNER_TEMP 'offline-runtime-proof'
           $cache = Join-Path $env:RUNNER_TEMP 'windows-components'
           uv python install 3.12.16
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
-          uv run --no-project --python 3.12.16 python -m scripts.package_windows_runtime --source $env:SOURCE_SHA --build $build --cache $cache
+          $options = @()
+          if ($env:APPLICATION -eq 'true') { $options = @('--application', '--ocr') }
+          uv run --no-project --python 3.12.16 python -m scripts.package_windows_runtime --source $env:SOURCE_SHA --build $build --cache $cache @options
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
       - name: Exercise install, runtime, uninstall and reinstall
         shell: pwsh
+        env:
+          APPLICATION: ${{ inputs.application }}
         run: |
           $build = Join-Path $env:RUNNER_TEMP 'offline-runtime-proof'
           $setup = @(Get-ChildItem -LiteralPath (Join-Path $build 'artifacts') -Filter '*.exe')
-          if ($setup.Count -ne 1) { throw 'Expected exactly one runtime proof setup' }
-          uv run --no-project --python 3.12.16 python -m scripts.smoke_windows_runtime_setup --setup $setup[0].FullName --scratch (Join-Path $build 'smoke')
+          if ($setup.Count -ne 1) { throw 'Expected exactly one Windows setup' }
+          if ($env:APPLICATION -eq 'true') {
+            uv run --no-project --python 3.12.16 python -m scripts.smoke_windows_application --setup $setup[0].FullName --scratch (Join-Path $build 'smoke') --hosted --bundled-ocr
+          } else {
+            uv run --no-project --python 3.12.16 python -m scripts.smoke_windows_runtime_setup --setup $setup[0].FullName --scratch (Join-Path $build 'smoke')
+          }
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
-          name: windows-x64-runtime-proof
+          name: ${{ inputs.application && 'windows-x64-application' || 'windows-x64-runtime-proof' }}
           path: ${{ runner.temp }}/offline-runtime-proof/artifacts/
           if-no-files-found: error
           archive: true

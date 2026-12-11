@@ -16,6 +16,7 @@ from urllib.error import URLError
 from urllib.request import ProxyHandler, build_opener
 
 from config.desktop_paths import local_app_data
+from core.windows_security import capabilities, current_process_token
 from scripts.package_windows_runtime import sha256
 from scripts.portable_runtime_smoke import check_http, require
 from scripts.smoke_windows_runtime_setup import test_setup
@@ -137,25 +138,65 @@ def verify(install, root):
     run_application(command, root, password, duplicate=False)
 
 
-def verify_setup(setup, scratch, root):
+def verify_distribution(install):
+    manifest = json.loads((install / "distribution.json").read_text(encoding="utf-8"))
+    require(manifest["schema"] == 1, "DISTRIBUTION_SCHEMA")
+    require(
+        set(manifest["files"]) >= {"runtime/python.exe", "app/scripts/windows_launcher.py"}, "INSTALLED_APPLICATION"
+    )
+    known_generated = {"distribution.json", "unins000.dat", "unins000.exe"}
+    files = {path.relative_to(install).as_posix() for path in install.rglob("*") if path.is_file()}
+    require(files - known_generated == set(manifest["files"]), "INSTALLED_FILE_CLOSURE")
+    for name, metadata in manifest["files"].items():
+        path = install / name
+        require(path.stat().st_size == metadata["size"] and sha256(path) == metadata["sha256"], "INSTALLED_FILE_BYTES")
+
+
+def verify_setup(setup, scratch, root, *, hosted, bundled_ocr):
     password = None
+    rejected_token = bool(capabilities(current_process_token()).token_policy_rejections)
+    if rejected_token and not hosted:
+        raise ValueError("Use an ordinary Windows account for installed application verification")
 
     def exercise(install):
         nonlocal password
+        verify_distribution(install)
         command = command_for(install, root)
+        result = {}
+        if bundled_ocr:
+            helper = Path(__file__).with_name("windows_installed_ocr_smoke.py").absolute()
+            result["ocr"] = json.loads(
+                subprocess.check_output(
+                    [command[0], "-I", "-B", helper, install, root / "ocr-smoke"], text=True, timeout=100
+                )
+            )
+            (root / "ocr-smoke").rmdir()
+        if rejected_token:
+            refused = subprocess.run([*command, "--no-browser"], capture_output=True, timeout=15)
+            require(refused.returncode == 1 and not (root / "data").exists(), "ADMINISTRATIVE_STARTUP_REFUSED")
+            return {**result, "launcher": "administrative startup refused", "application_startup": "not exercised"}
         first = password is None
         if first:
             password = create_account(command)
         run_application(command, root, password, duplicate=first)
         if first:
             verify_database_recovery(command, root)
-        return {"result": "success", "server": "waitress", "existing_account": not first}
+        return {**result, "result": "success", "server": "waitress", "existing_account": not first}
 
     observed = test_setup(setup, scratch, exercise=exercise)
     checksum = sha256(setup)
-    result = {"sha256": checksum, "test": observed, "scope": "installed application and retained data"}
+    result = {
+        "sha256": checksum,
+        "test": observed,
+        "scope": "setup and administrative refusal" if rejected_token else "installed application and retained data",
+        "network_isolation": "not exercised",
+    }
     (setup.parent / "setup-verification.json").write_text(json.dumps(result, indent=2) + "\n", encoding="utf-8")
-    (setup.parent / "SHA256SUMS.txt").write_text(f"{checksum}  {setup.name}\n", encoding="ascii")
+    sums = setup.parent / "SHA256SUMS.txt"
+    files = sorted(path for path in setup.parent.rglob("*") if path.is_file() and path != sums)
+    sums.write_text(
+        "".join(f"{sha256(path)}  {path.relative_to(setup.parent).as_posix()}\n" for path in files), encoding="utf-8"
+    )
 
 
 def main():
@@ -164,16 +205,22 @@ def main():
     mode.add_argument("--install", type=Path)
     mode.add_argument("--setup", type=Path)
     parser.add_argument("--scratch", type=Path)
+    parser.add_argument(
+        "--hosted", action="store_true", help="Record expected launcher refusal on administrative runners"
+    )
+    parser.add_argument("--bundled-ocr", action="store_true", help="Verify actual installed OCR with synthetic music")
     args = parser.parse_args()
     if os.name != "nt" or (args.setup and not args.scratch):
         parser.error("Use Windows and provide a fresh scratch directory for setup verification")
     with tempfile.TemporaryDirectory(prefix="Notenarchiv-Softwaretest-", dir=local_app_data()) as temporary:
         root = Path(temporary)
         if args.setup:
-            verify_setup(args.setup.absolute(), args.scratch.absolute(), root)
+            verify_setup(
+                args.setup.absolute(), args.scratch.absolute(), root, hosted=args.hosted, bundled_ocr=args.bundled_ocr
+            )
         else:
             verify(args.install.absolute(), root)
-    sys.stdout.write(json.dumps({"result": "success", "scope": "installed application startup and shutdown"}) + "\n")
+    sys.stdout.write(json.dumps({"result": "success", "scope": "installer verification"}) + "\n")
 
 
 if __name__ == "__main__":

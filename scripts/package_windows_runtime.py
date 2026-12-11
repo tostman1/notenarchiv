@@ -11,6 +11,7 @@ import tarfile
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
+from scripts.build_windows_ocr import describe, stage_ocr, write_json
 from scripts.windows_build_inputs import INVENTORY, ROOT, acquire, extract_runtime, stage_wheels
 
 SOURCE_PATHS = (
@@ -62,7 +63,30 @@ def stage_app(python, source, output, *, application=False):
         )
 
 
-def build(source, directory, cache, *, application=False):
+def inventory_distribution(payload, artifacts, source):
+    ship = ["app", "runtime"]
+    if (payload / "ocr").exists():
+        ship += ["ocr", "ocr-notices", "ocr-build-record.json"]
+    ship += ["build-record.json", "components.json", "wheel-inventory.json"]
+    installed = {}
+    for name in ship:
+        entry = payload / name
+        files = [entry] if entry.is_file() else sorted(path for path in entry.rglob("*") if path.is_file())
+        installed.update((path.relative_to(payload).as_posix(), describe(path)) for path in files)
+    if not installed.keys() >= {
+        "runtime/LICENSE.txt",
+        "app/static/vendor/htmx/LICENSE",
+        "app/static/vendor/pdfjs/LICENSE",
+        "app/static/vendor/pdfjs/standard_fonts/LICENSE_FOXIT",
+        "app/static/vendor/pdfjs/standard_fonts/LICENSE_LIBERATION",
+    }:
+        raise ValueError("The installed distribution is missing required notices")
+    manifest = payload / "distribution.json"
+    write_json(manifest, {"schema": 1, "source_sha": source, "files": installed})
+    shutil.copyfile(manifest, artifacts / manifest.name)
+
+
+def build(source, directory, cache, *, application=False, ocr=False):
     if not re.fullmatch(r"[0-9a-f]{40}", source) or git("rev-parse", "HEAD") != source:
         raise ValueError("Check out the exact requested source revision")
     if git("status", "--porcelain", "--untracked-files=no"):
@@ -79,6 +103,11 @@ def build(source, directory, cache, *, application=False):
     stage_wheels(payload, inputs["uv"])
     bundled = payload / "runtime" / "python.exe"
     stage_app(bundled, source, payload, application=application)
+    if ocr:
+        stage_ocr(payload, cache, directory / "native")
+        shutil.copyfile(payload / "ocr-build-record.json", artifacts / "ocr-build-record.json")
+        shutil.copyfile(payload / "ocr/manifest.json", artifacts / "ocr-manifest.json")
+        shutil.copytree(payload / "ocr-notices", artifacts / "ocr-notices")
 
     record = {
         "schema": 1,
@@ -86,11 +115,14 @@ def build(source, directory, cache, *, application=False):
         "lock_sha256": sha256(ROOT / "uv.lock"),
         "build_scope": "windows_application" if application else "synthetic_windows_runtime_proof",
         "signing": "unsigned",
+        "bundled_ocr": ocr,
     }
     for path in (payload, artifacts):
         (path / "build-record.json").write_text(json.dumps(record, indent=2) + "\n", encoding="utf-8")
         shutil.copyfile(INVENTORY, path / "components.json")
     shutil.copyfile(payload / "wheel-inventory.json", artifacts / "wheel-inventory.json")
+    if application:
+        inventory_distribution(payload, artifacts, source)
     compiler = directory / "inno"
     subprocess.run(
         [
@@ -112,6 +144,7 @@ def build(source, directory, cache, *, application=False):
             f"/DStageDir={payload}",
             f"/DArtifactDir={artifacts}",
             *(["/DWindowsApplication"] if application else []),
+            *(["/DBundledOCR"] if ocr else []),
             ROOT / "deploy/windows/runtime-proof.iss",
         ],
         check=True,
@@ -127,10 +160,13 @@ def main():
     parser.add_argument("--build", required=True, type=Path, help="New isolated build directory")
     parser.add_argument("--cache", required=True, type=Path, help="Windows component download cache")
     parser.add_argument("--application", action="store_true", help="Build the installed application candidate")
+    parser.add_argument("--ocr", action="store_true", help="Build and bundle pinned native Windows OCR")
     args = parser.parse_args()
     if os.name != "nt":
         parser.error("Build this candidate on Windows x64")
-    build(args.source, args.build.absolute(), args.cache.absolute(), application=args.application)
+    if args.ocr and not args.application:
+        parser.error("--ocr requires --application")
+    build(args.source, args.build.absolute(), args.cache.absolute(), application=args.application, ocr=args.ocr)
 
 
 if __name__ == "__main__":

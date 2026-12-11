@@ -33,13 +33,17 @@ def verify(path, expected):
 def acquire(component, directory):
     name, expected, url = (component[key] for key in ("filename", "sha256", "url"))
     origin = urlsplit(url)
+    release_asset = origin.netloc == "github.com" and "/releases/download/" in origin.path
+    ocr_source = origin.netloc == "raw.githubusercontent.com" and re.fullmatch(
+        r"/tesseract-ocr/(?:tesseract|tessdata)/[0-9a-f]{40}/(?:deu\.traineddata|eng\.traineddata|LICENSE|tessdata/configs/tsv)",
+        origin.path,
+    )
     if (
         not re.fullmatch(r"[A-Za-z0-9._+-]+", name)
         or name in {".", ".."}
         or not re.fullmatch(r"[0-9a-f]{64}", expected)
         or origin.scheme != "https"
-        or origin.netloc != "github.com"
-        or "/releases/download/" not in origin.path
+        or not (release_asset or ocr_source)
     ):
         raise ValueError("Invalid pinned component")
     target = directory / name
