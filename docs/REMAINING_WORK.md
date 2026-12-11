@@ -15,6 +15,13 @@ The consolidated software and CI foundation are now verified on Main
 `4fe804583e6d3cd0c0abe4807ca2e5f525074304` in
 [exact Main CI 48494151124](https://github.com/tostman1/notenarchiv/actions/runs/48494151124).
 
+Release and forScore software was integrated through
+[PR #144](https://github.com/tostman1/notenarchiv/pull/144) at exact head
+`f05d531a9a62445b9da879793e38129bc6dcf2f3` with
+[CI 48558562274](https://github.com/tostman1/notenarchiv/actions/runs/48558562274).
+Main `63e33907b21f48e101d9d27d2904d5c4a0825529` has the same source tree
+and passed [exact Main CI 48753578975](https://github.com/tostman1/notenarchiv/actions/runs/48753578975).
+
 ## Verified inherited software
 
 - WP-01–05c, WP-06/07/08/09/10, WP-11–23b, WP-29–39 and WP-47a have implemented,
@@ -49,11 +56,11 @@ The consolidated software and CI foundation are now verified on Main
 | RW-09 · WP-63 · UI-01–05 | Required for v1.0, subsequent milestone | Compare visual, accessibility and performance evidence for Standard after functional and UX transfer work. Evaluate Impeccable and unslop during WP-63. | Owner approves polished UI and evidence before final validation. |
 | RW-10 · WP-50/52/53 · GR-01, GR-13/14, OP-02–08 | Required final system validation pending | Reuse exact-CI software and container tests, perform RAW/ACL, authorization, security and resource audit, then run end-to-end software and private acceptance on the polished release candidate. | Owner approves private acceptance, release and deployment. |
 | RW-11 · WP-06p · DEC-14/15/22, GR-01–06, OP-05 | Shared runtime verified, native writable prerequisites active | Existing [Windows evidence](windows-verification.md) covers native read-only and shared-runtime contracts. Outstanding independent RAW enforcement and managed publication/recovery evidence remain gates. | Software authorized. Privileged synthetic identity and ACL provisioning require separate approval. |
-| RW-12 · WP-61d · EX-15 | Implemented and focused software checks exercised, integration and device acceptance open | Participant and conductor ZIPs, immutable manifests, native-size standalone PDFs, placeholders, and [Open Setlist format](wp61d-forscore-feasibility.md). Verify device import/reimport and annotation retention per MA-065. | Software authorized under DEC-22. Owner performs offline iPad acceptance. |
+| RW-12 · WP-61d · EX-15 | Software integrated and verified, device acceptance open | PR #144 merged with exact Main CI success. Participant and conductor ZIPs, immutable manifests, native-size standalone PDFs, placeholders, [Open Setlist format](wp61d-forscore-feasibility.md), historical comparison and byte-exact synthetic backup restoration are software evidence. Verify device import/reimport and annotation retention per MA-065. | Software authorized under DEC-22. Owner performs offline iPad acceptance. |
 | RW-13 · WP-61a–c/e–h · AR-27–30, CAT-09, SC-07, UI-06 | Deferred by approved decision | Preserve [individual package scopes](../IMPLEMENTATION_PLAN.md#wp-61aceh--deferred-independently-prioritized-backlog). Each remains subject to its own licensing, identity, platform or privacy acceptance. | Separate prioritization and implementation approval. |
 | RW-14 · DEC-17 · OP-06 | CI optimization integrated and verified | [Measured evidence](ci-performance.md) records independent review, coverage reconciliation and negative controls. Exact PR #143 run `48490476134` and exact Main run `48494151124` each verified 3,033 Python case IDs and 39 browser cases. Main's job window went from 49:33 to 18:51 and total runner time from 59:28 to 66:22. | Bounded evaluation complete. Further fixture changes have their own acceptance. |
 | RW-15 · WP-60b · PR-08/09 | Optional tracking deferred | Group preparation, estimates, scoped actions and revision comparison are verified. Manual print-progress tracking is optional. Submission and physical output status require independent evidence. | Reprioritization only if the owner elects to add it. |
-| RW-16 · WP-06q/r · OP-10 | Build input and shared runtime staging verified locally | [Windows package evidence](windows-offline-installer.md) covers verified component downloads, exact x64 wheel staging and a synthetic proof with private Python. Complete the supervised launcher, OCR/runtime distribution, exact-revision workflow, installer build and clean-machine offline install, upgrade, rollback and retention tests. | Synthetic verification authorized. Formal release and privileged setup remain gated. |
+| RW-16 · WP-06q/r · OP-10 | Unsigned technical setup built and locally verified | [Windows evidence](windows-offline-installer.md) records the exact source, setup digest, fresh install, private Python/Waitress test, uninstall and reinstall with a retained synthetic marker. The dedicated workflow awaits hosted verification. Complete the desktop launcher, OCR, update/rollback, release notices and clean-machine offline acceptance. | Synthetic verification authorized. Formal release and privileged setup remain gated. |
 
 ## Production disposition of prototype feedback
 
@@ -63,14 +70,14 @@ screenshots. Each prototype finding has a linked production disposition below.
 
 - UX-101–103: scan, named derivative regions, independent approval and exact source-page navigation are in the editor delivery. Private quality and full operator workflow verification remain RW-01/06.
 - UX-104: reproduce recovered-file navigation, filtered-out selections and bulk scope in production. Review draft coordinates across PDF page changes under RW-08.
-- UX-105: guided modes and checklists need a production scope decision. Preserve explicit operator choices and distinguish manual checklist activity from authoritative review/output state under RW-08.
+- UX-105: Standard is the current Main presentation. The owner has authorized Einfach and Experte as presentation preferences for the forthcoming UX transfer, with explicit operator choices and authoritative review/output state preserved.
 - UX-106: direct feedback delivery requires separate recipient, consent, privacy and retention decisions under RW-08.
 - UX-107: WP-60b scoped matrix correction is software-verified. Verify large-matrix keyboard and filter behavior with representative NAS workloads under RW-08/10.
 - UX-108: canonical catalog, parts and saved defaults are in production. Compare richer facets and alternate-voice workflows under RW-08.
-- UX-109: pinned replacement and historical variants have software evidence. Reproduce remaining label, variant and reprint scope concerns under RW-08.
+- UX-109: pinned replacement and historical variants have software evidence. The conductor authorization retry restores the exact record and output type. The reading filter includes legacy snapshots that omit the variant field. Reproduce remaining label and reprint scope concerns under RW-08.
 - UX-110: keyboard and viewer tests exist. High zoom, assistive technology and supported browser acceptance remain RW-08/09.
 - UX-111: mixed-role software acceptance exists. Print, NAS and private source validation remain RW-06/07/10.
-- UX-112: the remaining UX transfer is subject to owner approval and precedes WP-63 under RW-08/09.
+- UX-112: the owner has authorized a production review checkpoint after functional UX transfer. Product Owner review precedes WP-63.
 
 ### Feedback to retain during production selection
 
