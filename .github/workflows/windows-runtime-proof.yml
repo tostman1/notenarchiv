@@ -1,0 +1,89 @@
+name: Windows installer runtime proof
+
+on:
+  workflow_dispatch:
+    inputs:
+      source_sha:
+        description: Exact verified Main source SHA
+        required: true
+        type: string
+      main_ci_run:
+        description: Successful Main CI run for that SHA
+        required: true
+        type: string
+      approved_tag:
+        description: Optional approved preview tag pointing to that same SHA
+        required: false
+        type: string
+
+permissions:
+  actions: read
+  contents: read
+
+jobs:
+  source:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+          ref: ${{ inputs.source_sha }}
+      - name: Require exact successful Main CI
+        env:
+          SOURCE_SHA: ${{ inputs.source_sha }}
+          MAIN_RUN: ${{ inputs.main_ci_run }}
+          APPROVED_TAG: ${{ inputs.approved_tag }}
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "$SOURCE_SHA" =~ ^[0-9a-f]{40}$ && "$MAIN_RUN" =~ ^[0-9]+$ ]]
+          test "$(git rev-parse HEAD)" = "$SOURCE_SHA"
+          git merge-base --is-ancestor "$SOURCE_SHA" origin/main
+          if [[ -n "$APPROVED_TAG" ]]; then
+            [[ "$APPROVED_TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+-preview\.[0-9]+$ ]]
+            test "$(git rev-parse "refs/tags/${APPROVED_TAG}^{commit}")" = "$SOURCE_SHA"
+          fi
+          actual="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$MAIN_RUN" \
+            --jq '[.path,.event,.head_branch,.head_sha,.status,.conclusion] | join(" ")')"
+          test "$actual" = ".github/workflows/ci.yml push main $SOURCE_SHA completed success"
+          python scripts/wait_for_ci.py --mode run --run-id "$MAIN_RUN" --sha "$SOURCE_SHA" \
+            --initial-delay 0 --max-duration 60 --required 'Windows (shared runtime)' --no-result-file
+  build:
+    needs: source
+    runs-on: windows-2025
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          ref: ${{ inputs.source_sha }}
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d
+        with:
+          version: "0.13.13"
+          enable-cache: false
+      - name: Build unsigned Windows x64 runtime proof
+        shell: pwsh
+        env:
+          SOURCE_SHA: ${{ inputs.source_sha }}
+        run: |
+          $build = Join-Path $env:RUNNER_TEMP 'offline-runtime-proof'
+          $cache = Join-Path $env:RUNNER_TEMP 'windows-components'
+          uv python install 3.12.16
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          uv run --no-project --python 3.12.16 python -m scripts.package_windows_runtime --source $env:SOURCE_SHA --build $build --cache $cache
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+      - name: Exercise install, runtime, uninstall and reinstall
+        shell: pwsh
+        run: |
+          $build = Join-Path $env:RUNNER_TEMP 'offline-runtime-proof'
+          $setup = @(Get-ChildItem -LiteralPath (Join-Path $build 'artifacts') -Filter '*.exe')
+          if ($setup.Count -ne 1) { throw 'Expected exactly one runtime proof setup' }
+          uv run --no-project --python 3.12.16 python -m scripts.smoke_windows_runtime_setup --setup $setup[0].FullName --scratch (Join-Path $build 'smoke')
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: windows-x64-runtime-proof
+          path: ${{ runner.temp }}/offline-runtime-proof/artifacts/
+          if-no-files-found: error
+          archive: true
