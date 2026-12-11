@@ -34,11 +34,12 @@ def sha256(path):
         return hashlib.file_digest(stream, "sha256").hexdigest()
 
 
-def stage_app(python, source, output):
+def stage_app(python, source, output, *, application=False):
     app = output / "app"
     app.mkdir()
     archive_path = output / "source.tar"
-    git("archive", "--format=tar", f"--output={archive_path}", source, "--", *SOURCE_PATHS)
+    paths = (*SOURCE_PATHS, "scripts/windows_launcher.py") if application else SOURCE_PATHS
+    git("archive", "--format=tar", f"--output={archive_path}", source, "--", *paths)
     with tarfile.open(archive_path) as archive:
         archive.extractall(app, filter="data")
     archive_path.unlink()
@@ -61,7 +62,7 @@ def stage_app(python, source, output):
         )
 
 
-def build(source, directory, cache):
+def build(source, directory, cache, *, application=False):
     if not re.fullmatch(r"[0-9a-f]{40}", source) or git("rev-parse", "HEAD") != source:
         raise ValueError("Check out the exact requested source revision")
     if git("status", "--porcelain", "--untracked-files=no"):
@@ -77,13 +78,13 @@ def build(source, directory, cache):
     extract_runtime(inputs["CPython"], payload)
     stage_wheels(payload, inputs["uv"])
     bundled = payload / "runtime" / "python.exe"
-    stage_app(bundled, source, payload)
+    stage_app(bundled, source, payload, application=application)
 
     record = {
         "schema": 1,
         "source_sha": source,
         "lock_sha256": sha256(ROOT / "uv.lock"),
-        "build_scope": "synthetic_windows_runtime_proof",
+        "build_scope": "windows_application" if application else "synthetic_windows_runtime_proof",
         "signing": "unsigned",
     }
     for path in (payload, artifacts):
@@ -110,6 +111,7 @@ def build(source, directory, cache):
             compiler / "ISCC.exe",
             f"/DStageDir={payload}",
             f"/DArtifactDir={artifacts}",
+            *(["/DWindowsApplication"] if application else []),
             ROOT / "deploy/windows/runtime-proof.iss",
         ],
         check=True,
@@ -124,10 +126,11 @@ def main():
     parser.add_argument("--source", required=True, help="Exact checked-out Git source SHA")
     parser.add_argument("--build", required=True, type=Path, help="New isolated build directory")
     parser.add_argument("--cache", required=True, type=Path, help="Windows component download cache")
+    parser.add_argument("--application", action="store_true", help="Build the installed application candidate")
     args = parser.parse_args()
     if os.name != "nt":
         parser.error("Build this candidate on Windows x64")
-    build(args.source, args.build.absolute(), args.cache.absolute())
+    build(args.source, args.build.absolute(), args.cache.absolute(), application=args.application)
 
 
 if __name__ == "__main__":

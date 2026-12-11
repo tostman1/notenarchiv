@@ -167,7 +167,7 @@ def prove(root, use_waitress=False):
     check_restore(env.database_path, root / "restored.sqlite3")
 
 
-def check_http(origin, *, check_proxy_headers=False):
+def check_http(origin, *, check_proxy_headers=False, username="synthetic-runtime", password="Synthetic-runtime-135"):
     cookies = CookieJar()
     opener = build_opener(ProxyHandler({}), HTTPCookieProcessor(cookies))
     with opener.open(origin + "/healthz", timeout=5) as response:
@@ -184,8 +184,8 @@ def check_http(origin, *, check_proxy_headers=False):
     token = next(cookie.value for cookie in cookies if cookie.name == "notenarchiv_csrftoken")
     payload = urlencode(
         {
-            "username": "synthetic-runtime",
-            "password": "Synthetic-runtime-135",
+            "username": username,
+            "password": password,
             "csrfmiddlewaretoken": token,
         }
     ).encode()

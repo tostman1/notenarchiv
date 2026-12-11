@@ -43,6 +43,7 @@ DEBUG_MODE = env.debug_mode
 RELEASE_VERSION = env.release
 DEV_LOGIN_TOKEN = env.dev_login_token
 DEVELOPMENT_PROFILE = env.profile == "local"
+DESKTOP_PROFILE = env.profile == "desktop"
 
 SESSION_COOKIE_HTTPONLY = True
 SESSION_COOKIE_NAME = "notenarchiv_sessionid"

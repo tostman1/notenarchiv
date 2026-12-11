@@ -66,7 +66,8 @@ def uninstall(target):
     raise ValueError("The uninstaller left content in the preview's dedicated code directory")
 
 
-def test_setup(setup, scratch):
+def test_setup(setup, scratch, *, exercise=None):
+    exercise = exercise or proof
     scratch.mkdir()
     target = scratch / "Notenarchiv Übung"
     data = scratch / "Synthetische Daten"
@@ -89,8 +90,10 @@ def test_setup(setup, scratch):
             install(setup, duplicate, scratch / "setup-duplicate.log", expected_exit=7)
             if duplicate.exists():
                 raise ValueError("Setup created another installation while the preview was registered")
-        observed.append({"action": action, "runtime": proof(target)})
-        uninstall(target)
+        try:
+            observed.append({"action": action, "runtime": exercise(target)})
+        finally:
+            uninstall(target)
         if sentinel.read_bytes() != contents:
             raise ValueError("Uninstall changed the isolated data marker")
     return observed
