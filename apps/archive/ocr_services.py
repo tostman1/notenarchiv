@@ -92,14 +92,20 @@ def run(context):
     # Never delete its workspace or accumulate more scratch behind that marker.
     if occupied:
         raise ReviewRequired("OCR scratch requires process ownership review.")
+    with ocr_runtime.active_runtime(checkpoint=context.check_cancelled) as paths:
+        _run_verified(context, payload, file, data, root, paths)
+
+
+def _run_verified(context, payload, file, data, root, paths):
+    executable, tessdata, manifest = paths
     try:
         engine = Engine(
             root,
-            ocr_runtime.EXECUTABLE,
-            ocr_runtime.LANGUAGE_DATA,
+            executable,
+            tessdata,
             profile=ocr_runtime.configured_profile(),
             checkpoint=context.check_cancelled,
-            runtime_manifest=ocr_runtime.MANIFEST,
+            runtime_manifest=manifest,
         )
     except OcrError as error:
         if error.code == "RUNTIME_UNAVAILABLE":

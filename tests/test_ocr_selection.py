@@ -1,5 +1,6 @@
 """Exact selected-region scheduling and private source image evidence."""
 
+from contextlib import nullcontext
 from types import SimpleNamespace
 
 import pytest
@@ -310,6 +311,7 @@ def test_job_ocr_uses_selected_geometry_and_retains_candidate_region(
             }
 
     monkeypatch.setattr(services, "Engine", SyntheticEngine)
+    monkeypatch.setattr(services.ocr_runtime, "active_runtime", lambda **kwargs: nullcontext((None, None, None)))
     context = SimpleNamespace(
         payload={"file_id": str(file.pk), "selection": {"page": selected_page, "box": [0, 0, 0.5, 0.5]}},
         using="default",
