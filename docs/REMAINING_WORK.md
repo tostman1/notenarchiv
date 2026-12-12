@@ -22,6 +22,14 @@ Release and forScore software was integrated through
 Main `63e33907b21f48e101d9d27d2904d5c4a0825529` has the same source tree
 and passed [exact Main CI 48753578975](https://github.com/tostman1/notenarchiv/actions/runs/48753578975).
 
+The Windows checkpoint entered through [PR #145](https://github.com/tostman1/notenarchiv/pull/145)
+at `b68abadbe24c1d2c7252e8fac9fae3832d45c592` with
+[CI 48806016291](https://github.com/tostman1/notenarchiv/actions/runs/48806016291).
+Main `74754078b46ce4c3fd9e3d1c38e6915f09978997` passed
+[exact Main CI 48809531843](https://github.com/tostman1/notenarchiv/actions/runs/48809531843).
+The first [hosted Windows setup proof 48812739505](https://github.com/tostman1/notenarchiv/actions/runs/48812739505)
+passed and its downloaded ZIP and installer checksums were verified.
+
 ## Verified inherited software
 
 - WP-01–05c, WP-06/07/08/09/10, WP-11–23b, WP-29–39 and WP-47a have implemented,
@@ -55,12 +63,12 @@ and passed [exact Main CI 48753578975](https://github.com/tostman1/notenarchiv/a
 | RW-08 · DEC-18/22 · UI-01–05, UX-101–112 | Standard functional follow-up in scope | Reproduce production issues from the archived feedback. Transfer confirmed functionality and interactions within DEC-22. Einfach and Experte and broad design transfer remain deferred. | Functional fixes and transfer preparation authorized. |
 | RW-09 · WP-63 · UI-01–05 | Required for v1.0, subsequent milestone | Compare visual, accessibility and performance evidence for Standard after functional and UX transfer work. Evaluate Impeccable and unslop during WP-63. | Owner approves polished UI and evidence before final validation. |
 | RW-10 · WP-50/52/53 · GR-01, GR-13/14, OP-02–08 | Required final system validation pending | Reuse exact-CI software and container tests, perform RAW/ACL, authorization, security and resource audit, then run end-to-end software and private acceptance on the polished release candidate. | Owner approves private acceptance, release and deployment. |
-| RW-11 · WP-06p · DEC-14/15/22, GR-01–06, OP-05 | Shared runtime verified, native writable prerequisites active | Existing [Windows evidence](windows-verification.md) covers native read-only and shared-runtime contracts. Outstanding independent RAW enforcement and managed publication/recovery evidence remain gates. | Software authorized. Privileged synthetic identity and ACL provisioning require separate approval. |
+| RW-11 · WP-06p · DEC-14/15/22, GR-01–06, OP-05 | Read-only and shared runtime verified; synthetic native publication and recovery implemented | [Windows evidence](windows-verification.md) covers no-clobber publication, SQLite intent recovery with worker termination, and isolated acceptance. Application-level attempt evidence, native grant checks, independent RAW enforcement, managed reconstruction and full restore remain open. | Software authorized. Privileged synthetic identity and ACL provisioning require owner action. Keep native managed writes disabled. |
 | RW-12 · WP-61d · EX-15 | Software integrated and verified, device acceptance open | PR #144 merged with exact Main CI success. Participant and conductor ZIPs, immutable manifests, native-size standalone PDFs, placeholders, [Open Setlist format](wp61d-forscore-feasibility.md), historical comparison and byte-exact synthetic backup restoration are software evidence. Verify device import/reimport and annotation retention per MA-065. | Software authorized under DEC-22. Owner performs offline iPad acceptance. |
 | RW-13 · WP-61a–c/e–h · AR-27–30, CAT-09, SC-07, UI-06 | Deferred by approved decision | Preserve [individual package scopes](../IMPLEMENTATION_PLAN.md#wp-61aceh--deferred-independently-prioritized-backlog). Each remains subject to its own licensing, identity, platform or privacy acceptance. | Separate prioritization and implementation approval. |
 | RW-14 · DEC-17 · OP-06 | CI optimization integrated and verified | [Measured evidence](ci-performance.md) records independent review, coverage reconciliation and negative controls. Exact PR #143 run `48490476134` and exact Main run `48494151124` each verified 3,033 Python case IDs and 39 browser cases. Main's job window went from 49:33 to 18:51 and total runner time from 59:28 to 66:22. | Bounded evaluation complete. Further fixture changes have their own acceptance. |
 | RW-15 · WP-60b · PR-08/09 | Optional tracking deferred | Group preparation, estimates, scoped actions and revision comparison are verified. Manual print-progress tracking is optional. Submission and physical output status require independent evidence. | Reprioritization only if the owner elects to add it. |
-| RW-16 · WP-06q/r · OP-10 | Unsigned technical setup built and locally verified | [Windows evidence](windows-offline-installer.md) records the exact source, setup digest, fresh install, private Python/Waitress test, uninstall and reinstall with a retained synthetic marker. The dedicated workflow awaits hosted verification. Complete the desktop launcher, OCR, update/rollback, release notices and clean-machine offline acceptance. | Synthetic verification authorized. Formal release and privileged setup remain gated. |
+| RW-16 · WP-06q/r · OP-10 | Hosted technical setup verified; installed application candidate in verification | [Windows evidence](windows-offline-installer.md) records the hosted proof and local normal launcher, worker, data retention and byte-exact SQLite rollback checks. The application workflow bundles native OCR and license evidence. Hosted application, clean offline VM, cross-version update/downgrade and signing remain separate acceptance steps. | Synthetic verification authorized. Formal release and privileged setup remain gated. |
 
 ## Production disposition of prototype feedback
 

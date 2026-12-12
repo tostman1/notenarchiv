@@ -140,3 +140,47 @@ Resolve the exact historical export and status discrepancies before building
 further historical reprint behavior. Platform-independent WP-60a can proceed
 under DEC-16 once those issues are dispositioned. The private WP-28 measurement
 lane remains available under its own authorization.
+
+## Isolated Windows acceptance prerequisites
+
+1. Provide a disposable supported Windows x64 VM on fixed local NTFS. Snapshot
+   the clean VM, keep private data out, and disconnect its network in the
+   hypervisor before installer acceptance. Do not preinstall Python, uv,
+   Tesseract or their dependencies.
+2. In the VM, authorize a dedicated provisioning administrator
+   (`NA-Provisioner`), a separate RAW owner (`NA-RawOwner`), and a normal local
+   operator (`NA-Operator`). Use the operator for the installed launcher, web,
+   worker, PDF and OCR children. Record exact SIDs and verify the operator's
+   actual process tokens have no administrative membership or dangerous rights,
+   including disabled backup, restore, ownership, debug or impersonation
+   privileges.
+3. Give the RAW owner custody of `C:\NA-VM\SourceParent\RAW`, its protected
+   parent and descendants. Give the operator read, list and traverse access
+   only. Audit inheritance and effective access through ancestors. In disposable
+   fixtures and with reader handles closed, verify OS rejection of creation,
+   modification, rename, delete, attribute, ownership and ACL changes, and
+   replacement through a parent's delete-child rights. Exercise each actual role.
+4. Provision approved and separate fixed local NTFS CLEAN, PROCESSED, STATUS
+   and EXPORTS roots beneath `C:\NA-VM\Managed`, with private same-volume
+   staging. Keep program code, per-user state, scratch, backups and isolated
+   restore roots distinct. Verify effective operator rights and reject overlaps,
+   alternate aliases, reparse paths, UNC, mapped and removable drives.
+5. Transfer the exact approved installer, checksum and inventory from the
+   hosted artifact without restoring network access. Record OS, browser,
+   installer identity and actual results. Start through the installed shortcut,
+   verify loopback login/CSRF, one worker, clean shutdown and image-only German
+   and English OCR. Verify cross-version update, interrupted update, prior
+   installer rollback, uninstall and reinstall with data retained.
+6. With synthetic data, exercise independent RAW reads and native managed
+   publication, collisions, worker termination around filesystem effect and
+   database acknowledgement, byte-exact reconstruction, historical
+   preservation and isolated restoration. Keep uncertain evidence and verify
+   bounded scratch cleanup. Application-level process termination, VM crashes
+   and physical power loss are distinct evidence.
+
+The synthetic NTFS adapter verifies an exclusive no-clobber link and recovery
+using an existing SQLite operation intent. Before application use, persist
+separate attempt-specific root and staging evidence without changing the
+stable intent payload. Keep long filesystem checks outside the short SQLite
+acknowledgement and require a verified independent RAW and managed-root grant.
+Native managed writes stay disabled until these gates pass.

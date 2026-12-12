@@ -52,3 +52,40 @@ Archivbetrieb, native OCR, Migrationen bestehender Installationen und die
 Wiederherstellung eines vollständigen Windows-Archivs folgen mit dem
 freigegebenen Windows-Paket. Die Technikvorschau arbeitet ausschließlich mit
 synthetischen Daten. [Windows-Prüfnachweise](windows-offline-installer.md)
+
+## Installierter Windows-Anwendungskandidat
+
+1. Prüfen Sie die Prüfsumme der für den Test vorgesehenen Setup-Datei. Starten
+   Sie das Setup mit einem normalen Windows-Benutzerkonto. Wählen Sie einen
+   leeren lokalen Installationsordner.
+2. Öffnen Sie **Notenarchiv** im Startmenü. Beim ersten Start folgt die
+   Einrichtung des Archivkontos im Konsolenfenster. Danach öffnet sich die
+   Anmeldeseite im Standardbrowser. Lassen Sie das Konsolenfenster geöffnet,
+   solange Sie Notenarchiv verwenden. Drücken Sie dort zum Beenden die
+   Eingabetaste und warten Sie, bis Server und Hintergrundarbeit beendet sind.
+3. Für eine Aktualisierung beenden Sie Notenarchiv, bewahren die bisherige
+   Setup-Datei auf, deinstallieren das Programm und installieren die neue
+   Programmversion. Der getrennte Datenordner
+   `%LOCALAPPDATA%\Notenarchiv` bleibt erhalten.
+4. Falls die neue Programmversion eine Datenbankaktualisierung verlangt,
+   führen Sie im Installationsordner in PowerShell aus:
+
+   ```powershell
+   .\runtime\python.exe -I -B .\app\scripts\windows_launcher.py --update-database
+   ```
+
+   Bewahren Sie die angezeigte Sicherungskennung auf. Für die Rückkehr zur
+   vorherigen Programmversion installieren Sie deren Setup-Datei erneut.
+   Verwenden Sie dann den zum alten Stand passenden Sicherungsbezeichner
+   für die Wiederherstellung:
+
+   ```powershell
+   .\runtime\python.exe -I -B .\app\scripts\windows_launcher.py --restore-database SICHERUNGSKENNUNG
+   ```
+
+   Die Datenbankwartung benötigt einen beendeten Anwendungsbetrieb. Die
+   Sicherung der Datenbank ergänzt die separate Archiv- und Dateisicherung.
+
+Verwenden Sie für die Erprobung synthetische Daten. Verwaltete Schreibvorgänge
+ins Windows-Archiv bleiben bis zur Freigabe der Speicherprüfung gesperrt.
+[Windows-Prüfnachweise](windows-offline-installer.md)
