@@ -82,6 +82,9 @@ def test_partial_text_never_skips_ocr_and_uncertain_cleanup_retains_stage(engine
         calls.append(kwargs)
         from pathlib import Path
 
+        if "stdout_bytes" in kwargs:
+            assert arguments[2] == "stdout" and kwargs["stdout_bytes"] == 4_194_304
+            return TSV
         Path(arguments[2] + ".tsv").write_bytes(TSV)
 
     monkeypatch.setattr("core.ocr.run_process", run)
@@ -123,7 +126,10 @@ def test_region_proposals_are_cached_evidence_from_same_native_render(engine, mo
         rows.append(f"5\t1\t{i + 1}\t1\t1\t{left}\t{top}\t{right - left}\t{bottom - top}\t95\tTitel: Synthetic {i}\n")
 
     def run(arguments, **kwargs):
-        Path(arguments[2] + ".tsv").write_bytes(header + "".join(rows).encode())
+        tsv = header + "".join(rows).encode()
+        if "stdout_bytes" in kwargs:
+            return tsv
+        Path(arguments[2] + ".tsv").write_bytes(tsv)
 
     monkeypatch.setattr("core.ocr.run_process", run)
     result = engine.recognize_page(b"pdf", page=0, bounds=[0, 0, 100, 100], rules="v1")
@@ -166,6 +172,8 @@ def test_real_pdf_geometry_text_and_rendering_with_local_ocr_stub(engine, monkey
 
     def run(arguments, **kwargs):
         assert Path(arguments[1]).read_bytes().startswith(b"\x89PNG")
+        if "stdout_bytes" in kwargs:
+            return TSV
         Path(arguments[2] + ".tsv").write_bytes(TSV)
 
     monkeypatch.setattr("core.ocr.run_process", run)
@@ -187,10 +195,14 @@ def test_real_blank_pdf_produces_only_a_reviewable_raster_hint(engine, monkeypat
     writer.add_blank_page(width=72, height=72)
     stream = io.BytesIO()
     writer.write(stream)
-    monkeypatch.setattr(
-        "core.ocr.run_process",
-        lambda args, **kwargs: Path(args[2] + ".tsv").write_bytes(TSV.splitlines(keepends=True)[0]),
-    )
+
+    def run(arguments, **kwargs):
+        header = TSV.splitlines(keepends=True)[0]
+        if "stdout_bytes" in kwargs:
+            return header
+        Path(arguments[2] + ".tsv").write_bytes(header)
+
+    monkeypatch.setattr("core.ocr.run_process", run)
     result = engine.recognize_page(stream.getvalue(), page=0, rules="v1")
     assert result["words"] == []
     assert result["text_layer"] == ""

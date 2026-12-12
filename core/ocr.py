@@ -9,6 +9,7 @@ import hashlib
 import io
 import json
 import math
+import os
 import re
 from dataclasses import asdict, dataclass
 from importlib.metadata import version
@@ -186,12 +187,16 @@ class Engine:
             self.processor._write(stage / "input.png", image)
             marker = stage / PARSER_ACTIVE_MARKER
             self.processor._write(marker, b"")
+            output_limit = 4_194_304
+            pipe_output = os.name == "nt"
+            destination = "stdout" if pipe_output else str(stage / "result")
+            output_policy = {"stdout_bytes": output_limit} if pipe_output else {"file_bytes": output_limit}
             try:
-                run_process(
+                output = run_process(
                     [
                         str(self.executable),
                         str(stage / "input.png"),
-                        str(stage / "result"),
+                        destination,
                         "--tessdata-dir",
                         str(self.tessdata),
                         "-l",
@@ -206,7 +211,7 @@ class Engine:
                     checkpoint=self.checkpoint,
                     memory_bytes=402_653_184,
                     cpu_seconds=self.profile.timeout,
-                    file_bytes=4_194_304,
+                    **output_policy,
                     cwd=stage,
                     env={"OMP_THREAD_LIMIT": "2"},
                 )
@@ -216,7 +221,8 @@ class Engine:
                 raise OcrError("PROCESS_FAILED") from None
             else:
                 marker.unlink()
-            output = self.processor._read(stage / "result.tsv", 4_194_304)
+            if not pipe_output:
+                output = self.processor._read(stage / "result.tsv", output_limit)
             words = parse_tsv(output, maximum=self.profile.max_words)
         from core.region_proposals import explicit_heading_boxes, propose_regions
 

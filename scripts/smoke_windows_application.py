@@ -171,6 +171,7 @@ def verify_setup(setup, scratch, root, *, hosted, bundled_ocr):
                 )
             )
             (root / "ocr-smoke").rmdir()
+            verify_distribution(install)
         if rejected_token:
             refused = subprocess.run([*command, "--no-browser"], capture_output=True, timeout=15)
             require(refused.returncode == 1 and not (root / "data").exists(), "ADMINISTRATIVE_STARTUP_REFUSED")
