@@ -142,12 +142,12 @@ def publish(context, key, payload, apply, *, native_evidence=None):
             raise ValueError("Operation key cannot change meaning")
         if intent.state == OperationIntent.State.APPLIED:
             if native:
+                evidence_contract.validate(native_evidence, intent.attempt, job_id=attempt.job_id)
                 if (
                     type(intent.native_evidence) is not dict
                     or intent.native_evidence.get(str(intent.attempt)) != native_evidence
                 ):
                     raise ValueError("Native publication evidence does not match the acknowledged attempt")
-                evidence_contract.validate(native_evidence, intent.attempt)
             _acknowledge(handler, context, intent)
             return intent.result
         if not created and intent.state != OperationIntent.State.ABANDONED:
@@ -156,7 +156,9 @@ def publish(context, key, payload, apply, *, native_evidence=None):
         fields = ["state", "attempt"]
         if native:
             intent.native_evidence = bounded_data(
-                evidence_contract.for_attempt(intent.native_evidence, attempt.number, native_evidence)
+                evidence_contract.for_attempt(
+                    intent.native_evidence, attempt.number, native_evidence, job_id=attempt.job_id
+                )
             )
             fields.append("native_evidence")
         intent.save(using=using, update_fields=fields)

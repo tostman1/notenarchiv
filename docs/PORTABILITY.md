@@ -247,8 +247,9 @@ The additive jobs migration initializes existing operation intents with empty
 native evidence. Their logical key, payload, result and domain receipts are
 unchanged. An opted-in publisher appends the exact attempt's managed root ID,
 stage path and file ID, final path, size and digest to the same SQLite row before
-the effect. A retry preserves prior attempts' evidence, and an acknowledged
-attempt only accepts its recorded proof. The same worker lock covers the effect
+the effect. The stage path identifies the fenced job and attempt. A retry
+preserves prior evidence, target, size and digest. An acknowledged attempt
+only accepts its recorded proof. The same worker lock covers the effect
 and the acknowledgement. Native filesystem scans and hashes run outside the
 two short SQLite transactions that persist intent and acknowledgement.
 

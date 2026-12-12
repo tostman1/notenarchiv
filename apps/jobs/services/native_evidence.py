@@ -10,6 +10,7 @@ from core.paths import relative_path, storage_key
 _FIELDS = {"version", "root", "stage", "target", "size", "sha256"}
 _ID_FIELDS = {"volume", "file_id"}
 _MAX_ATTEMPTS = 5
+_LOGICAL_FIELDS = ("target", "sha256", "size")
 
 
 def _identity(value, *, fields):
@@ -20,7 +21,7 @@ def _identity(value, *, fields):
             raise ValueError("Invalid native publication identity")
 
 
-def validate(evidence, attempt):
+def validate(evidence, attempt, *, job_id):
     """Validate persisted proof without accessing the filesystem."""
     if type(evidence) is not dict or set(evidence) != _FIELDS:
         raise ValueError("Invalid native publication evidence")
@@ -30,7 +31,10 @@ def validate(evidence, attempt):
     stage = evidence["stage"]
     _identity(stage, fields=_ID_FIELDS | {"path"})
     _staging(stage["path"])
-    if PurePosixPath(stage["path"]).stem != f"attempt-{attempt}":
+    stage_path = PurePosixPath(stage["path"])
+    if stage_path.parts[1] != job_id.hex:
+        raise ValueError("Native stage must belong to the fenced job")
+    if stage_path.stem != f"attempt-{attempt}":
         raise ValueError("Native stage must belong to the exact attempt")
     if stage["volume"] != evidence["root"]["volume"] or stage["file_id"] == evidence["root"]["file_id"]:
         raise ValueError("Native stage must identify a separate file on the managed root volume")
@@ -49,11 +53,11 @@ def validate(evidence, attempt):
     return evidence
 
 
-def for_attempt(history, attempt, evidence):
+def for_attempt(history, attempt, evidence, *, job_id):
     """Append proof for a new attempt and preserve previously fenced identities."""
     if type(history) is not dict:
         raise ValueError("Invalid native publication history")
-    entry = validate(evidence, attempt)
+    entry = validate(evidence, attempt, job_id=job_id)
     key = str(attempt)
     if key in history:
         if history[key] != entry:
@@ -61,4 +65,7 @@ def for_attempt(history, attempt, evidence):
         return history
     if len(history) >= _MAX_ATTEMPTS:
         raise ValueError("Native publication evidence exceeds its attempt limit")
+    for prior in history.values():
+        if any(prior[field] != entry[field] for field in _LOGICAL_FIELDS):
+            raise ValueError("Native publication cannot change target, digest or size across attempts")
     return {**history, key: entry}

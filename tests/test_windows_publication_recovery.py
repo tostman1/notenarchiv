@@ -49,7 +49,9 @@ def _pre_effect_payload(root, staged):
 
 
 def _reopen_intent(root, operation):
-    payload = native_evidence.validate(operation.native_evidence[str(operation.attempt)], operation.attempt)
+    payload = native_evidence.validate(
+        operation.native_evidence[str(operation.attempt)], operation.attempt, job_id=operation.job_id
+    )
     with source_root(root) as source:
         assert payload["root"] == _identity_fields(source.root_metadata())
     assert payload["version"] == 1
