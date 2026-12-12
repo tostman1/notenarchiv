@@ -71,7 +71,14 @@ optional approved preview tag must identify that same commit. It uses a
 Windows 2025 runner, pinned actions and build inputs, exercises the
 produced installer and publishes the checksum, manifests and verification
 record as workflow artifacts. Ordinary PRs retain the existing CI.
-Actionlint passed locally. This workflow has no hosted build evidence yet.
+The first hosted run built and exercised the exact merged Main
+`74754078b46ce4c3fd9e3d1c38e6915f09978997` after
+[Main CI 48809531843](https://github.com/tostman1/notenarchiv/actions/runs/48809531843).
+The [Windows proof run 48812739505](https://github.com/tostman1/notenarchiv/actions/runs/48812739505)
+passed both jobs. The downloaded [artifact](https://github.com/tostman1/notenarchiv/actions/runs/48812739505/artifacts/16537702476)
+matched GitHub's ZIP SHA-256 `10d07b8d7b9f6e488d295ddc5b0fcf2706bfa260f648cfc6affa852992b6fbae`.
+Its unsigned setup matched the smoke record and file checksum
+`f6fbbc91bfdd8eaa5c7e8a3aaa6479f59bebc911ab25a8dfb398e8c134ac1189`.
 
 The preview installer is a technical test candidate with no native managed
 archive writes, bundled OCR or production desktop launcher. Use the
@@ -114,13 +121,47 @@ state. Restore into separate roots and verify before switching back.
   permissions and system-wide settings outside that test.
 - Complete safe native writable publication and deterministic crash recovery
   under WP-06p. Native managed writes remain gated.
-- Complete the supervised desktop launcher, pinned OCR executable and languages,
-  release-level distribution notices/SBOM, Authenticode support and full release
-  setup exercises. Tesseract upstream publishes Windows source and
-  links external builds. Verify an exact binary dependency closure and its
-  terms, or build from reviewed pinned source and toolchain inputs.
+- Verify the actual packaged supervised launcher and OCR across installation
+  variants. Review the release-level distribution notices, component inventory,
+  licensing terms and Authenticode support before final release.
   [Upstream Tesseract download guidance](https://github.com/tesseract-ocr/tessdoc/blob/main/Downloads.md)
 - Verify the actual generated setup on a clean Windows x64 environment with
   network access disabled, including install/start, update failure, rollback,
   uninstall and reinstall with retained data. Hosted runner results and
   standalone interpreter startup are preliminary evidence.
+
+The [isolated Windows acceptance prerequisites](windows-verification.md#isolated-windows-acceptance-prerequisites)
+consolidate owner actions for both offline and native storage validation.
+
+## Installed application candidate
+
+The regular setup uses the Start menu and default system browser. Its
+supervisor opens a localhost Waitress listener, starts the existing singleton
+worker under native process containment, and releases both when it shuts
+down. An administrative token is refused. Per-user config, the database,
+logs and recovery copies are stored below `%LOCALAPPDATA%\Notenarchiv`
+outside the installed program directory.
+
+For an update, stop Notenarchiv, retain the previous installer, uninstall the
+program and install the new one. Use the launcher's database maintenance
+command for a compatible schema update. It verifies a staged copy and
+retains the preceding SQLite bytes with a separate checksum and recovery
+identifier before replacement. Uninstall and reinstall retain the data
+directory. Downgrade uses the previous installer and the backup compatible
+with it. Continue to make independent archive backups.
+
+The dedicated Windows workflow's `application=true` build adds private
+Tesseract 5.5.5 and German/English language data. Microsoft vcpkg uses the
+recorded exact port snapshot and verifies download hashes from those ports.
+The workflow publishes the file inventory, model hashes, native notices, wheel
+manifest and checksums. The hosted smoke checks installed bytes and OCR on a
+synthetic scanned PDF. On administrative runners it records the expected
+launcher refusal. Ordinary-user startup and the default browser remain a
+separate check for the exact artifact.
+
+Local setup at `31502deb21e2902085d2ebebb7591b026837a07a` with SHA-256
+`113ae336ced7f9274d301a50238c18abeb71accd06c18eeba89f06224452b489`
+passed installed file verification, normal Waitress and worker startup,
+duplicate-instance refusal, login/CSRF, clean shutdown, byte-exact SQLite
+maintenance/restore, and reuse of the same account after uninstall/reinstall.
+That build excluded OCR. The database exercise used the same schema version.

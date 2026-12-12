@@ -365,3 +365,28 @@ Synthetic coverage is in `tests/test_group_proposal_application.py`, including
 authenticated CSRF POST, excluded-group alignment, stale identities, post-read
 race guards, combined parts and mid-reference rollback. This is a bounded WP-56
 increment, not full compound ingestion/editor or private NAS acceptance.
+
+## Installed desktop OCR inventory
+
+The desktop profile resolves OCR at the sibling of the installed app directory:
+`<install>/app` contains the Django source and `<install>/ocr` contains its private
+reader. Within `ocr`, package `bin/tesseract.exe`, optional adjacent DLLs,
+`tessdata/eng.traineddata`, `tessdata/deu.traineddata`, and
+`tessdata/configs/tsv`. Keep third-party notices alongside the installer or
+outside the `ocr` payload directory. The NAS package paths remain separate.
+
+Generate `ocr/manifest.json` as UTF-8 JSON with these exact fields:
+
+- `version` is the integer `1`.
+- `platform` is the string `windows-x64`.
+- `files` is an object keyed by the exact forward-slash paths relative to `ocr`.
+  Include each payload file. Each value has integer `size` in bytes and
+  `sha256` as 64 lower-case hexadecimal digits. Optional DLL names use lower-case
+  letters and ASCII digits, dots, underscores, plus signs or hyphens.
+
+The verifier expects a fixed NTFS installation, the exact file and directory
+inventory, single-link regular files and byte-exact checksums. The manifest is
+limited to 32 KiB and 32 entries. Each payload file is limited to 64 MiB with
+128 MiB allowed in total. The worker keeps the read pins through processing.
+This manifest checks the installed tree against the package. Authenticate the
+installer and its approved build inputs independently before redistribution.

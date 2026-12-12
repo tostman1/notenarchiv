@@ -7,8 +7,8 @@ other code may call ``os.environ`` directly for business configuration.
 
 Rules:
 
-- ``NOTENARCHIV_PROFILE`` selects ``local`` (explicit dev profile) or
-  ``nas`` (deployment default, also the default when the variable is absent).
+- ``NOTENARCHIV_PROFILE`` selects ``local`` (development), ``desktop``
+  (installed Windows loopback), or ``nas`` (deployment default).
 - ``DEBUG_MODE`` follows the OP-04 contract: absent or ``FALSE`` (trimmed,
   case-insensitive) means Deploy; ``TRUE`` means application diagnostics;
   any other value (including explicitly empty) fails clearly.
@@ -28,7 +28,7 @@ from pathlib import Path
 
 from core.naming import RESERVED
 
-PROFILES = ("nas", "local")
+PROFILES = ("nas", "local", "desktop")
 
 DEFAULT_TZ = "Europe/Vienna"
 DEFAULT_PORT = 8085
@@ -207,10 +207,20 @@ def parse_env(env: dict[str, str] | None = None) -> EnvSettings:
         processed_dir = Path(_string(env, "PROCESSED_DIR", required=True))
         status_dir = Path(_string(env, "STATUS_DIR", required=True))
         export_dir = Path(_string(env, "EXPORT_DIR", required=True))
-    else:  # local
-        local_root = Path(_string(env, "NOTENARCHIV_LOCAL_ROOT", default=str(LOCAL_DEV_ROOT)))
+    else:
+        desktop = profile == "desktop"
+        local_root = Path(
+            _string(env, "NOTENARCHIV_LOCAL_ROOT", default=None if desktop else str(LOCAL_DEV_ROOT), required=desktop)
+        )
+        if desktop:
+            from config.desktop_paths import validate_desktop_root
+
+            try:
+                validate_desktop_root(local_root)
+            except ValueError as exc:
+                raise ConfigError(str(exc)) from None
         log_dir = local_root / "logs"
-        secret_file = local_root / "secret.key"
+        secret_file = local_root / "config" / "secret.key" if desktop else local_root / "secret.key"
         allowed_hosts = _list(env, "APP_ALLOWED_HOSTS") or ["localhost", "127.0.0.1"]
         bind = _string(env, "APP_BIND", default="127.0.0.1")
         port = _int(env, "APP_PORT", default=DEFAULT_PORT, minimum=1)
@@ -218,12 +228,28 @@ def parse_env(env: dict[str, str] | None = None) -> EnvSettings:
             raise ConfigError(f"local profile may only bind to loopback, got APP_BIND={bind!r}")
         secret_key_file = secret_file
         secure_transport_required = False
-        database_path = Path(_string(env, "DATABASE_PATH", default=str(local_root / "datenarchiv.sqlite3")))
-        source_dir = Path(_string(env, "SOURCE_DIR", default=str(local_root / "raw")))
-        curated_dir = Path(_string(env, "CURATED_DIR", default=str(local_root / "clean")))
-        processed_dir = Path(_string(env, "PROCESSED_DIR", default=str(local_root / "processed")))
-        status_dir = Path(_string(env, "STATUS_DIR", default=str(local_root / "status")))
-        export_dir = Path(_string(env, "EXPORT_DIR", default=str(local_root / "export")))
+        archive_root = local_root / "archive" if desktop else local_root
+        database_default = local_root / "data" / "archive.sqlite3" if desktop else local_root / "datenarchiv.sqlite3"
+        path_values = {
+            "DATABASE_PATH": database_default,
+            "SOURCE_DIR": archive_root / "raw",
+            "CURATED_DIR": archive_root / "clean",
+            "PROCESSED_DIR": archive_root / "processed",
+            "STATUS_DIR": archive_root / "status",
+            "EXPORT_DIR": archive_root / "export",
+        }
+        if desktop and (
+            set(path_values) & env.keys()
+            or bind != "127.0.0.1"
+            or set(allowed_hosts) - {"127.0.0.1", "localhost"}
+            or env.get("APP_CSRF_TRUSTED_ORIGINS")
+            or _bool_flag(env, "PRINT_ENABLED", default=False)
+            or _bool_flag(env, "INBOX_ENABLED", default=False)
+        ):
+            raise ConfigError("Desktop requires private local paths, loopback and gated archive operations")
+        database_path, source_dir, curated_dir, processed_dir, status_dir, export_dir = (
+            Path(_string(env, key, default=str(value))) for key, value in path_values.items()
+        )
         # Local dev uses synthetic, mutually distinct roots (GR-01 analog).
         roots = {
             "SOURCE_DIR": source_dir,

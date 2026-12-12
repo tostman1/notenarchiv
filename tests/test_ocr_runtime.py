@@ -1,6 +1,7 @@
 """Unavailable OCR is actionable without rewriting history or bypassing review."""
 
 import os
+from contextlib import nullcontext
 from types import SimpleNamespace
 
 import pytest
@@ -71,6 +72,11 @@ def test_unavailable_runtime_preserves_indexing_and_blocks_ocr(preview, client, 
 def test_worker_persists_safe_reason(preview, client, tmp_path, monkeypatch, failure, code, text):  # noqa: F811
     file, _, _ = preview
     monkeypatch.setattr(ocr_runtime, "problem", lambda: "OCR_EXECUTABLE_MISSING")
+
+    # The worker lifecycle test injects an OCR engine; there is no installed
+    # native runtime involved, even when running this test on Windows.
+    paths = (ocr_runtime.EXECUTABLE, ocr_runtime.LANGUAGE_DATA, ocr_runtime.MANIFEST)
+    monkeypatch.setattr(ocr_runtime, "active_runtime", lambda **kwargs: nullcontext(paths))
 
     def engine(*args, **kwargs):
         raise OcrError(failure)

@@ -1,0 +1,38 @@
+{
+  "schema": 1,
+  "vcpkg_commit": "ce8bee37fe721f950c78224cda5983aef6626ad5",
+  "tesseract_commit": "4292f6890aa86ef64eba32090358f40f69dd6d28",
+  "tesseract_version": "5.5.5",
+  "tessdata_commit": "4767ea922bcc460e70b87b1d303ebdfed0897da8",
+  "components": [
+    {
+      "filename": "vcpkg.exe",
+      "url": "https://github.com/microsoft/vcpkg-tool/releases/download/2026-11-30/vcpkg.exe",
+      "sha256": "7c4019759e715731e068fe689b91e3c95c0dd2d3e64da80300c0e90cc3ca565b"
+    },
+    {
+      "filename": "deu.traineddata",
+      "destination": "tessdata/deu.traineddata",
+      "url": "https://raw.githubusercontent.com/tesseract-ocr/tessdata/4767ea922bcc460e70b87b1d303ebdfed0897da8/deu.traineddata",
+      "sha256": "896b3b4956503ab9daa10285db330881b2d74b70d889b79262cc534b9ec699a4"
+    },
+    {
+      "filename": "eng.traineddata",
+      "destination": "tessdata/eng.traineddata",
+      "url": "https://raw.githubusercontent.com/tesseract-ocr/tessdata/4767ea922bcc460e70b87b1d303ebdfed0897da8/eng.traineddata",
+      "sha256": "daa0c97d651c19fba3b25e81317cd697e9908c8208090c94c3905381c23fc047"
+    },
+    {
+      "filename": "tessdata-LICENSE.txt",
+      "destination": "notices/tessdata.txt",
+      "url": "https://raw.githubusercontent.com/tesseract-ocr/tessdata/4767ea922bcc460e70b87b1d303ebdfed0897da8/LICENSE",
+      "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+    },
+    {
+      "filename": "tesseract-tsv",
+      "destination": "tessdata/configs/tsv",
+      "url": "https://raw.githubusercontent.com/tesseract-ocr/tesseract/4292f6890aa86ef64eba32090358f40f69dd6d28/tessdata/configs/tsv",
+      "sha256": "59d079bb75d8b3d7c839a3564580cb559e362c93a9d70f234e421c0c3e767e04"
+    }
+  ]
+}

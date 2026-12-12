@@ -2,6 +2,7 @@
 
 import hashlib
 import os
+from contextlib import nullcontext
 from types import SimpleNamespace
 
 import pytest
@@ -131,6 +132,7 @@ def test_restart_reuses_committed_pages_and_preserves_review(archive, settings, 
             }
 
     monkeypatch.setattr(service, "Engine", SyntheticEngine)
+    monkeypatch.setattr(service.ocr_runtime, "active_runtime", lambda **kwargs: nullcontext((None, None, None)))
     progress = []
     context = SimpleNamespace(
         payload={"file_id": str(file.pk)},

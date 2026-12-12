@@ -46,6 +46,15 @@ def test_process_failures_do_not_expose_output():
     assert "synthetic-private" not in str(error.value)
 
 
+def test_owned_process_returns_only_explicitly_bounded_stdout():
+    command = [sys.executable, "-c", "import sys; sys.stdout.buffer.write(b'synthetic-private')"]
+    assert run_process(command, timeout=5) is None
+    assert run_process(command, timeout=5, stdout_bytes=17) == b"synthetic-private"
+    with pytest.raises(ProcessFailed) as error:
+        run_process(command, timeout=5, stdout_bytes=16)
+    assert "synthetic-private" not in str(error.value)
+
+
 @pytest.mark.parametrize(
     "arguments,timeout", [("echo unsafe", 1), ([], 1), (["invalid"], 0), (["invalid"], float("inf"))]
 )
