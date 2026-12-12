@@ -341,6 +341,8 @@ def test_released_final_pins_target_and_detects_stage_arriving_during_read(roots
     def checkpoint():
         with pytest.raises(PermissionError):
             final.rename(managed / "displaced.pdf")
+        with pytest.raises(PermissionError):
+            staged.parent.rename(staged.parent.with_name("displaced"))
         if not staged.exists():
             staged.write_bytes(b"new unrelated stage")
 
@@ -348,3 +350,38 @@ def test_released_final_pins_target_and_detects_stage_arriving_during_read(roots
         reopened.verify_released_final(intent, checkpoint=checkpoint)
     assert final.read_bytes() == PAYLOAD
     assert staged.read_bytes() == b"new unrelated stage"
+
+
+def test_released_final_rejects_preexisting_stage_before_hashing(roots):
+    raw, managed = roots
+    with source_root(raw) as source, WindowsManagedStage(managed) as destination:
+        intent = _intent(source, destination)
+        destination.publish_final(intent)
+        destination.release_final_stage(intent)
+    staged = managed / STAGE
+    staged.write_bytes(b"unrelated stage")
+    checkpoints = []
+
+    def erase_stage():
+        checkpoints.append(True)
+        staged.unlink(missing_ok=True)
+
+    with WindowsManagedStage(managed) as reopened, pytest.raises(FileError, match="PUBLICATION_CONFLICT"):
+        reopened.verify_released_final(intent, checkpoint=erase_stage)
+    assert not checkpoints
+    assert staged.read_bytes() == b"unrelated stage"
+
+
+def test_released_final_rechecks_exact_stage_parent_after_hashing(roots):
+    raw, managed = roots
+    with source_root(raw) as source, WindowsManagedStage(managed) as destination:
+        intent = _intent(source, destination)
+        destination.publish_final(intent)
+        destination.release_final_stage(intent)
+    alias = (managed / STAGE).parent.with_name("\uff10" + JOB[1:])
+
+    with WindowsManagedStage(managed) as reopened, pytest.raises(FileError, match="PUBLICATION_CONFLICT"):
+        reopened.verify_released_final(intent, checkpoint=lambda: alias.mkdir(exist_ok=True))
+    assert alias.is_dir()
+    assert not (managed / STAGE).exists()
+    assert (managed / intent.target).read_bytes() == PAYLOAD

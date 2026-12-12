@@ -272,6 +272,13 @@ def _matching_names(directory, requested):
             offset += following
 
 
+def _require_stage_absent(parent, name):
+    with suppress(FileNotFoundError), _entry(parent, name):
+        raise FileError("PUBLICATION_CONFLICT")
+    if _matching_names(parent, name):
+        raise FileError("PUBLICATION_CONFLICT")
+
+
 def _hash_stage(handle, stage, checkpoint):
     digest, total = hashlib.sha256(), 0
     deadline = time.monotonic() + 120
@@ -444,26 +451,32 @@ class WindowsManagedStage:
         """Verify an acknowledged final after stage release without mutating either path."""
         stage = intent.stage
         expected = identity(stage.info)
-        with self._final_parent(intent.target) as (destination, leaf), _entry(destination, leaf, sharing=1) as target:
+        with (
+            self._final_parent(intent.target) as (destination, leaf),
+            _entry(destination, leaf, sharing=1) as target,
+            self._parent(stage.path, exact_namespace=True) as (parent, name),
+        ):
             before = _checked(target, leaf)
             if identity(before) != expected:
                 raise FileError("PUBLICATION_CONFLICT")
             if before.st_size != stage.size:
                 raise FileError("COPY_MISMATCH")
+            stage_parent_id = identity(information(parent))
+            _require_stage_absent(parent, name)
             _hash_stage(target, stage, checkpoint)
             checkpoint()
-            # Check the namespace again after hashing. A missing or ambiguous
-            # stage parent cannot prove the previously recorded path is absent.
+
+            # Re-resolve the exact names against the directories pinned before
+            # hashing. A missing or ambiguous stage parent cannot prove absence.
             with self._final_parent(intent.target) as (checked_parent, checked_leaf):
                 if identity(information(checked_parent)) != identity(information(destination)) or _matching_names(
                     checked_parent, checked_leaf
                 ) != [leaf]:
                     raise FileError("PUBLICATION_CONFLICT")
-            with self._parent(stage.path, exact_namespace=True) as (parent, name):
-                with suppress(FileNotFoundError), _entry(parent, name):
+            with self._parent(stage.path, exact_namespace=True) as (checked_parent, checked_name):
+                if identity(information(checked_parent)) != stage_parent_id:
                     raise FileError("PUBLICATION_CONFLICT")
-                if _matching_names(parent, name):
-                    raise FileError("PUBLICATION_CONFLICT")
+                _require_stage_absent(checked_parent, checked_name)
                 after = _checked(target, leaf)
                 if fingerprint(after) != fingerprint(before):
                     raise FileError("PUBLICATION_CONFLICT")
