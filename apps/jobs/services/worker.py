@@ -96,9 +96,9 @@ class JobContext:
         if self._monitor.shutdown.is_set():
             raise lifecycle.Interrupted("Worker is stopping")
 
-    def publish(self, key, payload, apply):
+    def publish(self, key, payload, apply, *, native_evidence=None):
         self.check_cancelled()
-        return lifecycle.publish(self, key, payload, apply)
+        return lifecycle.publish(self, key, payload, apply, native_evidence=native_evidence)
 
     def commit_metadata(self, apply):
         return lifecycle.metadata(self, apply)

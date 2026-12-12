@@ -241,6 +241,24 @@ and [bundle modes](https://pyinstaller.org/en/stable/operating-mode.html).
   capabilities and retain uncertain-submission semantics. Spooler and physical
   acceptance remain separate.
 
+## Native operation intent compatibility
+
+The additive jobs migration initializes existing operation intents with empty
+native evidence. Their logical key, payload, result and domain receipts are
+unchanged. An opted-in publisher appends the exact attempt's managed root ID,
+stage path and file ID, final path, size and digest to the same SQLite row before
+the effect. A retry preserves prior attempts' evidence, and an acknowledged
+attempt only accepts its recorded proof. The same worker lock covers the effect
+and the acknowledgement. Native filesystem scans and hashes run outside the
+two short SQLite transactions that persist intent and acknowledgement.
+
+The Windows worker-kill test exercises this contract on disposable fixtures.
+The application has no native managed publication factory or permissions grant.
+Production authorization and per-role RAW/managed-root acceptance remain
+separate. Run existing backups through the forward migration when restoring to
+this version. For application rollback, keep the compatible pre-migration backup.
+Reversing the additive migration drops native evidence.
+
 ## Verification boundary
 
 The foreign-working-directory PDF regression exercises inspection, extraction

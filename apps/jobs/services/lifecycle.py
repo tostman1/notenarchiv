@@ -2,6 +2,7 @@
 
 import json
 import re
+from contextlib import nullcontext
 from datetime import timedelta
 from pathlib import Path
 from uuid import uuid4
@@ -12,6 +13,7 @@ from django.db.models.functions import Now
 from django.utils import timezone
 
 from apps.jobs.models import AttemptRecord, Job, OperationIntent, WorkerLease
+from apps.jobs.services import native_evidence as evidence_contract
 from apps.jobs.services import queue
 
 
@@ -110,18 +112,23 @@ def request_cancel(job_id, *, using="default"):
         return bool(jobs.filter(status=Job.Status.RUNNING).update(cancel_requested=True))
 
 
-def publish(context, key, payload, apply):
-    """Persist intent, then fence the short final no-clobber callback.
+def publish(context, key, payload, apply, *, native_evidence=None):
+    """Persist intent before the effect, then acknowledge under the worker fence.
 
-    Domain code stages/validates outside this boundary. A crash/exception after
-    external mutation leaves PENDING, requiring the registered reconciler.
-    This is not an atomic DB/filesystem transaction or an exactly-once promise.
+    Opted-in native callbacks retain the singleton OS lock but perform filesystem
+    checks outside SQLite transactions. Existing callbacks retain the original
+    transaction boundary. A crash or uncertain effect requires reconciliation.
     """
     context._authority.assert_owned()
     if not re.fullmatch(r"[a-zA-Z0-9_.:-]{1,80}", key):
         raise ValueError("Invalid operation key")
     payload = bounded_data(payload)
     using, attempt = context._monitor.using, context._attempt
+    native = native_evidence is not None
+    if native:
+        if not connections[using].get_autocommit():
+            raise RuntimeError("Native publication requires an independent transaction boundary")
+        native_evidence = bounded_data(native_evidence)
     handler = queue.HANDLERS.get(attempt.kind)
     with transaction.atomic(using=using):
         queue._touch_lease(attempt.lease, using)
@@ -131,19 +138,36 @@ def publish(context, key, payload, apply):
             key=key,
             defaults={"attempt": attempt.number, "payload": payload},
         )
-        if intent.payload != payload:
+        if intent.payload != payload or (not created and bool(intent.native_evidence) != native):
             raise ValueError("Operation key cannot change meaning")
         if intent.state == OperationIntent.State.APPLIED:
+            if native:
+                if (
+                    type(intent.native_evidence) is not dict
+                    or intent.native_evidence.get(str(intent.attempt)) != native_evidence
+                ):
+                    raise ValueError("Native publication evidence does not match the acknowledged attempt")
+                evidence_contract.validate(native_evidence, intent.attempt)
             _acknowledge(handler, context, intent)
             return intent.result
         if not created and intent.state != OperationIntent.State.ABANDONED:
             raise Interrupted("An unresolved operation requires reconciliation")
         intent.state, intent.attempt = OperationIntent.State.PENDING, attempt.number
-        intent.save(using=using, update_fields=["state", "attempt"])
+        fields = ["state", "attempt"]
+        if native:
+            intent.native_evidence = bounded_data(
+                evidence_contract.for_attempt(intent.native_evidence, attempt.number, native_evidence)
+            )
+            fields.append("native_evidence")
+        intent.save(using=using, update_fields=fields)
+
     no_effect = False
     try:
-        with transaction.atomic(using=using):
-            queue._touch_lease(attempt.lease, using)
+        # Legacy callbacks retain their original SQLite fence. Native callbacks
+        # can scan/hash before and after the link while the OS lock remains held.
+        with nullcontext() if native else transaction.atomic(using=using):
+            if not native:
+                queue._touch_lease(attempt.lease, using)
             context._authority.assert_owned()
             check_cancelled(attempt, using=using)
             try:
@@ -151,11 +175,24 @@ def publish(context, key, payload, apply):
             except NoEffect:
                 no_effect = True
                 raise
-            queue._touch_lease(attempt.lease, using)
-            intent.state, intent.result = OperationIntent.State.APPLIED, result
-            intent.save(using=using, update_fields=["state", "result"])
-            _acknowledge(handler, context, intent)
-            queue._touch_lease(attempt.lease, using)
+            with transaction.atomic(using=using) if native else nullcontext():
+                queue._touch_lease(attempt.lease, using)
+                if native:
+                    context._authority.assert_owned()
+                    if not queue._attempt_rows(attempt, using).exists():
+                        raise queue.StaleAttempt("Attempt is no longer active")
+                    pending = (
+                        OperationIntent.objects.using(using)
+                        .filter(pk=intent.pk, attempt=attempt.number, state=OperationIntent.State.PENDING)
+                        .values_list("payload", "native_evidence")
+                        .first()
+                    )
+                    if pending != (payload, intent.native_evidence):
+                        raise queue.StaleAttempt("Pending publication evidence changed")
+                intent.state, intent.result = OperationIntent.State.APPLIED, result
+                intent.save(using=using, update_fields=["state", "result"])
+                _acknowledge(handler, context, intent)
+                queue._touch_lease(attempt.lease, using)
             return result
     except NoEffect:
         if no_effect:

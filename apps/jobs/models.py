@@ -84,6 +84,7 @@ class OperationIntent(models.Model):
     attempt = models.PositiveBigIntegerField()
     payload = models.JSONField(default=dict)
     result = models.JSONField(default=dict)
+    native_evidence = models.JSONField(default=dict, blank=True)
     state = models.CharField(max_length=24, choices=State, default=State.PENDING)
     created_at = models.DateTimeField(auto_now_add=True)
 

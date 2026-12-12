@@ -14,7 +14,7 @@ from django.db import connections
 from django.utils import timezone
 
 from apps.jobs.models import Job, OperationIntent
-from apps.jobs.services import queue, worker
+from apps.jobs.services import native_evidence, queue, worker
 from core.files import Stage, identity, source_root
 from core.windows_managed_stage import WindowsManagedStage, WindowsPublication
 from tests.test_queue import validate_synthetic
@@ -27,6 +27,7 @@ TARGET = "proof.pdf"
 DATA = b"synthetic immutable music bytes"
 DIGEST = hashlib.sha256(DATA).hexdigest()
 MILESTONE = "publication-crash-point"
+LOGICAL_PAYLOAD = {"path": TARGET, "sha256": DIGEST, "size": len(DATA)}
 
 
 def _identity_fields(info):
@@ -48,7 +49,7 @@ def _pre_effect_payload(root, staged):
 
 
 def _reopen_intent(root, operation):
-    payload = operation.payload
+    payload = native_evidence.validate(operation.native_evidence[str(operation.attempt)], operation.attempt)
     with source_root(root) as source:
         assert payload["root"] == _identity_fields(source.root_metadata())
     assert payload["version"] == 1
@@ -79,6 +80,7 @@ def crash_child(root, phase):
             receipt = _pre_effect_payload(root, staged)
 
             def effect():
+                assert not connections[ctx.using].in_atomic_block
                 if phase == "before_link":
                     _pause_for_parent()
                 destination.publish_final(WindowsPublication(staged, TARGET))
@@ -86,7 +88,7 @@ def crash_child(root, phase):
                     _pause_for_parent()
                 return {"sha256": DIGEST, "path": TARGET}
 
-            ctx.publish(KEY, receipt, effect)
+            ctx.publish(KEY, LOGICAL_PAYLOAD, effect, native_evidence=receipt)
             _pause_for_parent()
 
     queue.HANDLERS[Job.Kind.INTEGRITY_CHECK] = queue.Handler(validate_synthetic, publish, True, 2)
@@ -145,7 +147,8 @@ def test_worker_recovers_native_publication_without_replaying_link(sqlite_queue,
     _kill_at_milestone(managed, phase, tmp_path, alias)
     job.refresh_from_db(using=alias)
     pending = job.operations.using(alias).get(key=KEY)
-    receipt = pending.payload
+    receipt = pending.native_evidence
+    assert pending.payload == LOGICAL_PAYLOAD
     intent = _reopen_intent(managed, pending)
     assert job.status == Job.Status.RUNNING
     assert pending.state == ("APPLIED" if phase == "after_ack" else "PENDING")
@@ -166,6 +169,7 @@ def test_worker_recovers_native_publication_without_replaying_link(sqlite_queue,
         os.link(final, staged)
 
     def reconcile(ctx, pending):
+        assert not connections[ctx.using].in_atomic_block
         assert pending.key == KEY
         recovered = _reopen_intent(managed, pending)
         if not (managed / recovered.target).exists():
@@ -179,6 +183,7 @@ def test_worker_recovers_native_publication_without_replaying_link(sqlite_queue,
         return "APPLIED", {"sha256": recovered.stage.sha256, "path": recovered.target}
 
     def cleanup(ctx):
+        assert not connections[ctx.using].in_atomic_block
         applied = OperationIntent.objects.using(ctx.using).filter(job_id=ctx.job_id, key=KEY, state="APPLIED").first()
         if applied is not None:
             recovered = _reopen_intent(managed, applied)
@@ -186,10 +191,12 @@ def test_worker_recovers_native_publication_without_replaying_link(sqlite_queue,
                 destination.release_final_stage(recovered, checkpoint=ctx.checkpoint)
 
     def resume(ctx):
-        assert ctx.publish(KEY, receipt, lambda: pytest.fail("A verified link must not replay")) == {
-            "sha256": DIGEST,
-            "path": TARGET,
-        }
+        assert ctx.publish(
+            KEY,
+            LOGICAL_PAYLOAD,
+            lambda: pytest.fail("A verified link must not replay"),
+            native_evidence=receipt[str(pending.attempt)],
+        ) == {"sha256": DIGEST, "path": TARGET}
 
     monkeypatch.setitem(
         queue.HANDLERS,
@@ -206,7 +213,8 @@ def test_worker_recovers_native_publication_without_replaying_link(sqlite_queue,
     worker.run_worker(tmp_path / "worker.lock", once=True, using=alias)
     pending.refresh_from_db(using=alias)
     job.refresh_from_db(using=alias)
-    assert pending.payload == receipt
+    assert pending.payload == LOGICAL_PAYLOAD
+    assert pending.native_evidence == receipt
     if phase == "before_link":
         assert pending.state == "ABANDONED" and job.status == Job.Status.FAILED
         assert staged.read_bytes() == DATA and not final.exists()
