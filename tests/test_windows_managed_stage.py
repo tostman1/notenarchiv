@@ -170,6 +170,9 @@ def test_publish_verify_and_release_across_adapter_reopen(roots):
     assert final.stat().st_nlink == 1
     assert not (managed / STAGE).exists()
     assert (raw / "source.pdf").read_bytes() == PAYLOAD
+    with WindowsManagedStage(managed) as restarted:
+        restarted.verify_released_final(intent)
+        restarted.verify_released_final(intent)
 
 
 @pytest.mark.parametrize("existing", ["partitur.pdf", "\uff30artitur.pdf"])
@@ -274,3 +277,74 @@ def test_collision_during_native_link_keeps_existing_and_stage(roots, monkeypatc
             with pytest.raises(FileError, match="PUBLICATION_CONFLICT"):
                 destination.release_final_stage(intent)
             assert (managed / STAGE).exists()
+
+
+@pytest.mark.parametrize(
+    ("change", "code"),
+    [
+        ("contents", "COPY_MISMATCH"),
+        ("size", "COPY_MISMATCH"),
+        ("identity", "PUBLICATION_CONFLICT"),
+        ("stage", "PUBLICATION_CONFLICT"),
+        ("stage_alias", "PUBLICATION_CONFLICT"),
+        ("final_alias", "PUBLICATION_CONFLICT"),
+        ("stage_parent_alias", "PUBLICATION_CONFLICT"),
+        ("case_only", "UNSAFE_STAGING"),
+        ("hardlink", "UNSAFE_STAGING"),
+    ],
+)
+def test_released_final_rejects_changed_or_ambiguous_evidence(roots, change, code):
+    raw, managed = roots
+    with source_root(raw) as source, WindowsManagedStage(managed) as destination:
+        intent = _intent(source, destination)
+        destination.publish_final(intent)
+        destination.release_final_stage(intent)
+    final = managed / intent.target
+    staged = managed / STAGE
+    retained = managed / "retained.pdf"
+    if change == "size":
+        final.write_bytes(b"short")
+    elif change == "contents":
+        final.write_bytes(b"X" * len(PAYLOAD))
+    elif change == "identity":
+        final.rename(retained)
+        final.write_bytes(PAYLOAD)
+    elif change == "hardlink":
+        os.link(final, retained)
+    elif change == "stage_parent_alias":
+        staged.parent.with_name("\uff10" + JOB[1:]).mkdir()
+    elif change == "case_only":
+        final.rename(final.with_name("PARTITUR.pdf"))
+    else:
+        competing = {
+            "stage": staged,
+            "stage_alias": staged.with_name("\uff41ttempt-1.pdf"),
+            "final_alias": final.with_name("\uff30artitur.pdf"),
+        }[change]
+        competing.write_bytes(b"unrelated file")
+
+    before = {path: path.read_bytes() for path in managed.rglob("*.pdf")}
+    with WindowsManagedStage(managed) as reopened, pytest.raises(FileError, match=code):
+        reopened.verify_released_final(intent)
+    assert {path: path.read_bytes() for path in managed.rglob("*.pdf")} == before
+
+
+def test_released_final_pins_target_and_detects_stage_arriving_during_read(roots):
+    raw, managed = roots
+    with source_root(raw) as source, WindowsManagedStage(managed) as destination:
+        intent = _intent(source, destination)
+        destination.publish_final(intent)
+        destination.release_final_stage(intent)
+    final = managed / intent.target
+    staged = managed / STAGE
+
+    def checkpoint():
+        with pytest.raises(PermissionError):
+            final.rename(managed / "displaced.pdf")
+        if not staged.exists():
+            staged.write_bytes(b"new unrelated stage")
+
+    with WindowsManagedStage(managed) as reopened, pytest.raises(FileError, match="PUBLICATION_CONFLICT"):
+        reopened.verify_released_final(intent, checkpoint=checkpoint)
+    assert final.read_bytes() == PAYLOAD
+    assert staged.read_bytes() == b"new unrelated stage"

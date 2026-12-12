@@ -28,6 +28,8 @@ DATA = b"synthetic immutable music bytes"
 DIGEST = hashlib.sha256(DATA).hexdigest()
 MILESTONE = "publication-crash-point"
 LOGICAL_PAYLOAD = {"path": TARGET, "sha256": DIGEST, "size": len(DATA)}
+RELEASED = ("after_release", "released_corrupt", "released_replacement")
+ACKNOWLEDGED = ("after_ack", *RELEASED)
 
 
 def _identity_fields(info):
@@ -86,11 +88,13 @@ def crash_child(root, phase):
                 if phase == "before_link":
                     _pause_for_parent()
                 destination.publish_final(WindowsPublication(staged, TARGET))
-                if phase != "after_ack":
+                if phase not in ACKNOWLEDGED:
                     _pause_for_parent()
                 return {"sha256": DIGEST, "path": TARGET}
 
             ctx.publish(KEY, LOGICAL_PAYLOAD, effect, native_evidence=receipt)
+            if phase in RELEASED:
+                destination.release_final_stage(WindowsPublication(staged, TARGET))
             _pause_for_parent()
 
     queue.HANDLERS[Job.Kind.INTEGRITY_CHECK] = queue.Handler(validate_synthetic, publish, True, 2)
@@ -140,7 +144,7 @@ def _kill_at_milestone(root, phase, tmp_path, alias):
         assert child.returncode != 0
 
 
-@pytest.mark.parametrize("phase", ["before_link", "pending_link", "after_ack", "changed_pair"])
+@pytest.mark.parametrize("phase", ["before_link", "pending_link", "after_ack", "changed_pair", *RELEASED])
 def test_worker_recovers_native_publication_without_replaying_link(sqlite_queue, tmp_path, monkeypatch, phase):
     alias, _second = sqlite_queue
     managed = tmp_path / "synthetic-ntfs"
@@ -153,14 +157,18 @@ def test_worker_recovers_native_publication_without_replaying_link(sqlite_queue,
     assert pending.payload == LOGICAL_PAYLOAD
     intent = _reopen_intent(managed, pending)
     assert job.status == Job.Status.RUNNING
-    assert pending.state == ("APPLIED" if phase == "after_ack" else "PENDING")
+    assert pending.state == ("APPLIED" if phase in ACKNOWLEDGED else "PENDING")
     staged = managed / intent.stage.path
     final = managed / intent.target
-    assert staged.read_bytes() == DATA
-    if phase == "before_link":
-        assert not final.exists() and staged.stat().st_nlink == 1
+    if phase in RELEASED:
+        assert not staged.exists()
+        assert final.read_bytes() == DATA and final.stat().st_nlink == 1
     else:
-        assert final.read_bytes() == DATA and staged.stat().st_nlink == 2
+        assert staged.read_bytes() == DATA
+        if phase == "before_link":
+            assert not final.exists() and staged.stat().st_nlink == 1
+        else:
+            assert final.read_bytes() == DATA and staged.stat().st_nlink == 2
 
     if phase == "changed_pair":
         original = managed / "original.pdf"
@@ -169,6 +177,12 @@ def test_worker_recovers_native_publication_without_replaying_link(sqlite_queue,
         final.unlink()
         final.write_bytes(DATA)
         os.link(final, staged)
+
+    if phase == "released_corrupt":
+        final.write_bytes(b"X" * len(DATA))
+    elif phase == "released_replacement":
+        final.rename(managed / "original.pdf")
+        final.write_bytes(DATA)
 
     def reconcile(ctx, pending):
         assert not connections[ctx.using].in_atomic_block
@@ -190,7 +204,10 @@ def test_worker_recovers_native_publication_without_replaying_link(sqlite_queue,
         if applied is not None:
             recovered = _reopen_intent(managed, applied)
             with WindowsManagedStage(managed) as destination:
-                destination.release_final_stage(recovered, checkpoint=ctx.checkpoint)
+                try:
+                    destination.release_final_stage(recovered, checkpoint=ctx.checkpoint)
+                except FileNotFoundError:
+                    destination.verify_released_final(recovered, checkpoint=ctx.checkpoint)
 
     def resume(ctx):
         assert ctx.publish(
@@ -223,6 +240,13 @@ def test_worker_recovers_native_publication_without_replaying_link(sqlite_queue,
     elif phase == "changed_pair":
         assert pending.state == "REVIEW_REQUIRED" and job.status == Job.Status.REVIEW_REQUIRED
         assert staged.read_bytes() == final.read_bytes() == original.read_bytes() == DATA
+    elif phase in {"released_corrupt", "released_replacement"}:
+        assert pending.state == "APPLIED" and job.status == Job.Status.REVIEW_REQUIRED
+        assert not staged.exists()
+        if phase == "released_corrupt":
+            assert final.read_bytes() == b"X" * len(DATA)
+        else:
+            assert final.read_bytes() == (managed / "original.pdf").read_bytes() == DATA
     else:
         assert pending.state == "APPLIED" and job.status == Job.Status.QUEUED
         assert not staged.exists() and final.read_bytes() == DATA and final.stat().st_nlink == 1

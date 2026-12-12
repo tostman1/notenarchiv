@@ -311,13 +311,17 @@ class WindowsManagedStage:
         self._root.__exit__(*exception)
 
     @contextmanager
-    def _parent(self, path):
+    def _parent(self, path, *, exact_namespace=False):
         _staging(path)
         if self._root._handle is None:
             raise FileError("UNSAFE_ROOT")
         staging, job, name = PurePosixPath(path).parts
+        if exact_namespace and _matching_names(self._root._handle, staging) != [staging]:
+            raise FileError("PUBLICATION_CONFLICT")
         with _entry(self._root._handle, staging, sharing=3) as directory:
             _checked(directory, staging, directory=True)
+            if exact_namespace and _matching_names(directory, job) != [job]:
+                raise FileError("PUBLICATION_CONFLICT")
             with _entry(directory, job, sharing=3) as parent:
                 _checked(parent, job, directory=True)
                 yield parent, name
@@ -435,6 +439,34 @@ class WindowsManagedStage:
         """Check the persisted intent against both linked names and the file bytes."""
         with self._final_parent(intent.target) as (destination, leaf):
             self._verify_pair(intent, destination, leaf, checkpoint)
+
+    def verify_released_final(self, intent, *, checkpoint=lambda: None):
+        """Verify an acknowledged final after stage release without mutating either path."""
+        stage = intent.stage
+        expected = identity(stage.info)
+        with self._final_parent(intent.target) as (destination, leaf), _entry(destination, leaf, sharing=1) as target:
+            before = _checked(target, leaf)
+            if identity(before) != expected:
+                raise FileError("PUBLICATION_CONFLICT")
+            if before.st_size != stage.size:
+                raise FileError("COPY_MISMATCH")
+            _hash_stage(target, stage, checkpoint)
+            checkpoint()
+            # Check the namespace again after hashing. A missing or ambiguous
+            # stage parent cannot prove the previously recorded path is absent.
+            with self._final_parent(intent.target) as (checked_parent, checked_leaf):
+                if identity(information(checked_parent)) != identity(information(destination)) or _matching_names(
+                    checked_parent, checked_leaf
+                ) != [leaf]:
+                    raise FileError("PUBLICATION_CONFLICT")
+            with self._parent(stage.path, exact_namespace=True) as (parent, name):
+                with suppress(FileNotFoundError), _entry(parent, name):
+                    raise FileError("PUBLICATION_CONFLICT")
+                if _matching_names(parent, name):
+                    raise FileError("PUBLICATION_CONFLICT")
+                after = _checked(target, leaf)
+                if fingerprint(after) != fingerprint(before):
+                    raise FileError("PUBLICATION_CONFLICT")
 
     def release_final_stage(self, intent, *, checkpoint=lambda: None):
         """After acknowledgement, remove only the verified stage name."""
