@@ -59,18 +59,22 @@ jobs:
           text = path.read_text()
           marker = "        assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));"
           assert text.count(marker) == 1
-          probe = """        console.log(JSON.stringify(await page.evaluate(() => ({
+          probe = """        const viewportProbe = () => page.evaluate(() => ({
                       innerWidth, rootWidth: document.documentElement.clientWidth, scroll: document.documentElement.scrollWidth,
                       overflowing: [...document.querySelectorAll("body *")].filter(element => {
                           const box = element.getBoundingClientRect();
-                          return box.width && box.right > innerWidth && !element.parentElement.closest(".catalog-tabs,.log-table");
+                          return box.width && box.right > document.documentElement.clientWidth &&
+                              !element.parentElement.closest(".catalog-tabs,.log-table");
                       }).slice(0, 25).map(element => ({
                           tag: element.tagName, id: element.id, css: element.className,
                           left: Math.round(element.getBoundingClientRect().left),
                           right: Math.round(element.getBoundingClientRect().right),
                           overflow: getComputedStyle(element).overflowX
                       }))
-                  }))));"""
+                  }));
+                  console.log("initial", JSON.stringify(await viewportProbe()));
+                  await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+                  console.log("painted", JSON.stringify(await viewportProbe()));"""
           path.write_text(text.replace(marker, probe + "\n" + marker))
           PY
           NODE_PATH="$RUNNER_TEMP/browser/node_modules" uv run --locked pytest -s -q browser/test_shell.py
