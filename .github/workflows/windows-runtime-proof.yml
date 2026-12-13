@@ -25,12 +25,56 @@ on:
         required: false
         default: false
         type: boolean
+      ux_viewport_diagnostic:
+        description: Run only the synthetic shell viewport diagnostic
+        required: false
+        default: false
+        type: boolean
 
 permissions:
   actions: read
   contents: read
 
 jobs:
+  ux-viewport-diagnostic:
+    if: inputs.ux_viewport_diagnostic
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+          ref: ${{ inputs.source_sha }}
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d
+        with:
+          python-version: "3.12"
+          version: "0.13.1"
+      - name: Record layout geometry at the failed 390 pixel assertion
+        run: |
+          uv sync --locked
+          npm install --prefix "$RUNNER_TEMP/browser" --no-audit --no-fund --ignore-scripts playwright-core@1.62.1
+          python - <<'PY'
+          from pathlib import Path
+          path = Path("browser/shell.cjs")
+          text = path.read_text()
+          marker = "        assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));"
+          assert text.count(marker) == 1
+          probe = """        console.log(JSON.stringify(await page.evaluate(() => ({
+                      innerWidth, rootWidth: document.documentElement.clientWidth, scroll: document.documentElement.scrollWidth,
+                      overflowing: [...document.querySelectorAll("body *")].filter(element => {
+                          const box = element.getBoundingClientRect();
+                          return box.width && box.right > innerWidth && !element.parentElement.closest(".catalog-tabs,.log-table");
+                      }).slice(0, 25).map(element => ({
+                          tag: element.tagName, id: element.id, css: element.className,
+                          left: Math.round(element.getBoundingClientRect().left),
+                          right: Math.round(element.getBoundingClientRect().right),
+                          overflow: getComputedStyle(element).overflowX
+                      }))
+                  }))));"""
+          path.write_text(text.replace(marker, probe + "\n" + marker))
+          PY
+          NODE_PATH="$RUNNER_TEMP/browser/node_modules" uv run --locked pytest -s -q browser/test_shell.py
+
   ntfs-diagnostic:
     if: inputs.ntfs_diagnostic
     runs-on: windows-latest
@@ -97,7 +141,7 @@ jobs:
           exit $LASTEXITCODE
 
   source:
-    if: ${{ !inputs.ntfs_diagnostic }}
+    if: ${{ !inputs.ntfs_diagnostic && !inputs.ux_viewport_diagnostic }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
