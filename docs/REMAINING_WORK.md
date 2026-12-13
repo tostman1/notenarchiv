@@ -30,6 +30,13 @@ Main `74754078b46ce4c3fd9e3d1c38e6915f09978997` passed
 The first [hosted Windows setup proof 48812739505](https://github.com/tostman1/notenarchiv/actions/runs/48812739505)
 passed and its downloaded ZIP and installer checksums were verified.
 
+[PR #146](https://github.com/tostman1/notenarchiv/pull/146) remains open
+after [exact CI 49004553331](https://github.com/tostman1/notenarchiv/actions/runs/49004553331).
+The Django security draft must be delivered separately from the native NTFS
+ownership diagnostic. Resume the production UX checkpoint independently of
+native acceptance. The [handoff](HANDOFF.md) records the current heads and
+local evidence.
+
 ## Verified inherited software
 
 - WP-01–05c, WP-06/07/08/09/10, WP-11–23b, WP-29–39 and WP-47a have implemented,

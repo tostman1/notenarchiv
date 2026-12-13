@@ -1,79 +1,82 @@
-# Development handoff — Unified Notenarchiv consolidation
+# Development handoff — Windows delivery and production UX
 
-## Transfer snapshot — 2026-12-10
+## Transfer snapshot — 2026-12-13
 
-- Transfer branch and upstream: `codex/unified-consolidation-handoff`.
-- Comparison base and verified production Main:
-  `4fe804583e6d3cd0c0abe4807ca2e5f525074304`. Review the full branch diff from
-  that SHA. [Exact Main CI 48494151124](https://github.com/tostman1/notenarchiv/actions/runs/48494151124)
-  passed Foundation, Windows, Container, all three Python shards and Linux browser checks.
-- This branch is a documentation checkpoint. Main retains the integrated production
-  implementation and its own exact post-merge verification record.
-- The latest remote commit on the transfer branch must have subject
-  `chore(handoff): prepare agent transfer` and trailer `Handoff-Ready: yes`.
-  Obtain its SHA from remote Git and verify it before any takeover.
+- Transfer branch: `codex/unified-windows-ux-handoff`.
+- Comparison base and current verified Main:
+  `74754078b46ce4c3fd9e3d1c38e6915f09978997`.
+  [Exact Main CI 48809531843](https://github.com/tostman1/notenarchiv/actions/runs/48809531843)
+  passed all eight checks. Review the full transfer branch diff from this base.
+- The transfer branch preserves the failed application candidate and a copied,
+  previously prepared Django draft. It has no fresh CI or merge clearance.
+  Verify the latest remote subject and `Handoff-Ready: yes` trailer before takeover.
+- Prior consolidation handoff remains at
+  `79ca7c8c23f6b2b23af3609222be0b7fc49a5c8e`.
 
-## Integrated work and preserved checkpoints
+## Windows and Django
 
-- [Editor PR #141](https://github.com/tostman1/notenarchiv/pull/141) repaired
-  source-page-bound crop editing and verified actual Linux worker publication,
-  native A3, exact named regions, source and CLEAN bytes, and generated project PDFs.
-  The exact PR head `0aac3773d45c0b3ecc689ab785e5ea2fc0a309a1` passed CI run
-  `48410200500`. Main `03b094c4bef046f6915cbe665e124e4153cce6e5` has the same tree
-  and passed exact Main run `48469759178`.
-- [Consolidated PR #142](https://github.com/tostman1/notenarchiv/pull/142)
-  passed exact CI run `48476196485` at `9473e2aa4755d89e627002a09534271b35d5724d`.
-  Main integrated it at `d5e231db8b4fad91057e32d54c51cad50dd21d51`.
-  The PR passed 2,978 Linux Python tests with 33 platform skips and 39 browser
-  scenarios, plus the required Windows and Container checks. The merge has the
-  same tree and passed [exact Main CI 48483311706](https://github.com/tostman1/notenarchiv/actions/runs/48483311706).
-- WP-43 primary `7bfe90c6a63dc004fc123893c40b7743391b4696` supplied the five
-  implementation commits. Secondary `3b6a218b1711a51a865058fc320e2399066d1027`
-  supplied WP-60b acceptance documentation only. Recovery branch
-  `codex/wp43-consolidated` retains `34cb11d1ea5aa8546ea0224882b177c62b93c6ac`.
-  Projects `0020_merge_project_productivity_numbered_import` joins both original
-  graphs. Both populated upgrade paths, a fresh database and a valid pre-merge
-  receipt replay after restart were exercised. Malformed or mismatched historical
-  receipt evidence fails closed. Historical rendering uses frozen identities.
-  Project templates show participant names and their controls have distinct HTML IDs.
-- The combined synthetic restore recovered exact historical output PDFs and
-  DB state, including named regions, processed bindings, score preferences,
-  watched inbox, stock, templates, revision checkpoints and numbered-import
-  receipts. The 10,000-entry capture benchmark went from 90,101 queries in
-  21.63 s to 101 in 4.52 s on the same local input.
-- The production prototype feedback and historical branches remain preserved.
-  The [remaining-work register](REMAINING_WORK.md) tracks dispositions and their
-  source SHAs, [forScore scope](wp61d-forscore-feasibility.md) records the feasibility
-  result, and WP-63 remains planning. All 12 registered worktrees were clean in
-  the final local inventory. The old OpenCode clone was unavailable at the
-  documented location on this host. Its unshared contents remain unverified.
+- [PR #146](https://github.com/tostman1/notenarchiv/pull/146) is open and
+  UNSTABLE at `4934424f67b43e20deb5fbe7e4b677895805de05`.
+  [Exact run 49004553331](https://github.com/tostman1/notenarchiv/actions/runs/49004553331)
+  completed with failure. All three Python shards and the change check passed.
+  Windows, the Foundation browser/checks job, its aggregate, and Container
+  failed. The hosted application setup with OCR has not been built.
+- Windows reported 15 `UNSAFE_STAGING` failures and four dependent recovery
+  failures. The shared stack reaches `_owned` in
+  `core/windows_managed_stage.py`, where `owner_is_process_user` was false.
+  A hosted administrator's default owner is a hypothesis. Exact runner token,
+  owner, ACL and volume evidence was not captured. The diagnostic branch
+  `codex/diagnose-hosted-ntfs` points to the failed head without an additional
+  probe commit or run.
+- Diagnostics remain in the application worktree at
+  `.dev/a3-exact/pr146-failed.log` (293,626 bytes, SHA-256
+  `8d9a4c4eb13e5ba54bfe24cbdeee133949bac1eacd47eaadc72d80a980b05069`)
+  and `.dev/ci-wait/pr-146.json`. GitHub retains the exact run above.
+- Scanners flagged Django 5.2.19 for CVE-2026-132092, CVE-2026-132809,
+  CVE-2026-115868, CVE-2026-127929, CVE-2026-124827, CVE-2026-119642
+  and CVE-2026-125673. The transfer contains the already prepared direct
+  Django 5.2.20 pin, resolved lock and notice update, copied byte-for-byte
+  from the still-uncommitted application worktree. No audit or tests ran on
+  the draft. [Upstream security release](https://docs.djangoproject.com/en/5.2/releases/5.2.20/)
+- Reusable evidence for 4934424 includes 3,027 passing Python tests, 52
+  platform skips, 39 passing browser cases, 60 focused Windows passes and
+  two POSIX-only skips. The unsigned local app installer without OCR had
+  SHA-256 `22aff75fc4753eff6c5aa41788732e88026de2c07fda8780808094e99b73c48d`.
+  Installed browser login, project navigation and logout, worker shutdown,
+  reinstall retention, and synthetic cross-schema upgrade with byte-exact
+  backup passed. Evidence remains under `.dev/a3-exact/`.
+- The [hosted technical proof 48812739505](https://github.com/tostman1/notenarchiv/actions/runs/48812739505)
+  passed and its artifact and setup hashes were verified. Native storage
+  follow-up `63e64179b5052b118e23693105d85fb2379fede4` is preserved locally
+  on `codex/native-ntfs-stage`. That branch's published checkpoint is
+  `6bfea6edf0e67c56da45b039b8276ab9b1d5d811`. The later synthetic tests
+  evaluated native receipt fencing and CLEAN recovery without changing runtime grants.
 
-## CI verification
+## Production UX checkpoint
 
-[PR #143](https://github.com/tostman1/notenarchiv/pull/143) preserved every product
-test and ran Python on three independent Ubuntu runners, with browser and other
-Foundation checks running concurrently. Independent review cleared exact head
-`f963bf39ee6cea148028250d488e4f1c4c70cea9`; its tree equals final Main.
-[PR CI 48490476134](https://github.com/tostman1/notenarchiv/actions/runs/48490476134)
-and the exact Main run each confirmed 3,033 Python case IDs and 39 browser cases.
-The PR reported 3,000 passed and 33 platform skips. The first-to-last job window
-fell from 54:56 to 18:57 on the PR comparison and from 49:33 to 18:51 on Main.
-The [CI report](ci-performance.md) records runner time, synthetic failure controls,
-the 149-case focused Windows and Linux runs, and the independent review.
+- Clean local and remote `codex/unified-production-ux` at
+  `313717a922be2a076b334bfa82760c4b0c0fb2ab`. The branch contains the German
+  production shell, archive and editor context, project and output workspaces,
+  and three presentation modes with Standard as the default. It remains separate
+  from PR #146. Product Owner approval and WP-63 are outstanding.
+- Existing production browser evidence and screenshots are retained under
+  `.dev/ux-before/`, `.dev/ux-after/` and `.dev/ux-review/` in that worktree.
+  On this host the existing preview supervisor and server were observed on
+  [loopback port 8767](http://127.0.0.1:8767/). The start/stop instructions,
+  synthetic scenarios and limits are in `docs/ux-review-preview.md` on the UX branch.
+  Preview source and behavior were not retested during handoff.
 
-## Open owner decisions and exact next action
+## Resume order
 
-Confirm the selected functional and UX scope in [the remaining-work register](REMAINING_WORK.md)
-before implementation. Confirm private DS224+ test material, hardware use,
-protected backups and acceptance ownership before operational work. Keep forScore
-deferred pending iPad offline exchange acceptance and selected scope. The native
-Windows shared runtime remains verified within its supported boundary. Native
-managed writes, packaging and production deployment require their own gates.
-
-WP-44a can collect approved device capabilities after WP-22. Transfer selected
-functionality and UX, then complete applicable WP-44b/45/46 software after the
-UX phase and run WP-63. Run WP-50/52/53 on the polished candidate and complete
-device and private NAS acceptance. Reconcile image and bundled notices (WP-51),
-obtain the project-license decision, then obtain explicit release and deployment approval.
-The operator gates include real restore, update and rollback, physical acceptance
-and representative archive/OCR/scan validation. Reuse recorded synthetic evidence.
+1. Deliver the Django patch independently from verified Main with the existing
+   dependency scans and exact sharded CI. Keep PR #146 recoverable.
+2. Diagnose one representative hosted staging test. Compare primary token
+   user/default owner, exact directory owner and ACL evidence, and fixed NTFS
+   status. Use an ordinary identity only in approved isolated infrastructure.
+   Keep ownership checks and the native write gate. Record a blocker if the
+   necessary context is unavailable.
+3. Resume the UX branch against the verified security baseline and prepare
+   the real preview for Product Owner feedback independently of Windows
+   acceptance. Use existing browser evidence and focus checks on changes.
+   Stop before WP-63. Consult the [remaining-work register](REMAINING_WORK.md)
+   and [isolated Windows prerequisites](windows-verification.md#isolated-windows-acceptance-prerequisites).

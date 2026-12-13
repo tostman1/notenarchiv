@@ -1,5 +1,22 @@
 # Progress record
 
+### Windows application and production UX transfer (2026-12-13)
+
+- Release and forScore [PR #144](https://github.com/tostman1/notenarchiv/pull/144)
+  and Windows runtime [PR #145](https://github.com/tostman1/notenarchiv/pull/145)
+  completed exact PR and Main verification. The first
+  [hosted Windows runtime proof](https://github.com/tostman1/notenarchiv/actions/runs/48812739505)
+  passed with verified artifact hashes.
+- Application [PR #146](https://github.com/tostman1/notenarchiv/pull/146)
+  remains open at `4934424f67b43e20deb5fbe7e4b677895805de05`.
+  [CI 49004553331](https://github.com/tostman1/notenarchiv/actions/runs/49004553331)
+  reported Django security advisories and a common native NTFS ownership
+  rejection. The regular installer with hosted OCR remains unverified.
+- The prior Django 5.2.20 draft and diagnostic evidence are preserved.
+  The production UX branch and its synthetic preview and captures remain
+  available for the independent Product Owner review checkpoint.
+  See [the transfer snapshot](HANDOFF.md) for exact evidence and resume order.
+
 ### DEC-22 release-scope checkpoint (2026-12-10)
 
 - Took over at remote `codex/unified-consolidation-handoff`
