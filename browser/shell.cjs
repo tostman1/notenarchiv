@@ -82,7 +82,9 @@ async function smoke(origin) {
         await nav.getByRole("link", { name: "Stammdaten" }).click();
         await page.getByRole("heading", { name: "Mitglieder", exact: true }).waitFor();
         await page.setViewportSize({ width: 390, height: 844 });
-        assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+        await page.waitForFunction(() => innerWidth === 390);
+        await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+        assert.ok(await page.evaluate(() => innerWidth === 390 && document.documentElement.scrollWidth <= innerWidth));
         if (process.env.SCREENSHOT_DIR) {
             await page.screenshot({ path: path.join(process.env.SCREENSHOT_DIR, "preview-mobile.png"), fullPage: true });
         }
