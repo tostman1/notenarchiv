@@ -74,8 +74,9 @@ jobs:
               "token_default_owner_is_administrators": token.owner_sid == administrators,
           }))
           base = Path(os.environ["RUNNER_TEMP"]) / "notenarchiv-ntfs-diagnostic"
+          numbered_cases = sorted(case for case in base.iterdir() if case.name[-1:].isdigit())
           for name in ("managed", "synthetic-ntfs"):
-              for directory in sorted(base.glob(f"*/{name}")):
+              for directory in (case / name for case in numbered_cases if (case / name).is_dir()):
                   with WindowsSourceRoot(directory, inspect_security=True) as root:
                       access = root_access_evidence(root)
                       metadata = root.root_metadata()
