@@ -20,15 +20,30 @@ def preflight(request, project_id, kind="FULL"):
     project = get_object_or_404(Project, pk=project_id)
     selection = PreflightSelection(request.POST if request.method == "POST" else None, project=project)
     resume = None
+    context = {"project": project, "selection": selection, "excerpt": kind == "EXCERPT"}
     if request.method == "GET":
-        saved = recalled(request, project_id, request.GET.get("resume"))
-        if saved and saved["kind"] == kind:
-            resume = saved
-            selection.initial = {field: saved[field] for field in ("participants", "positions")}
+        resume_key = request.GET.get("resume")
+        if resume_key is not None:
+            selection.initial = {}
+            saved = recalled(request, project_id, resume_key)
+            if saved and saved["kind"] == kind:
+                resume = saved
+                for field in ("participants", "positions"):
+                    available = {value for value, _label in selection.fields[field].choices}
+                    selected = [value for value in saved[field] if value in available]
+                    selection.initial[field] = selected
+                    if len(selected) != len(saved[field]):
+                        context["selection_notice"] = _(
+                            "Teile der gespeicherten Auswahl sind nicht mehr verfügbar. "
+                            "Prüfen Sie die verbleibende Auswahl."
+                        )
+            else:
+                context["selection_notice"] = _(
+                    "Die gespeicherte Auswahl ist nicht mehr verfügbar. Wählen Sie Personen und Positionen erneut aus."
+                )
         for field in ("participants", "positions"):
             if request.GET.getlist(field):
                 selection.initial[field] = request.GET.getlist(field)
-    context = {"project": project, "selection": selection, "excerpt": kind == "EXCERPT"}
     variant = (request.POST if request.method == "POST" else request.GET).get(
         "variant", resume["variant"] if resume else "READING"
     )
