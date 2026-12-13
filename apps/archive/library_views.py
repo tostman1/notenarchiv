@@ -1,5 +1,7 @@
 """Read-only German library; catalog expectation editing reuses existing CRUD."""
 
+from urllib.parse import urlencode
+
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.paginator import Paginator
@@ -160,7 +162,8 @@ def arrangement_detail(request, arrangement_id):
     arrangement = get_object_or_404(service.search({}), pk=arrangement_id)
     state = library_query(QueryDict(request.GET.get("library", "")))
     list_state = state.copy()
-    if request.GET.get("from_selection") == "1":
+    from_selection = request.GET.get("from_selection") == "1"
+    if from_selection:
         list_state["selected"] = str(arrangement.pk)
     rows = Paginator(service.part_rows(arrangement), 25).get_page(request.GET.get("page"))
     editions = Paginator(
@@ -201,8 +204,17 @@ def arrangement_detail(request, arrangement_id):
         {
             "arrangement": arrangement,
             "library_url": _library_url(list_state),
-            "from_selection": request.GET.get("from_selection") == "1",
+            "from_selection": from_selection,
             "library_state": state.urlencode(),
+            "preview_state": urlencode(
+                {
+                    "from_library": "1",
+                    "from_selection": int(from_selection),
+                    "library": state.urlencode(),
+                    "page": rows.number,
+                    "editions": editions.number,
+                }
+            ),
             "classifications": arrangement.work.classifications.order_by("kind", "name_key", "pk"),
             "rows": rows,
             "editions": editions,

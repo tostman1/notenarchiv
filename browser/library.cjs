@@ -95,6 +95,16 @@ async function check(origin, id, template, tag) {
         assert.match(await page.locator('tbody').innerText(), /Fehlend/);
         await page.reload();
         assert.equal(await page.locator('tbody tr').count(), 2);
+        await page.goto(`${origin}/archive/library/?q=abba&selected=${id}`);
+        await page.getByRole('link', { name: 'Stimmen und Ausgaben öffnen' }).press('Enter');
+        const arrangementPath = new URL(page.url()).pathname;
+        await page.getByRole('link', { name: 'PDF-Vorschau', exact: true }).first().press('Enter');
+        await page.getByRole('link', { name: 'Zurück zu Stimmen und Ausgaben', exact: true }).press('Enter');
+        assert.equal(new URL(page.url()).pathname, arrangementPath);
+        assert.equal(new URL(page.url()).searchParams.get('from_selection'), '1');
+        await page.getByRole('link', { name: 'Notenbibliothek', exact: true }).last().press('Enter');
+        assert.equal(new URL(page.url()).searchParams.get('q'), 'abba');
+        assert.equal(new URL(page.url()).searchParams.get('selected'), id);
         assert.deepEqual(external, []); assert.deepEqual(errors, []);
     } finally { await browser.close(); }
 }
