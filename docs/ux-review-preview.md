@@ -12,10 +12,10 @@ locked Python 3.12 environment.
 
 ```sh
 uv sync --frozen --group dev
-uv run --frozen python -m scripts.ux_review_preview --port 8767
+uv run --frozen python -m scripts.ux_review_preview --port 8768
 ```
 
-Open [Notenarchiv on loopback](http://127.0.0.1:8767/). The synthetic user is
+Open [Notenarchiv on loopback](http://127.0.0.1:8768/). The synthetic user is
 `ux-review` and the password is `Synthetic-UX-Review-135`. The process prints its
 actual URL and temporary instance path. Press Ctrl+C in the terminal to stop
 both processes. Restarting creates a fresh database and fresh sample exports.
@@ -23,8 +23,9 @@ The previous synthetic files stay in the reported temporary directory.
 
 ## Suggested walkthrough
 
-1. In **Notenarchiv**, search for `korrekt`, select the arrangement, open its
-   voices and versions, inspect one PDF and return to the filtered selection.
+1. In **Notenarchiv**, type `korrekt`, select the arrangement and change the
+   displayed filters or columns. The selection remains open. Open its voices
+   and versions, inspect one PDF and return to the filtered selection.
 2. In **Eingang und Prüfung**, find the indexed native A3, small-format,
    mixed-page compound and low-resolution scan fixtures. Inspect the source
    pages and use the existing scan preparation, region and identification tools.
@@ -34,6 +35,9 @@ The previous synthetic files stay in the reported temporary directory.
    The matrix includes reserves, missing music, and two plausible editions for
    the nonpreferred trombone part. The **Musikalische Leitung** workspace offers
    a two-movement A3 full score and a two-movement A4 condensed score.
+   From preflight, correct a cell in the matrix and return to the chosen
+   people, positions and output variant. If the stored selection expires,
+   choose the scope again before inspecting the current inputs.
 4. In **Ausgaben**, change the variant filter between **Lese-PDF**, **Druck-PDF**
    and **forScore-Paket**. Open a stored PDF or download a software-generated ZIP
    from the smaller synthetic project. The most recent **Persönliche Mappe**
