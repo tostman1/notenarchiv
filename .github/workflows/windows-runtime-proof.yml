@@ -20,13 +20,83 @@ on:
         required: false
         default: false
         type: boolean
+      ntfs_diagnostic:
+        description: Run only the two synthetic NTFS cases on the hosted CI runner
+        required: false
+        default: false
+        type: boolean
 
 permissions:
   actions: read
   contents: read
 
 jobs:
+  ntfs-diagnostic:
+    if: inputs.ntfs_diagnostic
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d
+        with:
+          python-version: "3.12"
+          version: "0.13.1"
+      - name: Run the representative staging and recovery cases
+        shell: pwsh
+        run: |
+          uv sync --locked
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          uv run --locked pytest --tb=short -q --basetemp (Join-Path $env:RUNNER_TEMP 'notenarchiv-ntfs-diagnostic') 'tests/test_windows_managed_stage.py::test_independent_verified_copy_and_identity_bound_cleanup' 'tests/test_windows_publication_recovery.py::test_worker_recovers_native_publication_without_replaying_link[before_link]'
+          exit $LASTEXITCODE
+      - name: Read token and pinned fixture directory evidence
+        if: always()
+        shell: pwsh
+        run: |
+          @'
+          import json
+          import os
+          import stat
+          import subprocess
+          from pathlib import Path
+          from core.files_windows import WindowsSourceRoot
+          from core.windows_access_security import root_access_evidence
+          from core.windows_security import current_process_token
+
+          token = current_process_token()
+          administrators = bytes.fromhex("01020000000000052000000020020000")
+          print(json.dumps({
+              "elevated": token.elevated,
+              "elevation_type": token.elevation_type,
+              "administrator_enabled": token.administrator_enabled,
+              "token_default_owner_is_user": token.owner_sid == token.user_sid,
+              "token_default_owner_is_administrators": token.owner_sid == administrators,
+          }))
+          base = Path(os.environ["RUNNER_TEMP"]) / "notenarchiv-ntfs-diagnostic"
+          for name in ("managed", "synthetic-ntfs"):
+              for directory in sorted(base.glob(f"*/{name}")):
+                  with WindowsSourceRoot(directory, inspect_security=True) as root:
+                      access = root_access_evidence(root)
+                      metadata = root.root_metadata()
+                      print(json.dumps({
+                          "fixture": name,
+                          "owner_is_process_user": access.owner_is_process_user,
+                          "owner_is_default_owner": access.owner_sid == token.owner_sid,
+                          "owner_is_administrators": access.owner_sid == administrators,
+                          "granted_access": hex(access.granted_access),
+                          "mutation_access": hex(access.mutation_access),
+                          "reparse_as_link": stat.S_ISLNK(metadata.st_mode),
+                          "link_count": metadata.st_nlink,
+                          "stable_identity": bool(metadata.st_ino and metadata.st_dev),
+                          "volume": "fixed NTFS",
+                      }))
+                  subprocess.run(["fsutil", "file", "queryCaseSensitiveInfo", str(directory)], check=True)
+          '@ | uv run --locked python -
+          exit $LASTEXITCODE
+
   source:
+    if: ${{ !inputs.ntfs_diagnostic }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
