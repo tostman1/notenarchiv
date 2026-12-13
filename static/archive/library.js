@@ -32,5 +32,7 @@
     }
     form.addEventListener('input', event => { if (event.target.name) { clearTimeout(timer); timer = setTimeout(update, 250); } });
     form.addEventListener('change', event => { if (event.target.name) { clearTimeout(timer); update(); } });
+    const initialQuery = document.querySelector('#library-results').dataset.query;
+    if (form.elements.namedItem('q').value !== initialQuery) update();
     form.dataset.enhanced = 'ready';
 })();

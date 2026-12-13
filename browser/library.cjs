@@ -16,8 +16,19 @@ async function check(origin, id, template, tag) {
         await page.getByLabel('Passwort').fill('Synthetic-library-135');
         await page.getByRole('button', { name: 'Anmelden' }).click();
         await page.waitForLoadState('load');
+        let releaseScript;
+        const scriptHeld = new Promise(resolve => { releaseScript = resolve; });
+        await page.route('**/static/archive/library.js', async route => {
+            await scriptHeld;
+            await route.continue();
+        }, { times: 1 });
+        await page.reload({ waitUntil: 'commit' });
         const search = page.getByRole('textbox', { name: /^Titel oder Alias/ });
-        await search.fill('ａｂ');
+        try {
+            await search.fill('ａｂ');
+        } finally {
+            releaseScript();
+        }
         await page.waitForFunction(() => document.querySelector('#library-results').dataset.query === 'ａｂ'
             && document.querySelectorAll('#library-results tbody tr').length === 4);
         assert.match(await page.locator('#library-results').innerText(), /Fuchsgraben Polka/);
