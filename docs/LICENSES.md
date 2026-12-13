@@ -12,7 +12,7 @@ again on 2026-11-20 with uv 0.13.1 and CPython 3.12.14):
 
 | Package | Pinned version | License (from package metadata) | Status |
 | --- | --- | --- | --- |
-| Django | 5.2.19 | BSD-3-Clause | Verified from SPDX metadata; current 5.2 LTS security patch |
+| Django | 5.2.20 | BSD-3-Clause | 5.2 LTS security update for the seven advisories reported in PR #146 |
 | gunicorn | 27.0.1 | MIT | Verified from SPDX metadata; Linux production server |
 | whitenoise | 6.12.0 | MIT | Verified from metadata (WP-02) |
 | pypdf | 7.1.1 | BSD-3-Clause | Verified from downloaded/installed wheel metadata and LICENSE (WP-17) |
