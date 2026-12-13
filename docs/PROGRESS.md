@@ -1,5 +1,27 @@
 # Progress record
 
+### Production UX evaluation (2026-12-13)
+
+- [PR #147](https://github.com/tostman1/notenarchiv/pull/147) updates the
+  locked runtime to Django 5.2.20. The exact branch passed
+  [CI 49121382843](https://github.com/tostman1/notenarchiv/actions/runs/49121382843).
+  Its Main merge `afa5bf927bc3e0185f205e5571c7c95c2b81b47d` passed
+  [Main CI 49123451438](https://github.com/tostman1/notenarchiv/actions/runs/49123451438).
+- [Windows diagnostic 49120606452](https://github.com/tostman1/notenarchiv/actions/runs/49120606452)
+  found administrator-owned staging and recovery fixture roots on the
+  elevated runner. The same two tests passed locally under a non-elevated
+  token. [PR #146](https://github.com/tostman1/notenarchiv/pull/146) remains
+  available for isolated normal-user verification.
+- Archive search retains input typed before script startup, the selected
+  arrangement survives display updates, and the PDF viewer restores its
+  scope. Preflight return restores available selections and prompts for
+  fresh input when a scope has expired. Local Chrome at 1366 × 768 and
+  1920 × 1080 reached the rendered compound scan, named region, large
+  matrix, full and condensed score choices, reading and print previews and
+  both the forScore download and historical comparison. The
+  [review walkthrough](ux-review-preview.md) describes the synthetic
+  environment. Product Owner feedback precedes WP-63.
+
 ### DEC-22 release-scope checkpoint (2026-12-10)
 
 - Took over at remote `codex/unified-consolidation-handoff`
