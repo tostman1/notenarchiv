@@ -1,5 +1,8 @@
 """Typed library query parameters and independently configurable facet controls."""
 
+from contextlib import suppress
+from uuid import UUID
+
 from django import forms
 from django.db.models import Min
 from django.http import QueryDict
@@ -188,10 +191,13 @@ class LibraryVisibilityForm(forms.Form):
         ]
 
 
-def library_query(data):
+def library_query(data, *, include_selection=False):
     allowed = {*LibraryFilters.base_fields, "page", "all_filters"}
     result = QueryDict(mutable=True)
     for key, values in data.lists():
         if key in allowed:
             result.setlist(key, [value for value in values if value])
+    if include_selection and (selected := data.get("selected")):
+        with suppress(ValueError):
+            result["selected"] = str(UUID(selected))
     return result

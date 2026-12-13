@@ -43,6 +43,10 @@ async function check(origin, id, template, tag) {
         assert.ok(await tagSelect.locator('option').filter({ hasText: 'Probe' }).evaluate(option => option.hidden));
         await tagSelect.selectOption(tag);
         await page.waitForURL(url => url.searchParams.get('tag') === tag);
+        const activeRow = page.locator('#library-results tbody a').first();
+        await activeRow.click();
+        const originalSelection = new URL(page.url()).searchParams.get('selected');
+        assert.ok(originalSelection);
         await page.getByText('Filteranzeige einstellen', { exact: true }).click();
         const genres = page.getByRole('checkbox', { name: 'Genres', exact: true });
         assert.ok(await genres.isChecked());
@@ -51,6 +55,8 @@ async function check(origin, id, template, tag) {
             .getByRole('checkbox', { name: 'Archivmaterial', exact: true }).uncheck();
         await page.getByRole('button', { name: 'Filteranzeige speichern' }).click();
         await page.getByText('Die Filteranzeige wurde gespeichert.').waitFor();
+        assert.equal(new URL(page.url()).searchParams.get('selected'), originalSelection);
+        assert.equal(await activeRow.getAttribute('aria-current'), 'true');
         assert.equal(await tagSelect.count(), 0);
         assert.equal(await page.getByRole('columnheader', { name: 'Archivmaterial', exact: true }).count(), 0);
         await page.getByText('Filteranzeige einstellen', { exact: true }).click();

@@ -81,11 +81,6 @@ def library(request):
         for field in fields
         for value in state.getlist(field)
     ]
-    toggle = state.copy()
-    if show_all:
-        toggle.pop("all_filters", None)
-    else:
-        toggle["all_filters"] = "1"
     page = Paginator(service.search(form.cleaned_data) if valid else [], 25).get_page(request.GET.get("page"))
     selected_id = request.GET.get("selected")
     selected = None
@@ -93,6 +88,14 @@ def library(request):
         arrangement.completeness_label = service.LABELS[service.completeness(arrangement)]
         if str(arrangement.pk) == selected_id:
             selected = arrangement
+    display_state = state.copy()
+    if selected:
+        display_state["selected"] = str(selected.pk)
+    toggle = display_state.copy()
+    if show_all:
+        toggle.pop("all_filters", None)
+    else:
+        toggle["all_filters"] = "1"
     query = state.copy()
     query.pop("page", None)
     return render(
@@ -118,7 +121,7 @@ def library(request):
                     "visible": sorted(preferred),
                     "columns": columns,
                     "columns_present": True,
-                    "state": state.urlencode(),
+                    "state": display_state.urlencode(),
                 }
             ),
             "unresolved": service.pending_files()
@@ -147,7 +150,7 @@ def filter_visibility(request):
             defaults["visible_columns"] = values["columns"]
         LibraryFilterPreference.objects.update_or_create(user=request.user, defaults=defaults)
         messages.success(request, _("Die Filteranzeige wurde gespeichert."))
-    return redirect(_library_url(library_query(QueryDict(values["state"]))))
+    return redirect(_library_url(library_query(QueryDict(values["state"]), include_selection=True)))
 
 
 @never_cache
