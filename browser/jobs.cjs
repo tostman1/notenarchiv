@@ -17,7 +17,7 @@ async function check(origin, active, completed, failed) {
         for (const state of ["Wartend", "Läuft", "Abgeschlossen", "Fehlgeschlagen"]) {
             await page.getByRole("cell", { name: state, exact: true }).waitFor();
         }
-        assert.match(await page.locator('[role="status"]').innerText(), /Hintergrunddienst verfügbar/);
+        assert.match(await page.getByRole("main").getByRole("status").innerText(), /Hintergrunddienst verfügbar/);
         await page.goto(`${origin}/jobs/${failed}/`);
         assert.match(await page.getByRole("alert").innerText(), /Verarbeitung ist fehlgeschlagen/);
         assert.ok(!(await page.locator("body").innerText()).includes("synthetic-private"));
