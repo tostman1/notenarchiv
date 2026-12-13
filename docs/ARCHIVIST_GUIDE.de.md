@@ -82,6 +82,24 @@ CLEAN-Kopie. Prüfen und bestätigen Sie die neue Fassung vor der Verwendung.
   werden. Prüfen Sie mitgedruckte Nachbarstücke auf gemeinsam belegten
   Bögen.
 
+### Für forScore ausgeben
+
+Wählen Sie bei der Projektvorprüfung oder bei der musikalischen Leitung
+**forScore-Paket**. Prüfen Sie Ausgaben und Fehlnoten wie bei einer Lesemappe.
+Nach erfolgreicher Verarbeitung enthält jedes persönliche ZIP seine PDFs,
+`Setlist.4ss` und ein Manifest. Packen Sie das ZIP in „Dateien“ aus und
+importieren Sie zuerst die PDFs und danach `Setlist.4ss`. Die Setlist zeigt
+die gemeinsame Reihenfolge mit Platzhaltern für Reserven und bestätigte
+Fehlnoten.
+
+Öffnen Sie in der früheren oder neuen Ausgabengruppe den Paketvergleich.
+Importieren Sie unveränderte PDFs nicht erneut. Bei einer neuen Version
+importieren Sie den neuen Dateinamen zusätzlich und behalten die ältere
+markierte PDF. Ein Überschreiben gleicher Dateinamen nach einer
+Metadatenänderung entscheiden Sie nach einer Sicherung Ihrer
+forScore-Bibliothek. Entfernte Setlist-Verweise löschen keine PDF.
+Der iPad-Praxistest für Import und Annotationen steht noch aus.
+
 ## Wenn ein Auftrag fehlschlägt
 
 Öffnen Sie **Aufträge** und wählen Sie den Eintrag. Notieren Sie Zeitpunkt,

@@ -5,6 +5,7 @@ uses an owned temporary workspace and ignores inherited application settings.
 WSGI reference serving is used only for this bounded local test.
 """
 
+import argparse
 import contextlib
 import io
 import json
@@ -63,7 +64,18 @@ class BoundedServer(WSGIServer):
         return connection, peer
 
 
-def prove(root):
+@contextlib.contextmanager
+def reference_server(application, shutdown):
+    with make_server("127.0.0.1", 0, application, server_class=BoundedServer, handler_class=QuietHandler) as server:
+
+        def serve():
+            while not shutdown.is_set():
+                server.handle_request()
+
+        yield server.server_port, serve
+
+
+def prove(root, use_waitress=False):
     # All Django imports occur after fresh, synthetic configuration is installed.
     inherited = {key: value for key, value in os.environ.items() if key.upper() in SYSTEM_ENVIRONMENT}
     os.environ.clear()
@@ -92,6 +104,7 @@ def prove(root):
 
     from apps.jobs.models import WorkerLease
     from apps.jobs.services.worker import run_worker
+    from config.desktop_web import loopback_server
     from config.env import env
     from core.locking import ProcessLock
 
@@ -117,23 +130,30 @@ def prove(root):
                 raise ProofError("DUPLICATE_INSTANCE_ACCEPTED")
         except OSError:
             pass
-        with make_server(
-            "127.0.0.1", 0, get_wsgi_application(), server_class=BoundedServer, handler_class=QuietHandler
-        ) as server:
-
-            def serve():
+        factory = loopback_server if use_waitress else reference_server
+        application = get_wsgi_application()
+        with factory(application, shutdown) as (port, serve):
+            if use_waitress:
                 try:
-                    while not shutdown.is_set():
-                        server.handle_request()
+                    with loopback_server(application, shutdown, port=port):
+                        raise ProofError("OCCUPIED_PORT_ACCEPTED")
+                except OSError:
+                    pass
+
+            def web_loop():
+                try:
+                    serve()
+                except Exception:
+                    errors.append("WEB_FAILED")
                 finally:
                     connections.close_all()
 
             worker = threading.Thread(target=work, daemon=True)
-            web = threading.Thread(target=serve, daemon=True)
+            web = threading.Thread(target=web_loop, daemon=True)
             worker.start()
             web.start()
             try:
-                check_http(f"http://127.0.0.1:{server.server_port}")
+                check_http(f"http://127.0.0.1:{port}", check_proxy_headers=use_waitress)
             finally:
                 shutdown.set()
                 web.join(timeout=10)
@@ -147,7 +167,7 @@ def prove(root):
     check_restore(env.database_path, root / "restored.sqlite3")
 
 
-def check_http(origin):
+def check_http(origin, *, check_proxy_headers=False):
     cookies = CookieJar()
     opener = build_opener(ProxyHandler({}), HTTPCookieProcessor(cookies))
     with opener.open(origin + "/healthz", timeout=5) as response:
@@ -169,7 +189,8 @@ def check_http(origin):
             "csrfmiddlewaretoken": token,
         }
     ).encode()
-    with opener.open(Request(origin + "/login/", data=payload), timeout=5) as response:
+    headers = {"Origin": origin, "X-Forwarded-Proto": "https"} if check_proxy_headers else {}
+    with opener.open(Request(origin + "/login/", data=payload, headers=headers), timeout=5) as response:
         require(response.status == 200 and response.geturl() == origin + "/", "LOGIN_FAILED")
 
 
@@ -190,10 +211,13 @@ def check_restore(source_path, restored_path):
 
 
 def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--waitress", action="store_true", help="Exercise the pinned Windows loopback WSGI server")
+    args = parser.parse_args()
     try:
         with tempfile.TemporaryDirectory(prefix="notenarchiv-runtime-proof-") as temporary:
             try:
-                prove(Path(temporary).absolute())
+                prove(Path(temporary).absolute(), args.waitress)
             finally:
                 if "django.db" in sys.modules:
                     sys.modules["django.db"].connections.close_all()
@@ -215,6 +239,11 @@ def main():
             ],
             "native_archive_storage": "not exercised",
             "packaged_desktop": "not exercised",
+            **(
+                {"server": "waitress", "occupied_port": "rejected", "untrusted_forwarded_proto": "ignored"}
+                if args.waitress
+                else {}
+            ),
         }
     )
     return 0

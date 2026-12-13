@@ -84,6 +84,13 @@ published release digest.
 
 ## Policy
 
+The Windows technical preview selects the locked Windows group with Waitress
+3.0.2 (ZPL-2.1, [upstream package metadata](https://pypi.org/project/waitress/3.0.2/)).
+Gunicorn remains the Linux server. The preliminary component inventory records
+the exact private CPython, uv and Inno Setup inputs and the build emits selected
+Windows wheel hashes. Complete native redistribution and final SBOM/notice
+reconciliation under WP-51 for the actual release setup.
+
 ### Local OCR runtime (WP-24 increment, 2026-11-27)
 
 The Alpine 3.24 runtime adds `tesseract-ocr`, `tesseract-ocr-data-deu` and

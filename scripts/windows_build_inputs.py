@@ -129,6 +129,8 @@ def _stage_wheels(directory, uv):
             "--no-dev",
             "--no-emit-project",
             "--no-python-downloads",
+            "--group",
+            "windows",
             "--python",
             python,
             "--quiet",

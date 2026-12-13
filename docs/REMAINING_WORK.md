@@ -22,6 +22,26 @@ Release and forScore software was integrated through
 Main `63e33907b21f48e101d9d27d2904d5c4a0825529` has the same source tree
 and passed [exact Main CI 48753578975](https://github.com/tostman1/notenarchiv/actions/runs/48753578975).
 
+### Windows application candidate
+
+[PR #146](https://github.com/tostman1/notenarchiv/pull/146) remains open at
+`4934424f67b43e20deb5fbe7e4b677895805de05`.
+[Hosted diagnostic 49120606452](https://github.com/tostman1/notenarchiv/actions/runs/49120606452)
+reproduced one staging and one recovery failure on `windows-latest`. Both
+synthetic roots inherited the elevated token's default owner
+(`BUILTIN\Administrators`), which differed from its process user. Both had
+fixed NTFS, case sensitivity disabled, a single link, and no root reparse
+point. The staging adapter correctly rejected the managed root. The recovery
+child exited before its publication milestone, and its root independently
+failed the same owner predicate. Its exact exception was unavailable.
+Both matching tests passed locally under a non-elevated token with the
+process user as default owner.
+
+Resume PR #146 in an approved isolated hosted test context with a normal
+operator identity and user-owned synthetic roots. Reverify native behavior
+and the exact PR head before the application installer workflow. Independent
+RAW enforcement and native managed-write acceptance remain RW-11.
+
 ## Verified inherited software
 
 - WP-01–05c, WP-06/07/08/09/10, WP-11–23b, WP-29–39 and WP-47a have implemented,
@@ -60,7 +80,7 @@ and passed [exact Main CI 48753578975](https://github.com/tostman1/notenarchiv/a
 | RW-13 · WP-61a–c/e–h · AR-27–30, CAT-09, SC-07, UI-06 | Deferred by approved decision | Preserve [individual package scopes](../IMPLEMENTATION_PLAN.md#wp-61aceh--deferred-independently-prioritized-backlog). Each remains subject to its own licensing, identity, platform or privacy acceptance. | Separate prioritization and implementation approval. |
 | RW-14 · DEC-17 · OP-06 | CI optimization integrated and verified | [Measured evidence](ci-performance.md) records independent review, coverage reconciliation and negative controls. Exact PR #143 run `48490476134` and exact Main run `48494151124` each verified 3,033 Python case IDs and 39 browser cases. Main's job window went from 49:33 to 18:51 and total runner time from 59:28 to 66:22. | Bounded evaluation complete. Further fixture changes have their own acceptance. |
 | RW-15 · WP-60b · PR-08/09 | Optional tracking deferred | Group preparation, estimates, scoped actions and revision comparison are verified. Manual print-progress tracking is optional. Submission and physical output status require independent evidence. | Reprioritization only if the owner elects to add it. |
-| RW-16 · WP-06q/r · OP-10 | Build input and shared runtime staging verified locally | [Windows package evidence](windows-offline-installer.md) covers verified component downloads, exact x64 wheel staging and a synthetic proof with private Python. Complete the supervised launcher, OCR/runtime distribution, exact-revision workflow, installer build and clean-machine offline install, upgrade, rollback and retention tests. | Synthetic verification authorized. Formal release and privileged setup remain gated. |
+| RW-16 · WP-06q/r · OP-10 | Unsigned technical setup built and locally verified | [Windows evidence](windows-offline-installer.md) records the exact source, setup digest, fresh install, private Python/Waitress test, uninstall and reinstall with a retained synthetic marker. The dedicated workflow awaits hosted verification. Complete the desktop launcher, OCR, update/rollback, release notices and clean-machine offline acceptance. | Synthetic verification authorized. Formal release and privileged setup remain gated. |
 
 ## Production disposition of prototype feedback
 
@@ -76,7 +96,7 @@ screenshots. Each prototype finding has a linked production disposition below.
 - UX-106: direct feedback delivery requires separate recipient, consent, privacy and retention decisions under RW-08.
 - UX-107: partially resolved. WP-60b scoped correction is software-verified. Browser tests cover a 100-position matrix, keyboard focus after filters, and a return from one matrix cell to the original recipients, positions and forScore variant for fresh inspection. Representative NAS workloads remain RW-10.
 - UX-108: partially resolved. The canonical catalog, exact part and notation controls, saved defaults, configurable archive columns and existing facets are in production. Verify association-specific role and alternate-voice conventions under RW-08/10.
-- UX-109: partially resolved. Pinned replacement and historical variants have software evidence. Conductor preflight and outputs show their actual scope and status. Group history retains recipients when changing variants. Physical duplex reprints and annotation retention remain manual acceptance.
+- UX-109: partially resolved. Pinned replacement and historical variants have software evidence. Conductor preflight and outputs show their actual scope and status. Group history retains recipients when changing variants. Conductor retry restores the exact record and output type, and the reading filter includes legacy records without an explicit variant. Physical duplex reprints and annotation retention remain manual acceptance.
 - UX-110: Chrome workflow checks cover keyboard operation, local PDF rendering, desktop sizes and a narrow zoom-equivalent viewport. Shared text contrast was measured. Full zoom and assistive-technology acceptance across supported browsers remains RW-08/09.
 - UX-111: mixed-role software acceptance exists. Print, NAS and private source validation remain RW-06/07/10.
 - UX-112: DEC-23 authorizes production transfer and all three presentation modes. Product Owner preview and feedback precede WP-63 under RW-08/09.

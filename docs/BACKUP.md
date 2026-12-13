@@ -32,6 +32,8 @@ does **not** contain these commands. No release or deployment is authorized here
   `EXPORT_INTEGRITY`. Without this option the bundle keeps export metadata and
   historical pins. The export library determines whether regeneration remains
   possible and verifies downloaded bytes separately.
+  The synthetic forScore rehearsal restored both ZIPs byte-for-byte, with
+  their in-package manifests matching the restored SQLite artifact records.
 - Manifest records relative paths/sizes/hashes and exact image digest. Retain its
   SHA-256 separately in a protected private operator record. Adjacent seal detects
   accidents, not malicious replacement of both files; restore requires the trusted

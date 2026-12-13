@@ -1,0 +1,134 @@
+"""Build a Windows technical preview from an exact, clean source revision."""
+
+import argparse
+import hashlib
+import json
+import os
+import re
+import shutil
+import subprocess
+import tarfile
+from pathlib import Path
+from tempfile import TemporaryDirectory
+
+from scripts.windows_build_inputs import INVENTORY, ROOT, acquire, extract_runtime, stage_wheels
+
+SOURCE_PATHS = (
+    "apps",
+    "config",
+    "core",
+    "manage.py",
+    "static",
+    "templates",
+    "scripts/portable_runtime_smoke.py",
+    "scripts/windows_runtime_proof.py",
+)
+
+
+def git(*arguments):
+    return subprocess.check_output(["git", *arguments], cwd=ROOT, text=True).strip()
+
+
+def sha256(path):
+    with path.open("rb") as stream:
+        return hashlib.file_digest(stream, "sha256").hexdigest()
+
+
+def stage_app(python, source, output):
+    app = output / "app"
+    app.mkdir()
+    archive_path = output / "source.tar"
+    git("archive", "--format=tar", f"--output={archive_path}", source, "--", *SOURCE_PATHS)
+    with tarfile.open(archive_path) as archive:
+        archive.extractall(app, filter="data")
+    archive_path.unlink()
+    with TemporaryDirectory(prefix="assets-", dir=output) as synthetic:
+        environment = dict(os.environ)
+        # Keep the application settings separate from inherited project settings.
+        environment = {
+            name: value
+            for name, value in environment.items()
+            if not name.startswith(("NOTENARCHIV_", "DJANGO_", "APP_", "PRINT_", "INBOX_"))
+        }
+        for key in ("SOURCE_DIR", "CURATED_DIR", "PROCESSED_DIR", "STATUS_DIR", "EXPORT_DIR", "DATABASE_PATH"):
+            environment.pop(key, None)
+        environment.update(NOTENARCHIV_PROFILE="local", NOTENARCHIV_LOCAL_ROOT=synthetic, DEBUG_MODE="FALSE")
+        subprocess.run(
+            [python, "-B", "manage.py", "collectstatic", "--noinput", "--verbosity", "0"],
+            cwd=app,
+            env=environment,
+            check=True,
+        )
+
+
+def build(source, directory, cache):
+    if not re.fullmatch(r"[0-9a-f]{40}", source) or git("rev-parse", "HEAD") != source:
+        raise ValueError("Check out the exact requested source revision")
+    if git("status", "--porcelain", "--untracked-files=no"):
+        raise ValueError("Tracked source contains local changes")
+    directory.mkdir()
+    cache.mkdir(parents=True, exist_ok=True)
+    payload = directory / "payload"
+    payload.mkdir()
+    artifacts = directory / "artifacts"
+    artifacts.mkdir()
+    components = json.loads(INVENTORY.read_text(encoding="utf-8"))["components"]
+    inputs = {component["name"]: acquire(component, cache) for component in components}
+    extract_runtime(inputs["CPython"], payload)
+    stage_wheels(payload, inputs["uv"])
+    bundled = payload / "runtime" / "python.exe"
+    stage_app(bundled, source, payload)
+
+    record = {
+        "schema": 1,
+        "source_sha": source,
+        "lock_sha256": sha256(ROOT / "uv.lock"),
+        "build_scope": "synthetic_windows_runtime_proof",
+        "signing": "unsigned",
+    }
+    for path in (payload, artifacts):
+        (path / "build-record.json").write_text(json.dumps(record, indent=2) + "\n", encoding="utf-8")
+        shutil.copyfile(INVENTORY, path / "components.json")
+    shutil.copyfile(payload / "wheel-inventory.json", artifacts / "wheel-inventory.json")
+    compiler = directory / "inno"
+    subprocess.run(
+        [
+            inputs["Inno Setup"],
+            "/PORTABLE=1",
+            "/CURRENTUSER",
+            "/VERYSILENT",
+            "/SUPPRESSMSGBOXES",
+            "/NORESTART",
+            f"/DIR={compiler}",
+        ],
+        creationflags=subprocess.CREATE_NO_WINDOW,
+        check=True,
+        timeout=120,
+    )
+    subprocess.run(
+        [
+            compiler / "ISCC.exe",
+            f"/DStageDir={payload}",
+            f"/DArtifactDir={artifacts}",
+            ROOT / "deploy/windows/runtime-proof.iss",
+        ],
+        check=True,
+        timeout=360,
+    )
+    (executable,) = artifacts.glob("*.exe")
+    return executable
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--source", required=True, help="Exact checked-out Git source SHA")
+    parser.add_argument("--build", required=True, type=Path, help="New isolated build directory")
+    parser.add_argument("--cache", required=True, type=Path, help="Windows component download cache")
+    args = parser.parse_args()
+    if os.name != "nt":
+        parser.error("Build this candidate on Windows x64")
+    build(args.source, args.build.absolute(), args.cache.absolute())
+
+
+if __name__ == "__main__":
+    main()
