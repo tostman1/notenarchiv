@@ -4,13 +4,14 @@ from functools import wraps
 
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import ValidationError
-from django.http import Http404, HttpResponse
+from django.http import Http404, HttpResponse, QueryDict
 from django.shortcuts import redirect, render
 from django.urls import reverse
 from django.utils.translation import gettext as _
 from django.views.decorators.http import require_GET, require_POST
 
 from apps.archive import preview_services as services
+from apps.archive.library_forms import library_query
 from core.files import FileError
 from core.pdf.types import PdfError
 
@@ -49,7 +50,13 @@ def preview_headers(response):
 
 @protected_preview
 def viewer(request, file):
-    return render(request, "archive/preview.html", {"file": file})
+    library_return = None
+    if file.arrangement_id and request.GET.get("from_library") == "1":
+        state = library_query(QueryDict(request.GET.get("library", "")))
+        query = {key: request.GET[key] for key in ("from_selection", "page", "editions") if key in request.GET}
+        query["library"] = state.urlencode()
+        library_return = reverse("archive_library_arrangement", args=[file.arrangement_id], query=query)
+    return render(request, "archive/preview.html", {"file": file, "library_return": library_return})
 
 
 @protected_preview

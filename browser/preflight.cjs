@@ -13,13 +13,14 @@ async function run(origin, project, missing, ambiguous, corrupt, position) {
   await page.goto(url); await page.getByLabel('Benutzername').fill('synthetic-editions');
   await page.getByLabel('Passwort').fill('Synthetic-preflight-135');
   await Promise.all([page.waitForNavigation({waitUntil:'load'}), page.getByRole('button',{name:'Anmelden'}).click()]);
-  const select = async person => {
+  const select = async (person, variant = 'READING') => {
    await page.goto(url);
    for(const input of await page.locator('input[name="participants"]').all()) await input.setChecked(await input.getAttribute('value')===person);
    for(const input of await page.locator('input[name="positions"]').all()) await input.setChecked(await input.getAttribute('value')===position);
+   await page.getByLabel('Ausgabeart').selectOption(variant);
    await Promise.all([page.waitForNavigation({waitUntil:'load'}), page.getByRole('button',{name:'Auswahl prüfen'}).click()]);
   };
-   await select(ambiguous);
+   await select(ambiguous, 'FORSCORE');
    assert.match(await page.locator('.preflight-cell').innerText(), /Mehrere Ausgaben/);
    assert.equal(await page.getByRole('button',{name:'Prüfergebnis und Platzhalter bestätigen'}).isDisabled(),true);
    await Promise.all([page.waitForNavigation({waitUntil:'load'}), page.locator('[data-matrix-correction]').click()]);
@@ -28,6 +29,12 @@ async function run(origin, project, missing, ambiguous, corrupt, position) {
    assert.equal(correction.searchParams.get('position'), position);
    assert.equal(await page.locator('select[name="participant"]').inputValue(), ambiguous);
    assert.equal(await page.locator('select[name="position"]').inputValue(), position);
+   await page.getByRole('link', {name:'Zur gewählten Vorprüfung'}).press('Enter');
+   await page.waitForURL(/\/preflight\//);
+   assert.equal(await page.getByLabel('Ausgabeart').inputValue(), 'FORSCORE');
+   assert.deepEqual(await page.locator('input[name="participants"]:checked').evaluateAll(inputs=>inputs.map(input=>input.value)),[ambiguous]);
+   assert.deepEqual(await page.locator('input[name="positions"]:checked').evaluateAll(inputs=>inputs.map(input=>input.value)),[position]);
+   assert.equal(await page.locator('.preflight-cell').count(),0);
    await select(corrupt);
   assert.match(await page.locator('.preflight-cell').innerText(), /Hash stimmt nicht/);
   assert.equal(await page.getByRole('button',{name:'Prüfergebnis und Platzhalter bestätigen'}).isDisabled(),true);

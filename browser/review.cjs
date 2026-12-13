@@ -173,6 +173,21 @@ async function check(mode, origin, id, arrangement, instrument, parts) {
             await content.locator('button').click();
             await page.getByText("Inhaltsvorschlag gespeichert – noch nicht inspiziert oder freigegeben.", { exact: true }).waitFor();
         } else if (mode === "region") {
+            const draft = page.locator("#ocr-selection");
+            await draft.locator('[name="left"]').fill("15");
+            await draft.locator('[name="right"]').fill("75");
+            await page.locator("#pdf-next").click();
+            await page.locator('#pdf-preview[data-rendered="true"][data-page="2"]').waitFor();
+            assert.equal(new URL(page.url()).searchParams.get("source_page"), "2");
+            assert.equal(await draft.locator('[name="page"]').inputValue(), "1");
+            assert.equal(await draft.locator('[name="left"]').inputValue(), "15");
+            assert.equal(await draft.locator('[name="right"]').inputValue(), "75");
+            assert.equal(await draft.getByRole("button", { name: "Bereich als neue unbestätigte Region speichern", exact: true }).isDisabled(), true);
+            await draft.getByRole("button", { name: "Zum Regionsentwurf zurück", exact: true }).click();
+            await page.locator('#pdf-preview[data-rendered="true"][data-page="1"]').waitFor();
+            assert.equal(await draft.locator('[name="left"]').inputValue(), "15");
+            assert.equal(await draft.getByRole("button", { name: "Bereich als neue unbestätigte Region speichern", exact: true }).isEnabled(), true);
+            await draft.getByRole("button", { name: "Ganze ausgewählte Seite", exact: true }).click();
             const selection = page.locator("#ocr-selection");
             for (const [name, value] of Object.entries({ page: "2", left: "10", top: "20", right: "80", bottom: "90" })) {
                 await selection.locator(`[name="${name}"]`).fill(value);
@@ -186,6 +201,13 @@ async function check(mode, origin, id, arrangement, instrument, parts) {
             assert.equal(await selection.locator('[name="expected_region_number"]').inputValue(), "1");
             assert.ok(Math.abs(Number(await selection.locator('[name="right"]').inputValue()) - 80) < 0.01);
             await selection.locator('[name="right"]').fill("70");
+            await page.locator("#pdf-previous").click();
+            await page.locator('#pdf-preview[data-rendered="true"][data-page="1"]').waitFor();
+            assert.equal(await selection.locator('[name="page"]').inputValue(), "2");
+            assert.equal(await selection.locator('[name="expected_region_number"]').inputValue(), "1");
+            assert.equal(await selection.locator('[name="right"]').inputValue(), "70");
+            await selection.getByRole("button", { name: "Zum Regionsentwurf zurück", exact: true }).click();
+            await page.locator('#pdf-preview[data-rendered="true"][data-page="2"]').waitFor();
             await page.getByRole("button", { name: "Bereich als neue unbestätigte Region speichern", exact: true }).click();
             await page.locator('[data-region-number="2"]').waitFor();
             assert.equal(await page.locator('[data-region-number="1"]').count(), 0);

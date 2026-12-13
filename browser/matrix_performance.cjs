@@ -31,8 +31,10 @@ async function run(origin, project, person, instrument) {
   await filter.locator('select[name="participant"]').selectOption(person);
   await filter.getByLabel('Instrumentenvariante').selectOption(instrument);
   await filter.getByLabel('Abweichungen').selectOption('personal');
-  await page.getByRole('button', {name: 'Matrix filtern'}).click();
+  const submit = page.getByRole('button', {name: 'Matrix filtern'});
+  await submit.press('Enter');
   await page.waitForFunction(() => document.querySelectorAll('#assignment-matrix tbody tr').length === 1);
+  assert.ok(await submit.evaluate(button => button === document.activeElement));
   assert.equal(await page.locator('#assignment-matrix thead th[data-participant]').count(), 1);
   assert.match(await page.locator('#assignment-matrix tbody').innerText(), /Persönlicher Stück-Override/);
   assert.equal(await filter.locator('select[name="participant"]').inputValue(), person);

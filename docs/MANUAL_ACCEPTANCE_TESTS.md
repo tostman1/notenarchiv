@@ -671,8 +671,10 @@ Empfohlene Reihung: A → K. Hardware-Fälle (Abschnitt K) nur mit genehmigtem Z
 - **Anforderungen / WP:** EX-15, WP-61d.
 - **Voraussetzungen:** Synthetische Pakete, lokale Kopie in „Dateien“, entbehrliche forScore-Bibliothek mit Sicherung. iPadOS- und forScore-Version protokollieren und Internetzugang unterbrechen.
 - **Erstimport:** ZIP in „Dateien“ auspacken. PDFs importieren, danach `Setlist.4ss` öffnen. Reihenfolge einschließlich wiederholter Stücke, Reserve und Fehlnoten prüfen. PDF-Metadaten abrufen und Titel mit Umlauten sowie native Seitengröße kontrollieren.
+- **Empfänger und Inhalt:** Je ein Paket für eine teilnehmende Person und die musikalische Leitung verwenden. Für dieselbe Stückliste die Instrumentalstimmen beziehungsweise die gewählte Partiturart, die Reihenfolge der PDF-Dateien in der Setlist und die ausdrücklich bestätigten Platzhalter mit der Vorprüfung vergleichen. Eine native A3-Partitur und ein mehrsätziges Werk im gewählten Umfang öffnen.
 - **Wiederimport:** Eine Markierung und ein Lesezeichen setzen. Bei unveränderter Datei nur die Setlist erneut importieren. Bei gleichem Dateinamen und geändertem Titel die PDF nach Sicherung ausdrücklich überschreiben und Markierung sowie Lesezeichen kontrollieren.
 - **Neues Layout:** Neuen Dateinamen separat importieren und die neue Setlist öffnen. Neue Seitenfolge und alte, weiterhin markierte Version prüfen. Explizit festhalten, wie forScore bei erneutem Setlist-Import, bei fehlender PDF und bei umbenannter PDF reagiert.
+- **Protokoll:** Paket-Revisionen, Vergleichsentscheidung, Importaktion und das beobachtete Ergebnis für Reihenfolge, Wiederholungen, Anmerkungen und Lesezeichen je Paket festhalten. Bei Abweichungen die ursprüngliche Bibliothekssicherung und die beiden ZIP-Dateien bis zur Klärung aufbewahren.
 - **Manueller Status:** offen. Synthetische Softwareprüfung ersetzt die iPad-Abnahme nicht.
 
 ## M — Abdeckungsübersicht

@@ -108,6 +108,17 @@ def test_one_person_part_change_marks_only_affected_output_stale_and_preserves_b
     assert all((settings.EXPORT_DIR / a.relative_path).read_bytes() == before[a.pk] for a in artifacts)
 
 
+def test_group_history_filters_keep_selected_recipients(resolver_inputs, settings, tmp_path, client):
+    run, artifacts = synthetic_outputs(resolver_inputs, settings, tmp_path)
+    recipient = artifacts[0].participant_id
+    client.force_login(resolver_inputs[0])
+    url = reverse("export_library")
+    response = client.get(url, {"project": run.snapshot.project_id, "participants": [recipient], "kind": "FULL"})
+    assert [item.participant_id for item in response.context["page"]] == [recipient]
+    assert f'name="participants" value="{recipient}"' in response.content.decode()
+    assert b'name="participant"' not in response.content
+
+
 def test_piece_list_and_participant_removal_are_distinct_from_corrupt_output(resolver_inputs, settings, tmp_path):
     run, artifacts = synthetic_outputs(resolver_inputs, settings, tmp_path)
     ProjectPosition.objects.filter(pk=resolver_inputs[5][0].pk).update(arrangement=None)

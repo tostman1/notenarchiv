@@ -10,12 +10,13 @@
     <link rel="icon" href="{% static 'favicon.svg' %}" type="image/svg+xml">
     {% block head %}{% endblock %}
 </head>
-<body>
+<body data-experience="{{ workspace_experience|default:'standard' }}">
 <a class="skip-link" href="#inhalt">{% translate "Zum Inhalt" %}</a>
 <header class="site-header">
     <a class="brand" href="{% url 'home' %}">Notenarchiv <span class="preview-label">{% if test_distribution %}{% translate "Testversion" %}{% else %}{% translate "Vorschau" %}{% endif %}</span></a>
     {% if user.is_authenticated %}
         {% if diagnostics_enabled %}<span class="mode-badge">{% translate "Diagnosemodus" %}</span>{% endif %}
+        {% include "accounts/experience_switch.html" %}
         <form method="post" action="{% url 'logout' %}" class="session">
             <span>{{ user.username }}</span>
             {% csrf_token %}
@@ -36,6 +37,7 @@
 <main id="inhalt" tabindex="-1">
     {% if test_distribution %}<p class="preview-warning" role="note">{% translate "Testversion – ausschließlich für Testdaten" %}</p>{% endif %}
     {% include "workspace_navigation.html" %}
+    {% if user.is_authenticated %}{% include "workspace_guidance.html" %}{% endif %}
     {% if messages %}
         <ul class="messages" aria-live="polite">
             {% for message in messages %}
@@ -47,5 +49,6 @@
 </main>
 </div>
 {% block scripts %}{% endblock %}
+{% if user.is_authenticated %}<script src="{% static 'js/experience.js' %}" defer></script>{% endif %}
 </body>
 </html>

@@ -73,6 +73,12 @@ def review_scope(params):
     return files, state
 
 
+def review_page_value(value):
+    if value and len(value) <= 8 and value.isascii() and value.isdecimal():
+        return value
+    return None
+
+
 def json_published(record):
     """A text marker alone is never evidence. Verify the JSON receipt and bytes."""
     import hashlib

@@ -24,6 +24,43 @@ const selectionFields = selection && Object.fromEntries(
     ["page", "left", "top", "right", "bottom"].map(name => [name, selection.elements.namedItem(name)])
 );
 
+const draftNotice = document.getElementById("region-draft-context");
+const draftPageLabel = document.getElementById("region-draft-page");
+const regionIdentity = selection?.elements.namedItem("region_id");
+const regionName = selection?.elements.namedItem("region_name");
+const regionNumber = selection?.elements.namedItem("expected_region_number");
+const resetBounds = { left: 0, top: 0, right: 100, bottom: 100 };
+const regionControls = selection ? [...selection.querySelectorAll(
+    'button:not([type="button"]), #ocr-draw, #ocr-reset'
+)].filter(button => !button.disabled) : [];
+let draftPage = Number(selectionFields?.page.value);
+
+function hasRegionDraft() {
+    return Boolean(regionIdentity.value || regionName.value) || Object.entries(resetBounds).some(
+        ([name, value]) => selectionFields[name].value === "" || Number(selectionFields[name].value) !== value
+    );
+}
+
+function setDraftPage(number) {
+    draftPage = number;
+    selectionFields.page.value = number;
+}
+
+function updateRegionControls() {
+    if (!draftNotice) return;
+    const rendered = root.dataset.rendered === "true";
+    const offPage = draftPage !== Number(root.dataset.page);
+    draftPageLabel.textContent = draftPage;
+    draftNotice.hidden = !rendered || !offPage;
+    if (offPage && drawing) {
+        drawing = false;
+        start = undefined;
+        overlay.classList.remove("drawing");
+        document.getElementById("ocr-draw").setAttribute("aria-pressed", "false");
+    }
+    for (const control of regionControls) control.disabled = !rendered || offPage;
+}
+
 function paintSelection() {
     if (!overlay) return;
     corners.forEach(handle => { handle.hidden = true; });
@@ -65,30 +102,45 @@ if (selection) {
     overlay.setAttribute("aria-hidden", "true");
     wrapper.append(overlay);
     selection.addEventListener("input", paintSelection);
+    selection.addEventListener("submit", event => {
+        if (draftNotice && (root.dataset.rendered !== "true" || draftPage !== Number(root.dataset.page))) event.preventDefault();
+    });
+    document.getElementById("region-return")?.addEventListener("click", () => {
+        if (go(draftPage)) pageInput.focus();
+    });
     document.getElementById("region-new")?.addEventListener("click", () => {
-        selection.elements.namedItem("region_id").value = "";
-        selection.elements.namedItem("expected_region_number").value = "0";
-        selection.elements.namedItem("region_name").value = "";
+        if (root.dataset.rendered !== "true") return;
+        const number = Number(root.dataset.page);
+        if (draftPage !== number) {
+            for (const [name, value] of Object.entries(resetBounds)) selectionFields[name].value = value;
+            setDraftPage(number);
+            updateRegionControls();
+        }
+        regionIdentity.value = "";
+        regionNumber.value = "0";
+        regionName.value = "";
+        paintSelection();
     });
     regionButtons.forEach(button => {
         button.addEventListener("click", () => {
             if (!pdf || rendering || root.dataset.rendered !== "true") return;
-            selection.elements.namedItem("region_id").value = button.dataset.regionId;
-            selection.elements.namedItem("expected_region_number").value = button.dataset.regionNumber;
-            selection.elements.namedItem("region_name").value = button.dataset.regionName;
-            for (const name of ["page", "left", "top", "right", "bottom"]) {
+            regionIdentity.value = button.dataset.regionId;
+            regionNumber.value = button.dataset.regionNumber;
+            regionName.value = button.dataset.regionName;
+            for (const name of Object.keys(resetBounds)) {
                 selectionFields[name].value = button.dataset["region" + name[0].toUpperCase() + name.slice(1)];
             }
-            selectionFields.page.dispatchEvent(new Event("change"));
-            paintSelection();
+            setDraftPage(Number(button.dataset.regionPage));
+            go(draftPage);
         });
     });
     selectionFields.page.addEventListener("change", () => {
         const value = Number(selectionFields.page.value);
         if (pdf && Number.isInteger(value) && value >= 1 && value <= pdf.numPages) {
-            current = value;
-            renderPage();
+            if (!draftNotice || !hasRegionDraft()) setDraftPage(value);
+            go(value);
         }
+        selectionFields.page.value = draftPage;
     });
     document.getElementById("ocr-draw").addEventListener("click", () => {
         if (root.dataset.rendered !== "true") return;
@@ -98,8 +150,7 @@ if (selection) {
         paintSelection();
     });
     document.getElementById("ocr-reset").addEventListener("click", () => {
-        for (const name of ["left", "top"]) selectionFields[name].value = 0;
-        for (const name of ["right", "bottom"]) selectionFields[name].value = 100;
+        for (const [name, value] of Object.entries(resetBounds)) selectionFields[name].value = value;
         paintSelection();
     });
     const point = event => {
@@ -177,8 +228,7 @@ if (selection) {
         translate(bounds(), delta.map(value => value * (event.shiftKey ? 1 : .1)));
     });
     overlay.addEventListener("pointerdown", event => {
-        if (!drawing || rendering || event.button !== 0) return;
-        selectionFields.page.value = root.dataset.page;
+        if (!drawing || rendering || event.button !== 0 || draftPage !== Number(root.dataset.page)) return;
         start = point(event);
         overlay.setPointerCapture(event.pointerId);
         event.preventDefault();
@@ -202,6 +252,7 @@ GlobalWorkerOptions.workerSrc = root.dataset.workerUrl;
 function fail() {
     root.dataset.rendered = "false";
     regionButtons.forEach(button => { button.disabled = true; });
+    if (selection) updateRegionControls();
     status.textContent = root.dataset.error;
     status.setAttribute("role", "alert");
     for (const control of controls) control.disabled = true;
@@ -282,6 +333,7 @@ async function renderPage() {
         while (requested) {
             requested = false;
             root.dataset.rendered = "false";
+            if (selection) updateRegionControls();
             status.textContent = root.dataset.loading;
             root.dispatchEvent(new Event("archive:page-loading"));
             const number = current;
@@ -298,14 +350,24 @@ async function renderPage() {
             next.disabled = number === pdf.numPages;
             status.textContent = root.dataset.ready;
             root.dataset.rendered = "true";
+            const priorPage = Number(root.dataset.page || root.dataset.initialPage);
             root.dataset.page = String(number);
             root.dataset.zoom = zoomValue;
             root.dataset.viewRotation = String(rotationOffset);
             if (selection) {
-                selectionFields.page.value = number;
+                if (!draftNotice || !hasRegionDraft()) setDraftPage(number);
+                updateRegionControls();
                 paintSelection();
+                if (draftNotice && priorPage !== number) {
+                    const url = new URL(location.href);
+                    const query = new URLSearchParams(root.dataset.reviewQuery);
+                    query.set("source_page", number);
+                    url.search = query.toString();
+                    history.replaceState(null, "", url);
+                }
+            } else {
+                history.replaceState(null, "", `#page=${number}`);
             }
-            if (!selection) history.replaceState(null, "", `#page=${number}`);
             root.dispatchEvent(new CustomEvent("archive:page-rendered", { detail: { number, viewport } }));
             try {
                 await updateThumbnails(number);

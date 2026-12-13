@@ -16,9 +16,9 @@ SCENARIO = Path(__file__).with_name("publication_scenario.py").read_text(encodin
 
 
 class Installation:
-    def __init__(self, root):
+    def __init__(self, root, *, environment=None):
         self.root = root
-        self.environment = os.environ.copy()
+        self.environment = dict(os.environ if environment is None else environment)
         self.environment.update(
             DJANGO_SETTINGS_MODULE="config.settings",
             NOTENARCHIV_PROFILE="local",

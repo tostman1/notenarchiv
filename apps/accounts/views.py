@@ -11,7 +11,7 @@ from django.contrib import messages
 from django.contrib.auth import login, logout
 from django.contrib.auth.decorators import login_required
 from django.db.models import Count, Q
-from django.http import HttpRequest, HttpResponse
+from django.http import HttpRequest, HttpResponse, HttpResponseBadRequest
 from django.shortcuts import redirect, render
 from django.urls import reverse
 from django.utils.http import url_has_allowed_host_and_scheme
@@ -19,6 +19,7 @@ from django.utils.translation import gettext as _
 from django.views.decorators.http import require_GET, require_POST
 
 from apps.accounts.forms import GermanAuthenticationForm
+from apps.accounts.models import WorkspacePreference
 from apps.accounts.services import login_throttled, record_login_failure, record_login_success
 from apps.archive.index_presentation import review_files
 from apps.jobs.models import Job
@@ -93,3 +94,15 @@ def home_view(request: HttpRequest) -> HttpResponse:
 @require_GET
 def workspace_settings(request: HttpRequest) -> HttpResponse:
     return render(request, "accounts/settings.html")
+
+
+@login_required
+@require_POST
+def workspace_experience(request: HttpRequest) -> HttpResponse:
+    value = request.POST.get("experience")
+    if value not in WorkspacePreference.Experience.values:
+        return HttpResponseBadRequest(_("Ungültige Arbeitsansicht."))
+    WorkspacePreference.objects.update_or_create(user=request.user, defaults={"experience": value})
+    if request.headers.get("Accept") == "application/json":
+        return HttpResponse(status=204)
+    return redirect(_safe_next(request))

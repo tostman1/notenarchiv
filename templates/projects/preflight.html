@@ -4,6 +4,7 @@
 {% include 'projects/_workspace.html' %}<h1>{% if excerpt %}{% translate "Projektauszug und Einzelstimmen-Ersatz" %}{% else %}{% translate "Vorprüfung und Fehlnotenbericht" %}{% endif %}</h1>
 {% if excerpt %}<p>{% translate "Nur gewählte Positionen und Personen. Ohne Deckblatt oder Inhaltsverzeichnis; Zuordnungen, Stückliste und Nummern bleiben unverändert." %}</p>{% endif %}
 <p>{% translate "Gewählte Personen und gemeinsame Positionen prüfen, ohne Stückliste oder Zuordnungen zu ändern." %}{% if not excerpt %} {% translate "Vollständige Mappen benötigen alle gemeinsamen Positionen einschließlich Reserven." %}{% endif %}</p>
+{% if selection_notice %}<p role="status">{{ selection_notice }}</p>{% endif %}
 <form method="post" class="record-form">{% csrf_token %}{{ selection.as_p }}<label>{% translate "Ausgabeart" %}<select name="variant"><option value="READING" {% if variant == 'READING' %}selected{% endif %}>{% translate "Lese-PDF" %}</option><option value="PRINT" {% if variant == 'PRINT' %}selected{% endif %}>{% translate "Reguläre Druck-PDF" %}</option>{% if not excerpt %}<option value="FORSCORE" {% if variant == 'FORSCORE' %}selected{% endif %}>{% translate "forScore-Paket" %}</option>{% endif %}</select></label><button name="action" value="inspect">{% translate "Auswahl prüfen" %}</button></form>
 {% if error %}<p role="alert">{{ error }}</p>{% endif %}
 {% if report %}
@@ -11,11 +12,11 @@
 <p>{% translate "Blockierende Fehler" %}: {{ report.blocking }} · {% translate "Fehlende Zuordnungen mit Bestätigungspflicht" %}: {{ report.missing_keys|length }}</p>
 {% if pending_count %}<p>{% translate "Hinweis: ungeprüfte oder abgelehnte Kandidaten in den gewählten Arrangements" %}: {{ pending_count }}. {% translate "Diese Kandidaten werden niemals als nutzbare Noten eingesetzt." %}</p>{% endif %}
 {% if project.layout == 'MARCHBOOK' %}<p>{% translate "Die Lese-PDF bewahrt die Originalgeometrie. Aus der fertigen Lese-PDF lässt sich eine separate Marschbuch-Druckausgabe mit Blattvorschau erzeugen." %}</p>{% endif %}
-<p><a href="{% url 'project_matrix' project.pk %}">{% translate "Zuordnungen in der Matrix korrigieren" %}</a> · <a href="{% url 'project_rules' project.pk %}">{% translate "Ausgaben- und Ersatzregeln korrigieren" %}</a> · <a href="{% url 'project_ensemble' project.pk %}">{% translate "Ensemble-Mapping korrigieren" %}</a></p>
+<p><a href="{% url 'project_matrix' project.pk %}?return_to={{ preflight_return_key|urlencode:'' }}">{% translate "Zuordnungen in der Matrix korrigieren" %}</a> · <a href="{% url 'project_rules' project.pk %}">{% translate "Ausgaben- und Ersatzregeln korrigieren" %}</a> · <a href="{% url 'project_ensemble' project.pk %}">{% translate "Ensemble-Mapping korrigieren" %}</a></p>
 {% for row in report.rows %}<section class="preflight-position" data-position="{{ row.position.pk }}"><h3>{{ row.position.order }}. {{ row.position.arrangement|default:'Reserve' }}</h3>
 {% for cell in row.cells %}<div class="preflight-cell" data-participant="{{ cell.resolution.participant_id }}" data-status="{{ cell.resolution.status }}">
 <h4>{{ cell.person.display_name }}</h4>
-{% if cell.resolution.status != 'RESERVE' %}<p><a href="{% url 'project_matrix' project.pk %}?participant={{ cell.resolution.participant_id }}&amp;position={{ row.position.pk }}" data-matrix-correction>{% translate "Diese Zuordnung in der Matrix korrigieren" %}</a></p>{% endif %}
+{% if cell.resolution.status != 'RESERVE' %}<p><a href="{% url 'project_matrix' project.pk %}?participant={{ cell.resolution.participant_id }}&amp;position={{ row.position.pk }}&amp;return_to={{ preflight_return_key }}" data-matrix-correction>{% translate "Diese Zuordnung in der Matrix korrigieren" %}</a></p>{% endif %}
 <p><strong>{% if cell.blocking %}{% translate "Blockierender Fehler" %}{% elif cell.missing %}{% translate "Bestätigung erforderlich" %}{% else %}{% translate "Hinweis / Zuordnung" %}{% endif %}: {{ cell.resolution.status_label }}</strong></p>
 <p>{% translate "Gewünscht" %}: {{ cell.desired_part|default:'—' }} · {% translate "Tatsächliche Stimme" %}: {{ cell.effective_part|default:'—' }}</p>
 <p>{{ cell.resolution.part_origin_label }} · {{ cell.resolution.edition_origin_label }} · {{ cell.replacement_label }}</p>

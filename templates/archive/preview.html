@@ -2,6 +2,7 @@
 {% load static i18n %}
 {% block title %}{% translate "PDF-Vorschau" %} — Notenarchiv{% endblock %}
 {% block content %}
+{% if library_return %}<p><a href="{{ library_return }}">{% translate "Zurück zu Stimmen und Ausgaben" %}</a></p>{% endif %}
 <h1>{% translate "PDF-Vorschau" %}</h1>
 <p>{% if file.kind == 'DERIVATIVE' %}{% translate "Freigegebene Bearbeitung" %}{% else %}{% translate "Vollständiges Originaldokument" %}{% endif %} · {% if file.review_state == 'CONFIRMED' %}{% translate "Bestätigte Version" %}{% else %}{% translate "Ungeprüfte Version" %}{% endif %}</p>
 <p>{% translate "Das Öffnen der Vorschau gilt nicht als Inspektion oder Freigabe." %}</p>

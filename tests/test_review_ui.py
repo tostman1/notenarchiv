@@ -81,6 +81,17 @@ def test_get_and_preview_never_count_as_inspection(review_ui):
     assert not m.ArchiveFile.objects.usable().exists()
 
 
+def test_review_shows_copy_availability_separately_from_musical_approval(review_ui):
+    client, file, *_ = review_ui
+    queue_url = reverse("archive_review_queue")
+    pending = client.get(queue_url).content.decode()
+    assert "Archivkopie verfügbar" in pending and "Visuell zu prüfen" in pending
+    m.ArchiveFile.objects.filter(pk=file.pk).update(publication_state="MISSING")
+    missing = client.get(queue_url).content.decode()
+    assert "Archivkopie fehlt" in missing and "Visuell zu prüfen" in missing
+    assert reverse("archive_preview:viewer", args=[file.pk]) not in missing
+
+
 def test_authenticated_explicit_ocr_launch_is_not_inspection(review_ui, monkeypatch):
     from apps.archive import ocr_runtime
 

@@ -116,6 +116,39 @@ def test_preflight_auth_csrf_subset_ack_and_no_project_mutation(resolver_inputs,
     assert csrf.post(url, values).status_code == 403
 
 
+def test_preflight_expired_return_does_not_select_entire_project(resolver_inputs, client):
+    actor, project, *_ = resolver_inputs
+    client.force_login(actor)
+    url = reverse("project_preflight", args=[project.pk], query={"resume": uuid.uuid4().hex})
+
+    response = client.get(url)
+
+    assert response.status_code == 200
+    assert response.context["selection"].initial == {}
+    assert "Wählen Sie Personen und Positionen erneut aus." in response.content.decode()
+
+
+def test_preflight_return_preserves_only_still_available_scope(resolver_inputs, client):
+    actor, project, _arr, _parts, people, positions, *_ = resolver_inputs
+    client.force_login(actor)
+    url = reverse("project_preflight", args=[project.pk])
+    response = client.post(
+        url, {"participants": [person.pk for person in people[:2]], "positions": [positions[0].pk], "variant": "PRINT"}
+    )
+    key = response.context["preflight_return_key"]
+    m.ProjectParticipant.objects.filter(pk=people[0].pk).update(active=False)
+
+    response = client.get(url, {"resume": key})
+
+    assert response.status_code == 200
+    assert response.context["variant"] == "PRINT"
+    assert response.context["selection"].initial == {
+        "participants": [str(people[1].pk)],
+        "positions": [str(positions[0].pk)],
+    }
+    assert "Teile der gespeicherten Auswahl sind nicht mehr verfügbar." in response.content.decode()
+
+
 def test_preflight_correction_link_targets_exact_cell(resolver_inputs, client):
     from html import unescape
     from urllib.parse import parse_qs, urlsplit
@@ -133,11 +166,32 @@ def test_preflight_correction_link_targets_exact_cell(resolver_inputs, client):
     assert len(links) == 1
     target = urlsplit(unescape(links[0]))
     assert target.path == reverse("project_matrix", args=[project.pk])
-    assert parse_qs(target.query) == {"participant": [str(people[2].pk)], "position": [str(positions[1].pk)]}
+    params = parse_qs(target.query)
+    [return_to] = params.pop("return_to")
+    assert params == {"participant": [str(people[2].pk)], "position": [str(positions[1].pk)]}
     matrix = client.get(unescape(links[0]))
     assert matrix.status_code == 200
     assert [row["position"].pk for row in matrix.context["rows"]] == [positions[1].pk]
     assert [person.pk for person in matrix.context["participants"]] == [people[2].pk]
+    restored = client.get(matrix.context["preflight_return"])
+    assert restored.context["selection"].initial["participants"] == [str(people[2].pk)]
+    assert restored.context["selection"].initial["positions"] == [str(positions[1].pk)]
+    assert "report" not in restored.context
+    separate = Client()
+    separate.force_login(actor)
+    assert separate.get(unescape(links[0])).context["preflight_return"] is None
+    other_project = m.Project.objects.create(name="Unrelated synthetic rehearsal")
+    assert (
+        client.get(reverse("project_matrix", args=[other_project.pk]), {"return_to": return_to}).context[
+            "preflight_return"
+        ]
+        is None
+    )
+    session = client.session
+    session.pop("project_preflight_navigation")
+    session.save()
+    expired = client.get(unescape(links[0])).context["preflight_return"]
+    assert client.get(expired).context["selection"].initial == {}
     project.refresh_from_db()
     assert project.revision == 1
 

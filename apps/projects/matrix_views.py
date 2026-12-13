@@ -13,6 +13,7 @@ from apps.projects.matrix_edit_context import add_edit_forms
 from apps.projects.matrix_filters import MatrixFilters, navigation_values
 from apps.projects.matrix_services import matrix_page
 from apps.projects.models import Project
+from apps.projects.preflight_navigation import return_url
 
 
 @never_cache
@@ -48,6 +49,7 @@ def matrix(request, project_id):
         )
     context["filter_form"] = filters
     context["navigation"] = navigation_values(request.GET)
+    context["preflight_return"] = return_url(request, project.pk, context["navigation"].get("return_to"))
     context["navigation_query"] = "&" + urlencode(context["navigation"])
     template = "projects/matrix_panel.html" if request.headers.get("HX-Request") == "true" else "projects/matrix.html"
     return render(request, template, context)

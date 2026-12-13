@@ -7,6 +7,7 @@
     <a href="{% url 'project_piece_list' project.pk %}"{% if route == 'project_piece_list' %} aria-current="page"{% elif route == 'project_library_selection' %} aria-current="location"{% endif %}>{% translate "Stückliste" %}</a>
     <a href="{% url 'project_participants' project.pk %}"{% if route == 'project_participants' %} aria-current="page"{% endif %}>{% translate "Teilnehmende" %}</a>
     <a href="{% url 'project_matrix' project.pk %}"{% if route == 'project_matrix' %} aria-current="page"{% endif %}>{% translate "Zuordnungsmatrix" %}</a>
+    <a href="{% url 'project_scores' project.pk %}"{% if route == 'project_scores' %} aria-current="page"{% endif %}>{% translate "Musikalische Leitung" %}</a>
     <a href="{% url 'project_preflight' project.pk %}"{% if route == 'project_preflight' %} aria-current="page"{% endif %}>{% translate "Vorprüfung und Ausgabe" %}</a>
 {% endwith %}
 </nav>

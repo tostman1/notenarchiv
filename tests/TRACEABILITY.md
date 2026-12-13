@@ -1,5 +1,20 @@
 # Implemented acceptance traceability
 
+## Production workspace transfer (UI-01–05, DEC-23)
+
+- `tests/test_workspace_experience.py` and `browser/test_shell.py` verify
+  per-user presentation modes, CSRF, local navigation, keyboard focus,
+  delayed saves, and preservation of an unsaved project draft and route.
+- `browser/test_library.py` verifies archive selection, return to its
+  filtered list, stale selection recovery and optional table columns.
+- `tests/test_batch_review.py`, `browser/test_review.py` and
+  `browser/test_enhancement.py` verify scoped queue return, original-page
+  navigation, region drafts and separate processed-result approval.
+- `browser/test_preflight.py` and `browser/test_matrix_performance.py`
+  verify scoped correction, fresh inspection after return, matrix keyboard
+  focus and bounded paging. `tests/test_export_library.py` verifies recipient
+  filters, historical outputs and targeted re-creation.
+
 ## Local forScore exchange (EX-15, WP-61d)
 
 - `tests/test_forscore.py` checks documented XML, shared order, missing

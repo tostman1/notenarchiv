@@ -1,5 +1,6 @@
 {% extends "base.html" %}{% load i18n %}
 {% block content %}
+{% include 'projects/_workspace.html' %}
 <h1>{{ project.name }} · {% translate "Partituren für die musikalische Leitung" %}</h1>
 <p>{% translate "Die gemeinsame Stückliste und Nummerierung bleiben unverändert. Fehlende Partituren blockieren keine Musiker-Ausgabe. Partituren ersetzen keine Instrumentalstimmen. Ohne ausdrückliche Druckvorlage bleiben Größe, Reihenfolge und Ausrichtung erhalten." %}</p>
 {% if error %}<p role="alert">{{ error }}</p>{% if retry_conductor %}<p><a href="{% url 'project_scores' project.pk %}?conductor={{ retry_conductor }}&amp;variant={{ variant }}">{% translate "Diese Partiturauswahl erneut prüfen" %}</a></p>{% endif %}{% endif %}
@@ -9,12 +10,33 @@
 <p>{% translate "Eine explizite Ausgabe muss zur genauen Bearbeitung und Partiturart passen und bestätigt sein. Ohne explizite Ausgabe gilt die archivweite Präferenz dieser Art; es wird keine reduzierte Partitur als Vollpartitur eingesetzt." %}</p>
 <form method="post">{% csrf_token %}{{ choice_form.as_p }}<button name="action" value="choose">{% translate "Partiturwahl speichern" %}</button></form>
 {% if payload %}
-<ol>{% for position in payload.positions %}<li>{{ position.order }} · {{ position.title }}</li>{% endfor %}</ol>
-<form method="post">{% csrf_token %}<input type="hidden" name="token" value="{{ token }}"><input type="hidden" name="conductor" value="{{ payload.participants.0.id }}">
-{% for cell in payload.cells %}<p>{{ cell.status }} · {{ cell.position_id }}{% if cell.status == "MISSING" %} <label><input type="checkbox" name="acknowledgements" value="{{ cell.position_id }}:{{ cell.participant_id }}">{% translate "Fehlende Partitur anerkennen; Platzhalter ausgeben" %}</label>{% endif %}</p>{% endfor %}
+<h2>{{ payload.participants.0.name }} · {% translate "Vorprüfung" %}</h2>
+<table>
+    <thead><tr><th scope="col">{% translate "Stückposition" %}</th><th scope="col">{% translate "Partiturstatus" %}</th><th scope="col">{% translate "Aktion" %}</th></tr></thead>
+    <tbody>
+    {% for position, cell, label in score_rows %}
+    <tr>
+        <th scope="row">{{ position.order }}. {{ position.title }}</th>
+        <td>{{ label }}</td>
+        <td>
+        {% if cell.status == "MISSING" %}
+            <label><input form="conductor-output" type="checkbox" name="acknowledgements" value="{{ cell.position_id }}:{{ cell.participant_id }}">{% blocktranslate with number=position.order %}Für Stück {{ number }} einen Platzhalter ausgeben{% endblocktranslate %}</label>
+        {% elif cell.status == "REVALIDATION_REQUIRED" %}
+            <form method="post">{% csrf_token %}
+                <input type="hidden" name="conductor" value="{{ cell.participant_id }}">
+                <input type="hidden" name="position" value="{{ cell.position_id }}">
+                <input type="hidden" name="revision" value="{{ project.revision }}">
+                <button name="action" value="clear_occurrence">{% translate "Veraltete Vorkommenswahl aufheben" %}</button>
+            </form>
+        {% endif %}
+        </td>
+    </tr>
+    {% endfor %}
+    </tbody>
+</table>
+<form method="post" id="conductor-output">{% csrf_token %}<input type="hidden" name="token" value="{{ token }}"><input type="hidden" name="conductor" value="{{ payload.participants.0.id }}">
 <label>{% translate "Ausgabeart" %} <select name="variant"><option value="READING"{% if variant == 'READING' %} selected{% endif %}>{% translate "Lese-PDF" %}</option><option value="PRINT"{% if variant == 'PRINT' %} selected{% endif %}>{% translate "Druck-PDF in Originalgröße" %}</option><option value="FORSCORE"{% if variant == 'FORSCORE' %} selected{% endif %}>{% translate "forScore-Paket" %}</option></select></label>
 {% if not payload.blocking %}<button name="action" value="authorize">{% translate "Geprüfte Ausgabe erstellen" %}</button>{% endif %}
 </form>
-{% for cell in payload.cells %}{% if cell.status == "REVALIDATION_REQUIRED" %}<form method="post">{% csrf_token %}<input type="hidden" name="conductor" value="{{ cell.participant_id }}"><input type="hidden" name="position" value="{{ cell.position_id }}"><input type="hidden" name="revision" value="{{ project.revision }}"><button name="action" value="clear_occurrence">{% translate "Veraltete Vorkommenswahl aufheben" %}</button></form>{% endif %}{% endfor %}
 {% endif %}
 {% endblock %}

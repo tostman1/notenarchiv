@@ -1,5 +1,7 @@
 """Read-only German library; catalog expectation editing reuses existing CRUD."""
 
+from urllib.parse import urlencode
+
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.paginator import Paginator
@@ -18,6 +20,7 @@ from apps.archive.library_forms import (
     DEFAULT_FACETS,
     FACET_GROUPS,
     FACETS,
+    LIBRARY_COLUMNS,
     LibraryFilters,
     LibraryVisibilityForm,
     library_query,
@@ -62,8 +65,11 @@ def library(request):
     form = LibraryFilters(request.GET)
     valid = form.is_valid()
     state = library_query(request.GET)
-    saved = LibraryFilterPreference.objects.filter(user=request.user).values_list("visible_facets", flat=True).first()
-    preferred = set(saved if saved is not None else DEFAULT_FACETS)
+    saved = LibraryFilterPreference.objects.filter(user=request.user).first()
+    preferred = set(saved.visible_facets if saved else DEFAULT_FACETS)
+    columns = (
+        saved.visible_columns if saved and saved.visible_columns is not None else [key for key, _ in LIBRARY_COLUMNS]
+    )
     show_all = state.get("all_filters") == "1"
     visible = set(FACETS) if show_all or not valid else preferred
     groups = [
@@ -77,14 +83,21 @@ def library(request):
         for field in fields
         for value in state.getlist(field)
     ]
-    toggle = state.copy()
+    page = Paginator(service.search(form.cleaned_data) if valid else [], 25).get_page(request.GET.get("page"))
+    selected_id = request.GET.get("selected")
+    selected = None
+    for arrangement in page:
+        arrangement.completeness_label = service.LABELS[service.completeness(arrangement)]
+        if str(arrangement.pk) == selected_id:
+            selected = arrangement
+    display_state = state.copy()
+    if selected:
+        display_state["selected"] = str(selected.pk)
+    toggle = display_state.copy()
     if show_all:
         toggle.pop("all_filters", None)
     else:
         toggle["all_filters"] = "1"
-    page = Paginator(service.search(form.cleaned_data) if valid else [], 25).get_page(request.GET.get("page"))
-    for arrangement in page:
-        arrangement.completeness_label = service.LABELS[service.completeness(arrangement)]
     query = state.copy()
     query.pop("page", None)
     return render(
@@ -93,6 +106,11 @@ def library(request):
         {
             "form": form,
             "page": page,
+            "selected": selected,
+            "selection_unavailable": bool(selected_id and not selected),
+            "list_url": _library_url(state),
+            "columns": columns,
+            "results_colspan": len(columns) + 1,
             "filters": query.urlencode(),
             "library_state": state.urlencode(),
             "chips": _chips(form, state) if valid else [],
@@ -100,7 +118,14 @@ def library(request):
             "hidden_facets": hidden,
             "show_all": show_all,
             "toggle_url": _library_url(toggle),
-            "visibility": LibraryVisibilityForm(initial={"visible": sorted(preferred), "state": state.urlencode()}),
+            "visibility": LibraryVisibilityForm(
+                initial={
+                    "visible": sorted(preferred),
+                    "columns": columns,
+                    "columns_present": True,
+                    "state": display_state.urlencode(),
+                }
+            ),
             "unresolved": service.pending_files()
             .filter(current_proposal__arrangement__isnull=True, arrangement__isnull=True)
             .count(),
@@ -122,11 +147,12 @@ def filter_visibility(request):
         LibraryFilterPreference.objects.filter(user=request.user).delete()
         messages.success(request, _("Die Standardanzeige wurde wiederhergestellt."))
     else:
-        LibraryFilterPreference.objects.update_or_create(
-            user=request.user, defaults={"visible_facets": values["visible"]}
-        )
+        defaults = {"visible_facets": values["visible"]}
+        if values["columns_present"]:
+            defaults["visible_columns"] = values["columns"]
+        LibraryFilterPreference.objects.update_or_create(user=request.user, defaults=defaults)
         messages.success(request, _("Die Filteranzeige wurde gespeichert."))
-    return redirect(_library_url(library_query(QueryDict(values["state"]))))
+    return redirect(_library_url(library_query(QueryDict(values["state"]), include_selection=True)))
 
 
 @never_cache
@@ -135,6 +161,10 @@ def filter_visibility(request):
 def arrangement_detail(request, arrangement_id):
     arrangement = get_object_or_404(service.search({}), pk=arrangement_id)
     state = library_query(QueryDict(request.GET.get("library", "")))
+    list_state = state.copy()
+    from_selection = request.GET.get("from_selection") == "1"
+    if from_selection:
+        list_state["selected"] = str(arrangement.pk)
     rows = Paginator(service.part_rows(arrangement), 25).get_page(request.GET.get("page"))
     editions = Paginator(
         m.ArchiveFile.objects.usable()
@@ -173,8 +203,18 @@ def arrangement_detail(request, arrangement_id):
         "archive/library_arrangement.html",
         {
             "arrangement": arrangement,
-            "library_url": _library_url(state),
+            "library_url": _library_url(list_state),
+            "from_selection": from_selection,
             "library_state": state.urlencode(),
+            "preview_state": urlencode(
+                {
+                    "from_library": "1",
+                    "from_selection": int(from_selection),
+                    "library": state.urlencode(),
+                    "page": rows.number,
+                    "editions": editions.number,
+                }
+            ),
             "classifications": arrangement.work.classifications.order_by("kind", "name_key", "pk"),
             "rows": rows,
             "editions": editions,
