@@ -1,5 +1,16 @@
 # Progress record
 
+### Verified production UX handoff (2026-12-15)
+
+- [PR #148](https://github.com/tostman1/notenarchiv/pull/148) passed
+  [exact PR CI 49128394856](https://github.com/tostman1/notenarchiv/actions/runs/49128394856)
+  and merged into Main at `2193e821813ec373bd0bf805861001cd7cb46453`.
+  [Exact Main CI 49130622108](https://github.com/tostman1/notenarchiv/actions/runs/49130622108)
+  passed all eight jobs and 39 browser cases.
+- Product Owner UX acceptance is next. PR #146 remains open pending
+  isolated normal-user Windows verification. See the [handoff](HANDOFF.md)
+  for the preserved evidence and resume point.
+
 ### Production UX evaluation (2026-12-13)
 
 - [PR #147](https://github.com/tostman1/notenarchiv/pull/147) updates the
